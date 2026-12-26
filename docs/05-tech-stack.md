@@ -8,6 +8,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 |---|---|---|
 | Language | Java 25 | Latest LTS, and the language I already work with |
 | Backend | Spring Boot 4 (REST API) | The standard for Java backends in Europe |
+| Code structure | Packages by feature (e.g. company, posting, sync), with controller, service, repository and entity inside each | A modular monolith: each module can become its own service later |
 | Build | Maven (wrapper pinned to 3.9) | IntelliJ cannot import Maven 3.10 reliably yet |
 | Database | PostgreSQL | Relational data with unique constraints; free and widely used |
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |

@@ -5,6 +5,8 @@
 ### Company
 id, name, ats_type (GREENHOUSE | LEVER), board_slug
 Unique: (ats_type, board_slug)
+The company list lives only in the database. It is inserted by Flyway
+migrations (V2, then a new migration for every change), never kept in app config.
 
 ### JobPosting
 id, company_id, external_id, title, location, description, url,
@@ -37,7 +39,8 @@ JobPosting 1 -> many UserAction
 
 ## Rules
 - Identity: a posting is the same if company and external_id match.
-- Change: if content_hash differs from analyzed_content_hash, analyze again.
+- Change: content_hash is computed from title, location and description.
+  If it differs from analyzed_content_hash, analyze again.
 - Closing: a posting missing from a successful fetch gets closed_at.
   A failed fetch closes nothing. Postings are never hard deleted.
 - Reopening: if a closed posting comes back, closed_at is cleared.
@@ -47,5 +50,7 @@ JobPosting 1 -> many UserAction
   (e.g. "unknown" location). If required data is missing, the posting is not saved.
 - Invalid posting: it is skipped with a WARN log (company, external_id, reason).
   The other postings of the same fetch are still saved.
+  If the posting was already saved, it keeps its last valid data and stays open:
+  it is still on the job board, so it is not closed.
 - Sync summary: each sync logs, per company, how many postings were
   saved, updated, closed and skipped.

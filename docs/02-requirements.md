@@ -1,0 +1,29 @@
+# Requirements (v1)
+
+## User stories
+- R1 Filters: as a user I set filters (location, seniority/max years of experience, required languages, relocation/residence, no agencies, no freelance, no on-call). Each filter has a mode (strict, weak, off) that decides which postings I see: see "Filter logic".
+- R2 Preferences: as a user I set preferences (tech stack, e.g. Java; hybrid/remote; product company). They never hide postings, they only affect the order. How the order works is to be defined.
+- R3 Quick summary: for every posting I see a short card with years required, languages, tech stack, work mode, relocation/residence, contract type, and the verdict with its reason.
+- R4 One place: I search all of Europe in one place, software developer roles only. The only mandatory filter is location.
+- R5 New only: I can see only postings published in the last 24 hours or 7 days.
+- R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back.
+- R7 Original link: every posting links to the original ad on the company's careers site.
+- R8 Needs review: postings with missing information can be shown in a separate "needs review" list.
+
+## Filter logic
+Every fact extracted from a posting has three states:
+- YES: the posting states it (e.g. "0-2 years", "EU candidates welcome")
+- NO: the posting states the opposite (e.g. "5+ years", "must live in NL")
+- UNKNOWN: the posting does not say, or the extraction is not confident
+
+Every filter has three modes:
+
+| Mode   | YES  | NO       | UNKNOWN                               |
+|--------|------|----------|---------------------------------------|
+| Strict | pass | rejected | rejected (or moved to "needs review") |
+| Weak   | pass | rejected | pass                                  |
+| Off    | pass | pass     | pass                                  |
+
+Seniority is not read only from the number of years: title and responsibilities count too (e.g. "lead the team", "design the architecture" = senior even without a number).
+
+Every filter starts with a default mode set by the app, and the user can switch each filter to any of the three modes.

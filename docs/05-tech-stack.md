@@ -17,6 +17,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | AI | Claude API | Turns the text of a posting into structured facts |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |
 | Containers | Docker | Same environment on my PC, in CI and in production |
+| Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
 | CI/CD | GitHub Actions | Tests run on every push |
 | Cloud | AWS | Deployed as soon as v1 works end to end |
 
@@ -26,5 +27,5 @@ One line per choice: what we use and why. A new technology is added only when a 
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit
-- Next: PostgreSQL and Docker
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers
+- Next: save postings in the database

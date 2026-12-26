@@ -15,6 +15,7 @@ Docker Desktop must be running: the app starts its PostgreSQL database on its ow
   If it was off at that time, it catches up when it starts
 - To do it right away: `POST http://localhost:8080/sync`
   (in IntelliJ, open `http/sync.http` and click the green arrow)
-- Live postings from Greenhouse, not saved: http://localhost:8080/jobs
+- Open postings saved in the database: http://localhost:8080/jobs
+- Companies whose sync is failing: http://localhost:8080/companies/failing
 
 Docs: see the `docs` folder.

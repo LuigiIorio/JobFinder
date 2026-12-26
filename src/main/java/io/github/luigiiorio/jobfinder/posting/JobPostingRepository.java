@@ -4,9 +4,20 @@ import java.util.List;
 
 import io.github.luigiiorio.jobfinder.company.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
 
     /** All postings of a company, closed ones included, so a posting that comes back can be reopened. */
     List<JobPosting> findByCompany(Company company);
+
+    /** Open postings of all companies, newest first. Reads only the columns to show, not the long descriptions. */
+    @Query("""
+            select new io.github.luigiiorio.jobfinder.posting.OpenJob(
+                c.name, p.title, p.location, p.url, p.publishedAt, p.lastSeenAt)
+            from JobPosting p join p.company c
+            where p.closedAt is null
+            order by p.publishedAt desc, p.id desc
+            """)
+    List<OpenJob> findOpenJobs();
 }

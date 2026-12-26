@@ -9,7 +9,8 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
 - [x] **Developer roles only**: a cheap title filter drops non-developer postings during the sync, before they are saved.
 - [x] **Daily refresh**: the sync runs on its own every day at 06:00 (Berlin time). If one company fails, the others are still updated.
   Failed companies are retried every hour, at most 3 times a day, and after 3 days of failures the log shows an ERROR. If the app was off at 06:00, it catches up at the next start.
-- [ ] **Failing companies list**: a small API lists the companies whose sync is failing and since when, so I don't have to search the logs.
+- [x] **Failing companies list**: `GET /companies/failing` lists the companies whose sync is failing and since when, so I don't have to search the logs.
+  Also done here: `GET /jobs` now shows the open postings saved in the database, not the live ones from Greenhouse.
 - [ ] **Lever**: postings also come from companies that use Lever.
 - [ ] **100 companies**: the app checks about 100 European tech companies.
 - [ ] **Analysis**: Claude reads each posting once and saves its facts (years, languages, relocation, work mode...) as YES / NO / UNKNOWN. A posting is analyzed again only if its content changes.

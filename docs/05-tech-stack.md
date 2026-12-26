@@ -30,4 +30,4 @@ One line per choice: what we use and why. A new technology is added only when a 
 ## Status
 
 - In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler
-- Next: failing companies list, then Lever
+- Next: Lever

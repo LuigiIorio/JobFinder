@@ -57,6 +57,10 @@ JobPosting 1 -> many UserAction
 - Broken company: after 3 days of failures the sync logs an ERROR, because the job board has
   probably moved and must be fixed by hand. The app keeps trying every day.
   Still open: whether to stop trying after many days.
+- Failing list: GET /companies/failing shows every company with failing_since set, from the first
+  failure, the oldest first. A company leaves the list as soon as its sync works again.
+- Open postings: GET /jobs reads only the database (closed_at empty), newest first. It never calls
+  the job boards, so it works and stays fast even when one of them is down.
 - A manual sync (POST /sync) always syncs every company, and its failures count as attempts.
 - One sync at a time: a second one waits for the first to finish.
 - Reopening: if a closed posting comes back, closed_at is cleared.

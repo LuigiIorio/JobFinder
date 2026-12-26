@@ -85,6 +85,18 @@ public class Company {
         return boardSlug;
     }
 
+    public Instant getLastSyncedAt() {
+        return lastSyncedAt;
+    }
+
+    public Instant getFailingSince() {
+        return failingSince;
+    }
+
+    public Instant getLastFailedAt() {
+        return lastFailedAt;
+    }
+
     public int getFailedAttempts() {
         return failedAttempts;
     }

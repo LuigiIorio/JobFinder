@@ -11,7 +11,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Build | Maven (wrapper pinned to 3.9) | IntelliJ cannot import Maven 3.10 reliably yet |
 | Database | PostgreSQL | Relational data with unique constraints; free and widely used |
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |
-| Migrations | Flyway | Every schema change is versioned in Git |
+| Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...) |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
 | AI | Claude API | Turns the text of a posting into structured facts |

@@ -25,7 +25,7 @@ A missing or uncertain value means UNKNOWN.
 countries, cities, max_years, max_years_mode, accepted_languages,
 languages_mode, relocation_mode
 Modes: STRICT | WEAK | OFF
-countries and cities can hold several values each (R10).
+Location (R10): either countries or cities has values, never both. Both empty means all of Europe.
 
 ### UserAction
 id, job_posting_id, type (APPLIED | HIDDEN), created_at
@@ -43,3 +43,9 @@ JobPosting 1 -> many UserAction
 - Reopening: if a closed posting comes back, closed_at is cleared.
 - Verdict: PASS | FAIL | NEEDS_REVIEW is not stored.
   It is computed on each search from Analysis and FilterSettings.
+- No fake values: a required field is never filled with a placeholder
+  (e.g. "unknown" location). If required data is missing, the posting is not saved.
+- Invalid posting: it is skipped with a WARN log (company, external_id, reason).
+  The other postings of the same fetch are still saved.
+- Sync summary: each sync logs, per company, how many postings were
+  saved, updated, closed and skipped.

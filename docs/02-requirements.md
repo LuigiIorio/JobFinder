@@ -10,7 +10,7 @@
 - R7 Original link: every posting links to the original ad on the company's careers site.
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list.
 - R9 How filters work: as a user I can open a page that explains how the app works out each fact (seniority, languages, relocation, etc.) from a posting, and what strict, weak and off mean for each filter.
-- R10 Location filter: as a user I can filter postings by one or more countries and by one or more cities. See "Location filter: open points".
+- R10 Location filter: for each search I choose one or more countries, or one or more cities, or all of Europe. Countries and cities are never mixed in the same search. See "Location filter: open points".
 
 ## Filter logic
 Every fact extracted from a posting has three states:

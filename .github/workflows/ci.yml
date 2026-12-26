@@ -1,0 +1,24 @@
+# Runs all tests on every push to main and on every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # Docker is already installed on GitHub's Ubuntu machines, so Testcontainers can start PostgreSQL
+      - name: Run tests
+        run: ./mvnw -B verify

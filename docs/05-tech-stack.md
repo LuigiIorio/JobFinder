@@ -28,5 +28,5 @@ One line per choice: what we use and why. A new technology is added only when a 
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers
-- Next: save postings in the database
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions
+- Next: daily refresh (scheduler)

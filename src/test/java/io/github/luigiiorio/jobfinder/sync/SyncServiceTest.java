@@ -44,7 +44,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 1, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 1, 0, null));
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("1");
     }
 
@@ -56,7 +56,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 0, 0, 0, 0, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 0, 0, 0, 0, 0, null));
         assertThat(stored("1").getLastSeenAt()).isAfter(firstSeen);
     }
 
@@ -111,6 +111,27 @@ class SyncServiceTest {
         assertThat(result.skipped()).isEqualTo(1);
         assertThat(result.closed()).isZero();
         assertThat(stored("1").getLocation()).isEqualTo("Berlin");
+    }
+
+    @Test
+    void otherRolesAreNeverSaved() {
+        boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Product Marketing Manager", "Berlin"));
+
+        CompanySyncResult result = syncN26();
+
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 0, 1, null));
+        assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("1");
+    }
+
+    @Test
+    void savedPostingThatStopsBeingADeveloperRoleIsClosed() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+
+        boardReturns(posting("1", "Product Marketing Manager", "Berlin"));
+
+        assertThat(syncN26().closed()).isEqualTo(1);
+        assertThat(stored("1").getClosedAt()).isNotNull();
     }
 
     private void boardReturns(FetchedPosting... postings) {

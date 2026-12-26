@@ -53,8 +53,9 @@ public class SyncService {
 
         // One transaction per company: if saving fails halfway, this company's changes are undone
         CompanySyncResult result = transactionTemplate.execute(status -> save(company, fetched));
-        log.info("Sync {}: saved {}, updated {}, closed {}, skipped {}",
-                slug, result.saved(), result.updated(), result.closed(), result.skipped());
+        log.info("Sync {}: saved {}, updated {}, closed {}, skipped {}, filtered {}",
+                slug, result.saved(), result.updated(), result.closed(), result.skipped(),
+                result.filtered());
         return result;
     }
 
@@ -74,8 +75,16 @@ public class SyncService {
         int saved = 0;
         int updated = 0;
         int skipped = 0;
+        int filtered = 0;
 
         for (FetchedPosting posting : fetched) {
+            // Not marked as on the board: a saved posting that stops being a developer role gets closed
+            if (!isBlank(posting.title()) && !DeveloperTitleFilter.matches(posting.title())) {
+                log.info("Sync {}: filtered out, not a developer role: {}", slug, posting.title());
+                filtered++;
+                continue;
+            }
+
             String problem = findProblem(posting);
             // Mark it as still on the board even if invalid, so an old saved copy is not closed
             boolean firstTime = posting.externalId() == null || onBoard.add(posting.externalId());
@@ -104,7 +113,7 @@ public class SyncService {
                 closed++;
             }
         }
-        return new CompanySyncResult(slug, saved, updated, closed, skipped, null);
+        return new CompanySyncResult(slug, saved, updated, closed, skipped, filtered, null);
     }
 
     /** Returns why the posting cannot be saved, or null if it is valid. */

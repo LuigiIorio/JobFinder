@@ -53,4 +53,9 @@ JobPosting 1 -> many UserAction
   If the posting was already saved, it keeps its last valid data and stays open:
   it is still on the job board, so it is not closed.
 - Sync summary: each sync logs, per company, how many postings were
-  saved, updated, closed and skipped.
+  saved, updated, closed, skipped (missing data) and filtered (not a developer role).
+- Developer roles only: a posting whose title does not look like a developer role
+  is not saved, and its title is logged. The filter is wide: when in doubt the
+  posting passes, and the analysis decides on the full text.
+  Data scientists do not count as developers.
+  If a saved posting stops looking like a developer role, it is closed.

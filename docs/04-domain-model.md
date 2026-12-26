@@ -10,6 +10,10 @@ Unique: (ats_type, board_slug)
 id, company_id, external_id, title, location, description, url,
 content_hash, published_at, first_seen_at, last_seen_at, closed_at
 Unique: (company_id, external_id)
+Only closed_at can be empty: an empty closed_at means the posting is still open.
+location is the text written by the company. How to get countries and cities
+from it is still open: see R10 in 02-requirements.md.
+published_at comes from first_published (Greenhouse) or createdAt (Lever).
 
 ### Analysis (one per JobPosting)
 id, job_posting_id, analyzed_content_hash, is_software_developer,
@@ -18,9 +22,10 @@ residence_required, work_mode, contract_type, tech_stack
 A missing or uncertain value means UNKNOWN.
 
 ### FilterSettings (single row in v1)
-location, max_years, max_years_mode, accepted_languages,
+countries, cities, max_years, max_years_mode, accepted_languages,
 languages_mode, relocation_mode
 Modes: STRICT | WEAK | OFF
+countries and cities can hold several values each (R10).
 
 ### UserAction
 id, job_posting_id, type (APPLIED | HIDDEN), created_at

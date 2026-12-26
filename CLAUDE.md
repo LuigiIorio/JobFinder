@@ -11,6 +11,7 @@ Ship fast: smallest working version first.
 - Before writing code, give me the plan in a few lines, then proceed.
 - Mechanical work (installing tools, running commands, config, boilerplate, fixing errors): do it yourself without asking. Stop and ask me only for design decisions, commits, pushes, and anything that deletes data.
 - Small steps. After each one, explain it and ask me one question to check I understood.
+- Ask me questions only about design and application code, not about configuration or tools.
 - Design decisions are mine: show me options with pros and cons.
 - Do not commit or push unless I ask.
 - For now work directly on main, no branches unless I ask.

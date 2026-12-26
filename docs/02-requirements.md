@@ -10,6 +10,7 @@
 - R7 Original link: every posting links to the original ad on the company's careers site.
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list.
 - R9 How filters work: as a user I can open a page that explains how the app works out each fact (seniority, languages, relocation, etc.) from a posting, and what strict, weak and off mean for each filter.
+- R10 Location filter: as a user I can filter postings by one or more countries and by one or more cities. See "Location filter: open points".
 
 ## Filter logic
 Every fact extracted from a posting has three states:
@@ -28,3 +29,9 @@ Every filter has three modes:
 Seniority is not read only from the number of years: title and responsibilities count too (e.g. "lead the team", "design the architecture" = senior even without a number).
 
 Every filter starts with a default mode set by the app, and the user can switch each filter to any of the three modes.
+
+## Location filter: open points
+To be decided before building R10:
+- The same city can have different names (e.g. Munich / München).
+- One posting can list several cities.
+- A posting can be remote, or have no recognizable city.

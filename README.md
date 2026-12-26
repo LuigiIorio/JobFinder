@@ -11,7 +11,9 @@ Docker Desktop must be running: the app starts its PostgreSQL database on its ow
 
     ./mvnw spring-boot:run
 
-- Download the postings and save them: `POST http://localhost:8080/sync`
+- While the app is on, it downloads and saves the postings every day at 06:00 (Berlin time).
+  If it was off at that time, it catches up when it starts
+- To do it right away: `POST http://localhost:8080/sync`
   (in IntelliJ, open `http/sync.http` and click the green arrow)
 - Live postings from Greenhouse, not saved: http://localhost:8080/jobs
 

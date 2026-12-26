@@ -14,7 +14,7 @@ public class SyncController {
         this.syncService = syncService;
     }
 
-    /** Started by hand while we develop: the daily scheduler comes later (see docs/06-roadmap.md). */
+    /** Syncs every company right now. The automatic sync is in DailySync. */
     @PostMapping("/sync")
     public List<CompanySyncResult> sync() {
         return syncService.syncAll();

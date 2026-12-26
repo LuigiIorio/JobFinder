@@ -5,7 +5,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.company.Company;
@@ -23,40 +26,88 @@ public class SyncService {
 
     private static final Logger log = LoggerFactory.getLogger(SyncService.class);
 
+    /** After this many failures a company waits for the next daily sync. */
+    static final int MAX_ATTEMPTS_PER_DAY = 3;
+    /** After this many days of failures somebody has to look at the company. */
+    static final int ALERT_AFTER_DAYS = 3;
+
     private final CompanyRepository companyRepository;
     private final JobPostingRepository jobPostingRepository;
+    private final SyncSchedule schedule;
     private final GreenhouseClient greenhouseClient;
     private final TransactionTemplate transactionTemplate;
+    private final Lock oneAtATime = new ReentrantLock();
 
     public SyncService(CompanyRepository companyRepository, JobPostingRepository jobPostingRepository,
-                       GreenhouseClient greenhouseClient, TransactionTemplate transactionTemplate) {
+                       SyncSchedule schedule, GreenhouseClient greenhouseClient,
+                       TransactionTemplate transactionTemplate) {
         this.companyRepository = companyRepository;
         this.jobPostingRepository = jobPostingRepository;
+        this.schedule = schedule;
         this.greenhouseClient = greenhouseClient;
         this.transactionTemplate = transactionTemplate;
     }
 
+    /** Syncs every company, even the ones already up to date. */
     public List<CompanySyncResult> syncAll() {
-        return companyRepository.findAll().stream().map(this::syncCompany).toList();
+        return sync(company -> true);
+    }
+
+    /** Syncs only the companies that are behind: not synced since the last daily sync time, with attempts left. */
+    public List<CompanySyncResult> syncDue() {
+        return sync(company -> company.needsSync(schedule.lastSyncTime(Instant.now()), MAX_ATTEMPTS_PER_DAY));
+    }
+
+    /** One sync at a time: if another one is running, this one waits for it to finish. */
+    private List<CompanySyncResult> sync(Predicate<Company> toSync) {
+        oneAtATime.lock();
+        try {
+            return companyRepository.findAll().stream().filter(toSync).map(this::syncCompany).toList();
+        } finally {
+            oneAtATime.unlock();
+        }
     }
 
     private CompanySyncResult syncCompany(Company company) {
         String slug = company.getBoardSlug();
-        List<FetchedPosting> fetched;
+        CompanySyncResult result;
         try {
-            fetched = fetch(company);
+            List<FetchedPosting> fetched = fetch(company);
+            // One transaction per company: if saving fails halfway, this company's changes are undone
+            result = transactionTemplate.execute(status -> {
+                Company current = reload(company);
+                CompanySyncResult saved = save(current, fetched);
+                current.syncSucceeded(Instant.now());
+                return saved;
+            });
         } catch (RuntimeException e) {
-            // Failed fetch: we don't know which postings are still open, so nothing is closed
-            log.warn("Sync {}: fetch failed, nothing changed: {}", slug, e.getMessage());
+            // Nothing is saved or closed for this company, and the sync goes on with the next one
+            recordFailure(company, e);
             return CompanySyncResult.failed(slug, e.getMessage());
         }
-
-        // One transaction per company: if saving fails halfway, this company's changes are undone
-        CompanySyncResult result = transactionTemplate.execute(status -> save(company, fetched));
         log.info("Sync {}: saved {}, updated {}, closed {}, skipped {}, filtered {}",
                 slug, result.saved(), result.updated(), result.closed(), result.skipped(),
                 result.filtered());
         return result;
+    }
+
+    private void recordFailure(Company company, RuntimeException error) {
+        String slug = company.getBoardSlug();
+        Instant now = Instant.now();
+        Company failed = transactionTemplate.execute(status -> {
+            Company current = reload(company);
+            current.syncFailed(now, schedule.lastSyncTime(now));
+            return current;
+        });
+        log.warn("Sync {}: failed, nothing changed (failure {} today, automatic retries stop at {})",
+                slug, failed.getFailedAttempts(), MAX_ATTEMPTS_PER_DAY, error);
+        if (failed.daysFailing(now) >= ALERT_AFTER_DAYS) {
+            log.error("Sync {}: FAILING FOR {} DAYS, check its job board by hand", slug, failed.daysFailing(now));
+        }
+    }
+
+    private Company reload(Company company) {
+        return companyRepository.findById(company.getId()).orElseThrow();
     }
 
     private List<FetchedPosting> fetch(Company company) {

@@ -11,6 +11,7 @@
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list.
 - R9 How filters work: as a user I can open a page that explains how the app works out each fact (seniority, languages, relocation, etc.) from a posting, and what strict, weak and off mean for each filter.
 - R10 Location filter: for each search I choose one or more countries, or one or more cities, or all of Europe. Countries and cities are never mixed in the same search. See "Location filter: open points".
+- R11 Freshness label: every posting shows when the app last checked that it is still on the company's job board, in days, never hours: a green "Checked today", or a warning like "Checked 3 days ago" when the sync of that company is failing. Why: old or closed postings are a real problem on other job sites, so freshness is a reason to use this app. "Checked", not "updated": the company did not change the posting.
 
 ## Filter logic
 Every fact extracted from a posting has three states:

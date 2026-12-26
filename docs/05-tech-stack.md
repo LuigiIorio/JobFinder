@@ -13,6 +13,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Database | PostgreSQL | Relational data with unique constraints; free and widely used |
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |
 | Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...) |
+| Daily sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for one job a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
 | AI | Claude API | Turns the text of a posting into structured facts |
@@ -28,5 +29,5 @@ One line per choice: what we use and why. A new technology is added only when a 
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions
-- Next: daily refresh (scheduler)
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler
+- Next: failing companies list, then Lever

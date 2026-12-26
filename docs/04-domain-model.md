@@ -3,7 +3,9 @@
 ## Entities
 
 ### Company
-id, name, ats_type (GREENHOUSE | LEVER), board_slug
+id, name, ats_type (GREENHOUSE | LEVER), board_slug,
+last_synced_at, failing_since, last_failed_at, failed_attempts
+The last four are the memory of the sync. failing_since is empty while the sync works.
 Unique: (ats_type, board_slug)
 The company list lives only in the database. It is inserted by Flyway
 migrations (V2, then a new migration for every change), never kept in app config.
@@ -43,6 +45,20 @@ JobPosting 1 -> many UserAction
   If it differs from analyzed_content_hash, analyze again.
 - Closing: a posting missing from a successful fetch gets closed_at.
   A failed fetch closes nothing. Postings are never hard deleted.
+- Failed company: if the fetch or the save of one company fails, nothing changes for
+  that company, the error is logged and the sync goes on with the next one.
+- Automatic sync: at startup and every hour the app syncs only the companies that are behind:
+  not synced since the last 06:00 (Berlin) and with attempts left. This one rule covers
+  the daily sync, the retries, and the catch-up when the app was off at 06:00.
+- Retries: after 3 failures a company waits for the next 06:00, then it is tried again.
+  Why per company: one broken job board must not touch the others or be forgotten.
+  Rejected: one global "sync done" date (failed companies stay old until the next day,
+  and nobody notices) and never retrying again (a company would stay lost after it is fixed).
+- Broken company: after 3 days of failures the sync logs an ERROR, because the job board has
+  probably moved and must be fixed by hand. The app keeps trying every day.
+  Still open: whether to stop trying after many days.
+- A manual sync (POST /sync) always syncs every company, and its failures count as attempts.
+- One sync at a time: a second one waits for the first to finish.
 - Reopening: if a closed posting comes back, closed_at is cleared.
 - Verdict: PASS | FAIL | NEEDS_REVIEW is not stored.
   It is computed on each search from Analysis and FilterSettings.

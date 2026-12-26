@@ -1,5 +1,8 @@
 package io.github.luigiiorio.jobfinder.company;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -22,8 +25,48 @@ public class Company {
 
     private String boardSlug;
 
+    private Instant lastSyncedAt; // null if never synced
+    private Instant failingSince; // null while the sync works
+    private Instant lastFailedAt;
+    private int failedAttempts; // on the day of lastFailedAt
+
     protected Company() {
         // for JPA
+    }
+
+    /**
+     * True if the company was not synced since the last daily sync time and it still has attempts left.
+     *
+     * @param syncTime the most recent daily sync time
+     */
+    public boolean needsSync(Instant syncTime, int maxAttempts) {
+        boolean upToDate = lastSyncedAt != null && !lastSyncedAt.isBefore(syncTime);
+        return !upToDate && failedAttemptsSince(syncTime) < maxAttempts;
+    }
+
+    public void syncSucceeded(Instant now) {
+        lastSyncedAt = now;
+        failingSince = null;
+        lastFailedAt = null;
+        failedAttempts = 0;
+    }
+
+    /** Counts one more failed attempt. The count starts again after each daily sync time. */
+    public void syncFailed(Instant now, Instant syncTime) {
+        failedAttempts = failedAttemptsSince(syncTime) + 1;
+        lastFailedAt = now;
+        if (failingSince == null) {
+            failingSince = now;
+        }
+    }
+
+    /** For how many full days the sync has been failing, 0 if it works. */
+    public long daysFailing(Instant now) {
+        return failingSince == null ? 0 : ChronoUnit.DAYS.between(failingSince, now);
+    }
+
+    private int failedAttemptsSince(Instant syncTime) {
+        return lastFailedAt == null || lastFailedAt.isBefore(syncTime) ? 0 : failedAttempts;
     }
 
     public Long getId() {
@@ -40,5 +83,9 @@ public class Company {
 
     public String getBoardSlug() {
         return boardSlug;
+    }
+
+    public int getFailedAttempts() {
+        return failedAttempts;
     }
 }

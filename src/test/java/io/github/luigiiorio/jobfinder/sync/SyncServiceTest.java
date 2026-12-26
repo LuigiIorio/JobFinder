@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -11,14 +12,19 @@ import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.RestClientException;
 
 /** Runs the sync on a real PostgreSQL, with fake Greenhouse answers. Companies come from migration V2. */
 @SpringBootTest
+@ExtendWith(OutputCaptureExtension.class)
 @Import(TestcontainersConfiguration.class)
 class SyncServiceTest {
 
@@ -30,12 +36,16 @@ class SyncServiceTest {
     @Autowired
     JobPostingRepository jobPostingRepository;
 
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
     @MockitoBean
     GreenhouseClient greenhouseClient; // boards we don't set up return an empty list
 
     @BeforeEach
     void emptyDatabase() {
         jobPostingRepository.deleteAll();
+        jdbcTemplate.update("UPDATE company SET last_synced_at = NULL, failing_since = NULL, last_failed_at = NULL, failed_attempts = 0");
     }
 
     @Test
@@ -101,6 +111,67 @@ class SyncServiceTest {
     }
 
     @Test
+    void failedSaveDoesNotStopTheOtherCompanies() {
+        // PostgreSQL refuses the null character, so saving n26 fails
+        boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Java Developer \0", "Berlin"));
+        when(greenhouseClient.fetchPostings("monzo")).thenReturn(List.of(posting("3", "Go Developer", "London")));
+
+        List<CompanySyncResult> results = syncService.syncAll();
+
+        assertThat(results).filteredOn(result -> result.error() != null)
+                .extracting(CompanySyncResult::company).containsExactly("n26");
+        assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("3");
+    }
+
+    @Test
+    void companiesAlreadySyncedTodayAreLeftAlone() {
+        assertThat(syncDue()).containsExactlyInAnyOrder("n26", "monzo", "contentful");
+        assertThat(syncDue()).isEmpty();
+    }
+
+    @Test
+    void onlyTheFailedCompanyIsRetriedAndAtMostThreeTimes() {
+        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
+
+        assertThat(syncDue()).hasSize(3);
+        assertThat(syncDue()).containsExactly("n26");
+        assertThat(syncDue()).containsExactly("n26");
+        assertThat(syncDue()).isEmpty();
+    }
+
+    @Test
+    void retryThatWorksEndsTheRetries() {
+        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
+        syncDue();
+
+        doReturn(List.of(posting("1", "Java Developer", "Berlin"))).when(greenhouseClient).fetchPostings("n26");
+        assertThat(syncDue()).containsExactly("n26");
+
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(syncDue()).isEmpty();
+    }
+
+    @Test
+    void alertIsLoggedOnlyAfterThreeDaysOfFailures(CapturedOutput output) {
+        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
+
+        syncDue();
+        assertThat(output).doesNotContain("FAILING FOR");
+
+        jdbcTemplate.update("UPDATE company SET failing_since = now() - INTERVAL '4 days' WHERE board_slug = 'n26'");
+        syncDue();
+        assertThat(output).contains("Sync n26: FAILING FOR 4 DAYS");
+    }
+
+    @Test
+    void failedSaveIsRetriedToo() {
+        boardReturns(posting("1", "Java Developer \0", "Berlin"));
+
+        assertThat(syncDue()).hasSize(3);
+        assertThat(syncDue()).containsExactly("n26");
+    }
+
+    @Test
     void savedPostingThatBecomesInvalidIsSkippedNotClosed() {
         boardReturns(posting("1", "Java Developer", "Berlin"));
         syncN26();
@@ -136,6 +207,10 @@ class SyncServiceTest {
 
     private void boardReturns(FetchedPosting... postings) {
         when(greenhouseClient.fetchPostings("n26")).thenReturn(List.of(postings));
+    }
+
+    private List<String> syncDue() {
+        return syncService.syncDue().stream().map(CompanySyncResult::company).toList();
     }
 
     private CompanySyncResult syncN26() {

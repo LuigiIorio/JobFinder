@@ -1,0 +1,21 @@
+# Local development only: the app itself runs from IntelliJ
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: jobfinder
+      POSTGRES_USER: jobfinder
+      POSTGRES_PASSWORD: jobfinder # local only, never used in production
+    ports:
+      - "127.0.0.1:5432:5432" # reachable only from this PC
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # -h forces TCP: during first-time setup PostgreSQL only answers on its internal socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "jobfinder", "-d", "jobfinder"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

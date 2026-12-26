@@ -87,9 +87,9 @@ public class SyncService {
             recordFailure(company, e);
             return CompanySyncResult.failed(slug, e.getMessage());
         }
-        log.info("Sync {}: saved {}, updated {}, closed {}, skipped {}, filtered {}",
+        log.info("Sync {}: saved {}, updated {}, closed {}, skipped {}, filtered {}, outside {}",
                 slug, result.saved(), result.updated(), result.closed(), result.skipped(),
-                result.filtered());
+                result.filtered(), result.outside());
         return result;
     }
 
@@ -129,12 +129,19 @@ public class SyncService {
         int updated = 0;
         int skipped = 0;
         int filtered = 0;
+        int outside = 0;
 
         for (FetchedPosting posting : fetched) {
             // Not marked as on the board: a saved posting that stops being a developer role gets closed
             if (!isBlank(posting.title()) && !DeveloperTitleFilter.matches(posting.title())) {
                 log.info("Sync {}: filtered out, not a developer role: {}", slug, posting.title());
                 filtered++;
+                continue;
+            }
+            // Same here: a saved posting that moves to a place where a visa is needed gets closed
+            if (!isBlank(posting.location()) && !LocationFilter.matches(posting.location())) {
+                log.info("Sync {}: filtered out, visa needed: {} [{}]", slug, posting.title(), posting.location());
+                outside++;
                 continue;
             }
 
@@ -166,7 +173,7 @@ public class SyncService {
                 closed++;
             }
         }
-        return new CompanySyncResult(slug, saved, updated, closed, skipped, filtered, null);
+        return new CompanySyncResult(slug, saved, updated, closed, skipped, filtered, outside, null);
     }
 
     /** Returns why the posting cannot be saved, or null if it is valid. */

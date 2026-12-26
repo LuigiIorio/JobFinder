@@ -4,11 +4,15 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse and Lever only, with a list of about 100 European tech companies.
+- Sources: Greenhouse and Lever only, with a list of about 150 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
+- Which companies: consulting companies are in the list, because their jobs are developer roles too.
+  Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
+  the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
 - Refresh: one automatic check per day. New postings are added, closed ones disappear. A company that fails is retried a few times on the same day.
 - Roles: software developer only. A cheap title filter (keywords, no LLM) removes non-developer roles during the sync, before saving: they never enter the database. The analysis then checks the role again on the full text.
-- Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes.
-- Filters: location (one or more countries, or one or more cities, or all of Europe, R10), seniority, languages, relocation, each with strict / weak / off. The "How filters work" page (R9) is built together with them.
+- Places: allowed countries only (R4). A cheap location filter (names of countries and cities, no LLM) removes the postings that are clearly elsewhere during the sync, before saving, so we never pay to analyze them. When in doubt the posting is saved and the analysis decides on the full text.
+- Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: we start with a strong model (Opus 5.6), and the 50-posting check says whether it is good enough.
+- Filters: location (one or more countries, or one or more cities, or all the allowed countries, R10), seniority, languages, relocation, each with strict / weak / off. The "How filters work" page (R9) is built together with them.
 - Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11).
 - Quality: 50 postings judged by me; an automated test compares my verdicts with the app's.
 - One user (me), no login. My filters and applied/hidden postings are saved in the database.
@@ -17,7 +21,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
 
 ## After v1
-- Lever companies hosted on its separate EU server (api.eu.lever.co). None of the companies checked so far uses it.
+- Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.
 - Ordering by preferences (R2)
 - Filters for agencies, freelance, on-call
 - More sources (Ashby, Personio, Workday...)

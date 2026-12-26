@@ -32,7 +32,7 @@ A missing or uncertain value means UNKNOWN.
 countries, cities, max_years, max_years_mode, accepted_languages,
 languages_mode, relocation_mode
 Modes: STRICT | WEAK | OFF
-Location (R10): either countries or cities has values, never both. Both empty means all of Europe.
+Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
 
 ### UserAction
 id, job_posting_id, type (APPLIED | HIDDEN), created_at
@@ -76,9 +76,18 @@ JobPosting 1 -> many UserAction
   If the posting was already saved, it keeps its last valid data and stays open:
   it is still on the job board, so it is not closed.
 - Sync summary: each sync logs, per company, how many postings were
-  saved, updated, closed, skipped (missing data) and filtered (not a developer role).
+  saved, updated, closed, skipped (missing data), filtered (not a developer role) and outside (a visa is needed).
 - Developer roles only: a posting whose title does not look like a developer role
   is not saved, and its title is logged. The filter is wide: when in doubt the
   posting passes, and the analysis decides on the full text.
+  This includes "Business Developer" (sales) and hardware, mechanical or electrical engineers: they are saved,
+  and the analysis discards them. A few useless analyses cost less than losing a mixed role
+  like "Hardware/Software Engineer".
   Data scientists do not count as developers.
   If a saved posting stops looking like a developer role, it is closed.
+- Allowed countries only: the EU, Norway, Iceland, Liechtenstein and Switzerland, where an EU citizen
+  needs no visa. A posting that is clearly elsewhere ("London", "Remote (UK)", "Remote US") is not saved,
+  and its title and location are logged. With several places ("London or Berlin") one allowed place is enough.
+  An unclear location ("Remote", "EMEA", an unknown town) passes, and the analysis decides on the full text.
+  If the analysis cannot tell either, the verdict is NEEDS_REVIEW, whatever the filter modes are.
+  If a saved posting moves to a place that is not allowed, it is closed.

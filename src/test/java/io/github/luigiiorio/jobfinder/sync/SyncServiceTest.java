@@ -61,7 +61,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 1, 0, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 1, 0, 0, null));
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("1");
     }
 
@@ -73,7 +73,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 0, 0, 0, 0, 0, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 0, 0, 0, 0, 0, 0, null));
         assertThat(stored("1").getLastSeenAt()).isAfter(firstSeen);
     }
 
@@ -83,11 +83,11 @@ class SyncServiceTest {
         syncN26();
         String oldHash = stored("1").getContentHash();
 
-        boardReturns(posting("1", "Java Developer", "London"));
+        boardReturns(posting("1", "Java Developer", "Paris"));
         CompanySyncResult result = syncN26();
 
         assertThat(result.updated()).isEqualTo(1);
-        assertThat(stored("1").getLocation()).isEqualTo("London");
+        assertThat(stored("1").getLocation()).isEqualTo("Paris");
         assertThat(stored("1").getContentHash()).isNotEqualTo(oldHash);
     }
 
@@ -121,7 +121,7 @@ class SyncServiceTest {
     void failedSaveDoesNotStopTheOtherCompanies() {
         // PostgreSQL refuses the null character, so saving n26 fails
         boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Java Developer \0", "Berlin"));
-        when(greenhouseClient.fetchPostings("monzo")).thenReturn(List.of(posting("3", "Go Developer", "London")));
+        when(greenhouseClient.fetchPostings("monzo")).thenReturn(List.of(posting("3", "Go Developer", "Paris")));
 
         List<CompanySyncResult> results = syncService.syncAll();
 
@@ -197,7 +197,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 0, 1, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 0, 1, 0, null));
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("1");
     }
 
@@ -207,6 +207,29 @@ class SyncServiceTest {
         syncN26();
 
         boardReturns(posting("1", "Product Marketing Manager", "Berlin"));
+
+        assertThat(syncN26().closed()).isEqualTo(1);
+        assertThat(stored("1").getClosedAt()).isNotNull();
+    }
+
+    @Test
+    void rolesWhereAVisaIsNeededAreNeverSaved() {
+        boardReturns(posting("1", "Java Developer", "London; Berlin"), posting("2", "Java Developer", "New York"),
+                posting("3", "Java Developer", "Remote"));
+
+        CompanySyncResult result = syncN26();
+
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 0, 0, 0, 0, 1, null));
+        assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId)
+                .containsExactlyInAnyOrder("1", "3");
+    }
+
+    @Test
+    void savedPostingThatMovesWhereAVisaIsNeededIsClosed() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+
+        boardReturns(posting("1", "Java Developer", "London"));
 
         assertThat(syncN26().closed()).isEqualTo(1);
         assertThat(stored("1").getClosedAt()).isNotNull();

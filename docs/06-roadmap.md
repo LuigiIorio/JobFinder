@@ -12,8 +12,9 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
 - [x] **Failing companies list**: `GET /companies/failing` lists the companies whose sync is failing and since when, so I don't have to search the logs.
   Also done here: `GET /jobs` now shows the open postings saved in the database, not the live ones from Greenhouse.
 - [x] **Lever**: postings also come from companies that use Lever. The first five are Pigment, FINN, Malt, Swile and Brevo.
-- [ ] **100 companies**: the app checks about 100 European tech companies.
-- [ ] **Analysis**: Claude reads each posting once and saves its facts (years, languages, relocation, work mode...) as YES / NO / UNKNOWN. A posting is analyzed again only if its content changes.
+- [x] **100 companies**: the app checks 154 tech companies that hire developers in Europe.
+- [x] **Allowed countries only**: a cheap location filter drops the postings in places where an EU citizen needs a visa (UK, US...), before they are saved. Unclear locations pass, and the analysis decides later.
+- [ ] **Analysis**: Claude reads each posting once and saves its facts (years, languages, relocation, work mode...) as YES / NO / UNKNOWN. A posting is analyzed again only if its content changes. It also finds out where the job can be done when the location is unclear; if it cannot, the posting goes to "needs review".
 - [ ] **Results page**: a web page shows each posting as a short card (R3) with a link to the original ad (R7) and a freshness label (R11), and can show only new postings (R5).
 - [ ] **Filters**: I set location (R10), seniority, languages and relocation, each strict / weak / off. Every posting gets a verdict with its reason, and a page explains how the filters work (R9).
 - [ ] **Online**: the app runs in Docker on AWS. `POST /sync` is protected or removed before that. An ERROR in the log sends me an email.

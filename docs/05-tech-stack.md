@@ -16,7 +16,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Daily sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for one job a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
-| AI | Claude API | Turns the text of a posting into structured facts |
+| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost: about 0.40 dollars a day (estimate) is fine if the app finds the right jobs |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |
 | Containers | Docker | Same environment on my PC, in CI and in production |
 | Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
@@ -30,4 +30,4 @@ One line per choice: what we use and why. A new technology is added only when a 
 ## Status
 
 - In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler
-- Next: 100 companies
+- Next: analysis with the Claude API

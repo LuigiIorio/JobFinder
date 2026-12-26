@@ -8,12 +8,13 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Refresh: one automatic check per day. New postings are added, closed ones disappear.
 - Roles: software developer only. A cheap title filter removes non-developer roles before analysis.
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes.
-- Filters: location, seniority, languages, relocation, each with strict / weak / off.
+- Filters: location, seniority, languages, relocation, each with strict / weak / off. The "How filters work" page (R9) is built together with them.
 - Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8).
 - Quality: 50 postings judged by me; an automated test compares my verdicts with the app's.
 - One user (me), no login. My filters and applied/hidden postings are saved in the database.
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
-- Runs in Docker (app + PostgreSQL) from day one; tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
+- Docker: only PostgreSQL runs in Docker during development, and it starts automatically with the app (spring-boot-docker-compose). The app runs from IntelliJ and moves to Docker before the AWS deploy.
+- Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
 
 ## After v1
 - Ordering by preferences (R2)

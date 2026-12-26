@@ -9,6 +9,7 @@
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back.
 - R7 Original link: every posting links to the original ad on the company's careers site.
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list.
+- R9 How filters work: as a user I can open a page that explains how the app works out each fact (seniority, languages, relocation, etc.) from a posting, and what strict, weak and off mean for each filter.
 
 ## Filter logic
 Every fact extracted from a posting has three states:

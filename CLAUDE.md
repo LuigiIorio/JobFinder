@@ -13,4 +13,5 @@ Ship fast: smallest working version first.
 - Small steps. After each one, explain it and ask me one question to check I understood.
 - Design decisions are mine: show me options with pros and cons.
 - Do not commit or push unless I ask.
+- For now work directly on main, no branches unless I ask.
 - When you show me options, do not say which one you recommend until I have chosen and explained why. Then tell me if you disagree.

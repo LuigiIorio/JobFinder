@@ -1,0 +1,88 @@
+package io.github.luigiiorio.jobfinder.sync;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseCreator;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/** How a Lever answer becomes our postings. The answers are fake: no network. */
+class LeverClientTest {
+
+    @Test
+    void readsAllThePartsOfAPosting() {
+        FetchedPosting posting = fetch(json("""
+                [{
+                  "id": "a-1",
+                  "text": "Java Developer",
+                  "categories": {"location": "Paris", "allLocations": ["Paris", "Lyon"], "team": "Tech"},
+                  "description": "<p>We build things.</p>",
+                  "lists": [{"text": "You & us", "content": "<li>3+ years of Java</li>"}],
+                  "additional": "<p>Remote is fine.</p>",
+                  "hostedUrl": "https://jobs.lever.co/acme/a-1",
+                  "createdAt": 1793722404349
+                }]""")).getFirst();
+
+        assertThat(posting.externalId()).isEqualTo("a-1");
+        assertThat(posting.title()).isEqualTo("Java Developer");
+        assertThat(posting.location()).isEqualTo("Paris; Lyon");
+        assertThat(posting.description()).isEqualTo("""
+                <p>We build things.</p>
+                <h3>You &amp; us</h3>
+                <ul><li>3+ years of Java</li></ul>
+                <p>Remote is fine.</p>
+                """);
+        assertThat(posting.url()).isEqualTo("https://jobs.lever.co/acme/a-1");
+        assertThat(posting.publishedAt()).isEqualTo("2026-11-03T16:13:24.349Z");
+    }
+
+    @Test
+    void missingFieldsStayEmptySoTheSyncCanSkipThePosting() {
+        FetchedPosting posting = fetch(json("[{\"id\": \"a-1\", \"text\": \"Java Developer\"}]")).getFirst();
+
+        assertThat(posting.location()).isNull();
+        assertThat(posting.description()).isBlank();
+        assertThat(posting.url()).isNull();
+        assertThat(posting.publishedAt()).isNull();
+    }
+
+    @Test
+    void usesTheMainLocationWhenThereIsNoList() {
+        FetchedPosting posting = fetch(json("[{\"id\": \"a-1\", \"categories\": {\"location\": \"Berlin\"}}]")).getFirst();
+
+        assertThat(posting.location()).isEqualTo("Berlin");
+    }
+
+    @Test
+    void boardWithNoPostingsIsNotAnError() {
+        assertThat(fetch(json("[]"))).isEmpty();
+    }
+
+    /** These must be errors, not empty lists: a failed fetch closes nothing. */
+    @Test
+    void missingBoardAndCutAnswerAreErrors() {
+        assertThatThrownBy(() -> fetch(withResourceNotFound())).isInstanceOf(RestClientException.class);
+        assertThatThrownBy(() -> fetch(json("[{\"id\": \"a-1\"}, {\"id\": \"a-")))
+                .isInstanceOf(RestClientException.class);
+    }
+
+    private static ResponseCreator json(String body) {
+        return withSuccess(body, MediaType.APPLICATION_JSON);
+    }
+
+    private static List<FetchedPosting> fetch(ResponseCreator answer) {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://api.lever.co/v0/postings/acme?mode=json")).andRespond(answer);
+        return new LeverClient(builder).fetchPostings("acme");
+    }
+}

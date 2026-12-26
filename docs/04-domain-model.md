@@ -18,6 +18,9 @@ Only closed_at can be empty: an empty closed_at means the posting is still open.
 location is the text written by the company. How to get countries and cities
 from it is still open: see R10 in 02-requirements.md.
 published_at comes from first_published (Greenhouse) or createdAt (Lever).
+createdAt can be years old (2019, 2020) for a posting that is still open: see R5 in 02-requirements.md.
+Lever splits a posting in parts: description is all of them together (text, lists, closing text),
+because the requirements are often in the lists. If a posting has several places, location has them all: "Paris; Lyon".
 
 ### Analysis (one per JobPosting)
 id, job_posting_id, analyzed_content_hash, is_software_developer,

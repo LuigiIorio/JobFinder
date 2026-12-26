@@ -11,7 +11,7 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
   Failed companies are retried every hour, at most 3 times a day, and after 3 days of failures the log shows an ERROR. If the app was off at 06:00, it catches up at the next start.
 - [x] **Failing companies list**: `GET /companies/failing` lists the companies whose sync is failing and since when, so I don't have to search the logs.
   Also done here: `GET /jobs` now shows the open postings saved in the database, not the live ones from Greenhouse.
-- [ ] **Lever**: postings also come from companies that use Lever.
+- [x] **Lever**: postings also come from companies that use Lever. The first five are Pigment, FINN, Malt, Swile and Brevo.
 - [ ] **100 companies**: the app checks about 100 European tech companies.
 - [ ] **Analysis**: Claude reads each posting once and saves its facts (years, languages, relocation, work mode...) as YES / NO / UNKNOWN. A posting is analyzed again only if its content changes.
 - [ ] **Results page**: a web page shows each posting as a short card (R3) with a link to the original ad (R7) and a freshness label (R11), and can show only new postings (R5).

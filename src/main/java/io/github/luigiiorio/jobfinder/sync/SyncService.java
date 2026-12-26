@@ -35,16 +35,18 @@ public class SyncService {
     private final JobPostingRepository jobPostingRepository;
     private final SyncSchedule schedule;
     private final GreenhouseClient greenhouseClient;
+    private final LeverClient leverClient;
     private final TransactionTemplate transactionTemplate;
     private final Lock oneAtATime = new ReentrantLock();
 
     public SyncService(CompanyRepository companyRepository, JobPostingRepository jobPostingRepository,
                        SyncSchedule schedule, GreenhouseClient greenhouseClient,
-                       TransactionTemplate transactionTemplate) {
+                       LeverClient leverClient, TransactionTemplate transactionTemplate) {
         this.companyRepository = companyRepository;
         this.jobPostingRepository = jobPostingRepository;
         this.schedule = schedule;
         this.greenhouseClient = greenhouseClient;
+        this.leverClient = leverClient;
         this.transactionTemplate = transactionTemplate;
     }
 
@@ -113,7 +115,7 @@ public class SyncService {
     private List<FetchedPosting> fetch(Company company) {
         return switch (company.getAtsType()) {
             case GREENHOUSE -> greenhouseClient.fetchPostings(company.getBoardSlug());
-            case LEVER -> throw new IllegalStateException("Lever is not supported yet");
+            case LEVER -> leverClient.fetchPostings(company.getBoardSlug());
         };
     }
 

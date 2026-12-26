@@ -17,6 +17,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
 
 ## After v1
+- Lever companies hosted on its separate EU server (api.eu.lever.co). None of the companies checked so far uses it.
 - Ordering by preferences (R2)
 - Filters for agencies, freelance, on-call
 - More sources (Ashby, Personio, Workday...)

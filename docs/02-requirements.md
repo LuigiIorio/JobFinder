@@ -36,3 +36,9 @@ To be decided before building R10:
 - The same city can have different names (e.g. Munich / München).
 - One posting can list several cities.
 - A posting can be remote, or have no recognizable city.
+- Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. Not saved for now.
+
+## New only (R5): open point
+To be decided before building R5: what "new" means. On Lever the published date can be years old for a
+posting that is still open, probably because the ad is reused. The database already has both dates:
+published_at (from the job board) and first_seen_at (when the app found it).

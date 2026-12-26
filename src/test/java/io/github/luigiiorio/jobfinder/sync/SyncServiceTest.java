@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.List;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
+import io.github.luigiiorio.jobfinder.company.CompanyRepository;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.RestClientException;
 
-/** Runs the sync on a real PostgreSQL, with fake Greenhouse answers. Companies come from migration V2. */
+/** Runs the sync on a real PostgreSQL, with fake job board answers. Companies come from the migrations. */
 @SpringBootTest
 @ExtendWith(OutputCaptureExtension.class)
 @Import(TestcontainersConfiguration.class)
@@ -37,10 +38,16 @@ class SyncServiceTest {
     JobPostingRepository jobPostingRepository;
 
     @Autowired
+    CompanyRepository companyRepository;
+
+    @Autowired
     JdbcTemplate jdbcTemplate;
 
     @MockitoBean
     GreenhouseClient greenhouseClient; // boards we don't set up return an empty list
+
+    @MockitoBean
+    LeverClient leverClient; // same here
 
     @BeforeEach
     void emptyDatabase() {
@@ -125,7 +132,7 @@ class SyncServiceTest {
 
     @Test
     void companiesAlreadySyncedTodayAreLeftAlone() {
-        assertThat(syncDue()).containsExactlyInAnyOrder("n26", "monzo", "contentful");
+        assertThat(syncDue()).hasSize(allCompanies());
         assertThat(syncDue()).isEmpty();
     }
 
@@ -133,7 +140,7 @@ class SyncServiceTest {
     void onlyTheFailedCompanyIsRetriedAndAtMostThreeTimes() {
         when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
 
-        assertThat(syncDue()).hasSize(3);
+        assertThat(syncDue()).hasSize(allCompanies());
         assertThat(syncDue()).containsExactly("n26");
         assertThat(syncDue()).containsExactly("n26");
         assertThat(syncDue()).isEmpty();
@@ -167,7 +174,7 @@ class SyncServiceTest {
     void failedSaveIsRetriedToo() {
         boardReturns(posting("1", "Java Developer \0", "Berlin"));
 
-        assertThat(syncDue()).hasSize(3);
+        assertThat(syncDue()).hasSize(allCompanies());
         assertThat(syncDue()).containsExactly("n26");
     }
 
@@ -203,6 +210,20 @@ class SyncServiceTest {
 
         assertThat(syncN26().closed()).isEqualTo(1);
         assertThat(stored("1").getClosedAt()).isNotNull();
+    }
+
+    @Test
+    void leverCompaniesAreSyncedToo() {
+        when(leverClient.fetchPostings("pigment")).thenReturn(List.of(posting("a-1", "Java Developer", "Paris; Lyon")));
+
+        syncService.syncAll();
+
+        assertThat(stored("a-1").getLocation()).isEqualTo("Paris; Lyon");
+        assertThat(stored("a-1").isOpen()).isTrue();
+    }
+
+    private int allCompanies() {
+        return (int) companyRepository.count();
     }
 
     private void boardReturns(FetchedPosting... postings) {

@@ -46,10 +46,13 @@ a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-ra
 .counts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 1.25rem 0; padding: 0; list-style: none; color: var(--muted); }
 .counts strong { color: var(--text); }
 
-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
-nav a { padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); text-decoration: none; font-size: .9rem; }
-nav a:hover { border-color: var(--link); }
-nav a[aria-current] { border-color: var(--link); background: var(--link); color: var(--card); }
+.top { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-bottom: 1rem; font-size: .9rem; }
+.top a[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
+
+.period { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.period a { padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); text-decoration: none; font-size: .9rem; }
+.period a:hover { border-color: var(--link); }
+.period a[aria-current] { border-color: var(--link); background: var(--link); color: var(--card); }
 
 article { margin-bottom: 1rem; padding: 1.1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
 h2 { margin: 0; font-size: 1.15rem; line-height: 1.35; overflow-wrap: anywhere; }
@@ -112,6 +115,22 @@ tbody th { font-weight: 600; }
 .answer-yes { color: var(--good); font-weight: 600; }
 .answer-no { color: var(--warn); font-weight: 600; }
 .answer-not_used { color: var(--muted); }
+.posting section > ul:where(:not([class])) { margin: 0 0 .6rem; padding-left: 1.25rem; }
+.posting section > :last-child { margin-bottom: 0; }
+
+.modes { margin: .9rem 0; }
+/* On a phone five columns do not fit: every filter becomes a block, with one line for each mode */
+@media (max-width: 40rem) {
+    .modes, .modes tbody, .modes tr, .modes tbody th, .modes td { display: block; }
+    .modes thead { display: none; }
+    .modes tr { padding: .75rem 0; border-top: 1px solid var(--line); }
+    .modes tbody th, .modes td { padding: 0 0 .25rem; border: 0; }
+    .modes td[data-mode]::before { content: attr(data-mode) " \2192  "; color: var(--muted); }
+}
+
+.warning.beta { margin-top: 1.25rem; }
+.beta strong { margin-right: .35rem; padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 999px; font-size: .8rem; }
+
 .ad { overflow-wrap: anywhere; }
 .ad :is(h1, h2, h3, h4, h5, h6) { margin: 1.1rem 0 .3rem; font-size: 1rem; }
 .ad > h2 { margin-top: 0; font-size: 1.15rem; }

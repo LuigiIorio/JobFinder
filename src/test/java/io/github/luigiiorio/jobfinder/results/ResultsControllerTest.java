@@ -172,7 +172,22 @@ class ResultsControllerTest {
     void aPostingThatWasNotAnalyzedHasNoPage() throws Exception {
         mockMvc.perform(get("/postings/" + save("1", "Waiting Developer", "2026-12-01T10:00:00Z").getId()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/how-filters-work")).andExpect(content().string(containsString("Strict, weak and off")));
+    }
+
+    @Test
+    void explainsHowTheAppWorksAndSaysThatItIsABeta() throws Exception {
+        String link = "href=\"/how-jobfinder-works\"";
+        JobPosting posting = save("1", "Java Developer", "2026-12-01T10:00:00Z");
+        analyzed(posting);
+        mockMvc.perform(get("/"))
+                .andExpect(content().string(stringContainsInOrder(link, "href=\"/how-jobfinder-works#filters\"")));
+        mockMvc.perform(get("/postings/" + posting.getId())).andExpect(content().string(containsString(link)));
+
+        mockMvc.perform(get("/how-jobfinder-works"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("Beta", "they wait to be read", "07:00 and 19:00",
+                        "Stated", "Inferred", "Not stated", "id=\"filters\"",
+                        "Location", "Years", "Level", "Languages", "Relocation")));
     }
 
     @Test

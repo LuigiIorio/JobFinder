@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-    <p><a th:href="@{/}">All the jobs</a></p>
+    <nav th:replace="~{top :: links(null)}"></nav>
     <h1 th:text="${page.card.title}">Backend Developer</h1>
     <p><strong th:text="${page.card.company}">N26</strong> · <span th:text="${page.card.place}">Berlin (Germany)</span></p>
 </header>

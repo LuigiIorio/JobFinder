@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How JobFinder works - JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <nav th:replace="~{top :: links('/how-jobfinder-works')}"></nav>
+    <h1>How JobFinder works</h1>
+</header>
+<main class="posting">
+    <p class="warning beta" th:if="${beta}"><strong>Beta</strong>
+        New jobs are collected every day, but for now they wait to be read, so you do not see them yet.</p>
+
+    <section>
+        <h2>Where the jobs come from</h2>
+        <p>Straight from the companies' own job pages, not from other job sites.</p>
+        <p>Only developer jobs, only where an EU citizen needs no visa: the EU, Norway, Iceland, Liechtenstein and Switzerland.</p>
+    </section>
+
+    <section>
+        <h2>How often they are updated</h2>
+        <p>Every day at <span th:text="${syncTimes}">07:00 and 19:00</span> (Berlin). New jobs are added, closed ones disappear.</p>
+        <p><span class="fresh">Checked today</span>: today the job was still on the company's page.</p>
+        <p><span class="fresh late">Checked yesterday</span>, in orange: the last check did not work, so the job may be closed.</p>
+    </section>
+
+    <section>
+        <h2>What the AI does</h2>
+        <p>It reads each ad once and takes out the facts: years, level, languages, place and more.</p>
+        <ul>
+            <li><strong>Stated</strong>: the ad says it. "2+ years with Java" is 2+ years.</li>
+            <li><strong>Inferred</strong>: the AI works it out. "You will lead the team" is senior.</li>
+            <li><strong>Not stated</strong>: the ad does not say it, and the AI does not guess.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>What the AI can get wrong</h2>
+        <ul>
+            <li>The level is an estimate: the same ad can be read as mid or as senior.</li>
+            <li>An ad that contradicts itself can be misread: one said Paris at the top and London in the text.</li>
+        </ul>
+        <p>So click a job: you see where each answer comes from, and the original ad is one click away.</p>
+    </section>
+
+    <section id="filters">
+        <h2>How the filters work</h2>
+        <p>For each filter, an ad that matches is shown. An ad that says the opposite is hidden, unless the filter is off.</p>
+        <p>The table is about the ads that <strong>do not say it</strong>.</p>
+        <table class="modes">
+            <thead>
+            <tr><th>Filter</th><th>Example</th><th>Strict</th><th>Weak</th><th>Off</th></tr>
+            </thead>
+            <tbody>
+            <tr>
+                <th scope="row">Location</th>
+                <td>You choose Madrid. The ad says only "Spain", in an office</td>
+                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could be Barcelona</td>
+                <td data-mode="Weak"><b class="answer-yes">Shown</b>: it could be Madrid</td>
+                <td data-mode="Off">Never off: choose "All the allowed countries"</td>
+            </tr>
+            <tr>
+                <th scope="row">Years</th>
+                <td>You choose at most 3. The ad does not say the years</td>
+                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could ask for 8</td>
+                <td data-mode="Weak"><b class="answer-yes">Shown</b>: it could ask for 2</td>
+                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if the ad asks for 8</td>
+            </tr>
+            <tr>
+                <th scope="row">Level</th>
+                <td>You choose junior. The AI cannot tell the level</td>
+                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could be senior</td>
+                <td data-mode="Weak"><b class="answer-yes">Shown</b>: it could be junior</td>
+                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if it is senior</td>
+            </tr>
+            <tr>
+                <th scope="row">Languages</th>
+                <td>You speak English. The ad does not talk about languages</td>
+                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could ask for German</td>
+                <td data-mode="Weak"><b class="answer-yes">Shown</b>: ads usually say it when they ask for one</td>
+                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if the ad asks for German</td>
+            </tr>
+            <tr>
+                <th scope="row">Relocation</th>
+                <td>You would move there. The ad does not say if you can</td>
+                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could want somebody who already lives there</td>
+                <td data-mode="Weak"><b class="answer-yes">Shown</b>: it could be fine</td>
+                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if the ad wants somebody who already lives there</td>
+            </tr>
+            </tbody>
+        </table>
+        <ul>
+            <li>With Madrid you also see the remote jobs you can do from Spain.</li>
+            <li>If you choose the years too, the level counts only for the ads that do not say the years.</li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

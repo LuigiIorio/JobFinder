@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- The links at the top of every page. current: the path of the page that is open, null if it has no link here -->
+<nav class="top" aria-label="Pages" th:fragment="links(current)">
+    <a th:href="@{/}" th:attr="aria-current=${current == '/' ? 'page' : null}">Jobs</a>
+    <a th:href="@{/how-jobfinder-works}" th:attr="aria-current=${current == '/how-jobfinder-works' ? 'page' : null}">How JobFinder works</a>
+</nav>
+</body>
+</html>

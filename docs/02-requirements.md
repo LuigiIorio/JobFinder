@@ -24,7 +24,9 @@ Every fact extracted from a posting has three states:
 - UNKNOWN: the posting does not say, or the extraction is not confident
 
 ### Where a fact comes from
-Every fact is shown with its origin, always one short sentence:
+Every fact that has its own filter (place, years, level, languages, relocation) is shown with its origin, always one short sentence.
+Work mode and contract type are shown without it: they have no filter of their own, they are only information on the card.
+The work mode still counts in one case: when I choose a city, the location filter looks at whether the job is remote (R10).
 - Stated: the posting says it. The app shows the sentence copied from the ad (e.g. 2 years: "2+ years of experience with Java"), after checking that it really is there.
 - Inferred: the posting does not say it directly. The app shows Claude's explanation (e.g. senior: leads the team and designs the architecture), marked as inferred, because it can be wrong.
 - Not stated: UNKNOWN, with no sentence and no explanation.
@@ -104,21 +106,22 @@ Every filter starts with a default mode set by the app, and the user can switch 
 One page, as easy to understand as possible, with as few words as possible: short sentences, no technical words, an example instead
 of a definition. If a sentence can go without losing anything, it goes.
 It takes the place of the page "How filters work", which explains only the filters. It is linked at the top of every page.
-At the top, as long as the app is in beta: a "Beta" label and one line that says it openly, for example
-"New jobs are collected twice a day, but for now they wait to be read, so you do not see them yet."
+At the top, as long as the app is in beta: a "Beta" label and one line that says it openly:
+"New jobs are collected every day, but for now they wait to be read, so you do not see them yet."
+The label is there while the automatic reading is off (jobfinder.analysis.automatic), and goes away on its own when it is turned on.
 What it says, in this order:
 1. Where the jobs come from: directly from the job pages of the companies, not from other job sites. Only developer jobs, only in the
    countries where an EU citizen needs no visa.
 2. How often they are updated: every day at 07:00 and 19:00 (Berlin). New jobs are added, closed ones disappear. What "Checked today" means (R11).
 3. What the AI does: it reads each ad once and takes out the facts (years, level, languages, place...). Stated, inferred and not stated.
 4. What the AI can get wrong, said openly: the level is an estimate, and the same ad can be read as mid or as senior; an ad that contradicts
-   itself can be misread. So every fact shows where it comes from, and the original ad is one click away.
+   itself can be misread. So every fact that has its own filter shows where it comes from, and the original ad is one click away.
 5. How the filters work: one line, then a table with one row for each filter. For strict, weak and off it says what happens to the ad
    and why, with a real example. The rules of each filter that are on the page today become part of the table, or go.
 
-The line and the table (first version, the words can still get better):
+The line and the table:
 
-An ad that matches is always shown. An ad that says the opposite is hidden, unless the filter is off. The table is about the ads that do not say it.
+For each filter, an ad that matches is shown. An ad that says the opposite is hidden, unless the filter is off. The table is about the ads that do not say it.
 
 | Filter | Example | Strict | Weak | Off |
 |---|---|---|---|---|
@@ -132,6 +135,7 @@ Two notes under the table: with Madrid you also see the remote jobs you can do f
 for the ads that do not say the years.
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
+The times of the updates and the Beta label are read from the settings, so they cannot be wrong. The rest is text, to change by hand.
 
 ## New only (R5)
 Decided: "new" means found recently by the app (first_seen_at), in the last 24 hours or 7 days.

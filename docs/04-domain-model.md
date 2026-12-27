@@ -43,6 +43,7 @@ Managers who mainly lead people do not count as software developers.
 ### AnalysisOrigin (one per known fact)
 analysis_id, fact, source (STATED | INFERRED), evidence
 Every fact has its origin: source and evidence, one short sentence. A fact without an origin is UNKNOWN.
+The origins of work mode and contract type are saved and checked too, but not shown: they have no filter of their own (02-requirements.md).
 The tech stack has no origin: its names are copied from the ad, and a name that is not there is dropped.
 They are saved in the order in which they first appear in the ad, because the card shows only the first 6 (R3).
 Why a separate table: the values that the filters use stay simple columns, and the origins are only read to be shown.

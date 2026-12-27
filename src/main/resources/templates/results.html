@@ -8,6 +8,7 @@
 </head>
 <body>
 <header>
+    <nav th:replace="~{top :: links('/')}"></nav>
     <h1>JobFinder</h1>
     <p>Developer jobs in Europe where an EU citizen needs no visa</p>
 </header>
@@ -37,7 +38,7 @@
         <p th:if="${page.hidden.byFilter.size() == 1}">Set this filter to weak to show them.</p>
     </div>
 
-    <nav aria-label="New jobs">
+    <nav class="period" aria-label="New jobs">
         <a th:href="@{/}" th:attr="aria-current=${page.days == null ? 'page' : null}">All</a>
         <a th:href="@{/(days=1)}" th:attr="aria-current=${page.days == 1 ? 'page' : null}">Last 24 hours</a>
         <a th:href="@{/(days=7)}" th:attr="aria-current=${page.days == 7 ? 'page' : null}">Last 7 days</a>

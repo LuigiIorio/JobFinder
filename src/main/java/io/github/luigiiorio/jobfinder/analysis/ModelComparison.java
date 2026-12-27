@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -40,8 +41,12 @@ public class ModelComparison {
         this.roundLock = roundLock;
     }
 
-    /** What one model did in this comparison. unusable: answers that are paid but cannot be used. */
-    public record ModelResult(int read, int unusable, int noAnswer, BigDecimal dollars) {
+    /** What one model did in this comparison. */
+    public record ModelResult(
+            @Schema(description = "Ads read, and paid") int read,
+            @Schema(description = "Among them, the answers that cannot be used") int unusable,
+            @Schema(description = "Claude did not answer") int noAnswer,
+            BigDecimal dollars) {
 
         static final ModelResult NONE = new ModelResult(0, 0, 0, BigDecimal.ZERO);
 
@@ -51,8 +56,15 @@ public class ModelComparison {
         }
     }
 
-    /** stopped says why the comparison ended early, null if it did not. */
-    public record Result(int postings, Map<ClaudeModel, ModelResult> models, String stopped) {
+    @Schema(name = "ComparisonResult")
+    public record Result(
+            @Schema(description = "Ads done by every model", example = "30") int postings,
+            @Schema(description = "What each model did, and what it cost", example = """
+                    {"SONNET": {"read": 30, "unusable": 0, "noAnswer": 0, "dollars": 0.332000},
+                     "OPUS": {"read": 30, "unusable": 0, "noAnswer": 0, "dollars": 0.491000}}""")
+            Map<ClaudeModel, ModelResult> models,
+            @Schema(description = "Why the comparison ended early. Null if it did not", types = {"string", "null"}, example = "null")
+            String stopped) {
     }
 
     /** Answers already saved are not paid again. */

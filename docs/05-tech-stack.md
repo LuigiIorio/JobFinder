@@ -16,7 +16,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device |
-| API docs | Swagger (OpenAPI) | API documentation generated from the code |
+| API docs | Swagger (OpenAPI), with springdoc: `/swagger-ui.html` | API documentation generated from the code. The page is public, so recruiters and developers can see and try the API. The commands behind the password show a lock, and without the password they answer 401. A test checks that the locks are where the password is really asked |
 | AI | Claude API, with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |
 | Containers | Docker | Same environment on my PC, in CI and in production |
@@ -112,5 +112,5 @@ At this price the other 1,530 postings cost about 29 dollars.
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security, Spring Boot Actuator, Docker image of the app
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security, Spring Boot Actuator, Swagger (springdoc), Docker image of the app
 - Online on AWS since 27 December 2026: ECS Fargate, RDS, a load balancer with https, CloudFormation, and the automatic update from GitHub Actions

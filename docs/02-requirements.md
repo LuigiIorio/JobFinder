@@ -41,6 +41,7 @@ Years and level are two separate facts:
 - Years: a fact, shown with the sentence copied from the ad. The main filter is "max years". If the ad gives no number, the years are UNKNOWN.
 - Level (junior, mid, senior): always inferred by Claude from responsibilities, years and title together, and shown with its explanation. "Lead the team" or "design the architecture" means senior even without a number. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
 - To be decided in the Filters step: whether the level is also a filter, next to "max years". It matters for ads without a number.
+  To consider: the level is inferred, so it can hide a good ad (example in 05-tech-stack.md, "Decision: Opus 5.6").
 
 
 Rejected postings are not shown at all: the app never shows a posting to say "this is not for you because...". The reason of a verdict (R3) is for the postings I do see.

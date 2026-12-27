@@ -16,7 +16,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
-| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
+| AI | Claude API, with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |
 | Containers | Docker | Same environment on my PC, in CI and in production |
 | HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |
@@ -76,7 +76,15 @@ They agree on 264 facts out of 270 (9 facts per posting, the tech stack is not c
 - A "B2B contract" (common in Poland) is read as FREELANCE by both.
 - Limits of this test: the errors were judged by Claude, not by me. My verdicts come in the Quality check step.
 
-Still open: which model to use.
+### Decision: Opus 5.6
+
+Why: the errors of Sonnet add requirements that the ad does not state (such as "must already live there"), so a filter would hide
+good postings and nobody would notice. The errors of Opus are harmless for the filters. The difference in cost is small:
+about 0.27 dollars a day with the limit of 50.
+Rejected: Sonnet 5.6 (a third cheaper, but see above) and Haiku 5.5 (almost free, but its errors are on country and languages,
+which are filters).
+To remember when deciding whether the level is also a filter: Opus read as SENIOR an ad that asks for 2+ years (Pigment).
+With "max years" that ad passes, with a filter on the level it would be hidden.
 
 ## After v1
 

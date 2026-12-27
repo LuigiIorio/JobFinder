@@ -1,0 +1,232 @@
+package io.github.luigiiorio.jobfinder.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+
+import java.time.Instant;
+
+import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
+import io.github.luigiiorio.jobfinder.company.CompanyRepository;
+import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
+import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** Runs the analysis on a real PostgreSQL, with fake answers of Claude. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class AnalysisServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-10T06:00:10Z");
+    private static final TokenUsage USAGE = new TokenUsage(3000, 0, 1000, 500);
+
+    @Autowired
+    AnalysisService analysisService;
+
+    @Autowired
+    AnalysisRepository analysisRepository;
+
+    @Autowired
+    JobPostingRepository jobPostingRepository;
+
+    @Autowired
+    CompanyRepository companyRepository;
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
+    ClaudeClient claudeClient;
+
+    @BeforeEach
+    void emptyDatabase() {
+        analysisRepository.deleteAll();
+        jobPostingRepository.deleteAll();
+    }
+
+    @Test
+    void savesTheFactsAndDoesNotReadThePostingAgain() throws Exception {
+        save("1");
+        claudeAnswers(TestAnswers.good());
+
+        AnalysisSummary summary = analyze();
+
+        assertThat(summary.analyzed()).isEqualTo(1);
+        assertThat(summary.tokens()).isEqualTo(USAGE);
+        assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
+        assertThat(analyze().analyzed()).isZero();
+        verify(claudeClient, times(1)).read(any());
+
+        mockMvc.perform(get("/analyses"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].company").value("N26"))
+                .andExpect(jsonPath("$[0].status").value("DONE"))
+                .andExpect(jsonPath("$[0].facts.minYears").value(2))
+                .andExpect(jsonPath("$[0].facts.seniority").value("JUNIOR"))
+                .andExpect(jsonPath("$[0].facts.countries", contains("DE")))
+                .andExpect(jsonPath("$[0].facts.origins.MIN_YEARS.evidence").value("2+ years of experience with Java"));
+    }
+
+    @Test
+    void aMadeUpSentenceIsTriedThreeTimesThenThePostingIsFailed() {
+        save("1");
+        claudeAnswers(TestAnswers.withMadeUpSentence());
+
+        assertThat(analyze().failed()).isEqualTo(1);
+        assertThat(status("1")).isEqualTo(AnalysisStatus.WAITING);
+        analyze();
+        analyze();
+
+        assertThat(status("1")).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(stored("1").getAnalysisError()).contains("5+ years of experience");
+        assertThat(analysisRepository.count()).isZero();
+        analyze();
+        verify(claudeClient, times(3)).read(any());
+    }
+
+    @Test
+    void whenClaudeDoesNotAnswerTheAttemptDoesNotCount() {
+        save("1");
+        when(claudeClient.read(any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("no credit")));
+
+        for (int round = 0; round < 4; round++) {
+            assertThat(analyze().noAnswer()).isEqualTo(1);
+        }
+
+        assertThat(status("1")).isEqualTo(AnalysisStatus.WAITING);
+        assertThat(stored("1").getAnalysisAttempts()).isZero();
+    }
+
+    @Test
+    void fiveFailuresInARowStopTheRound() {
+        for (int i = 1; i <= 7; i++) {
+            save("" + i);
+        }
+        when(claudeClient.read(any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("down")));
+
+        assertThat(analyze().stopped()).isEqualTo("5 failures in a row");
+        verify(claudeClient, times(5)).read(any());
+    }
+
+    @Test
+    void failuresThatAreNotInARowDoNotStopTheRound() {
+        for (int i = 1; i <= 9; i++) {
+            save("" + i);
+        }
+        ClaudeClient.Answer good = new ClaudeClient.Answer(TestAnswers.good(), null, USAGE);
+        ClaudeClient.Answer bad = new ClaudeClient.Answer(null, "incomplete answer", USAGE);
+        when(claudeClient.read(any())).thenReturn(bad, bad, bad, bad, good, bad, bad, bad, bad);
+
+        AnalysisSummary summary = analyze();
+
+        assertThat(summary.stopped()).isNull();
+        assertThat(summary.failed()).isEqualTo(8);
+    }
+
+    @Test
+    void aChangedTextIsReadAgainAndTheOldFactsStayUntilThen() throws Exception {
+        save("1");
+        claudeAnswers(TestAnswers.good());
+        analyze();
+
+        JobPosting posting = stored("1");
+        posting.refresh(content("1", TestAnswers.AD + "<p>New: free lunch.</p>"), NOW);
+        jobPostingRepository.save(posting);
+
+        assertThat(status("1")).isEqualTo(AnalysisStatus.WAITING);
+        mockMvc.perform(get("/analyses"))
+                .andExpect(jsonPath("$[0].status").value("WAITING"))
+                .andExpect(jsonPath("$[0].facts.minYears").value(2));
+
+        assertThat(analyze().analyzed()).isEqualTo(1);
+        assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
+        assertThat(analysisRepository.findAll()).singleElement()
+                .extracting(Analysis::getAnalyzedContentHash).isEqualTo(stored("1").getContentHash());
+    }
+
+    @Test
+    void aFailedPostingIsTriedAgainWhenItsTextChanges() {
+        save("1");
+        claudeAnswers(TestAnswers.withMadeUpSentence());
+        analyze();
+        analyze();
+        analyze();
+
+        JobPosting posting = stored("1");
+        posting.refresh(content("1", TestAnswers.AD + "<p>New.</p>"), NOW);
+        jobPostingRepository.save(posting);
+
+        assertThat(status("1")).isEqualTo(AnalysisStatus.WAITING);
+        assertThat(stored("1").getAnalysisAttempts()).isZero();
+        assertThat(stored("1").getAnalysisError()).isNull();
+    }
+
+    @Test
+    void closedPostingsAreNotRead() {
+        save("1");
+        JobPosting posting = stored("1");
+        posting.close(NOW);
+        jobPostingRepository.save(posting);
+
+        analyze();
+
+        verifyNoInteractions(claudeClient);
+    }
+
+    @Test
+    void theManualAnalysisReadsOnlyAsManyPostingsAsAsked() throws Exception {
+        save("1");
+        save("2");
+        save("3");
+        claudeAnswers(TestAnswers.good());
+
+        mockMvc.perform(post("/analysis").param("limit", "2"))
+                .andExpect(jsonPath("$.analyzed").value(2))
+                .andExpect(jsonPath("$.dollars").value(0.0444));
+    }
+
+    private AnalysisSummary analyze() {
+        return analysisService.analyzeWaiting(100);
+    }
+
+    private void claudeAnswers(PostingAnswer facts) {
+        when(claudeClient.read(any())).thenReturn(new ClaudeClient.Answer(facts, null, USAGE));
+    }
+
+    private void save(String id) {
+        jobPostingRepository.save(new JobPosting(companyRepository.findAll().stream()
+                .filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow(),
+                id, content(id, TestAnswers.AD), NOW));
+    }
+
+    private static PostingContent content(String id, String description) {
+        return new PostingContent("Backend Developer", "Berlin, Germany", description, "https://example.com/" + id, NOW);
+    }
+
+    private AnalysisStatus status(String id) {
+        return stored(id).getAnalysisStatus();
+    }
+
+    private JobPosting stored(String id) {
+        return jobPostingRepository.findAll().stream()
+                .filter(posting -> posting.getExternalId().equals(id)).findFirst().orElseThrow();
+    }
+}

@@ -7,7 +7,7 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
-/** When does a company have to be synced? The daily sync time here is 06:00 UTC. */
+/** When does a company have to be synced? The scheduled sync here is once a day, at 06:00 UTC. */
 class CompanyTest {
 
     private static final Instant TODAY = Instant.parse("2026-12-10T06:00:00Z");

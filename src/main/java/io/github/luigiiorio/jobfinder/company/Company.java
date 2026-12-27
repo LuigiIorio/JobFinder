@@ -28,16 +28,16 @@ public class Company {
     private Instant lastSyncedAt; // null if never synced
     private Instant failingSince; // null while the sync works
     private Instant lastFailedAt;
-    private int failedAttempts; // on the day of lastFailedAt
+    private int failedAttempts; // since the last scheduled sync time
 
     protected Company() {
         // for JPA
     }
 
     /**
-     * True if the company was not synced since the last daily sync time and it still has attempts left.
+     * True if the company was not synced since the last scheduled sync time and it still has attempts left.
      *
-     * @param syncTime the most recent daily sync time
+     * @param syncTime the most recent scheduled sync time
      */
     public boolean needsSync(Instant syncTime, int maxAttempts) {
         boolean upToDate = lastSyncedAt != null && !lastSyncedAt.isBefore(syncTime);
@@ -51,7 +51,7 @@ public class Company {
         failedAttempts = 0;
     }
 
-    /** Counts one more failed attempt. The count starts again after each daily sync time. */
+    /** Counts one more failed attempt. The count starts again after each scheduled sync time. */
     public void syncFailed(Instant now, Instant syncTime) {
         failedAttempts = failedAttemptsSince(syncTime) + 1;
         lastFailedAt = now;

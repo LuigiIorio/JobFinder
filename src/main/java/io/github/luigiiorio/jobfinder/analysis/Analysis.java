@@ -1,0 +1,118 @@
+package io.github.luigiiorio.jobfinder.analysis;
+
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.MapKeyEnumerated;
+import jakarta.persistence.OneToOne;
+
+/** The facts Claude found in a posting. Null or an empty list means UNKNOWN: the posting does not say it. */
+@Entity
+public class Analysis {
+
+    public enum Seniority {
+        JUNIOR, MID, SENIOR
+    }
+
+    public enum WorkMode {
+        REMOTE, HYBRID, ONSITE
+    }
+
+    public enum ContractType {
+        PERMANENT, FIXED_TERM, FREELANCE, INTERNSHIP
+    }
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "job_posting_id")
+    private JobPosting jobPosting;
+
+    private String analyzedContentHash;
+    private Instant analyzedAt;
+    private String model;
+
+    private Boolean isSoftwareDeveloper;
+    private List<String> countries;
+    private List<String> cities;
+    private Integer minYears;
+    @Enumerated(EnumType.STRING)
+    private Seniority seniority;
+    private List<String> requiredLanguages;
+    private Boolean residenceRequired;
+    @Enumerated(EnumType.STRING)
+    private WorkMode workMode;
+    @Enumerated(EnumType.STRING)
+    private ContractType contractType;
+    private List<String> techStack;
+
+    @ElementCollection
+    @CollectionTable(name = "analysis_origin", joinColumns = @JoinColumn(name = "analysis_id"))
+    @MapKeyColumn(name = "fact")
+    @MapKeyEnumerated(EnumType.STRING)
+    private Map<Fact, Origin> origins = new EnumMap<>(Fact.class);
+
+    protected Analysis() {
+        // for JPA
+    }
+
+    public Analysis(JobPosting jobPosting) {
+        this.jobPosting = jobPosting;
+    }
+
+    /** Saves what Claude found, in place of the facts of an older text. */
+    public void update(Facts facts, String model, Instant now) {
+        analyzedContentHash = jobPosting.getContentHash();
+        analyzedAt = now;
+        this.model = model;
+        isSoftwareDeveloper = facts.softwareDeveloper();
+        countries = facts.countries();
+        cities = facts.cities();
+        minYears = facts.minYears();
+        seniority = facts.seniority();
+        requiredLanguages = facts.requiredLanguages();
+        residenceRequired = facts.residenceRequired();
+        workMode = facts.workMode();
+        contractType = facts.contractType();
+        techStack = facts.techStack();
+        origins.clear();
+        origins.putAll(facts.origins());
+    }
+
+    public Facts facts() {
+        return new Facts(isSoftwareDeveloper, countries, cities, minYears, seniority, requiredLanguages,
+                residenceRequired, workMode, contractType, techStack, Map.copyOf(origins));
+    }
+
+    public JobPosting getJobPosting() {
+        return jobPosting;
+    }
+
+    public String getAnalyzedContentHash() {
+        return analyzedContentHash;
+    }
+
+    public Instant getAnalyzedAt() {
+        return analyzedAt;
+    }
+
+    public String getModel() {
+        return model;
+    }
+}

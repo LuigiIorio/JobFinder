@@ -4,6 +4,8 @@ import java.time.Instant;
 
 import io.github.luigiiorio.jobfinder.company.Company;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -35,6 +37,11 @@ public class JobPosting {
     private Instant lastSeenAt;
     private Instant closedAt; // null while the posting is open
 
+    @Enumerated(EnumType.STRING)
+    private AnalysisStatus analysisStatus = AnalysisStatus.WAITING;
+    private int analysisAttempts; // failed attempts on the current text
+    private String analysisError; // null unless the last attempt failed
+
     protected JobPosting() {
         // for JPA
     }
@@ -55,6 +62,9 @@ public class JobPosting {
     public boolean refresh(PostingContent content, Instant now) {
         boolean changed = !contentHash.equals(content.hash());
         boolean reopened = closedAt != null;
+        if (changed) {
+            waitForAnalysis();
+        }
         apply(content);
         lastSeenAt = now;
         closedAt = null;
@@ -64,6 +74,27 @@ public class JobPosting {
     /** The posting is no longer on the job board. It is closed, never deleted. */
     public void close(Instant now) {
         closedAt = now;
+    }
+
+    public void analysisDone() {
+        analysisStatus = AnalysisStatus.DONE;
+        analysisError = null;
+    }
+
+    /** Counts one more failed attempt. After the last one the app stops trying until the text changes. */
+    public void analysisFailed(String error, int maxAttempts) {
+        analysisAttempts++;
+        analysisError = error;
+        if (analysisAttempts >= maxAttempts) {
+            analysisStatus = AnalysisStatus.FAILED;
+        }
+    }
+
+    /** The text is new: Claude has to read it, with all its attempts again. An older analysis stays until then. */
+    private void waitForAnalysis() {
+        analysisStatus = AnalysisStatus.WAITING;
+        analysisAttempts = 0;
+        analysisError = null;
     }
 
     public boolean isOpen() {
@@ -81,6 +112,10 @@ public class JobPosting {
 
     public Long getId() {
         return id;
+    }
+
+    public Company getCompany() {
+        return company;
     }
 
     public String getExternalId() {
@@ -121,5 +156,17 @@ public class JobPosting {
 
     public Instant getClosedAt() {
         return closedAt;
+    }
+
+    public AnalysisStatus getAnalysisStatus() {
+        return analysisStatus;
+    }
+
+    public int getAnalysisAttempts() {
+        return analysisAttempts;
+    }
+
+    public String getAnalysisError() {
+        return analysisError;
     }
 }

@@ -8,12 +8,14 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
   the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
-- Refresh: one automatic check per day. New postings are added, closed ones disappear. A company that fails is retried a few times on the same day.
+- Refresh: two automatic checks per day, at 19:00 and 07:00 (Berlin). New postings are added, closed ones disappear. A company that fails is retried a few times after each check.
+  Why 19:00: 87% of the postings are out by then (934 open postings of the last 90 days), so in the evening I can already apply to the ones of the day. Why also 07:00: it adds the ones published in the late evening.
+  Rejected: a sync every hour. The app would see a change within 1 hour instead of 12 at most, but the benefit is too small for v1, with 12 times more requests to the job boards.
 - Roles: software developer only. A cheap title filter (keywords, no LLM) removes non-developer roles during the sync, before saving: they never enter the database. The analysis then checks the role again on the full text.
 - Places: allowed countries only (R4). A cheap location filter (names of countries and cities, no LLM) removes the postings that are clearly elsewhere during the sync, before saving, so we never pay to analyze them. When in doubt the posting is saved and the analysis decides on the full text.
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: we start with a strong model (Opus 5.6), and the 50-posting check says whether it is good enough.
-- Filters: location (one or more countries, or one or more cities, or all the allowed countries, R10), seniority, languages, relocation, each with strict / weak / off. The "How filters work" page (R9) is built together with them.
-- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11).
+- Filters: location (one or more countries, or one or more cities, or all the allowed countries, R10), max years of experience, languages, relocation, each with strict / weak / off. The "How filters work" page (R9) is built together with them.
+- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), number of postings waiting for analysis (R12), warning on changed postings (R13), posting page with the table of my filters (R14).
 - Quality: 50 postings judged by me; an automated test compares my verdicts with the app's.
 - One user (me), no login. My filters and applied/hidden postings are saved in the database.
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.

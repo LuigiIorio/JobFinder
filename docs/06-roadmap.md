@@ -7,17 +7,19 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
 - [x] **Saved postings**: a sync, started by hand with `POST /sync`, stores new postings, updates changed ones and closes the ones that disappeared. Invalid postings are skipped, and each sync ends with a summary per company.
 - [x] **Automatic checks**: tests run on GitHub Actions on every push.
 - [x] **Developer roles only**: a cheap title filter drops non-developer postings during the sync, before they are saved.
-- [x] **Daily refresh**: the sync runs on its own every day at 06:00 (Berlin time). If one company fails, the others are still updated.
-  Failed companies are retried every hour, at most 3 times a day, and after 3 days of failures the log shows an ERROR. If the app was off at 06:00, it catches up at the next start.
+- [x] **Daily refresh**: the sync runs on its own every day at 07:00 and 19:00 (Berlin time; it was only 06:00 at first). If one company fails, the others are still updated.
+  Failed companies are tried again every hour, at most 3 times for each scheduled sync, and after 3 days of failures the log shows an ERROR. If the app was off at 07:00 or 19:00, it catches up at the next start.
 - [x] **Failing companies list**: `GET /companies/failing` lists the companies whose sync is failing and since when, so I don't have to search the logs.
   Also done here: `GET /jobs` now shows the open postings saved in the database, not the live ones from Greenhouse.
 - [x] **Lever**: postings also come from companies that use Lever. The first five are Pigment, FINN, Malt, Swile and Brevo.
 - [x] **100 companies**: the app checks 154 tech companies that hire developers in Europe.
 - [x] **Allowed countries only**: a cheap location filter drops the postings in places where an EU citizen needs a visa (UK, US...), before they are saved. Unclear locations pass, and the analysis decides later.
 - [ ] **Analysis**: Claude reads each posting once and saves its facts (years, languages, relocation, work mode...) as YES / NO / UNKNOWN. A posting is analyzed again only if its content changes. It also finds out where the job can be done when the location is unclear; if it cannot, the posting goes to "needs review".
-- [ ] **Results page**: a web page shows each posting as a short card (R3) with a link to the original ad (R7) and a freshness label (R11), and can show only new postings (R5).
-- [ ] **Filters**: I set location (R10), seniority, languages and relocation, each strict / weak / off. Every posting gets a verdict with its reason, and a page explains how the filters work (R9).
-- [ ] **Online**: the app runs in Docker on AWS. `POST /sync` is protected or removed before that. An ERROR in the log sends me an email.
+  It runs after each sync, and failed analyses are tried again on their own (rules in 04-domain-model.md).
+  Done: the code, with tests on fake answers. Missing: a trial on about 20 real postings to check the facts and the cost, then turning on the automatic analysis.
+- [ ] **Results page**: a web page shows each posting as a short card (R3) with a link to the original ad (R7) and a freshness label (R11), and can show only new postings (R5). It shows only analyzed postings, says how many are waiting (R12) and warns when the text of a posting has changed (R13).
+- [ ] **Filters**: I set location (R10), max years of experience, languages and relocation, each strict / weak / off. Every posting gets a verdict with its reason, and a page explains how the filters work (R9). When I click a posting, its page starts with a table that shows how it matches my filters and why (R14).
+- [ ] **Online**: the app runs in Docker on AWS. `POST /sync` and `POST /analysis` (it spends money) are protected or removed before that. An ERROR in the log sends me an email.
 - [ ] **Applied, hidden, needs review**: I can mark postings as applied or hidden (R6) and see a separate "needs review" list (R8).
 - [ ] **API docs**: the REST API is documented with Swagger.
 - [ ] **Quality check**: 50 postings judged by me; an automated test checks that the app agrees at least 9 times out of 10.

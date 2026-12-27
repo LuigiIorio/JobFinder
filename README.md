@@ -12,11 +12,13 @@ Docker Desktop must be running: the app starts its PostgreSQL database on its ow
 
     ./mvnw spring-boot:run
 
-- While the app is on, it downloads and saves the postings every day at 06:00 (Berlin time).
-  If it was off at that time, it catches up when it starts
+- While the app is on, it downloads and saves the postings every day at 07:00 and 19:00 (Berlin time).
+  If it was off at those times, it catches up when it starts
 - To do it right away: `POST http://localhost:8080/sync`
   (in IntelliJ, open `http/sync.http` and click the green arrow)
 - Open postings saved in the database: http://localhost:8080/jobs
 - Companies whose sync is failing: http://localhost:8080/companies/failing
+- To have Claude read a few postings: set the environment variable `ANTHROPIC_API_KEY`, then use `http/analysis.http`.
+  It spends real money: the answer says how much. The facts found: http://localhost:8080/analyses
 
 Docs: see the `docs` folder.

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Checks at startup and then every hour if some companies are behind, and syncs only those.
- * This one rule covers the daily sync, the retries after a failure and the catch-up after the app was off.
+ * This one rule covers the two daily syncs, the retries after a failure and the catch-up after the app was off.
  */
 @Component
 @ConditionalOnProperty("jobfinder.sync.automatic")

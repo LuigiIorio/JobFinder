@@ -13,12 +13,13 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Database | PostgreSQL | Relational data with unique constraints; free and widely used |
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |
 | Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...) |
-| Daily sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for one job a day |
+| Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
-| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost: about 0.40 dollars a day (estimate) is fine if the app finds the right jobs |
+| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. Rough estimate, to be measured on about 20 postings before the first full run: 0.04-0.06 dollars per posting, so 60-100 dollars for the first 1,630 postings. The old estimate of 0.40 dollars a day was too low |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |
 | Containers | Docker | Same environment on my PC, in CI and in production |
+| HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |
 | Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
 | CI/CD | GitHub Actions | Tests run on every push |
 | Cloud | AWS | Deployed as soon as v1 works end to end |
@@ -29,5 +30,5 @@ One line per choice: what we use and why. A new technology is added only when a 
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler
-- Next: analysis with the Claude API
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup
+- Next: measure the analysis on real postings, then Thymeleaf for the results page

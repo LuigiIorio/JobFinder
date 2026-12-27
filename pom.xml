@@ -52,6 +52,18 @@
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+		<!-- Official Claude client: reads the postings -->
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>3.27.0</version>
+		</dependency>
+		<!-- Turns the HTML of the postings into plain text -->
+		<dependency>
+			<groupId>org.jsoup</groupId>
+			<artifactId>jsoup</artifactId>
+			<version>1.24.1</version>
+		</dependency>
 		<!-- Development only: starts compose.yaml with the app, left out of the final jar -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

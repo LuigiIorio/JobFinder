@@ -5,8 +5,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -15,8 +13,10 @@ import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
+import io.github.luigiiorio.jobfinder.posting.PostingLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -26,8 +26,8 @@ public class SyncService {
 
     private static final Logger log = LoggerFactory.getLogger(SyncService.class);
 
-    /** After this many failures a company waits for the next daily sync. */
-    static final int MAX_ATTEMPTS_PER_DAY = 3;
+    /** After this many failures a company waits for the next scheduled sync. */
+    static final int MAX_ATTEMPTS = 3;
     /** After this many days of failures somebody has to look at the company. */
     static final int ALERT_AFTER_DAYS = 3;
 
@@ -37,17 +37,21 @@ public class SyncService {
     private final GreenhouseClient greenhouseClient;
     private final LeverClient leverClient;
     private final TransactionTemplate transactionTemplate;
-    private final Lock oneAtATime = new ReentrantLock();
+    private final PostingLock postingLock;
+    private final ApplicationEventPublisher events;
 
     public SyncService(CompanyRepository companyRepository, JobPostingRepository jobPostingRepository,
                        SyncSchedule schedule, GreenhouseClient greenhouseClient,
-                       LeverClient leverClient, TransactionTemplate transactionTemplate) {
+                       LeverClient leverClient, TransactionTemplate transactionTemplate,
+                       PostingLock postingLock, ApplicationEventPublisher events) {
         this.companyRepository = companyRepository;
         this.jobPostingRepository = jobPostingRepository;
         this.schedule = schedule;
         this.greenhouseClient = greenhouseClient;
         this.leverClient = leverClient;
         this.transactionTemplate = transactionTemplate;
+        this.postingLock = postingLock;
+        this.events = events;
     }
 
     /** Syncs every company, even the ones already up to date. */
@@ -55,19 +59,17 @@ public class SyncService {
         return sync(company -> true);
     }
 
-    /** Syncs only the companies that are behind: not synced since the last daily sync time, with attempts left. */
+    /** Syncs only the companies that are behind: not synced since the last scheduled sync time, with attempts left. */
     public List<CompanySyncResult> syncDue() {
-        return sync(company -> company.needsSync(schedule.lastSyncTime(Instant.now()), MAX_ATTEMPTS_PER_DAY));
+        return sync(company -> company.needsSync(schedule.lastSyncTime(Instant.now()), MAX_ATTEMPTS));
     }
 
-    /** One sync at a time: if another one is running, this one waits for it to finish. */
+    /** One sync at a time, and never together with an analysis: if one is running, this one waits. */
     private List<CompanySyncResult> sync(Predicate<Company> toSync) {
-        oneAtATime.lock();
-        try {
-            return companyRepository.findAll().stream().filter(toSync).map(this::syncCompany).toList();
-        } finally {
-            oneAtATime.unlock();
-        }
+        List<CompanySyncResult> results = postingLock.run(() ->
+                companyRepository.findAll().stream().filter(toSync).map(this::syncCompany).toList());
+        events.publishEvent(new SyncFinished());
+        return results;
     }
 
     private CompanySyncResult syncCompany(Company company) {
@@ -101,8 +103,8 @@ public class SyncService {
             current.syncFailed(now, schedule.lastSyncTime(now));
             return current;
         });
-        log.warn("Sync {}: failed, nothing changed (failure {} today, automatic retries stop at {})",
-                slug, failed.getFailedAttempts(), MAX_ATTEMPTS_PER_DAY, error);
+        log.warn("Sync {}: failed, nothing changed (failure {} since the last scheduled sync, automatic retries stop at {})",
+                slug, failed.getFailedAttempts(), MAX_ATTEMPTS, error);
         if (failed.daysFailing(now) >= ALERT_AFTER_DAYS) {
             log.error("Sync {}: FAILING FOR {} DAYS, check its job board by hand", slug, failed.daysFailing(now));
         }

@@ -1,0 +1,7 @@
+### Have Claude read the 20 newest waiting postings, and see how much it cost. It spends real money.
+# It needs the environment variable ANTHROPIC_API_KEY, set before starting the app.
+# @timeout 900
+POST http://localhost:8080/analysis?limit=20
+
+### The facts found so far, with the sentence each one comes from.
+GET http://localhost:8080/analyses

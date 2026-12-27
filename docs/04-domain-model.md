@@ -12,9 +12,10 @@ migrations (V2, then a new migration for every change), never kept in app config
 
 ### JobPosting
 id, company_id, external_id, title, location, description, url,
-content_hash, published_at, first_seen_at, last_seen_at, closed_at
+content_hash, published_at, first_seen_at, last_seen_at, closed_at,
+analysis_status (WAITING | DONE | FAILED), analysis_attempts, analysis_error
 Unique: (company_id, external_id)
-Only closed_at can be empty: an empty closed_at means the posting is still open.
+Only closed_at and analysis_error can be empty: an empty closed_at means the posting is still open.
 location is the text written by the company. How to get countries and cities
 from it is still open: see R10 in 02-requirements.md.
 published_at comes from first_published (Greenhouse) or createdAt (Lever).
@@ -23,10 +24,43 @@ Lever splits a posting in parts: description is all of them together (text, list
 because the requirements are often in the lists. If a posting has several places, location has them all: "Paris; Lyon".
 
 ### Analysis (one per JobPosting)
-id, job_posting_id, analyzed_content_hash, is_software_developer,
-min_years, seniority (JUNIOR | MID | SENIOR), required_languages,
-residence_required, work_mode, contract_type, tech_stack
-A missing or uncertain value means UNKNOWN.
+id, job_posting_id, analyzed_content_hash, analyzed_at, model, is_software_developer,
+countries, cities, min_years, seniority (JUNIOR | MID | SENIOR), required_languages,
+residence_required, work_mode (REMOTE | HYBRID | ONSITE),
+contract_type (PERMANENT | FIXED_TERM | FREELANCE | INTERNSHIP), tech_stack
+An empty value or an empty list means UNKNOWN.
+Which facts: the ones the v1 filters and the card (R3) need. Agencies and on-call are not asked: nobody would look at
+them for months, so their errors would stay hidden. Accepted downside: to add a fact later, Claude has to read
+all the open postings again, and it is paid again.
+countries has ISO codes (DE, IT), plus EU when the job can be done from any allowed country (remote in the EU, in Europe, in the world).
+cities, countries and languages always have English names or codes, so Munich and München are the same city.
+Years and level are two separate facts. min_years is a fact: always STATED, with the sentence copied from the ad, never worked out
+from the level. The main filter is "max years". seniority is always INFERRED: Claude works it out from responsibilities, years and
+title together, and explains why. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior).
+If the ad does not say the level and there are only the years: 0-2 is JUNIOR (so "2+ years" is junior), 3-5 is MID, more is SENIOR.
+Managers who mainly lead people do not count as software developers.
+
+### AnalysisOrigin (one per known fact)
+analysis_id, fact, source (STATED | INFERRED), evidence
+Every fact has its origin: source and evidence, one short sentence. A fact without an origin is UNKNOWN.
+The tech stack has no origin: its names are copied from the ad, and a name that is not there is dropped.
+Why a separate table: the values that the filters use stay simple columns, and the origins are only read to be shown.
+STATED: evidence is the sentence copied from the posting. INFERRED: evidence is Claude's explanation.
+Why: a copied sentence can be checked at a glance, and the app can check that it really is in the text.
+An explanation is used only when there is nothing to copy.
+Rejected: only the value (to check it, somebody has to read the whole ad again), only explanations
+(they sound right even when they are wrong) and only sentences (seniority often comes from several parts of the text).
+Check: for every STATED fact the app searches the copied sentence in the text of the posting. It is a plain text search
+(spaces, upper/lower case and formatting do not count), with no second call to Claude. It proves that the sentence exists,
+not that Claude understood it. An INFERRED fact cannot be checked by code, so the user sees it marked as inferred.
+Rejected: trusting Claude with no check (a made-up sentence could reject a good posting and nobody would notice)
+and only counting the missing sentences in the log (meanwhile the filters would use made-up facts).
+If a sentence is not in the text, the whole analysis counts as a failed attempt and is not saved: the posting is analyzed
+again, at most 3 times, then it goes to "needs review" (see the retry rules below). Each case is logged, to know how often it happens.
+Why: what the app shows as a fact must be reliable, and a second reading often fixes it.
+Rejected: keeping the fact marked as "not verified" (the filters would use it, and could reject a good posting unseen)
+and turning only that fact into UNKNOWN (with a weak filter, a posting that really asks for 5 years would pass).
+Accepted downside: one wrong sentence makes the app pay for the whole reading again. To check again after the first real analyses.
 
 ### FilterSettings (single row in v1)
 countries, cities, max_years, max_years_mode, accepted_languages,
@@ -40,6 +74,7 @@ id, job_posting_id, type (APPLIED | HIDDEN), created_at
 ## Relations
 Company 1 -> many JobPosting
 JobPosting 1 -> 0..1 Analysis
+Analysis 1 -> many AnalysisOrigin
 JobPosting 1 -> many UserAction
 
 ## Rules
@@ -51,9 +86,9 @@ JobPosting 1 -> many UserAction
 - Failed company: if the fetch or the save of one company fails, nothing changes for
   that company, the error is logged and the sync goes on with the next one.
 - Automatic sync: at startup and every hour the app syncs only the companies that are behind:
-  not synced since the last 06:00 (Berlin) and with attempts left. This one rule covers
-  the daily sync, the retries, and the catch-up when the app was off at 06:00.
-- Retries: after 3 failures a company waits for the next 06:00, then it is tried again.
+  not synced since the last scheduled time (07:00 or 19:00, Berlin) and with attempts left. This one rule
+  covers the two daily syncs, the retries, and the catch-up when the app was off at that time.
+- Retries: after 3 failures a company waits for the next scheduled time, then it is tried again.
   Why per company: one broken job board must not touch the others or be forgotten.
   Rejected: one global "sync done" date (failed companies stay old until the next day,
   and nobody notices) and never retrying again (a company would stay lost after it is fixed).
@@ -66,6 +101,43 @@ JobPosting 1 -> many UserAction
   the job boards, so it works and stays fast even when one of them is down.
 - A manual sync (POST /sync) always syncs every company, and its failures count as attempts.
 - One sync at a time: a second one waits for the first to finish.
+- Sync and analysis are two separate processes: the sync does its job even when Claude is down,
+  and a failed analysis never counts as a failure of the company.
+- When the analysis runs: at every hourly check, right after the sync. First the companies that are behind,
+  then the open postings that need an analysis (never analyzed, or content changed).
+  It never runs together with a sync, so it does not read a posting that is about to change: if a sync
+  has to start, the analysis stops between one posting and the next, and goes on after the sync.
+  Rejected: analyzing during the sync (it mixes two processes, and a Claude outage would block new
+  postings), an analysis on its own timer (it could read a posting while the sync is changing it),
+  and an analysis at a fixed time (it would miss the postings of a company synced later by a retry).
+- Analysis retries, per posting: at most 3 attempts, one per hourly check. Then the app stops trying until the
+  content changes, because the same text would almost always fail again and every attempt costs money.
+  The verdict of that posting is NEEDS_REVIEW, so it does not disappear.
+  If Claude does not answer (down, no credit, no key), it does not count as an attempt: the posting did nothing wrong.
+  The rule is simple: no answer does not count and costs nothing, an answer that cannot be used counts and is paid.
+- Analysis circuit breaker: after 5 failures in a row the analysis stops, and starts again at the next hourly check.
+  In a row, not in total: 5 failures spread over 1,630 postings are normal, 5 in a row mean a general problem.
+- How sync and analysis take turns: they share one lock. The sync takes it for all the companies, the analysis for one
+  posting at a time, so a sync waits for one posting at most. The analysis starts from a "sync finished" event:
+  the sync does not know the analysis exists. It runs on its own thread, so a long round never delays a sync.
+- Turning it on: the automatic analysis is off (jobfinder.analysis.automatic) until its cost is measured.
+  POST /analysis?limit=20 analyzes a few postings by hand and says how much it cost. GET /analyses shows the facts found.
+- Analysis status: WAITING means Claude has not read the current text yet, it is only a matter of time.
+  FAILED means something is broken: 3 attempts failed, and analysis_error says why. DONE means the facts are saved.
+  They are never mixed, otherwise a real problem would be hidden among postings that are just waiting.
+- A posting waiting for its first analysis is not shown. The page only says how many are waiting (R12).
+  Why: without the analysis the filters cannot work, and the app is useless without its filters.
+  Rejected: showing it in the normal list without a verdict (the user would see postings that do not match
+  the filters, like on other job sites) and putting it in "needs review" (it mixes waiting with broken).
+  Accepted downside: if Claude is down, the new postings are counted but cannot be seen until it is back.
+- An analyzed posting whose text changes goes back to WAITING, with its attempts at zero, and keeps its old analysis
+  until the new one is ready. It stays visible with the old verdict and a warning (R13).
+  Why: seeing for a while a posting that may no longer match is better than losing one that may still match,
+  and the original ad is one click away (R7). The filters still work, on the facts of the previous text.
+  Rejected: hiding it (a posting disappears even for a comma, and for a whole evening if Claude is down),
+  the old verdict without a warning (the user knows nothing about the change) and moving it to
+  "needs review" (it mixes waiting with postings to check).
+  If the new analysis fails 3 times, the posting goes to "needs review" like the others.
 - Reopening: if a closed posting comes back, closed_at is cleared.
 - Verdict: PASS | FAIL | NEEDS_REVIEW is not stored.
   It is computed on each search from Analysis and FilterSettings.

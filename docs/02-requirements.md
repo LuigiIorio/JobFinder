@@ -16,6 +16,8 @@
 - R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The page says how many are waiting (e.g. "23 postings waiting for analysis").
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old verdict and a warning ("The text of this ad has changed, and the new one is not analyzed yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 Posting page: when I click a posting, the first thing I see is a table with one row per filter: what I asked for, what the posting says, and where that comes from (see "Where a fact comes from"). So I understand at once why the posting matched. If the posting does not say it and the filter is weak, the row says so. The text of the ad comes after the table. The list keeps only the short card (R3), without sentences or explanations.
+- R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
+  It must be online before the post on LinkedIn, so whoever arrives from there can reach me. I give the three addresses when the page is built.
 
 ## Filter logic
 Every fact extracted from a posting has three states:
@@ -127,9 +129,14 @@ For each filter, an ad that matches is shown. An ad that says the opposite is hi
 |---|---|---|---|---|
 | Location | You choose Madrid. The ad says only "Spain", in an office | Hidden: it could be Barcelona | Shown: it could be Madrid | Never off: choose "All the allowed countries" |
 | Years | You choose at most 3. The ad does not say the years | Hidden: it could ask for 8 | Shown: it could ask for 2 | Shown, even if the ad asks for 8 |
-| Level | You choose junior. The AI cannot tell the level | Hidden: it could be senior | Shown: it could be junior | Shown, even if it is senior |
+| Level | You choose junior. The AI always estimates the level | No difference: shown if the estimate is junior, hidden if it is mid or senior | The same as strict (one cell on the page) | Shown, even if it is senior |
 | Languages | You speak English. The ad does not talk about languages | Hidden: it could ask for German | Shown: ads usually say it when they ask for one | Shown, even if the ad asks for German |
 | Relocation | You would move there. The ad does not say if you can | Hidden: it could want somebody who already lives there | Shown: it could be fine | Shown, even if the ad wants somebody who already lives there |
+
+Why the level is different: the AI always estimates it, so it is never "not said", and strict and weak do the same thing. What counts is only
+whether the filter is on or off.
+The only exception is an ad with no clue at all, for which the AI may give no level: strict hides it and weak shows it. It never happened in the
+100 postings of the trial, so the page does not talk about it.
 
 Two notes under the table: with Madrid you also see the remote jobs you can do from Spain, and if you choose the years too, the level counts only
 for the ads that do not say the years.

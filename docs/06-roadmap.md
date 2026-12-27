@@ -27,6 +27,7 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
 - [x] **How JobFinder works**: one page, linked at the top of every page, explains in the simplest words where the jobs come from, how often they are updated, what the AI does and what it can get wrong, and how the filters work, with a table: one row for each filter, and an example of strict, weak and off (R9). As few words as possible. A "Beta" label and one line say openly that new jobs wait to be read. It takes the place of "How filters work".
   The Beta label goes away on its own when the automatic reading is turned on.
 - [ ] **Online (beta)**: the app runs in Docker on AWS. The automatic reading is still off, until the quality check. `POST /sync` and `POST /analysis` (it spends money) are protected or removed before that. An ERROR in the log sends me an email.
+- [ ] **Contact**: a page with my email, LinkedIn and GitHub, linked at the top of every page (R15). It must be online before the post on LinkedIn. I give the three addresses when we build it.
 - [ ] **Applied, hidden, needs review**: I can mark postings as applied or hidden (R6) and see a separate "needs review" list (R8).
 - [ ] **API docs**: the REST API is documented with Swagger.
 - [ ] **Quality check**: 50 postings judged by me; an automated test checks that the app agrees at least 9 times out of 10.

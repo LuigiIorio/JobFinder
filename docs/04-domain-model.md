@@ -18,8 +18,8 @@ analysis_status (WAITING | DONE | FAILED), analysis_attempts, analysis_error, bo
 Unique: (company_id, external_id)
 Only closed_at, analysis_error and board_work_mode can be empty: an empty closed_at means the posting is still open.
 board_work_mode is a field of Lever (workplaceType). It is empty for Greenhouse, or if the company did not choose it.
-location is the text written by the company. How to get countries and cities
-from it is still open: see R10 in 02-requirements.md.
+location is the text written by the company. The sync uses it to drop the postings that are clearly elsewhere (see Rules).
+The location filter (R10 in 02-requirements.md) uses countries and cities of the Analysis, which Claude takes from the whole ad.
 published_at comes from first_published (Greenhouse) or createdAt (Lever).
 createdAt can be years old (2019, 2020) for a posting that is still open: see R5 in 02-requirements.md.
 Lever splits a posting in parts: description is all of them together (text, lists, closing text),

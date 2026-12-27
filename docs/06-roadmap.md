@@ -5,13 +5,17 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 ## Next
 
 1. **Quality check**: I judge 50 postings, and an automated test checks that the app agrees at least 9 times out of 10.
-   The 50 postings are chosen and the page to judge them is ready. My verdicts are missing, then the test ([how it works](03-v1-scope.md#in-v1)).
+   First my verdicts, on the page that is already there, then the test ([how it works](03-v1-scope.md#in-v1)).
+   To decide first: whether the ads that let me choose between home and office (26, 44 and 49) count as hybrid or remote.
 2. **Automatic reading on**: new jobs are read on their own, the old ones are read too, and the "Beta" label goes away.
+   Needed first: a top-up of the Claude credit ([what the old jobs cost](05-tech-stack.md#trial-on-real-postings-27-december-2026)).
    To decide first: how to share the 50 readings of a day between old and new jobs ([rules](04-domain-model.md#rules)).
-3. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
-   ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
-4. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
+3. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
    ([R6 and R8](02-requirements.md#user-stories)). To decide first: who can mark a job, and where it is saved.
+4. **More sources**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
+   To decide first: which ones, looking at how many companies and how many developer jobs each one adds.
+5. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
+   ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
 
 Why this order: a visitor must find a live site, with new jobs every day. Marking jobs is useful mostly to me, so it comes after.
 

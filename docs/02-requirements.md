@@ -76,7 +76,7 @@ Years and level are two separate facts:
 - Of the 97 postings, 71 say nothing about languages. I searched their texts: none of them asks for another language anywhere.
   So the languages filter starts in weak mode: strict would hide 71 good postings to avoid none.
 - "The ad is written in English" does not mean that it asks for English. In the trial Claude made this mistake 7 times: harmless for who speaks
-  English, but to fix in the instructions before reading the old postings.
+  English, and fixed in the instructions after the trial (05-tech-stack.md).
 
 ### Modes at the start
 Location strict, years weak, level weak, languages weak, relocation off. A filter without a value (no years, no level, no languages)

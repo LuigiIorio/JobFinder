@@ -4,7 +4,8 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse and Lever only, with a list of 154 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
+- Sources: Greenhouse and Lever for now, with a list of 154 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
+- More sources, before the end of the beta: other job boards besides Greenhouse and Lever (Ashby, Personio, Workday...). Still open: which ones, looking at how many companies and how many developer postings each one adds.
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
   the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
@@ -108,7 +109,6 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Tech stack on the card: the technologies of the user's preferences come first.
 - One card for the same job published once per country (numbers and reasons in 04-domain-model.md). In v1 there is one card for each ad.
 - Filters for agencies, freelance, on-call
-- More sources (Ashby, Personio, Workday...)
-- Title filter in other languages (Entwickler, Développeur...). Not needed in v1: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. Re-check when adding sources like Personio, using the discarded titles in the logs.
+- Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. To check again in v1, when more sources are added (e.g. Personio), using the discarded titles in the logs.
 - Multiple users with login, and their filters saved in the account
 - Kafka, microservices, Kubernetes

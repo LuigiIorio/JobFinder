@@ -36,8 +36,7 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
 - [ ] **Before the AWS credits run out**: decide whether to keep this setup (about 59 dollars a month in Stockholm) or a cheaper one. The email at 70% of the credits says when. Without a decision AWS closes the account and the site goes down (03-v1-scope.md).
 - [ ] **Before the Claude key expires** (30 days after its creation, about the end of January 2027): create a new key in the Claude Console and save it with `infra/save-secrets.ps1 -NewClaudeKey`, which checks it, saves it and restarts the app.
   How I know: Anthropic sends an email to who created the key, before it expires. If it expires anyway, the site stays on but new jobs are not read: when the automatic reading is on, after 5 postings in a row without an answer the app writes an ERROR, and the ERROR sends me an email.
-- [ ] **Contact**: a page with my email, LinkedIn and GitHub, linked at the top of every page (R15). It must be online before the post on LinkedIn.
-  Done: the page is at /contact, with my email and GitHub. Missing: the address of my LinkedIn profile.
+- [x] **Contact**: a page with my email, LinkedIn and GitHub, linked at the top of every page (R15). The page is /contact.
 - [ ] **Applied, hidden, needs review**: I can mark postings as applied or hidden (R6) and see a separate "needs review" list (R8).
 - [ ] **API docs**: the REST API is documented with Swagger.
 - [ ] **Quality check**: 50 postings judged by me; an automated test checks that the app agrees at least 9 times out of 10.

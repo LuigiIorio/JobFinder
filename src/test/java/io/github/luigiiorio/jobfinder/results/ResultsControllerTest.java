@@ -194,7 +194,8 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/contact"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("mailto:luigi.iorio.dev@gmail.com", "https://github.com/LuigiIorio")));
+                .andExpect(content().string(stringContainsInOrder("mailto:luigi.iorio.dev@gmail.com",
+                        "https://www.linkedin.com/in/luigiiorio/", "https://github.com/LuigiIorio")));
     }
 
     @Test

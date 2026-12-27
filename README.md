@@ -56,7 +56,7 @@ More: [what the app must do](docs/02-requirements.md), [data model and rules](do
 ## Stack
 
 Java 25, Spring Boot 4 (Web, Data JPA, Security, Actuator), PostgreSQL 18, Flyway, Thymeleaf, Claude API,
-JUnit, Mockito and Testcontainers, Docker, GitHub Actions, AWS (ECS Fargate, RDS, CloudFormation: written, not launched yet).
+JUnit, Mockito and Testcontainers, Docker, GitHub Actions, AWS (ECS Fargate, RDS, CloudFormation).
 
 ## How it is built
 

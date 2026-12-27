@@ -26,7 +26,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Quality: 50 postings judged by me; an automated test compares my verdicts with the app's. The first 30 are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
 - No accounts. Everybody can use the app, and the filters of each visitor are saved in their browser. A password protects the commands and the service pages, which are only for me ("Online: decisions" below). Who can mark a posting as applied or hidden, and where it is saved, is decided when that step is built.
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
-- Docker: only PostgreSQL runs in Docker during development, and it starts automatically with the app (spring-boot-docker-compose). The app runs from IntelliJ and moves to Docker before the AWS deploy.
+- Docker: the app runs in Docker, on my PC and on AWS, from the same Dockerfile. While I write code it can also run from IntelliJ. On my PC PostgreSQL runs in Docker too, and starts automatically with the app (spring-boot-docker-compose); on AWS the database is a managed service (RDS).
 - Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
 
 ## Online: decisions (27 December 2026)

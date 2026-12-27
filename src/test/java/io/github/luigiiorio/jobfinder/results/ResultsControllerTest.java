@@ -185,6 +185,19 @@ class ResultsControllerTest {
     }
 
     @Test
+    void theContactPageIsLinkedAtTheTopOfEveryPage() throws Exception {
+        JobPosting posting = save("1", "Java Developer", "2026-12-01T10:00:00Z");
+        analyzed(posting);
+        for (String page : List.of("/", "/postings/" + posting.getId(), "/how-jobfinder-works", "/contact")) {
+            mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/contact\"")));
+        }
+
+        mockMvc.perform(get("/contact"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("mailto:luigi.iorio.dev@gmail.com", "https://github.com/LuigiIorio")));
+    }
+
+    @Test
     void saysThatThereIsNothingToShowYet() throws Exception {
         mockMvc.perform(get("/")).andExpect(content().string(containsString("No jobs to show yet")));
         mockMvc.perform(get("/jobfinder.css")).andExpect(status().isOk());

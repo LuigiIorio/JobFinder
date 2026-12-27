@@ -202,7 +202,7 @@ JobPosting 1 -> many UserAction
   An UNKNOWN is a FAIL only for a strict filter, and these postings are counted on the page.
 - Posting page (R14): /postings/{id}. It shows the text of the ad after removing everything that is not plain text formatting
   (scripts, images, forms), because it is HTML written by somebody else.
-- Results page (http://localhost:8080/): one card for each PASS, the newest first (what "new" means: R5 in 02-requirements.md). A fact that the ad does not say is
+- Results page (https://jobfinderfordevs.com, localhost:8080 only in development): one card for each PASS, the newest first (what "new" means: R5 in 02-requirements.md). A fact that the ad does not say is
   shown as "Not stated", never left out. NEEDS_REVIEW postings are only counted, until they have their own list.
 - Same job in several countries: in v1 one card for each ad, even when a company publishes the same job once per country.
   Grouping them comes after v1. Why: every card links to the ad of its country, and there is nothing to guess.

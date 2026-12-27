@@ -5,6 +5,7 @@
 <nav class="top" aria-label="Pages" th:fragment="links(current)">
     <a th:href="@{/}" th:attr="aria-current=${current == '/' ? 'page' : null}">Jobs</a>
     <a th:href="@{/how-jobfinder-works}" th:attr="aria-current=${current == '/how-jobfinder-works' ? 'page' : null}">How JobFinder works</a>
+    <a th:href="@{/contact}" th:attr="aria-current=${current == '/contact' ? 'page' : null}">Contact</a>
 </nav>
 </body>
 </html>

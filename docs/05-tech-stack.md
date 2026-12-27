@@ -111,6 +111,5 @@ At this price the other 1,530 postings cost about 29 dollars.
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security, Spring Boot Actuator, Docker image of the app
-- Written and ready, not launched yet: the setup of AWS (CloudFormation) and the automatic update from GitHub Actions
-- Next: the app online on AWS
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security, Spring Boot Actuator, Docker image of the app
+- Online on AWS since 27 December 2026: ECS Fargate, RDS, a load balancer with https, CloudFormation, and the automatic update from GitHub Actions

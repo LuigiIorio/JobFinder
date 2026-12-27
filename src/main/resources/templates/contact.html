@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contact - JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <nav th:replace="~{top :: links('/contact')}"></nav>
+    <h1>Contact</h1>
+</header>
+<main class="posting">
+    <section>
+        <h2>Luigi Iorio</h2>
+        <p>I made JobFinder. Did you find a mistake, or do you have an idea? Write to me.</p>
+        <ul>
+            <li>Email: <a href="mailto:luigi.iorio.dev@gmail.com">luigi.iorio.dev@gmail.com</a></li>
+            <li>GitHub: <a href="https://github.com/LuigiIorio" target="_blank" rel="noopener">github.com/LuigiIorio</a></li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

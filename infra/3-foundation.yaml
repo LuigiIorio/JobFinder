@@ -9,7 +9,7 @@ Parameters:
     Description: Without www, for example example.dev
   Email:
     Type: String
-    Description: Who gets the emails when something breaks. Never written in this repository
+    Description: Who gets the emails when something breaks. Given at launch, not written here
   BackupDays:
     Type: Number
     Default: 1

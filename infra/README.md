@@ -1,7 +1,7 @@
 # JobFinder on AWS
 
 Everything the app needs on AWS is written in these files, so it can be deleted and created again in the same way.
-Nothing here is a secret: passwords, the Claude key and my email never enter the repository.
+Nothing here is a secret: passwords and the Claude key never enter the repository. Who gets the alarms is given at launch, not written here.
 Why these services: "Online: decisions" in [docs/03-v1-scope.md](../docs/03-v1-scope.md).
 
 ```mermaid

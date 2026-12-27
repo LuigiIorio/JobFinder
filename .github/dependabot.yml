@@ -8,6 +8,11 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # Maven itself stays on 3.9: IntelliJ cannot import Maven 3.10 reliably yet (docs/05-tech-stack.md).
+    # Remove this when IntelliJ can. The 3.9 fixes still arrive
+    ignore:
+      - dependency-name: org.apache.maven:apache-maven
+        versions: ["[3.10,)"]
 
   # The ready-made steps used in .github/workflows
   - package-ecosystem: github-actions

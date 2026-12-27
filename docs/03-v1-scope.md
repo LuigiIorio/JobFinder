@@ -44,8 +44,10 @@ The smallest version that works end to end: it collects real postings, analyzes 
   The posting pages ask search engines not to list them: the original ad must be the one people find.
   Rejected: only the table, the short copied sentences and the link (one more click to read the ad), and the whole text only for me
   (two versions of the same page).
-- The site has its own domain. The name is chosen later.
-  Why: it goes on my CV, and it stays mine even if the app moves somewhere else. It costs about 17 dollars a year (.dev), to renew every year.
+- The site has its own domain: jobfinderfordevs.com, bought on Namecheap on 27 December 2026.
+  Why this name: it keeps the name of the app and says who it is for. A name with "EU" was rejected: hard to read (eudevjobfinder), and not exact,
+  because the app also covers Norway, Iceland, Liechtenstein and Switzerland. Europe is written on the home page instead.
+  Why a domain: it goes on my CV, and it stays mine even if the app moves somewhere else. It costs about 16 dollars a year, 7 the first year.
   Rejected: the address given by AWS (free, but unreadable, and it can change if the site is built again).
 - The app and the database run in services managed by AWS (about 59 dollars a month in Stockholm, without VAT: app 16, load balancer 17.5,
   addresses 11, database 14, domain 0.5). The app runs in containers, behind a load balancer that shares the visitors among the copies.

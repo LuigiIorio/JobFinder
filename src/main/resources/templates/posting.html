@@ -48,6 +48,7 @@
             <div th:replace="~{results :: fact('Work mode', ${page.card.workMode})}"></div>
             <div th:replace="~{results :: fact('Contract', ${page.card.contract})}"></div>
         </dl>
+        <p th:if="${page.workModeOnlyOnTheBoard}"><small>The text of the ad does not say the work mode: it comes from the form the company filled in on its job board.</small></p>
         <ul class="stack" th:unless="${page.techStack.isEmpty()}" aria-label="Tech stack">
             <li th:each="technology : ${page.techStack}" th:text="${technology}">Java</li>
         </ul>

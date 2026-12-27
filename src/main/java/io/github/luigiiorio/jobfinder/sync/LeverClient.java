@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.sync;
 import java.time.Instant;
 import java.util.List;
 
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.HtmlUtils;
@@ -41,7 +42,18 @@ public class LeverClient {
                 posting.country(),
                 fullText(posting),
                 posting.hostedUrl(),
-                posting.createdAt() == null ? null : Instant.ofEpochMilli(posting.createdAt()));
+                posting.createdAt() == null ? null : Instant.ofEpochMilli(posting.createdAt()),
+                workMode(posting.workplaceType()));
+    }
+
+    /** Null if the company did not choose it ("unspecified"), or for a value never seen before. */
+    private static WorkMode workMode(String workplaceType) {
+        return switch (workplaceType) {
+            case "remote" -> WorkMode.REMOTE;
+            case "hybrid" -> WorkMode.HYBRID;
+            case "onsite", "on-site" -> WorkMode.ONSITE;
+            case null, default -> null;
+        };
     }
 
     /** All the places of the posting, not only the main one: "Paris; Lyon". */
@@ -79,7 +91,8 @@ public class LeverClient {
 
     // Shape of the Lever JSON: only the fields we need
     record LeverPosting(String id, String text, Categories categories, String country, String description,
-                        List<TextList> lists, String additional, String hostedUrl, Long createdAt) {
+                        List<TextList> lists, String additional, String hostedUrl, Long createdAt,
+                        String workplaceType) {
     }
 
     record Categories(String location, List<String> allLocations) {

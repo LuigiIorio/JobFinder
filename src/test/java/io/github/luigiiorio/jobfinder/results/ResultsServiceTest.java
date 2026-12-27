@@ -11,7 +11,6 @@ import java.util.Map;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.ContractType;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
@@ -22,6 +21,7 @@ import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
 import org.junit.jupiter.api.Test;
 
@@ -112,9 +112,26 @@ class ResultsServiceTest {
         assertThat(locationOutcome("Milan")).isEqualTo("Matches");
     }
 
+    @Test
+    void theWorkModeOfTheBoardCountsOnlyWhenTheTextDoesNotSayIt() {
+        Facts silent = new Facts(true, List.of("ES"), List.of("Barcelona"), null, null, List.of(), null, null, null, List.of(), Map.of());
+        Facts hybrid = new Facts(true, List.of("ES"), List.of("Barcelona"), null, null, List.of(), null, WorkMode.HYBRID, null,
+                List.of(), Map.of());
+
+        assertThat(onlyCard(posting(silent, AnalysisStatus.DONE, WorkMode.REMOTE)).workMode()).isEqualTo("Remote");
+        assertThat(onlyCard(posting(hybrid, AnalysisStatus.DONE, WorkMode.REMOTE)).workMode()).isEqualTo("Hybrid");
+
+        // The same for the filter: a job in Barcelona is good for Madrid only if it is remote
+        filters.searchCities(List.of("Madrid"), FilterMode.STRICT);
+        assertThat(onlyCard(posting(silent, AnalysisStatus.DONE, WorkMode.REMOTE)).workMode()).isEqualTo("Remote");
+        postings(posting(silent, AnalysisStatus.DONE), posting(silent, AnalysisStatus.DONE, WorkMode.ONSITE),
+                posting(hybrid, AnalysisStatus.DONE, WorkMode.REMOTE));
+        assertThat(service.page(NOW, null, filters).cards()).isEmpty();
+    }
+
     private String locationOutcome(String city) {
-        return FilterRow.of(analysis(new Facts(true, List.of("IT"), List.of(city), null, null, List.of(), null, WorkMode.REMOTE,
-                null, List.of(), Map.of())), filters).getFirst().outcome();
+        return FilterRow.of(posting(new Facts(true, List.of("IT"), List.of(city), null, null, List.of(), null, WorkMode.REMOTE,
+                null, List.of(), Map.of()), AnalysisStatus.DONE), filters).getFirst().outcome();
     }
 
     private static Facts asks(Integer years, String... languages) {
@@ -158,7 +175,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
         return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
-                publishedAt, foundAt, THIS_MORNING, "N26", firstSync, THIS_MORNING, null);
+                publishedAt, foundAt, THIS_MORNING, "N26", firstSync, THIS_MORNING, null, null);
     }
 
     @Test
@@ -186,7 +203,7 @@ class ResultsServiceTest {
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
-                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince));
+                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince, null));
         return service.page(now, null, filters).cards().getFirst().freshness();
     }
 
@@ -202,13 +219,17 @@ class ResultsServiceTest {
     }
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status) {
+        return posting(facts, status, null);
+    }
+
+    private static AnalyzedPosting posting(Facts facts, AnalysisStatus status, WorkMode boardWorkMode) {
         return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
-                FIRST_SYNC, THIS_MORNING, "N26", FIRST_SYNC, THIS_MORNING, null);
+                FIRST_SYNC, THIS_MORNING, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode);
     }
 
     private static Analysis analysis(Facts facts) {
         Analysis analysis = new Analysis(new JobPosting(mock(Company.class), "1",
-                new PostingContent("Backend Developer", "Berlin", "<p>Text</p>", "https://example.com/1", NOW), NOW));
+                new PostingContent("Backend Developer", "Berlin", "<p>Text</p>", "https://example.com/1", NOW, null), NOW));
         analysis.update(facts, "claude-opus-5-6", NOW);
         return analysis;
     }

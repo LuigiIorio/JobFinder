@@ -36,6 +36,8 @@ public class JobPosting {
     private Instant firstSeenAt;
     private Instant lastSeenAt;
     private Instant closedAt; // null while the posting is open
+    @Enumerated(EnumType.STRING)
+    private WorkMode boardWorkMode; // null if the job board does not say it
 
     @Enumerated(EnumType.STRING)
     private AnalysisStatus analysisStatus = AnalysisStatus.WAITING;
@@ -108,6 +110,7 @@ public class JobPosting {
         url = content.url();
         publishedAt = content.publishedAt();
         contentHash = content.hash();
+        boardWorkMode = content.workMode();
     }
 
     public Long getId() {
@@ -156,6 +159,10 @@ public class JobPosting {
 
     public Instant getClosedAt() {
         return closedAt;
+    }
+
+    public WorkMode getBoardWorkMode() {
+        return boardWorkMode;
     }
 
     public AnalysisStatus getAnalysisStatus() {

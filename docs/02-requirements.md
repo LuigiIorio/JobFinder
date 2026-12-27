@@ -28,6 +28,7 @@ Every fact extracted from a posting has three states:
 ### Where a fact comes from
 Every fact that has its own filter (place, years, level, languages, relocation) is shown with its origin, always one short sentence.
 Work mode and contract type are shown without it: they have no filter of their own, they are only information on the card.
+If the text does not say the work mode but the job board does, the page of the job says that it comes from there.
 The work mode still counts in one case: when I choose a city, the location filter looks at whether the job is remote (R10).
 - Stated: the posting says it. The app shows the sentence copied from the ad (e.g. 2 years: "2+ years of experience with Java"), after checking that it really is there.
 - Inferred: the posting does not say it directly. The app shows Claude's explanation (e.g. senior: leads the team and designs the architecture), marked as inferred, because it can be wrong.
@@ -103,7 +104,8 @@ The filters of each visitor are saved in their browser (why in 03-v1-scope.md).
 - If the location is unclear the posting is saved, the analysis looks for the place in the full text, and if it is still unclear the
   posting goes to "needs review" (R8), whatever the filters are.
 - Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. The country code is used
-  to filter the places during the sync (rule in 04-domain-model.md), but it is not saved. The work mode is not used for now.
+  to filter the places during the sync (rule in 04-domain-model.md), but it is not saved. The work mode is saved, and used only when
+  the text of the ad does not say it ([rule](04-domain-model.md#rules)).
 
 ## How JobFinder works (R9)
 One page, as easy to understand as possible, with as few words as possible: short sentences, no technical words, an example instead

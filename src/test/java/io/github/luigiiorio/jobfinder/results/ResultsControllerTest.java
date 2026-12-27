@@ -26,6 +26,7 @@ import io.github.luigiiorio.jobfinder.company.CompanyRepository;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -218,6 +219,20 @@ class ResultsControllerTest {
     }
 
     @Test
+    void saysWhenTheWorkModeComesFromTheJobBoard() throws Exception {
+        JobPosting silent = save("1", "Silent Developer", "2026-12-01T10:00:00Z");
+        JobPosting hybrid = jobPostingRepository.save(new JobPosting(n26(), "2", new PostingContent("Hybrid Developer", "Berlin",
+                "<p>Text</p>", "https://example.com/2", Instant.parse("2026-12-02T10:00:00Z"), WorkMode.HYBRID), NOW));
+        analyzed(silent);
+        analyzed(hybrid);
+        String note = "The text of the ad does not say the work mode";
+
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Hybrid Developer", "<dd>Hybrid</dd>", "Silent Developer")));
+        mockMvc.perform(get("/postings/" + hybrid.getId())).andExpect(content().string(stringContainsInOrder("<dd>Hybrid</dd>", note)));
+        mockMvc.perform(get("/postings/" + silent.getId())).andExpect(content().string(not(containsString(note))));
+    }
+
+    @Test
     void showsOnlyTheFirstSixTechnologies() throws Exception {
         analyzed(save("1", "Six Developer", "2026-12-01T10:00:00Z"), "A1", "A2", "A3", "A4", "A5", "A6");
         mockMvc.perform(get("/"))
@@ -240,7 +255,7 @@ class ResultsControllerTest {
     }
 
     private static PostingContent text(String id, String title, String description, String publishedAt) {
-        return new PostingContent(title, "Berlin", description, "https://example.com/" + id, Instant.parse(publishedAt));
+        return new PostingContent(title, "Berlin", description, "https://example.com/" + id, Instant.parse(publishedAt), null);
     }
 
     private void analyzed(JobPosting posting) {

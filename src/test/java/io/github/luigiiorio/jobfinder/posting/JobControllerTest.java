@@ -62,7 +62,7 @@ class JobControllerTest {
                 .findFirst()
                 .orElseThrow();
         PostingContent content = new PostingContent(title, "Berlin", "<p>We build things.</p>",
-                "https://example.com/" + id, Instant.parse(publishedAt));
+                "https://example.com/" + id, Instant.parse(publishedAt), null);
         JobPosting posting = new JobPosting(n26, id, content, SEEN);
         if (closed) {
             posting.close(SEEN);

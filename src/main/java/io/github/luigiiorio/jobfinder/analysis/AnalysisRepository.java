@@ -28,7 +28,7 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
     @Query("""
             select new io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting(
                 p.id, a, p.analysisStatus, p.title, p.url, p.publishedAt, p.firstSeenAt, p.lastSeenAt,
-                c.name, c.firstSyncedAt, c.lastSyncedAt, c.failingSince)
+                c.name, c.firstSyncedAt, c.lastSyncedAt, c.failingSince, p.boardWorkMode)
             from Analysis a join a.jobPosting p join p.company c
             where p.closedAt is null
             order by p.publishedAt desc, p.id desc

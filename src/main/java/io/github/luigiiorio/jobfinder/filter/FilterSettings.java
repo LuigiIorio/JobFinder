@@ -6,9 +6,9 @@ import java.util.function.Supplier;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
 import io.github.luigiiorio.jobfinder.filter.FilterResult.Answer;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 
 /**
  * What a visitor is looking for. The rules, with their reasons, are in docs/02-requirements.md.
@@ -78,10 +78,14 @@ public class FilterSettings {
         relocationMode = mode;
     }
 
-    /** One result for each filter, always in the same order. The place of the posting must be known. */
-    public List<FilterResult> check(Analysis facts) {
+    /**
+     * One result for each filter, always in the same order. The place of the posting must be known.
+     *
+     * @param workMode not always the one of the facts: when the text does not say it, the job board can
+     */
+    public List<FilterResult> check(Analysis facts, WorkMode workMode) {
         List<FilterResult> results = new ArrayList<>();
-        results.add(new FilterResult(FilterName.LOCATION, locationMode, location(facts)));
+        results.add(new FilterResult(FilterName.LOCATION, locationMode, location(facts, workMode)));
         boolean yearsChosen = minYears != null || maxYears != null;
         results.add(result(FilterName.YEARS, yearsMode, yearsChosen, () -> years(facts.getMinYears())));
         // The years are a fact, the level is an estimate: when the years already judge the ad, the level does not count
@@ -100,7 +104,7 @@ public class FilterSettings {
         return new FilterResult(filter, mode, used && mode != FilterMode.OFF ? answer.get() : Answer.NOT_USED);
     }
 
-    private Answer location(Analysis facts) {
+    private Answer location(Analysis facts, WorkMode workMode) {
         boolean anywhere = facts.getCountries().contains(AllowedCountries.ANYWHERE);
         if (!countries.isEmpty()) {
             return answer(anywhere || countries.stream().anyMatch(facts.getCountries()::contains));
@@ -112,7 +116,7 @@ public class FilterSettings {
             return Answer.YES;
         }
         boolean sameCountry = cities.stream().map(Cities::countryOf).anyMatch(facts.getCountries()::contains);
-        if (facts.getWorkMode() == WorkMode.REMOTE) {
+        if (workMode == WorkMode.REMOTE) {
             return answer(anywhere || sameCountry); // it can be done living in that city
         }
         // Not remote: with no city it could be the one I want, or another one of the same country

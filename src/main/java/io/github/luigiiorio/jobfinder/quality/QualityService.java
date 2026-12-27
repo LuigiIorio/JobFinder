@@ -16,7 +16,6 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.QualityPosting;
@@ -28,6 +27,7 @@ import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.SafeHtml;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.quality.QualityPage.Choice;
 import io.github.luigiiorio.jobfinder.quality.QualityPage.Field;
 import io.github.luigiiorio.jobfinder.quality.QualityPage.Row;

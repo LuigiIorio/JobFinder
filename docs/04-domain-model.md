@@ -14,9 +14,10 @@ The first Lever companies (V4) are Pigment, FINN, Malt, Swile and Brevo.
 ### JobPosting
 id, company_id, external_id, title, location, description, url,
 content_hash, published_at, first_seen_at, last_seen_at, closed_at,
-analysis_status (WAITING | DONE | FAILED), analysis_attempts, analysis_error
+analysis_status (WAITING | DONE | FAILED), analysis_attempts, analysis_error, board_work_mode (REMOTE | HYBRID | ONSITE)
 Unique: (company_id, external_id)
-Only closed_at and analysis_error can be empty: an empty closed_at means the posting is still open.
+Only closed_at, analysis_error and board_work_mode can be empty: an empty closed_at means the posting is still open.
+board_work_mode is a field of Lever (workplaceType). It is empty for Greenhouse, or if the company did not choose it.
 location is the text written by the company. How to get countries and cities
 from it is still open: see R10 in 02-requirements.md.
 published_at comes from first_published (Greenhouse) or createdAt (Lever).
@@ -187,6 +188,11 @@ JobPosting 1 -> many UserAction
   are read only when the app is ready to be really used.
   Why: the app is still in development, so there is no reason to spend money before it is needed.
   Until then POST /analysis reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
+- Work mode, the text wins: the app uses the field of Lever only when Claude found nothing in the text, for the card and for the city filter.
+  Why: in up to 51 of the 161 Lever ads the text does not say it (27 December 2026). It costs nothing: it arrives with the same download,
+  and it is not part of content_hash, so Claude does not read the ad again. It is not one of Claude's facts: the quality check does not see it.
+- Left out on purpose: what Stripe and Elastic write only on their own site (days in the office, salary), because it needs special code for each company, that breaks when
+  the site changes, and the work mode on Greenhouse (21 ads), because every company has its own field. Accepted downside: about 10 Stripe jobs possible from home do not say it here.
 - Identical text: if the same model has already read a posting with the same content_hash, its facts are copied. Claude is not called,
   so it costs nothing and does not count for the daily limit. Why: the same text must not be paid twice, or get two different answers.
   content_hash includes the place, so it does not help with the same job in several countries: today it saves 2 readings of 1,630.

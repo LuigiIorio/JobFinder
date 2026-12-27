@@ -5,9 +5,9 @@ import java.util.Locale;
 import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 
 /** The facts I judge: the ones that decide which ads the filters show. An answer is a list, empty if the ad does not say it. */
 enum JudgedFact {

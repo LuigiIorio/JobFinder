@@ -6,7 +6,7 @@ import java.util.Optional;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.ContractType;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 
 /**
  * The form Claude has to fill in: the SDK turns this class into a JSON schema, so the answer always has this shape.

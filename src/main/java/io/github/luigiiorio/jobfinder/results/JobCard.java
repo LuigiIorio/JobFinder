@@ -36,7 +36,7 @@ record JobCard(Long id, String title, String company, String url, String publish
                 Words.years(facts),
                 Words.of(facts.getSeniority()),
                 Words.languages(facts),
-                Words.of(facts.getWorkMode()),
+                Words.of(posting.workMode()),
                 Words.relocation(facts),
                 Words.of(facts.getContractType()),
                 facts.getTechStack().stream().limit(MAX_TECHNOLOGIES).toList(),

@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.util.List;
 
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -55,6 +56,15 @@ class LeverClientTest {
         assertThat(posting.description()).isBlank();
         assertThat(posting.url()).isNull();
         assertThat(posting.publishedAt()).isNull();
+    }
+
+    @Test
+    void readsTheWorkModeOnlyIfTheCompanyChoseIt() {
+        assertThat(fetch(json("""
+                [{"workplaceType": "remote"}, {"workplaceType": "hybrid"}, {"workplaceType": "onsite"}, {"workplaceType": "on-site"},
+                 {"workplaceType": "unspecified"}, {"workplaceType": "on the moon"}, {}]""")))
+                .extracting(FetchedPosting::workMode)
+                .containsExactly(WorkMode.REMOTE, WorkMode.HYBRID, WorkMode.ONSITE, WorkMode.ONSITE, null, null, null);
     }
 
     @Test

@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.filter.FilterMode;
@@ -25,8 +26,9 @@ import io.github.luigiiorio.jobfinder.filter.FilterSettings;
  */
 record FilterRow(String filter, String asked, String says, Origin origin, Answer answer, String outcome) {
 
-    static List<FilterRow> of(Analysis facts, FilterSettings settings) {
-        return settings.check(facts).stream().map(result -> of(result, facts, settings)).toList();
+    static List<FilterRow> of(AnalyzedPosting posting, FilterSettings settings) {
+        Analysis facts = posting.analysis();
+        return settings.check(facts, posting.workMode()).stream().map(result -> of(result, facts, settings)).toList();
     }
 
     private static FilterRow of(FilterResult result, Analysis facts, FilterSettings settings) {

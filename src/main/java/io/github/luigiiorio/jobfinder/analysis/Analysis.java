@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
@@ -26,10 +27,6 @@ public class Analysis {
 
     public enum Seniority {
         JUNIOR, MID, SENIOR
-    }
-
-    public enum WorkMode {
-        REMOTE, HYBRID, ONSITE
     }
 
     public enum ContractType {
@@ -144,6 +141,7 @@ public class Analysis {
         return residenceRequired;
     }
 
+    /** Only what the text says: AnalyzedPosting also knows what the job board says. */
     public WorkMode getWorkMode() {
         return workMode;
     }

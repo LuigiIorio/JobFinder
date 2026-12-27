@@ -17,10 +17,10 @@ import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.filter.FilterResult.Answer;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,7 +32,7 @@ class FilterSettingsTest {
 
     @Test
     void withoutChoicesNothingIsHidden() {
-        assertThat(filters.check(silent())).hasSize(FilterName.values().length)
+        assertThat(check(silent())).hasSize(FilterName.values().length)
                 .allMatch(result -> result.answer() == NOT_USED && result.passes());
     }
 
@@ -102,7 +102,7 @@ class FilterSettingsTest {
         filters.filterYears(null, 3, WEAK);
         filters.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID), WEAK);
 
-        assertThat(filters.check(experience(2, Seniority.SENIOR))).allMatch(FilterResult::passes);
+        assertThat(check(experience(2, Seniority.SENIOR))).allMatch(FilterResult::passes);
         assertThat(result(FilterName.LEVEL, experience(2, Seniority.SENIOR)).answer()).isEqualTo(NOT_USED);
         assertThat(result(FilterName.LEVEL, experience(null, Seniority.SENIOR)).answer()).isEqualTo(NO);
         assertThat(result(FilterName.LEVEL, experience(null, Seniority.MID)).answer()).isEqualTo(YES);
@@ -149,7 +149,11 @@ class FilterSettingsTest {
     }
 
     private FilterResult result(FilterName filter, Analysis analysis) {
-        return filters.check(analysis).get(filter.ordinal());
+        return check(analysis).get(filter.ordinal());
+    }
+
+    private List<FilterResult> check(Analysis analysis) {
+        return filters.check(analysis, analysis.getWorkMode());
     }
 
     private static Analysis silent() {

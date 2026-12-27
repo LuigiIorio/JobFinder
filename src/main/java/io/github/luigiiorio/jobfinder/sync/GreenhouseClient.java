@@ -36,7 +36,8 @@ public class GreenhouseClient {
                 // Greenhouse sends the HTML escaped (&lt;p&gt;): store it as normal HTML
                 job.content() == null ? null : HtmlUtils.htmlUnescape(job.content()),
                 job.absolute_url(),
-                job.first_published() == null ? null : job.first_published().toInstant());
+                job.first_published() == null ? null : job.first_published().toInstant(),
+                null); // no common field for the work mode: every company has its own, with its own names
     }
 
     // Shape of the Greenhouse JSON: only the fields we need

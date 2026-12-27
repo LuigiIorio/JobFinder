@@ -51,7 +51,7 @@ class ResultsService {
         List<JobCard> cards = new ArrayList<>();
         List<List<FilterResult>> rejected = new ArrayList<>();
         for (AnalyzedPosting job : jobs) {
-            List<FilterResult> results = filters.check(job.analysis());
+            List<FilterResult> results = filters.check(job.analysis(), job.workMode());
             if (results.stream().allMatch(FilterResult::passes)) {
                 cards.add(JobCard.of(job, freshness(job, now), zone));
             } else {
@@ -73,7 +73,7 @@ class ResultsService {
     private PostingPage postingPage(Analysis analysis, Instant now, FilterSettings filters) {
         AnalyzedPosting posting = AnalyzedPosting.of(analysis);
         return new PostingPage(JobCard.of(posting, freshness(posting, now), zone), !analysis.getJobPosting().isOpen(),
-                FilterRow.of(analysis, filters), analysis.getTechStack(),
+                FilterRow.of(posting, filters), analysis.getTechStack(), posting.workModeOnlyOnTheBoard(),
                 SafeHtml.of(analysis.getJobPosting().getDescription()));
     }
 

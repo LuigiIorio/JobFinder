@@ -293,7 +293,7 @@ class AnalysisServiceTest {
         analyze();
         // Another posting with the same title, place and text
         jobPostingRepository.save(new JobPosting(stored("1").getCompany(), "2", new PostingContent("Backend Developer",
-                "Berlin, Germany", stored("1").getDescription(), "https://example.com/2", NOW), NOW));
+                "Berlin, Germany", stored("1").getDescription(), "https://example.com/2", NOW, null), NOW));
 
         AnalysisSummary summary = analyze();
 
@@ -363,11 +363,11 @@ class AnalysisServiceTest {
         jobPostingRepository.save(new JobPosting(companyRepository.findAll().stream()
                 .filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow(),
                 id, new PostingContent(title, "Berlin, Germany", TestAnswers.AD + "<p>Job " + id + "</p>",
-                        "https://example.com/" + id, NOW), NOW));
+                        "https://example.com/" + id, NOW, null), NOW));
     }
 
     private static PostingContent content(String id, String description) {
-        return new PostingContent("Backend Developer", "Berlin, Germany", description, "https://example.com/" + id, NOW);
+        return new PostingContent("Backend Developer", "Berlin, Germany", description, "https://example.com/" + id, NOW, null);
     }
 
     private AnalysisStatus status(String id) {

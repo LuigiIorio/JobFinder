@@ -80,7 +80,7 @@ class QualityPageTest {
         for (int i = 1; i <= 5; i++) {
             JobPosting posting = jobPostingRepository.save(new JobPosting(companyRepository.findAll().getFirst(), "" + i,
                     new PostingContent("Backend Developer " + i, "Berlin, Germany", "<p>" + EVIDENCE + "</p><script>alert(1)</script>",
-                            "https://example.com/" + i, NOW), NOW));
+                            "https://example.com/" + i, NOW, null), NOW));
             Long id = qualityPostingRepository.save(new QualityPosting(posting, NOW)).getId();
             readings.put(id, new QualityReading(id, "a-model", "a-hash", facts(), null, new BigDecimal("0.02"), NOW));
         }

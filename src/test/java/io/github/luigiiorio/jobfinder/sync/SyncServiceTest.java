@@ -9,8 +9,10 @@ import java.util.List;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
+import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -103,6 +105,24 @@ class SyncServiceTest {
         boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Kotlin Developer", "Berlin"));
         assertThat(syncN26().updated()).isEqualTo(1);
         assertThat(stored("2").getClosedAt()).isNull();
+    }
+
+    /** It is not part of the text: Claude does not read the ad again, so nothing is paid. */
+    @Test
+    void theWorkModeOfTheBoardIsSavedWithoutANewAnalysis() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+        JobPosting posting = stored("1");
+        posting.analysisDone();
+        jobPostingRepository.save(posting);
+
+        boardReturns(new FetchedPosting("1", "Java Developer", "Berlin", null, "<p>We build things.</p>", "https://example.com/1",
+                PUBLISHED, WorkMode.HYBRID));
+        CompanySyncResult result = syncN26();
+
+        assertThat(result.updated()).isZero();
+        assertThat(stored("1").getBoardWorkMode()).isEqualTo(WorkMode.HYBRID);
+        assertThat(stored("1").getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
     }
 
     @Test
@@ -273,6 +293,6 @@ class SyncServiceTest {
 
     private static FetchedPosting posting(String id, String title, String location) {
         return new FetchedPosting(id, title, location, null, "<p>We build things.</p>", "https://example.com/" + id,
-                PUBLISHED);
+                PUBLISHED, null);
     }
 }

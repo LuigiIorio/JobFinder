@@ -115,7 +115,7 @@ class ModelComparisonTest {
     void theCheckKeepsTheOldTextWhenThePostingChanges() {
         save("1");
         JobPosting posting = jobPostingRepository.findAll().getFirst();
-        posting.refresh(new PostingContent("Sales Manager", "London", "<p>All new.</p>", "https://example.com/1", NOW), NOW);
+        posting.refresh(new PostingContent("Sales Manager", "London", "<p>All new.</p>", "https://example.com/1", NOW, null), NOW);
         jobPostingRepository.save(posting);
         answers(ClaudeModel.OPUS, TestAnswers.good());
 
@@ -181,6 +181,6 @@ class ModelComparisonTest {
     private JobPosting saveOutsideTheCheck(String id) {
         return jobPostingRepository.save(new JobPosting(companyRepository.findAll().getFirst(), id,
                 new PostingContent("Backend Developer", "Berlin, Germany", TestAnswers.AD, "https://example.com/" + id,
-                        NOW), NOW));
+                        NOW, null), NOW));
     }
 }

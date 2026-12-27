@@ -5,18 +5,33 @@ import java.time.Instant;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 
-/** A posting with its facts, without the text of the ad, which is long. */
+/**
+ * A posting with its facts, without the text of the ad, which is long.
+ *
+ * @param boardWorkMode what the company chose in the form of its job board, null if there is nothing
+ */
 public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
                               Instant firstSeenAt, Instant lastSeenAt, String company, Instant companyFirstSyncedAt,
-                              Instant companySyncedAt, Instant companyFailingSince) {
+                              Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode) {
 
     public static AnalyzedPosting of(Analysis analysis) {
         JobPosting posting = analysis.getJobPosting();
         Company company = posting.getCompany();
         return new AnalyzedPosting(posting.getId(), analysis, posting.getAnalysisStatus(), posting.getTitle(), posting.getUrl(),
                 posting.getPublishedAt(), posting.getFirstSeenAt(), posting.getLastSeenAt(), company.getName(),
-                company.getFirstSyncedAt(), company.getLastSyncedAt(), company.getFailingSince());
+                company.getFirstSyncedAt(), company.getLastSyncedAt(), company.getFailingSince(),
+                posting.getBoardWorkMode());
+    }
+
+    /** The text of the ad wins. The field of the job board counts only when the text does not say it. */
+    public WorkMode workMode() {
+        return analysis.getWorkMode() != null ? analysis.getWorkMode() : boardWorkMode;
+    }
+
+    public boolean workModeOnlyOnTheBoard() {
+        return analysis.getWorkMode() == null && boardWorkMode != null;
     }
 
     /** False if it was already on the job board when its company was added to the list. */

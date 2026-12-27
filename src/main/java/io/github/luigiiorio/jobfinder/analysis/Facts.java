@@ -5,7 +5,7 @@ import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis.ContractType;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /** The facts of one posting, already checked. Null, or an empty list, means UNKNOWN. */

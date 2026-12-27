@@ -158,7 +158,7 @@ class QualityReaderTest {
     private void save(int postings) {
         for (int i = 1; i <= postings; i++) {
             JobPosting posting = jobPostingRepository.save(new JobPosting(companyRepository.findAll().getFirst(), "" + i,
-                    new PostingContent("Backend Developer", "Berlin, Germany", TestAnswers.AD, "https://example.com/" + i, NOW), NOW));
+                    new PostingContent("Backend Developer", "Berlin, Germany", TestAnswers.AD, "https://example.com/" + i, NOW, null), NOW));
             qualityPostingRepository.save(new QualityPosting(posting, NOW));
         }
     }

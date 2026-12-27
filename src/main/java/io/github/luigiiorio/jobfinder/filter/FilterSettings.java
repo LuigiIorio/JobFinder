@@ -9,41 +9,28 @@ import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.WorkMode;
 import io.github.luigiiorio.jobfinder.filter.FilterResult.Answer;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
 
-/** What the user is looking for. The rules, with their reasons, are in docs/02-requirements.md. */
-@Entity
+/**
+ * What a visitor is looking for. The rules, with their reasons, are in docs/02-requirements.md.
+ * It is not saved in the database: each browser keeps its own (FilterCookie).
+ */
 public class FilterSettings {
-
-    static final int ONLY_ROW = 1;
-
-    @Id
-    private Integer id = ONLY_ROW;
 
     // Never both. Both empty: all the allowed countries
     private List<String> countries = List.of();
     private List<String> cities = List.of();
-    @Enumerated(EnumType.STRING)
     private FilterMode locationMode = FilterMode.STRICT;
 
     private Integer minYears;
     private Integer maxYears;
-    @Enumerated(EnumType.STRING)
     private FilterMode yearsMode = FilterMode.WEAK;
 
-    @Enumerated(EnumType.STRING)
     private List<Seniority> levels = List.of();
-    @Enumerated(EnumType.STRING)
     private FilterMode levelMode = FilterMode.WEAK;
 
     private List<String> languages = List.of();
-    @Enumerated(EnumType.STRING)
     private FilterMode languagesMode = FilterMode.WEAK;
 
-    @Enumerated(EnumType.STRING)
     private FilterMode relocationMode = FilterMode.OFF;
 
     public void searchEverywhere() {

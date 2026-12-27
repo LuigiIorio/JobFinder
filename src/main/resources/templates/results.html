@@ -23,7 +23,7 @@
             <span th:text="${page.needsReview == 1 ? 'needs' : 'need'}">need</span> a review: something essential is missing</li>
     </ul>
 
-    <p class="warning" th:if="${filterError != null}" th:text="${filterError}">Filters not saved</p>
+    <p class="warning" th:if="${filterError}">Filters not saved: the minimum years of experience are more than the maximum.</p>
     <details th:replace="~{filters :: form(${page.filters}, ${page.filtersInUse}, ${choices})}"></details>
     <div class="hidden-jobs" th:if="${page.hidden.total > 0}">
         <p><strong th:text="${page.hidden.total}">71</strong>

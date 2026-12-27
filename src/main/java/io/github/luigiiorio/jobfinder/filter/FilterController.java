@@ -1,30 +1,28 @@
 package io.github.luigiiorio.jobfinder.filter;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Saves the filters of the user. */
+/** Saves the filters of a visitor in their browser. */
 @Controller
 class FilterController {
 
-    private final FilterSettingsRepository repository;
+    private final FilterCookie filterCookie;
 
-    FilterController(FilterSettingsRepository repository) {
-        this.repository = repository;
+    FilterController(FilterCookie filterCookie) {
+        this.filterCookie = filterCookie;
     }
 
     @PostMapping("/filters")
-    String save(@ModelAttribute FilterForm form, RedirectAttributes redirect) {
-        if (form.minYears() != null && form.maxYears() != null && form.minYears() > form.maxYears()) {
-            redirect.addFlashAttribute("filterError",
-                    "Filters not saved: the minimum years of experience are more than the maximum.");
-        } else {
-            FilterSettings settings = repository.current();
-            form.applyTo(settings);
-            repository.save(settings);
+    String save(@ModelAttribute FilterForm form, HttpServletRequest request, HttpServletResponse response) {
+        if (form.impossibleYears()) {
+            return "redirect:/?filterError";
         }
+        response.addHeader(HttpHeaders.SET_COOKIE, filterCookie.write(form, request.isSecure()).toString());
         return "redirect:/";
     }
 }

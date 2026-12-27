@@ -1,0 +1,3 @@
+# Only the jar goes in the image: no sources, no logs, no personal files
+*
+!target/jobfinder-*.jar

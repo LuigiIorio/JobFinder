@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!-- The filters of the results page. filters: the saved ones, inUse: the same in words, choices: what can be chosen -->
-<details class="filters" th:fragment="form(filters, inUse, choices)" th:open="${filterError != null}">
+<details class="filters" th:fragment="form(filters, inUse, choices)" th:open="${filterError}">
     <summary>Filters <span th:text="${#strings.listJoin(inUse, ' · ')}">Berlin (strict) · At most 3 years (weak)</span></summary>
     <form method="post" th:action="@{/filters}">
         <fieldset>

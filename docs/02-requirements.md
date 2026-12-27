@@ -84,6 +84,7 @@ hides nothing. Relocation has no value to choose, so it is off until I turn it o
 Rejected postings are not shown at all: the app never shows a posting to say "this is not for you because...". The reason of a verdict (R3) is for the postings I do see.
 
 Every filter starts with a default mode set by the app, and the user can switch each filter to any of the three modes (location has no off).
+The filters of each visitor are saved in their browser (why in 03-v1-scope.md).
 
 ## Location filter (R10)
 - With a country: every job that can be done from there, so also the ones open to the whole EU. Strict and weak change nothing.

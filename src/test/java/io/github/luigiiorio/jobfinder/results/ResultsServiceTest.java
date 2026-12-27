@@ -19,12 +19,10 @@ import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterMode;
 import io.github.luigiiorio.jobfinder.filter.FilterName;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
-import io.github.luigiiorio.jobfinder.filter.FilterSettingsRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Which postings are shown, and what their cards say. */
@@ -38,14 +36,8 @@ class ResultsServiceTest {
 
     private final AnalysisRepository repository = mock(AnalysisRepository.class);
     private final FilterSettings filters = new FilterSettings();
-    private final FilterSettingsRepository filterRepository = mock(FilterSettingsRepository.class);
-    private final ResultsService service = new ResultsService(repository, filterRepository,
+    private final ResultsService service = new ResultsService(repository,
             new SyncSchedule(List.of("07:00", "19:00"), "Europe/Berlin"), "Europe/Berlin");
-
-    @BeforeEach
-    void noFilters() {
-        when(filterRepository.current()).thenReturn(filters);
-    }
 
     @Test
     void theCardSaysTheFactsInWords() {
@@ -85,7 +77,7 @@ class ResultsServiceTest {
         when(repository.countNeverAnalyzed(AnalysisStatus.WAITING)).thenReturn(23L);
         when(repository.countNeverAnalyzed(AnalysisStatus.FAILED)).thenReturn(2L);
 
-        ResultsPage page = service.page(NOW, null);
+        ResultsPage page = service.page(NOW, null, filters);
 
         assertThat(page.cards()).extracting(JobCard::place).containsExactly("United Kingdom, Italy");
         assertThat(page.waiting()).isEqualTo(23);
@@ -105,7 +97,7 @@ class ResultsServiceTest {
                 posting(asks(8), AnalysisStatus.DONE), // rejected by the years anyway
                 posting(asks(null, "Polish"), AnalysisStatus.DONE)); // rejected by the languages anyway
 
-        ResultsPage page = service.page(NOW, null);
+        ResultsPage page = service.page(NOW, null, filters);
 
         assertThat(page.cards()).hasSize(1);
         assertThat(page.beforeFilters()).isEqualTo(6);
@@ -161,7 +153,7 @@ class ResultsServiceTest {
     }
 
     private List<String> titles(Integer days) {
-        return service.page(NOW, days).cards().stream().map(JobCard::title).toList();
+        return service.page(NOW, days, filters).cards().stream().map(JobCard::title).toList();
     }
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
@@ -195,12 +187,12 @@ class ResultsServiceTest {
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
                 "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince));
-        return service.page(now, null).cards().getFirst().freshness();
+        return service.page(now, null, filters).cards().getFirst().freshness();
     }
 
     private JobCard onlyCard(AnalyzedPosting posting) {
         postings(posting);
-        List<JobCard> cards = service.page(NOW, null).cards();
+        List<JobCard> cards = service.page(NOW, null, filters).cards();
         assertThat(cards).hasSize(1);
         return cards.getFirst();
     }

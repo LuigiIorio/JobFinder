@@ -14,10 +14,12 @@ Docker Desktop must be running: the app starts its PostgreSQL database on its ow
 
 - While the app is on, it downloads and saves the postings every day at 07:00 and 19:00 (Berlin time).
   If it was off at those times, it catches up when it starts
+- The commands and the service pages (`/sync`, `/analysis`, `/analyses`, `/companies/failing`) ask for a password.
+  On your PC it is user `admin`, password `local`
 - To do it right away: `POST http://localhost:8080/sync`
   (in IntelliJ, open `http/sync.http` and click the green arrow)
 - **The results page**: http://localhost:8080/ shows the jobs Claude has already read, one card each
-  Set your filters at the top of the page, and click a job to see how it matches them
+  Set your filters at the top of the page (they are saved in your browser), and click a job to see how it matches them
 - **How JobFinder works**: http://localhost:8080/how-jobfinder-works explains the app and the filters in a few words
 - Open postings saved in the database: http://localhost:8080/jobs
 - Companies whose sync is failing: http://localhost:8080/companies/failing

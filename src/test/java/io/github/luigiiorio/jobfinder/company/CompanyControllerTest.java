@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.company;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -41,7 +42,7 @@ class CompanyControllerTest {
 
     @Test
     void emptyWhenEverySyncWorks() throws Exception {
-        mockMvc.perform(get("/companies/failing"))
+        mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", empty()));
     }
@@ -51,7 +52,7 @@ class CompanyControllerTest {
         fail("n26", Duration.ofHours(2));
         fail("monzo", Duration.ofDays(4));
 
-        mockMvc.perform(get("/companies/failing"))
+        mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].company", contains("Monzo", "N26")))
                 .andExpect(jsonPath("$[*].daysFailing", contains(4, 0)))
@@ -69,7 +70,7 @@ class CompanyControllerTest {
         n26.syncSucceeded(Instant.now());
         companyRepository.save(n26);
 
-        mockMvc.perform(get("/companies/failing"))
+        mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$", empty()));
     }
 

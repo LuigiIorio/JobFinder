@@ -84,13 +84,15 @@ day, paid_answers
 How many answers of Claude were paid on that day, good or unusable. It is the memory of the daily limit.
 Why in the database: a restart of the app must not give 50 more analyses.
 
-### FilterSettings (single row in v1)
+### FilterSettings (one per visitor, in the browser)
 countries, cities, location_mode, min_years, max_years, years_mode, levels, level_mode,
 languages, languages_mode, relocation_mode
 Modes: STRICT | WEAK | OFF. location_mode is never OFF, because location is the only mandatory filter.
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
 An empty value (no years, no level, no languages) means that the filter hides nothing.
-The row is there from the start, with the modes chosen in 02-requirements.md. The database refuses a second row.
+They are not in the database: each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
+A browser without filters starts with the modes chosen in 02-requirements.md, and so does one with a cookie that cannot be read.
+Why: 03-v1-scope.md, "Online: decisions". The old table filter_settings (V12) is deleted by V13.
 
 ### UserAction
 id, job_posting_id, type (APPLIED | HIDDEN), created_at
@@ -124,7 +126,14 @@ JobPosting 1 -> many UserAction
 - Open postings: GET /jobs reads only the database (closed_at empty), newest first. It never calls
   the job boards, so it works and stays fast even when one of them is down.
 - A manual sync (POST /sync) always syncs every company, and its failures count as attempts.
-- One sync at a time: a second one waits for the first to finish.
+- One sync at a time: a second one waits for the first to finish. This holds for all the copies of the app, because the lock is in the
+  database (PostgreSQL advisory lock): two copies have separate memories, but the same database.
+  When the second copy gets its turn it looks again at which companies are behind, finds none, and downloads nothing.
+  If a copy dies halfway, its connection to the database closes and the lock is free again: nobody has to unlock it by hand.
+  Accepted downside: if only the connection breaks while the sync is running, another copy can start before the first has finished.
+  Nothing is saved twice, because a posting is unique for company and external_id: the save of that company fails and is tried again.
+  Rejected: a "sync running" flag in a table (if the copy dies, the flag stays on and the syncs stop until somebody notices) and one
+  special copy that does the syncs (two kinds of copies to run and to pay).
 - Sync and analysis are two separate processes: the sync does its job even when Claude is down,
   and a failed analysis never counts as a failure of the company.
 - When the analysis runs: at every hourly check, right after the sync. First the companies that are behind,
@@ -149,9 +158,11 @@ JobPosting 1 -> many UserAction
   A day goes from midnight to midnight, Berlin time.
   Accepted downside: with about 1,630 postings waiting, 50 a day take more than a month. The limit can be raised after the trial.
   Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays at 50.
+  Only on my PC: online the parameter is not accepted, and the limit changes only in the settings. Why: the command is on the internet,
+  so even with the password it must not be able to spend more than one day of limit.
   Still open, before turning on the automatic analysis: while there are old postings waiting, the 50 of the day are all used
   right after midnight, so a posting found at 07:00 or 19:00 is read only after the next midnight.
-- How sync and analysis take turns: they share one lock. The sync takes it for all the companies, the analysis for one
+- How sync and analysis take turns: they share one lock, the one in the database. The sync takes it for all the companies, the analysis for one
   posting at a time, so a sync waits for one posting at most. The analysis starts from a "sync finished" event:
   the sync does not know the analysis exists. It runs on its own thread, so a long round never delays a sync.
 - Turning it on: the automatic analysis stays off (jobfinder.analysis.automatic) until the quality check, and the old postings

@@ -1,3 +1,4 @@
 ### Start a sync by hand: downloads the postings of every company and updates the database.
 # Open this file in IntelliJ and click the green arrow next to the request.
 POST http://localhost:8080/sync
+Authorization: Basic admin local

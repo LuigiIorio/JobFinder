@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
@@ -83,7 +84,7 @@ class ModelComparisonTest {
         answers(ClaudeModel.OPUS, TestAnswers.good());
         answers(ClaudeModel.SONNET, TestAnswers.withMadeUpSentence());
 
-        mockMvc.perform(post("/analysis/comparison").param("models", "SONNET,OPUS"))
+        mockMvc.perform(post("/analysis/comparison").param("models", "SONNET,OPUS").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$.postings").value(2))
                 .andExpect(jsonPath("$.stopped").isEmpty())
                 .andExpect(jsonPath("$.models.OPUS.read").value(2))

@@ -15,13 +15,12 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.filter.FilterResult;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
-import io.github.luigiiorio.jobfinder.filter.FilterSettingsRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** Chooses which postings to show with the filters of the user, and prepares the pages. */
+/** Chooses which postings to show with the filters of the visitor, and prepares the pages. */
 @Service
 class ResultsService {
 
@@ -29,20 +28,18 @@ class ResultsService {
     private static final Duration TIME_TO_SYNC = Duration.ofHours(1);
 
     private final AnalysisRepository analysisRepository;
-    private final FilterSettingsRepository filterRepository;
     private final SyncSchedule syncSchedule;
     private final ZoneId zone;
 
-    ResultsService(AnalysisRepository analysisRepository, FilterSettingsRepository filterRepository,
-                   SyncSchedule syncSchedule, @Value("${jobfinder.sync.zone}") String zone) {
+    ResultsService(AnalysisRepository analysisRepository, SyncSchedule syncSchedule,
+                   @Value("${jobfinder.sync.zone}") String zone) {
         this.analysisRepository = analysisRepository;
-        this.filterRepository = filterRepository;
         this.syncSchedule = syncSchedule;
         this.zone = ZoneId.of(zone);
     }
 
     /** @param days only the jobs that are new in the last days, null for all */
-    ResultsPage page(Instant now, Integer days) {
+    ResultsPage page(Instant now, Integer days, FilterSettings filters) {
         Map<Verdict, List<AnalyzedPosting>> postings = analysisRepository.findOpenPostings().stream()
                 .collect(Collectors.groupingBy(posting -> Verdict.of(posting.analysis(), posting.status())));
         List<AnalyzedPosting> jobs = postings.getOrDefault(Verdict.PASS, List.of()).stream()
@@ -50,7 +47,6 @@ class ResultsService {
                 .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
                 .toList();
 
-        FilterSettings filters = filterRepository.current();
         List<JobCard> cards = new ArrayList<>();
         List<List<FilterResult>> rejected = new ArrayList<>();
         for (AnalyzedPosting job : jobs) {
@@ -69,14 +65,14 @@ class ResultsService {
     }
 
     /** Empty if the posting does not exist or was never analyzed. */
-    Optional<PostingPage> posting(Long id, Instant now) {
-        return analysisRepository.findToShow(id).map(analysis -> postingPage(analysis, now));
+    Optional<PostingPage> posting(Long id, Instant now, FilterSettings filters) {
+        return analysisRepository.findToShow(id).map(analysis -> postingPage(analysis, now, filters));
     }
 
-    private PostingPage postingPage(Analysis analysis, Instant now) {
+    private PostingPage postingPage(Analysis analysis, Instant now, FilterSettings filters) {
         AnalyzedPosting posting = AnalyzedPosting.of(analysis);
         return new PostingPage(JobCard.of(posting, freshness(posting, now), zone), !analysis.getJobPosting().isOpen(),
-                FilterRow.of(analysis, filterRepository.current()), analysis.getTechStack(),
+                FilterRow.of(analysis, filters), analysis.getTechStack(),
                 PostingPage.safe(analysis.getJobPosting().getDescription()));
     }
 

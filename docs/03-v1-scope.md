@@ -24,10 +24,42 @@ The smallest version that works end to end: it collects real postings, analyzes 
   What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
 - Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), number of postings waiting for analysis (R12), warning on changed postings (R13), posting page with the table of my filters (R14).
 - Quality: 50 postings judged by me; an automated test compares my verdicts with the app's. The first 30 are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
-- One user (me), no login. My filters and applied/hidden postings are saved in the database.
+- No accounts. Everybody can use the app, and the filters of each visitor are saved in their browser. A password protects the commands and the service pages, which are only for me ("Online: decisions" below). Who can mark a posting as applied or hidden, and where it is saved, is decided when that step is built.
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
 - Docker: only PostgreSQL runs in Docker during development, and it starts automatically with the app (spring-boot-docker-compose). The app runs from IntelliJ and moves to Docker before the AWS deploy.
 - Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
+
+## Online: decisions (27 December 2026)
+- Commands and service pages are behind a password, with Spring Security: `POST /sync`, `POST /analysis`, `POST /analysis/comparison`,
+  `GET /analyses` and `GET /companies/failing`. The pages for the visitors stay open.
+  Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is what
+  Java backends use, so I want to learn it.
+  Online the command cannot raise the limit of 50 postings a day: it changes only in the settings. So even somebody who finds the password
+  can spend about 1 dollar a day at most (0.019 dollars per posting).
+  Rejected: removing the commands online (no new jobs until the quality check, while the 100 already read close one by one) and a private
+  connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
+- The posting page shows the whole text of the ad to everybody, as today, with the table of the filters above it (R14).
+  Why: everything is in one place, without opening another site.
+  Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may complain.
+  The posting pages ask search engines not to list them: the original ad must be the one people find.
+  Rejected: only the table, the short copied sentences and the link (one more click to read the ad), and the whole text only for me
+  (two versions of the same page).
+- The site has its own domain. The name is chosen later.
+  Why: it goes on my CV, and it stays mine even if the app moves somewhere else. It costs about 17 dollars a year (.dev), to renew every year.
+  Rejected: the address given by AWS (free, but unreadable, and it can change if the site is built again).
+- The app and the database run in services managed by AWS (about 64 dollars a month in Frankfurt, without VAT: app 17, load balancer 20,
+  addresses 11, database 17). The app runs in containers, behind a load balancer that shares the visitors among the copies.
+  Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if the post on
+  LinkedIn brings a peak, more copies are added.
+  What follows: there can be more than one copy of the app, so "one sync at a time" must hold for all of them: the lock lives in the database
+  (04-domain-model.md). And no copy keeps anything about a visitor in its memory, because the next click can reach another copy.
+  Rejected: everything on one server (about 20 dollars: the cheapest, but backups and database updates are my job, and the site stops at every
+  new version) and the app on one server with a managed database (about 36 dollars: the data is safe, but the site still stops at every new version).
+- Every visitor has their own filters, saved in their browser. So do I.
+  Why: like on any site. Who arrives from LinkedIn can really try the app, and nobody changes the filters of somebody else.
+  Accepted downside: the filters do not follow me from the PC to the phone. Accounts with saved filters come after v1, with the login.
+  Rejected: only I can change them, with the password (a visitor could not try the main part of the app), and visitors in the browser but
+  mine in the database (two ways of saving the same thing, to build and to test).
 
 ## After v1
 - Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.
@@ -37,5 +69,5 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Filters for agencies, freelance, on-call
 - More sources (Ashby, Personio, Workday...)
 - Title filter in other languages (Entwickler, Développeur...). Not needed in v1: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. Re-check when adding sources like Personio, using the discarded titles in the logs.
-- Multiple users with login
+- Multiple users with login, and their filters saved in the account
 - Kafka, microservices, Kubernetes

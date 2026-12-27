@@ -12,7 +12,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Build | Maven (wrapper pinned to 3.9) | IntelliJ cannot import Maven 3.10 reliably yet |
 | Database | PostgreSQL | Relational data with unique constraints; free and widely used |
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |
-| Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...) |
+| Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...). During an update the old and the new version of the app run together for a while, so a migration must not break the old one |
 | Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
@@ -21,8 +21,10 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Containers | Docker | Same environment on my PC, in CI and in production |
 | HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |
 | Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
+| Security | Spring Security | A password protects the commands that spend money and the service pages. The standard in Java backends |
+| Health check | Spring Boot Actuator | One page that says if a copy of the app is ready: the load balancer sends visitors only to the ready ones |
 | CI/CD | GitHub Actions | Tests run on every push |
-| Cloud | AWS | Deployed as soon as v1 works end to end |
+| Cloud | AWS, with managed services: the app in containers (ECS Fargate) behind a load balancer, the database in RDS | It does not stop during an update, and copies can be added for a peak. Reasons and costs in 03-v1-scope.md |
 
 ## Comparison of the models (27 December 2026)
 
@@ -107,5 +109,5 @@ At this price the other 1,530 postings cost about 29 dollars.
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf
-- Next: the app online, with Docker on AWS
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security, Spring Boot Actuator, Docker image of the app
+- Next: the app online on AWS

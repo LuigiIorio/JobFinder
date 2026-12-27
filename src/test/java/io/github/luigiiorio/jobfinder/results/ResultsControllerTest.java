@@ -7,7 +7,7 @@ import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -17,19 +17,16 @@ import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
-import io.github.luigiiorio.jobfinder.filter.FilterMode;
-import io.github.luigiiorio.jobfinder.filter.FilterSettings;
-import io.github.luigiiorio.jobfinder.filter.FilterSettingsRepository;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,13 +56,9 @@ class ResultsControllerTest {
     @Autowired
     CompanyRepository companyRepository;
 
-    @Autowired
-    FilterSettingsRepository filterRepository;
-
     @BeforeEach
     @AfterEach
     void emptyDatabase() {
-        filterRepository.save(new FilterSettings());
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
     }
@@ -111,24 +104,28 @@ class ResultsControllerTest {
     }
 
     @Test
-    void savesTheFiltersAndUsesThem() throws Exception {
+    void eachBrowserKeepsItsOwnFilters() throws Exception {
         analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
 
-        mockMvc.perform(post("/filters").param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
+        Cookie mine = mockMvc.perform(post("/filters").param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
                         .param("locationMode", "WEAK").param("minYears", "").param("maxYears", "3").param("yearsMode", "STRICT")
                         .param("levels", "JUNIOR", "MID").param("levelMode", "WEAK")
                         .param("languages", "English").param("languagesMode", "STRICT").param("relocationMode", "OFF"))
-                .andExpect(redirectedUrl("/"));
+                .andExpect(redirectedUrl("/"))
+                .andExpect(cookie().httpOnly("filters", true)).andExpect(cookie().secure("filters", false))
+                .andReturn().getResponse().getCookie("filters");
+        assertThat(mine.getMaxAge()).isEqualTo(365 * 24 * 3600);
 
-        FilterSettings saved = filterRepository.current();
-        assertThat(saved.getCities()).containsExactly("Berlin");
-        assertThat(saved.getCountries()).isEmpty();
-        assertThat(saved.getMinYears()).isNull();
-        assertThat(saved.getMaxYears()).isEqualTo(3);
-        assertThat(saved.getLevels()).containsExactly(Seniority.JUNIOR, Seniority.MID);
-        assertThat(saved.getLanguagesMode()).isEqualTo(FilterMode.STRICT);
-        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "of", "1", "match your filters",
+        mockMvc.perform(get("/").cookie(mine)).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "of", "1", "match your filters",
                 "Berlin (weak) · At most 3 years (strict) · Junior, Mid (weak) · English (strict)", "hidden by your strict filters", "<strong>1</strong>", "not say", "the languages", "No job matches your filters")));
+        // Another visitor, with another browser: nothing of mine
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
+                "All the allowed countries", "Berlin Developer")));
+    }
+
+    @Test
+    void onHttpsTheFiltersNeverTravelWithoutEncryption() throws Exception {
+        mockMvc.perform(post("/filters").secure(true)).andExpect(cookie().secure("filters", true));
     }
 
     @Test
@@ -136,27 +133,24 @@ class ResultsControllerTest {
         mockMvc.perform(post("/filters").param("where", "EVERYWHERE").param("locationMode", "STRICT")
                         .param("minYears", "5").param("maxYears", "3").param("yearsMode", "WEAK").param("levelMode", "WEAK")
                         .param("languagesMode", "WEAK").param("relocationMode", "OFF"))
-                .andExpect(redirectedUrl("/")).andExpect(flash().attributeExists("filterError"));
+                .andExpect(redirectedUrl("/?filterError")).andExpect(cookie().doesNotExist("filters"));
 
-        assertThat(filterRepository.current().getMaxYears()).isNull();
-        mockMvc.perform(get("/").flashAttr("filterError", "Filters not saved"))
+        mockMvc.perform(get("/").param("filterError", ""))
                 .andExpect(content().string(containsString("Filters not saved")));
     }
 
     @Test
     void thePageOfAPostingSaysHowItMatchesAndShowsTheAdWithoutScripts() throws Exception {
-        FilterSettings filters = filterRepository.current();
-        filters.filterYears(null, 3, FilterMode.WEAK);
-        filters.filterLanguages(List.of("English"), FilterMode.WEAK);
-        filterRepository.save(filters);
+        Cookie filters = mockMvc.perform(post("/filters").param("maxYears", "3").param("languages", "English"))
+                .andReturn().getResponse().getCookie("filters");
         JobPosting posting = jobPostingRepository.save(new JobPosting(n26(), "1", text("1", "Go <Developer>",
                 "<h2>About</h2><p onclick=\"x()\">Good <b>job</b></p><script>alert(1)</script><img src=\"x\">",
                 "2026-12-01T10:00:00Z"), NOW));
         analyzed(posting, "A1", "A2", "A3", "A4", "A5", "A6", "A7");
 
-        mockMvc.perform(get("/postings/" + posting.getId()))
+        mockMvc.perform(get("/postings/" + posting.getId()).cookie(filters))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("Go &lt;Developer&gt;",
+                .andExpect(content().string(stringContainsInOrder("noindex", "Go &lt;Developer&gt;",
                         "Location", "All the allowed countries", "Berlin (Germany)", "No filter",
                         "Experience", "At most 3 years (weak)", "2+ years", "Stated:", "Matches",
                         "Level", "Not stated", "No filter",

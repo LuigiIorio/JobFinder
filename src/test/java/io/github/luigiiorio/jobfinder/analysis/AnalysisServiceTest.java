@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -87,7 +88,7 @@ class AnalysisServiceTest {
         assertThat(analyze().analyzed()).isZero();
         verify(claudeClient, times(1)).read(any(), any());
 
-        mockMvc.perform(get("/analyses"))
+        mockMvc.perform(get("/analyses").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].company").value("N26"))
                 .andExpect(jsonPath("$[0].status").value("DONE"))
@@ -195,7 +196,7 @@ class AnalysisServiceTest {
         jobPostingRepository.save(posting);
 
         assertThat(status("1")).isEqualTo(AnalysisStatus.WAITING);
-        mockMvc.perform(get("/analyses"))
+        mockMvc.perform(get("/analyses").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$[0].status").value("WAITING"))
                 .andExpect(jsonPath("$[0].facts.minYears").value(2));
 
@@ -241,7 +242,7 @@ class AnalysisServiceTest {
         save("3");
         claudeAnswers(TestAnswers.good());
 
-        mockMvc.perform(post("/analysis").param("limit", "2"))
+        mockMvc.perform(post("/analysis").param("limit", "2").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$.analyzed").value(2))
                 .andExpect(jsonPath("$.dollars").value(0.0444));
     }
@@ -254,7 +255,7 @@ class AnalysisServiceTest {
         claudeAnswers(TestAnswers.good());
 
         // By hand first, then the way the automatic analysis does it
-        mockMvc.perform(post("/analysis").param("limit", "7"))
+        mockMvc.perform(post("/analysis").param("limit", "7").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$.analyzed").value(7))
                 .andExpect(jsonPath("$.stopped").isEmpty());
         AnalysisSummary automatic = analysisService.analyzeWaiting(Integer.MAX_VALUE);
@@ -264,7 +265,7 @@ class AnalysisServiceTest {
         assertThat(output).contains("daily limit of 10 reached, 2 postings keep waiting until tomorrow");
         assertThat(jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING)).isEqualTo(2);
 
-        mockMvc.perform(post("/analysis"))
+        mockMvc.perform(post("/analysis").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$.analyzed").value(0))
                 .andExpect(jsonPath("$.stopped").value("daily limit of 10 reached"));
         verify(claudeClient, times(10)).read(any(), any());
@@ -277,7 +278,7 @@ class AnalysisServiceTest {
         }
         claudeAnswers(TestAnswers.good());
 
-        mockMvc.perform(post("/analysis").param("limit", "100").param("dailyLimit", "12"))
+        mockMvc.perform(post("/analysis").param("limit", "100").param("dailyLimit", "12").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$.analyzed").value(12))
                 .andExpect(jsonPath("$.stopped").value("daily limit of 12 reached"));
 
@@ -313,7 +314,7 @@ class AnalysisServiceTest {
         save("2", "Security Engineer");
         claudeAnswers(TestAnswers.good());
 
-        mockMvc.perform(post("/analysis").param("clearTitles", "true"))
+        mockMvc.perform(post("/analysis").param("clearTitles", "true").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$.analyzed").value(1));
 
         assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);

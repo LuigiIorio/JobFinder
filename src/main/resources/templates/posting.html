@@ -21,27 +21,25 @@
 
     <section>
         <h2>How it matches your filters</h2>
-        <div class="scroll">
-            <table>
-                <thead>
-                <tr><th>Filter</th><th>You asked</th><th>The ad says</th><th>Result</th></tr>
-                </thead>
-                <tbody>
-                <tr th:each="row : ${page.rows}">
-                    <th scope="row" th:text="${row.filter}">Experience</th>
-                    <td th:text="${row.asked ?: '—'}" th:classappend="${row.asked == null} ? 'unknown'">At most 3 years</td>
-                    <td>
-                        <span th:text="${row.says ?: 'Not stated'}" th:classappend="${row.says == null} ? 'unknown'">2+ years</span>
-                        <small th:if="${row.origin != null and row.origin.source.name() == 'STATED'}">Stated:
-                            <q th:text="${row.origin.evidence}">2+ years of experience with Java</q></small>
-                        <small th:if="${row.origin != null and row.origin.source.name() == 'INFERRED'}">Inferred, it can be wrong:
-                            <span th:text="${row.origin.evidence}">Leads the team.</span></small>
-                    </td>
-                    <td th:text="${row.outcome}" th:classappend="|answer-${#strings.toLowerCase(row.answer.name())}|">Matches</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
+        <table class="matches">
+            <thead>
+            <tr><th>Filter</th><th>You asked</th><th>The ad says</th><th>Result</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${page.rows}">
+                <th scope="row" th:text="${row.filter}">Experience</th>
+                <td data-label="You asked" th:text="${row.asked ?: '—'}" th:classappend="${row.asked == null} ? 'unknown'">At most 3 years</td>
+                <td data-label="The ad says">
+                    <span th:text="${row.says ?: 'Not stated'}" th:classappend="${row.says == null} ? 'unknown'">2+ years</span>
+                    <small th:if="${row.origin != null and row.origin.source.name() == 'STATED'}">Stated:
+                        <q th:text="${row.origin.evidence}">2+ years of experience with Java</q></small>
+                    <small th:if="${row.origin != null and row.origin.source.name() == 'INFERRED'}">Inferred, it can be wrong:
+                        <span th:text="${row.origin.evidence}">Leads the team.</span></small>
+                </td>
+                <td th:text="${row.outcome}" th:classappend="|answer-${#strings.toLowerCase(row.answer.name())}|">Matches</td>
+            </tr>
+            </tbody>
+        </table>
     </section>
 
     <section>

@@ -168,6 +168,19 @@ class ResultsControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    /** The README links to the page of a real ad, which one day will be closed. */
+    @Test
+    void aClosedPostingKeepsItsPageAndSaysThatItIsClosed() throws Exception {
+        JobPosting closed = save("1", "Closed Developer", "2026-12-01T10:00:00Z");
+        analyzed(closed);
+        closed.close(NOW);
+        jobPostingRepository.save(closed);
+
+        mockMvc.perform(get("/postings/" + closed.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("Closed Developer", "no longer on the company site")));
+    }
+
     @Test
     void explainsHowTheAppWorksAndSaysThatItIsABeta() throws Exception {
         String link = "href=\"/how-jobfinder-works\"";

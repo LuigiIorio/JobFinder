@@ -49,13 +49,34 @@ After that, every push to main with green tests goes online on its own. If the n
 
 Log, images and backups should stay under 1 dollar. Each extra copy costs about 20 dollars a month (with its address), only for the time it is on.
 
+## Emails that warn me
+
+| | When |
+|---|---|
+| Site down | for 3 minutes no copy of the app has answered |
+| Error in the log | the app wrote an ERROR, for example a company that fails for 3 days |
+| Database almost full | less than 2 GB left out of 20 |
+| Credits | 70% of them are used |
+| Spending | one month costs more than 80 dollars, counted before the credits |
+
+## When the Claude key expires
+
+The key lasts 30 days. Anthropic sends an email to who created it, before it expires. Then:
+
+1. Create a new key in the Claude Console.
+2. Run `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1 -NewClaudeKey`: it checks the key, saves it and restarts the app.
+
+If it expires anyway, the site stays on but new jobs are not read. When the automatic reading is on, after 5 postings in a row without
+an answer the app writes an ERROR, and the ERROR sends me an email.
+
 ## What was checked, and what was not
 
 - Checked without an AWS account: the templates with cfn-lint, the official checker, for this region; the whole sequence on a fake AWS on my PC
   (moto); the database copy on a real PostgreSQL, and the app started on the copied data.
-- Checked on the real AWS, at the first launch (27 December 2026): the permissions of the limited user, Fargate and the load balancer on the Free
-  plan, https with the real domain, the first version published by GitHub, the copy of the database, the "site down" email,
-  and an update with the app online: the site was called every second and always answered.
+- Checked on the real AWS, at the first launch (27 December 2026): the permissions of the limited
+  user (AWS refuses it users, keys, costs, plan and other regions), Fargate and the load balancer on the Free plan, https with the real domain,
+  the first version published by GitHub, the copy of the database, the commands refused without the password, the filters of each visitor kept
+  apart, the "site down" email, and an update with the app online: the site was called every second and always answered.
 - Not checked yet: a second copy started by a peak, and the return to the old version when a new one does not start.
 
 ## Turning it off

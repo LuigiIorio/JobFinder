@@ -15,6 +15,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...). During an update the old and the new version of the app run together for a while, so a migration must not break the old one |
 | Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
+| Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
 | AI | Claude API, with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |

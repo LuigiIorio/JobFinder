@@ -9,6 +9,7 @@ The last five are the memory of the sync. first_synced_at tells which postings w
 Unique: (ats_type, board_slug)
 The company list lives only in the database. It is inserted by Flyway
 migrations (V2, then a new migration for every change), never kept in app config.
+The first Lever companies (V4) are Pigment, FINN, Malt, Swile and Brevo.
 
 ### JobPosting
 id, company_id, external_id, title, location, description, url,
@@ -130,6 +131,7 @@ JobPosting 1 -> many UserAction
   database (PostgreSQL advisory lock): two copies have separate memories, but the same database.
   When the second copy gets its turn it looks again at which companies are behind, finds none, and downloads nothing.
   If a copy dies halfway, its connection to the database closes and the lock is free again: nobody has to unlock it by hand.
+  Tried with two copies on the same database: only one did the sync, and when it was killed halfway the other one finished the work.
   Accepted downside: if only the connection breaks while the sync is running, another copy can start before the first has finished.
   Nothing is saved twice, because a posting is unique for company and external_id: the save of that company fails and is tried again.
   Rejected: a "sync running" flag in a table (if the copy dies, the flag stays on and the syncs stop until somebody notices) and one

@@ -4,12 +4,13 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse and Lever only, with a list of about 150 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
+- Sources: Greenhouse and Lever only, with a list of 154 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
   the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
 - Refresh: two automatic checks per day, at 19:00 and 07:00 (Berlin). New postings are added, closed ones disappear. A company that fails is retried a few times after each check.
   Why 19:00: 87% of the postings are out by then (934 open postings of the last 90 days), so in the evening I can already apply to the ones of the day. Why also 07:00: it adds the ones published in the late evening.
+  Rejected: only one sync a day, at 06:00, as it was at first (an ad of the day would wait for the next morning).
   Rejected: a sync every hour. The app would see a change within 1 hour instead of 12 at most, but the benefit is too small for v1, with 12 times more requests to the job boards.
 - Roles: software developer only. A cheap title filter (keywords, no LLM) removes non-developer roles during the sync, before saving: they never enter the database. The analysis then checks the role again on the full text.
 - Places: allowed countries only (R4). A cheap location filter (names of countries and cities, no LLM) removes the postings that are clearly elsewhere during the sync, before saving, so we never pay to analyze them. When in doubt the posting is saved and the analysis decides on the full text.
@@ -84,12 +85,12 @@ The smallest version that works end to end: it collects real postings, analyzes 
   and it cannot read back the Claude key once saved.
   The Free plan forbids passwords for users but allows access keys, so it uses a key, created by me from CloudShell (a terminal inside the AWS
   site). The key does not expire. It stays on during the beta, because it is used often for logs and fixes, and the risk is low: the user is limited.
-  It is deleted at the end of the beta. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
+  It is deleted at the end of the beta, and it can be created again in 2-3 minutes. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
   Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
 - Free plan and credits: 100 dollars at the start, up to 200 in total. At 59 dollars a month they last about 7 weeks, or about 3 months and a half.
   When they finish, or after 6 months, AWS closes the account and the site goes down, unless the account has moved to the paid plan before.
-  So an email comes at 70% of the credits: with 100 dollars, about 2 weeks before the end. What to do then is a step of the roadmap.
+  So an email comes at 70% of the credits: with 100 dollars, about 2 weeks before the end. What to do then is in the roadmap, under "Deadlines".
   A second email comes when one month costs more than 80 dollars, counted before the credits: about 59 are expected, so more means that
   something is on that should not be.
 

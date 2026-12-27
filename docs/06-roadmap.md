@@ -4,10 +4,8 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 
 ## Next
 
-In progress now: **API docs**, the REST API documented with Swagger ([tech stack](05-tech-stack.md#v1)).
-
 1. **Quality check**: I judge 50 postings, and an automated test checks that the app agrees at least 9 times out of 10.
-   30 postings are chosen: 20 more and my verdicts are missing ([how they are chosen](03-v1-scope.md#in-v1)).
+   The 50 postings are chosen and the page to judge them is ready. My verdicts are missing, then the test ([how it works](03-v1-scope.md#in-v1)).
 2. **Automatic reading on**: new jobs are read on their own, the old ones are read too, and the "Beta" label goes away.
    To decide first: how to share the 50 readings of a day between old and new jobs ([rules](04-domain-model.md#rules)).
 3. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
@@ -45,3 +43,4 @@ Why this order: a visitor must find a live site, with new jobs every day. Markin
 - **Contact**: a page with my email, LinkedIn and GitHub ([R15](02-requirements.md#user-stories)).
 - **README**: rewritten for recruiters and developers, with a real ad and a picture of the site ([README](../README.md)).
 - **New look**: the same clean style on every page, on computer and phone, light and dark ([tech stack](05-tech-stack.md#v1)).
+- **API docs**: the REST API documented with Swagger, on a [public page](https://jobfinderfordevs.com/swagger-ui.html) ([tech stack](05-tech-stack.md#v1)).

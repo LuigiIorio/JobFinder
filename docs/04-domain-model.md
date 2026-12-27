@@ -69,7 +69,23 @@ Accepted downside: one wrong sentence makes the app pay for the whole reading ag
 id, job_posting_id, title, location, description, content_hash, added_at
 A copy of the text of each posting, so the check stays the same when the company changes or closes the posting.
 They are chosen by hand and added with SQL, only in my local database: the texts belong to the companies, so they do not go on GitHub.
-My verdicts will be added in the Quality check step.
+My verdicts are in QualityJudgment.
+
+### QualityReading (one per posting, model and version of the instructions)
+id, quality_posting_id, model, instructions_hash, read_at, facts (JSON), problem, dollars
+What Claude answered about the postings of the quality check. If the instructions or the model change, all the postings are read again:
+otherwise the check would judge an old version of the app. That is why ModelComparison is not used here: it does not know the instructions.
+Filled only by hand, on my PC (`http/quality.http`). The command asks for a maximum in dollars, and stops before it, not after.
+It counts for the daily limit, like every paid answer.
+
+### QualityJudgment (one per posting and fact)
+id, quality_posting_id, fact, answer (list, empty = the ad does not say it), saw_claude, judged_at
+What I say about the same posting. Unique: (quality_posting_id, fact), so an ad can be left halfway.
+The facts are the ones the filters use: software developer, countries, cities, work mode, minimum years, level, languages, residence.
+Not the contract and the technologies: they are only shown on the card, so a mistake there never hides a job.
+I follow the same rules as Claude, written on the page next to every question: with different rules the two answers cannot be compared.
+saw_claude is false for one ad in five, where Claude's answers are hidden: it tells if seeing them changes my answers.
+Only on my PC: online the page does not exist (profile `online`).
 
 ### ModelComparison (one per posting and model)
 id, job_posting_id, model, content_hash, read_at, facts (JSON), problem, tokens, dollars

@@ -40,6 +40,22 @@ public class QualityPosting {
         return JobText.of(title, location, description);
     }
 
+    public Long getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
     public Long getJobPostingId() {
         return jobPostingId;
     }

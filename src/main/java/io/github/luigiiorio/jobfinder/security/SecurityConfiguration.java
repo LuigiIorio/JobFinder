@@ -35,6 +35,8 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET).permitAll()
                         .requestMatchers(HttpMethod.HEAD).permitAll()
                         .requestMatchers(HttpMethod.POST, "/filters").permitAll()
+                        // Only on my PC: online this page does not exist
+                        .requestMatchers(HttpMethod.POST, "/quality-check/judgments/*").permitAll()
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 // The password comes with every request, so no copy of the app has to remember who is logged in

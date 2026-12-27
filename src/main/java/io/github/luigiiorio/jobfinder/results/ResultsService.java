@@ -16,6 +16,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.filter.FilterResult;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.posting.SafeHtml;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -73,7 +74,7 @@ class ResultsService {
         AnalyzedPosting posting = AnalyzedPosting.of(analysis);
         return new PostingPage(JobCard.of(posting, freshness(posting, now), zone), !analysis.getJobPosting().isOpen(),
                 FilterRow.of(analysis, filters), analysis.getTechStack(),
-                PostingPage.safe(analysis.getJobPosting().getDescription()));
+                SafeHtml.of(analysis.getJobPosting().getDescription()));
     }
 
     private Freshness freshness(AnalyzedPosting posting, Instant now) {

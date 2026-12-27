@@ -45,6 +45,15 @@ class SecurityTest {
         mockMvc.perform(get("/no-such-page")).andExpect(status().isNotFound());
     }
 
+    /** The page of the quality check is only on my PC, and nobody can save anything there. */
+    @Test
+    void theQualityCheckIsNotOnline() throws Exception {
+        mockMvc.perform(get("/quality-check")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/quality-check/1")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/quality-check/judgments/1")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/quality-check/readings?maxDollars=1").with(ADMIN)).andExpect(status().isNotFound());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"/analyses", "/companies/failing"})
     void theServicePagesAskForThePassword(String page) throws Exception {

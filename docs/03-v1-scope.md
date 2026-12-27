@@ -24,7 +24,15 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why: the app is online early, and no money is spent before I know that the analysis is good enough.
   What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
 - Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), number of postings waiting for analysis (R12), warning on changed postings (R13), posting page with the table of my filters (R14).
-- Quality: 50 postings judged by me; an automated test compares my verdicts with the app's. The first 30 are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
+- Quality: 50 postings judged by me; an automated test compares my verdicts with the app's. They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
+  The last 20 of the 50 were chosen to cover the hard cases: a local language required (Greek, German, Spanish) or only welcome, an ad written in French,
+  remote jobs, a work permit or a residence required, and titles that say one level while the years say another.
+  Three of them break the rules above, because no ad with a clear title asks for a local language in the companies not used yet: Sword Health and
+  Anthropic have a less clear title, and Fever also a second ad.
+  I judge them on a page that exists only on my PC (`/quality-check`): the ad on the left, the facts found by Claude on the right, to confirm or correct
+  with a click. One ad in five is shown without Claude's answers. Why: a ready answer invites to say yes, and these ten ads tell how much
+  ([how it works](04-domain-model.md#qualityjudgment-one-per-posting-and-fact)).
+  Rejected: judging all 50 without Claude's answers (more honest, but twice the time) and a spreadsheet (no highlighted sentences, and typing errors).
 - No accounts. Everybody can use the app, and the filters of each visitor are saved in their browser. A password protects the commands and the service pages, which are only for me ("Online: decisions" below). Who can mark a posting as applied or hidden, and where it is saved, is decided when that step is built.
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
 - Docker: the app runs in Docker, on my PC and on AWS, from the same Dockerfile. While I write code it can also run from IntelliJ. On my PC PostgreSQL runs in Docker too, and starts automatically with the app (spring-boot-docker-compose); on AWS the database is a managed service (RDS).

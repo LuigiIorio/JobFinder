@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:with="total=${page.steps().size()}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${page.number()} of ${total} - Quality check|">Quality check</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <style th:inline="none">
+        body > header { padding: .75rem 1.25rem; }
+        body > header h1 { font-size: 1.1rem; letter-spacing: 0; }
+        body > header p { font-size: .85rem; }
+        .steps { display: flex; flex-wrap: wrap; gap: .2rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+        .steps a { display: block; min-width: 1.6rem; padding: .1rem .25rem; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .75rem; text-align: center; text-decoration: none; }
+        .steps .started a { border-color: var(--link); }
+        .steps .done a { border-color: transparent; background: var(--soft); color: var(--good); font-weight: 600; }
+        .steps a[aria-current] { border-color: var(--link); background: var(--link); color: var(--card); }
+
+        main.judge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); align-items: start; gap: 1rem; max-width: 88rem; padding: 1rem 1.25rem 3rem; }
+        .judge section { margin: 0; }
+        .judge .ad h2 { font-size: 1.3rem; margin-bottom: .2rem; }
+        .judge .ad .where { margin-bottom: 1rem; }
+        .judge .ad > div { max-width: 48rem; }
+        mark { padding: .05rem 0; border-radius: 3px; background: var(--warn-back); color: inherit; }
+        mark.now { background: var(--warn); color: var(--card); }
+
+        .questions { position: sticky; top: .75rem; display: grid; gap: .5rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; overscroll-behavior: contain; }
+        .questions .row { position: relative; padding: .6rem .9rem; }
+        .questions .row:focus-within { border-color: var(--link); }
+        .questions h2 { min-height: 1.6rem; margin: 0; padding-right: 7.5rem; font-size: .95rem; }
+        .questions .done h2::after { content: " \2713"; color: var(--good); }
+        .questions .rule { margin: .1rem 0 .4rem; padding-right: 7rem; color: var(--muted); font-size: .78rem; line-height: 1.4; }
+        .questions .why { margin: .15rem 0 0; font-size: .82rem; line-height: 1.4; }
+        .questions .why b { font-weight: 600; }
+        .field { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: 0 0 .3rem; padding: 0; border: 0; }
+        .field legend { float: left; margin-right: .4rem; padding: 0; color: var(--muted); font-size: .78rem; }
+        .field button { flex: none; min-height: 1.9rem; padding: .15rem .7rem; border: 1px solid var(--control); border-radius: 999px; background: var(--card); color: var(--text); font-size: .85rem; font-weight: 400; }
+        .field button:hover { border-color: var(--link); filter: none; }
+        .field button[aria-pressed="true"] { border-color: var(--link); background: var(--link); color: var(--card); font-weight: 600; }
+        .field input { width: 8.5rem; min-height: 1.9rem; padding: .15rem .6rem; border: 1px dashed var(--control); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: .85rem; }
+        .field .none { color: var(--muted); font-size: .85rem; font-style: italic; }
+        .field:has([aria-pressed="true"]) .none { display: none; }
+        .confirm { position: absolute; top: .55rem; right: .8rem; min-width: 6.5rem; min-height: 1.9rem; padding: .15rem .8rem; font-size: .85rem; }
+        .done .confirm { border-color: var(--control); background: none; color: var(--muted); }
+        .next { display: block; padding: .75rem; border-radius: 10px; background: var(--good); color: var(--card); font-weight: 600; text-align: center; text-decoration: none; }
+        .questions:not(.complete) .next { display: none; }
+        #error:empty { display: none; }
+        @media (max-width: 60rem) {
+            main.judge { grid-template-columns: 1fr; }
+            .questions { position: static; max-height: none; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1 th:text="|Quality check: ad ${page.number()} of ${total}|">Quality check</h1>
+    <p><strong th:text="|${page.done()} done|">0 done</strong>
+        <span th:text="|· Claude has read ${page.read()} of ${total}, ${page.dollars().setScale(2, T(java.math.RoundingMode).HALF_UP)} dollars|"></span>
+        <strong th:if="${page.finished()}">· All done, thank you!</strong></p>
+    <ol class="steps">
+        <li th:each="step : ${page.steps()}" th:class="${step.state()}">
+            <a th:href="@{/quality-check/{number}(number=${step.number()})}" th:text="${step.number()}"
+               th:attr="aria-current=${step.number() == page.number() ? 'page' : null}"
+               th:title="${step.state() + (step.blind() ? ', without the answers of Claude' : '')}">1</a>
+        </li>
+    </ol>
+</header>
+<main class="posting judge" th:data-number="${page.number()}">
+    <section class="ad" id="ad">
+        <h2 th:text="${page.title()}">Backend Developer</h2>
+        <p class="where"><strong th:text="${page.company()}">Company</strong> · <span th:text="${page.location()}">Berlin</span>
+            · <a th:href="${page.url()}" target="_blank" rel="noopener">Original ad</a></p>
+        <div th:utext="${page.text()}">The text of the ad</div>
+    </section>
+
+    <div class="questions" id="questions">
+        <p class="warning" id="error" role="alert"></p>
+        <p class="warning" th:if="${page.blind()}">Judge this one on your own: the answers of Claude are hidden, to see if they influence you.</p>
+        <p class="warning" th:if="${page.problem() != null}" th:text="${page.problem()}">Claude has not read this ad yet.</p>
+
+        <section class="row" th:each="row : ${page.rows()}" th:classappend="${row.judged() ? 'done' : ''}"
+                 th:data-copied="${row.origin() != null and row.origin().source().name() == 'STATED' ? row.origin().evidence() : null}">
+            <h2 th:text="${row.question()}">Level</h2>
+            <p class="rule" th:text="${row.rule()}">The rule</p>
+            <fieldset class="field" th:each="field : ${row.fields()}" th:data-fact="${field.fact()}" th:data-several="${field.several()}">
+                <legend th:if="${field.name() != null}" th:text="${field.name()}">Countries</legend>
+                <span class="none" th:if="${field.several()}">none</span>
+                <button type="button" th:each="choice : ${field.choices()}" th:value="${choice.value()}" th:text="${choice.label()}"
+                        th:attr="aria-pressed=${field.chosen() != null and #lists.contains(field.chosen(), choice.value())}">Senior</button>
+                <button type="button" value="" th:unless="${field.several()}"
+                        th:attr="aria-pressed=${field.chosen() != null and field.chosen().isEmpty()}">Not stated</button>
+                <input th:if="${field.more() != null}" th:attr="list=${field.more()}" placeholder="Add another" th:aria-label="|Add to ${field.name()}|" autocomplete="off">
+            </fieldset>
+            <button type="button" class="confirm" th:if="${row.fields()[0].several() or row.fields()[0].claude() != null}"
+                    th:data-prefilled="${row.fields()[0].claude() != null}">Right</button>
+            <p class="why" th:if="${row.origin() != null}">
+                <b th:text="${row.origin().source().name() == 'STATED' ? 'The ad says:' : 'Claude understood it:'}">The ad says:</b>
+                <span th:text="${row.origin().evidence()}">2+ years of experience with Java</span></p>
+        </section>
+        <a class="next" id="next" th:href="@{/quality-check}">Next ad</a>
+    </div>
+</main>
+
+<datalist id="all-countries"><option th:each="country : ${countries}" th:value="${country.label()}" th:data-value="${country.value()}"></option></datalist>
+<datalist id="all-languages"><option th:each="language : ${choices.languages()}" th:value="${language}"></option></datalist>
+<datalist id="all-cities"><th:block th:each="country : ${choices.countries()}"><option th:each="city : ${country.cities()}" th:value="${city}"></option></th:block></datalist>
+
+<script th:inline="none">
+    const number = document.querySelector('main').dataset.number;
+    const ad = document.getElementById('ad');
+    const questions = document.getElementById('questions');
+    const rows = [...document.querySelectorAll('.row')];
+    const pressed = field => [...field.querySelectorAll('button[aria-pressed="true"]')].map(button => button.value).filter(value => value);
+    const answers = row => Object.fromEntries([...row.querySelectorAll('.field')].map(field => [field.dataset.fact, pressed(field)]));
+
+    /* ----- The sentences Claude copied, highlighted in the ad ----- */
+
+    // The same comparison the app makes: only letters, digits, + and #
+    const letters = text => [...text.normalize('NFKC').toLowerCase()].filter(c => /[\p{L}\p{Nd}+#]/u.test(c));
+
+    function highlight(row) {
+        const wanted = letters(row.dataset.copied).join('');
+        const walker = document.createTreeWalker(ad, NodeFilter.SHOW_TEXT);
+        let all = '';
+        const places = []; // for every letter of the ad: in which piece of text it is, and where
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            for (let i = 0; i < node.data.length;) {
+                const char = String.fromCodePoint(node.data.codePointAt(i));
+                for (const letter of letters(char)) {
+                    all += letter;
+                    for (let unit = 0; unit < letter.length; unit++) places.push([node, i, i + char.length]);
+                }
+                i += char.length;
+            }
+        }
+        const start = wanted ? all.indexOf(wanted) : -1;
+        if (start < 0) return;
+        const pieces = new Map(); // piece of text -> from, to
+        for (const [node, from, to] of places.slice(start, start + wanted.length)) {
+            pieces.set(node, [pieces.has(node) ? pieces.get(node)[0] : from, to]);
+        }
+        row.marks = [...pieces].map(([node, [from, to]]) => {
+            const range = document.createRange();
+            range.setStart(node, from);
+            range.setEnd(node, to);
+            const mark = document.createElement('mark');
+            range.surroundContents(mark);
+            return mark;
+        });
+    }
+    rows.filter(row => row.dataset.copied).forEach(highlight);
+
+    /** The sentence of the question I am on comes to the middle of the screen. */
+    function show(row) {
+        ad.querySelectorAll('mark.now').forEach(mark => mark.classList.remove('now'));
+        if (row.marks) {
+            row.marks.forEach(mark => mark.classList.add('now'));
+            const { top, bottom } = row.marks[0].getBoundingClientRect();
+            if (top < 80 || bottom > innerHeight - 80) row.marks[0].scrollIntoView({ block: 'center' });
+        }
+    }
+
+    /* ----- Answers ----- */
+
+    function nameConfirm(row) {
+        const confirm = row.querySelector('.confirm');
+        if (!confirm) return;
+        const now = JSON.stringify(answers(row));
+        const empty = Object.values(answers(row)).every(answer => answer.length === 0);
+        confirm.textContent = confirm.dataset.prefilled === 'true' && now === row.first ? 'Right' : empty ? 'Not stated' : 'Save';
+    }
+
+    function goOn() {
+        const missing = rows.find(row => !row.classList.contains('done'));
+        questions.classList.toggle('complete', rows.length > 0 && !missing);
+        const target = missing ? missing.querySelector('.confirm') ?? missing.querySelector('.field button') : document.getElementById('next');
+        if (rows.length === 0) return;
+        target.focus({ preventScroll: true });
+        if (missing) show(missing); // also when the window is not the active one
+        (missing ?? target).scrollIntoView({ block: 'nearest' });
+    }
+
+    let saving = Promise.resolve(); // one at a time, in the order of the clicks
+    function save(row) {
+        const body = JSON.stringify(answers(row));
+        saving = saving.then(async () => {
+            const error = document.getElementById('error');
+            try {
+                const response = await fetch('/quality-check/judgments/' + number,
+                        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+                if (!response.ok) throw new Error('error ' + response.status);
+                error.textContent = '';
+                row.classList.add('done');
+                goOn();
+            } catch (e) {
+                row.classList.remove('done');
+                error.textContent = 'Not saved (' + e.message + '). Is the app still running? Then click again.';
+            }
+        });
+    }
+
+    for (const row of rows) {
+        row.first = JSON.stringify(answers(row));
+        nameConfirm(row);
+        row.addEventListener('focusin', () => show(row));
+        row.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            const field = button.closest('.field');
+            if (!field) return save(row); // "Right"
+            if (field.dataset.several === 'true') {
+                button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') !== 'true');
+                row.classList.remove('done');
+                nameConfirm(row);
+            } else {
+                field.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', other === button));
+                nameConfirm(row);
+                save(row);
+            }
+        });
+    }
+
+    for (const input of document.querySelectorAll('.field input')) {
+        const add = () => {
+            const name = input.value.trim();
+            const option = [...input.list.options].find(option => option.value.toLowerCase() === name.toLowerCase());
+            // A city can be missing from the list, a country or a language cannot
+            if (!name || (!option && input.list.id !== 'all-cities')) return false;
+            const value = option ? option.dataset.value ?? option.value : name;
+            const field = input.closest('.field');
+            let button = [...field.querySelectorAll('button')].find(button => button.value === value);
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.value = value;
+                button.textContent = option ? option.value : name;
+                input.before(button);
+            }
+            button.setAttribute('aria-pressed', true);
+            input.value = '';
+            input.closest('.row').classList.remove('done');
+            nameConfirm(input.closest('.row'));
+            return true;
+        };
+        input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); add(); } });
+        input.addEventListener('change', add);
+    }
+    goOn();
+</script>
+</body>
+</html>

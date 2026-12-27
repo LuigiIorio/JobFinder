@@ -7,7 +7,7 @@ and shows you only the ones that match your requirements, with the reason.**
 
 It covers the places where an EU citizen needs no visa: the EU, Norway, Iceland, Liechtenstein and Switzerland.
 
-*Status: beta, not online yet.*
+**Live: https://jobfinderfordevs.com** (beta)
 
 ## Why it exists
 

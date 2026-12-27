@@ -53,8 +53,10 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 
 - Checked without an AWS account: the templates with cfn-lint, the official checker, for this region; the whole sequence on a fake AWS on my PC
   (moto); the database copy on a real PostgreSQL, and the app started on the copied data.
-- Not checked: what only the real AWS can say. The permissions of the limited user, https with the real domain, the emails, and the
-  limits of the Free plan. The first launch will tell.
+- Checked on the real AWS, at the first launch (27 December 2026): the permissions of the limited user, Fargate and the load balancer on the Free
+  plan, https with the real domain, the first version published by GitHub, the copy of the database and the "site down" email.
+- Not checked yet: the update of the app while it is online (the next push), a second copy started by a peak, and the return to the
+  old version when a new one does not start.
 
 ## Turning it off
 

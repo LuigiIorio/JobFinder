@@ -70,7 +70,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - The app stays on ECS Fargate, on the Free plan of AWS.
   AWS never names Fargate on the pages of the Free plan, but Fargate is a way of running ECS, and the rules of the plan allow all of ECS and
   have nothing against Fargate. The load balancer, the database, the certificate and the domain addresses are in the plan by name. The certain
-  answer comes at the first start.
+  answer came at the first start, on 27 December 2026: it works.
   If AWS refuses it: the same containers on one small server managed by ECS (EC2). The image, the load balancer, the database and the automatic
   update stay the same. Accepted downside, only in that case: the operating system of the server is mine to update.
 - Everything on AWS is written in files (infra/, with CloudFormation), and nothing is created by hand except the first access.

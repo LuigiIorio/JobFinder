@@ -13,8 +13,12 @@ and relocation rules buried in the text, and shows only the jobs that fit you, w
 
 ## The problem
 
-Job boards filter by title and city. What decides whether you can apply is buried in the text: how many years they ask for, which
-languages, whether you must already live there. The only way to know is to open hundreds of ads and read them one by one.
+You open an ad: "Software Engineer", Warsaw or Krakow. It looks right. You read about the company, the team, the technologies, and
+after 400 words you find the line that matters: *"C1 level in English and Polish"*. You don't speak Polish. Next ad.
+
+That is [a real ad](https://jobfinderfordevs.com/postings/1075), and looking for a developer job in Europe means doing this hundreds
+of times. "5+ years", fluent German, "you must already live here": what decides whether you can apply is only in the text, while job sites
+filter mostly by title and city. An ad is about 860 words long, so 200 ads are 12 hours of reading, just to find the few you can apply to.
 
 With JobFinder:
 

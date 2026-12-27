@@ -45,3 +45,4 @@ Why this order: a visitor must find a live site, with new jobs every day. Markin
 - **New look**: the same clean style on every page, on computer and phone, light and dark ([tech stack](05-tech-stack.md#v1)).
 - **API docs**: the REST API documented with Swagger, on a [public page](https://jobfinderfordevs.com/swagger-ui.html) ([tech stack](05-tech-stack.md#v1)).
 - **Work mode from Lever**: when the ad does not say if the job is remote, hybrid or in the office, the app uses the field of the job board ([rule](04-domain-model.md#rules)).
+- **Size of a sync**: the log ends with how many postings were downloaded and from how many companies, before any filter ([rule](04-domain-model.md#rules)).

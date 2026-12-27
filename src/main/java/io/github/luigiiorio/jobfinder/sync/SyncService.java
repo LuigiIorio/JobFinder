@@ -68,8 +68,20 @@ public class SyncService {
     private List<CompanySyncResult> sync(Predicate<Company> toSync) {
         List<CompanySyncResult> results = postingLock.run(() ->
                 companyRepository.findAll().stream().filter(toSync).map(this::syncCompany).toList());
+        logTotal(results);
         events.publishEvent(new SyncFinished());
         return results;
+    }
+
+    /** The key numbers of the app: everything the job boards sent, before any posting is left out. */
+    private static void logTotal(List<CompanySyncResult> results) {
+        if (results.isEmpty()) {
+            return;
+        }
+        List<CompanySyncResult> synced = results.stream().filter(result -> result.error() == null).toList();
+        int downloaded = synced.stream().mapToInt(CompanySyncResult::downloaded).sum();
+        log.info("Sync finished: {} postings downloaded from {} companies before any filter, failed companies: {}",
+                downloaded, synced.size(), results.size() - synced.size());
     }
 
     private CompanySyncResult syncCompany(Company company) {
@@ -89,8 +101,8 @@ public class SyncService {
             recordFailure(company, e);
             return CompanySyncResult.failed(slug, e.getMessage());
         }
-        log.info("Sync {}: saved {}, updated {}, closed {}, skipped {}, filtered {}, outside {}",
-                slug, result.saved(), result.updated(), result.closed(), result.skipped(),
+        log.info("Sync {}: downloaded {}, saved {}, updated {}, closed {}, skipped {}, filtered {}, outside {}",
+                slug, result.downloaded(), result.saved(), result.updated(), result.closed(), result.skipped(),
                 result.filtered(), result.outside());
         return result;
     }
@@ -176,7 +188,7 @@ public class SyncService {
                 closed++;
             }
         }
-        return new CompanySyncResult(slug, saved, updated, closed, skipped, filtered, outside, null);
+        return new CompanySyncResult(slug, fetched.size(), saved, updated, closed, skipped, filtered, outside, null);
     }
 
     /** Returns why the posting cannot be saved, or null if it is valid. */

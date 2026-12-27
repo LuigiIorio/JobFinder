@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /** Summary of one company in a sync. */
 public record CompanySyncResult(
         @Schema(description = "The name of the company in the address of its job board", example = "acme") String company,
+        @Schema(description = "All the jobs on the job board, before leaving any out", example = "120") int downloaded,
         @Schema(description = "New jobs", example = "2") int saved,
         @Schema(description = "Saved jobs that changed, or that are open again", example = "1") int updated,
         @Schema(description = "Jobs no longer on the job board", example = "1") int closed,
@@ -15,6 +16,6 @@ public record CompanySyncResult(
         String error) {
 
     static CompanySyncResult failed(String company, String error) {
-        return new CompanySyncResult(company, 0, 0, 0, 0, 0, 0, error);
+        return new CompanySyncResult(company, 0, 0, 0, 0, 0, 0, 0, error);
     }
 }

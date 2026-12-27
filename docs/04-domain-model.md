@@ -245,8 +245,12 @@ JobPosting 1 -> many UserAction
   The other postings of the same fetch are still saved.
   If the posting was already saved, it keeps its last valid data and stays open:
   it is still on the job board, so it is not closed.
-- Sync summary: each sync logs, per company, how many postings were
+- Sync summary: each sync logs, per company, how many postings were downloaded, and how many of them were
   saved, updated, closed, skipped (missing data), filtered (not a developer role) and outside (a visa is needed).
+  The saved postings that did not change are only in the downloaded ones.
+  The last line is the total: "Sync finished: 12921 postings downloaded from 154 companies before any filter". It is the number for
+  the README and my CV. The companies that failed are not in it. The hourly retries log only the companies they
+  sync again, so the number to use is the one of a line with all the companies.
 - Developer roles only: a posting whose title does not look like a developer role
   is not saved, and its title is logged. The filter is wide: when in doubt the
   posting passes, and the analysis decides on the full text.

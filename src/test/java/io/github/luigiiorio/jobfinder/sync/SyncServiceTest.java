@@ -63,7 +63,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 1, 0, 0, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 1, 0, 0, 1, 0, 0, null));
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("1");
     }
 
@@ -75,7 +75,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 0, 0, 0, 0, 0, 0, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 0, 0, 0, 0, null));
         assertThat(stored("1").getLastSeenAt()).isAfter(firstSeen);
     }
 
@@ -217,7 +217,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 1, 0, 0, 0, 1, 0, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 1, 0, 0, 0, 1, 0, null));
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("1");
     }
 
@@ -239,7 +239,7 @@ class SyncServiceTest {
 
         CompanySyncResult result = syncN26();
 
-        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 0, 0, 0, 0, 1, null));
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 3, 2, 0, 0, 0, 0, 1, null));
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId)
                 .containsExactlyInAnyOrder("1", "3");
     }
@@ -263,6 +263,20 @@ class SyncServiceTest {
 
         assertThat(stored("a-1").getLocation()).isEqualTo("Paris; Lyon");
         assertThat(stored("a-1").isOpen()).isTrue();
+    }
+
+    /** The number for the README: also the postings that are left out, but not the ones of a company that failed. */
+    @Test
+    void theEndOfTheSyncSaysHowManyPostingsWereDownloaded(CapturedOutput output) {
+        boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Product Marketing Manager", "Berlin"),
+                posting("3", "Java Developer", "New York"), posting("4", "Go Developer", null));
+        when(leverClient.fetchPostings("pigment")).thenReturn(List.of(posting("a-1", "Java Developer", "Paris")));
+        when(greenhouseClient.fetchPostings("monzo")).thenThrow(new RestClientException("Greenhouse is down"));
+
+        syncService.syncAll();
+
+        assertThat(output).contains("Sync finished: 5 postings downloaded from " + (allCompanies() - 1)
+                + " companies before any filter, failed companies: 1");
     }
 
     private int allCompanies() {

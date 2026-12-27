@@ -9,7 +9,7 @@ and relocation rules buried in the text, and shows only the jobs that fit you, w
 
 ### [jobfinderfordevs.com](https://jobfinderfordevs.com) (beta)
 
-<!-- Screenshot: add it here when the new design is online -->
+[![The results page: a short card for each job, with the level, the languages, the work mode and what the ad does not say](docs/images/results-page.png)](https://jobfinderfordevs.com)
 
 ## The problem
 

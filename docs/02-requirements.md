@@ -10,7 +10,7 @@
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back.
 - R7 Original link: every posting links to the original ad on the company's careers site.
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list. If the analysis cannot tell where the job can be done, the posting always goes here. A posting whose analysis failed 3 times goes here too, so it does not disappear. Each posting says why it is here: which information is missing, or that the analysis failed.
-- R9 How filters work: as a user I can open a page that explains how the app works out each fact (seniority, languages, relocation, etc.) from a posting, and what strict, weak and off mean for each filter.
+- R9 How JobFinder works: as a user I can open a page that explains the app in the simplest words possible, linked at the top of every page. See "How JobFinder works (R9)".
 - R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter (R10)".
 - R11 Freshness label: every posting shows when the app last checked that it is still on the company's job board, in days, never hours ("Checked today", "Checked 3 days ago"). It is green when the last scheduled sync of that company (07:00 or 19:00) worked, and a warning when it did not. So before 07:00 "Checked yesterday" is still green: nothing is late. Why: old or closed postings are a real problem on other job sites, so freshness is a reason to use this app. "Checked", not "updated": the company did not change the posting.
 - R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The page says how many are waiting (e.g. "23 postings waiting for analysis").
@@ -99,6 +99,39 @@ Every filter starts with a default mode set by the app, and the user can switch 
   posting goes to "needs review" (R8), whatever the filters are.
 - Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. The country code is used
   to filter the places during the sync (rule in 04-domain-model.md), but it is not saved. The work mode is not used for now.
+
+## How JobFinder works (R9)
+One page, as easy to understand as possible, with as few words as possible: short sentences, no technical words, an example instead
+of a definition. If a sentence can go without losing anything, it goes.
+It takes the place of the page "How filters work", which explains only the filters. It is linked at the top of every page.
+At the top, as long as the app is in beta: a "Beta" label and one line that says it openly, for example
+"New jobs are collected twice a day, but for now they wait to be read, so you do not see them yet."
+What it says, in this order:
+1. Where the jobs come from: directly from the job pages of the companies, not from other job sites. Only developer jobs, only in the
+   countries where an EU citizen needs no visa.
+2. How often they are updated: every day at 07:00 and 19:00 (Berlin). New jobs are added, closed ones disappear. What "Checked today" means (R11).
+3. What the AI does: it reads each ad once and takes out the facts (years, level, languages, place...). Stated, inferred and not stated.
+4. What the AI can get wrong, said openly: the level is an estimate, and the same ad can be read as mid or as senior; an ad that contradicts
+   itself can be misread. So every fact shows where it comes from, and the original ad is one click away.
+5. How the filters work: one line, then a table with one row for each filter. For strict, weak and off it says what happens to the ad
+   and why, with a real example. The rules of each filter that are on the page today become part of the table, or go.
+
+The line and the table (first version, the words can still get better):
+
+An ad that matches is always shown. An ad that says the opposite is hidden, unless the filter is off. The table is about the ads that do not say it.
+
+| Filter | Example | Strict | Weak | Off |
+|---|---|---|---|---|
+| Location | You choose Madrid. The ad says only "Spain", in an office | Hidden: it could be Barcelona | Shown: it could be Madrid | Never off: choose "All the allowed countries" |
+| Years | You choose at most 3. The ad does not say the years | Hidden: it could ask for 8 | Shown: it could ask for 2 | Shown, even if the ad asks for 8 |
+| Level | You choose junior. The AI cannot tell the level | Hidden: it could be senior | Shown: it could be junior | Shown, even if it is senior |
+| Languages | You speak English. The ad does not talk about languages | Hidden: it could ask for German | Shown: ads usually say it when they ask for one | Shown, even if the ad asks for German |
+| Relocation | You would move there. The ad does not say if you can | Hidden: it could want somebody who already lives there | Shown: it could be fine | Shown, even if the ad wants somebody who already lives there |
+
+Two notes under the table: with Madrid you also see the remote jobs you can do from Spain, and if you choose the years too, the level counts only
+for the ads that do not say the years.
+
+What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
 
 ## New only (R5)
 Decided: "new" means found recently by the app (first_seen_at), in the last 24 hours or 7 days.

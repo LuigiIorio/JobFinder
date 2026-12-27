@@ -21,11 +21,13 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
   "New" means found by the app in the last 24 hours or 7 days; for a company just added, the published date counts (R5).
   A job published once per country has one card for each ad (why in 04-domain-model.md).
   The card shows the first 6 technologies of the ad, plus "+N" (R3).
-- [x] **Filters**: I set location (R10), years of experience (from a minimum to a maximum), level, languages and relocation, each strict / weak / off. Every posting gets a verdict with its reason, and a page explains how the filters work (R9). When I click a posting, its page starts with a table that shows how it matches my filters and why (R14). That page also shows all the technologies (R3).
+- [x] **Filters**: I set location (R10), years of experience (from a minimum to a maximum), level, languages and relocation, each strict / weak / off. Every posting gets a verdict with its reason, and a page explains how the filters work. When I click a posting, its page starts with a table that shows how it matches my filters and why (R14). That page also shows all the technologies (R3).
   With a filter on the years, the level counts only for the ads that do not say them. In strict mode the page says how many jobs are hidden because the ad does not say something, and for which filter.
   The rules and their reasons are in 02-requirements.md.
-- [ ] **Online**: the app runs in Docker on AWS. `POST /sync` and `POST /analysis` (it spends money) are protected or removed before that. An ERROR in the log sends me an email.
+- [ ] **How JobFinder works**: one page, linked at the top of every page, explains in the simplest words where the jobs come from, how often they are updated, what the AI does and what it can get wrong, and how the filters work, with a table: one row for each filter, and an example of strict, weak and off (R9). As few words as possible. A "Beta" label and one line say openly that new jobs wait to be read. It takes the place of "How filters work".
+- [ ] **Online (beta)**: the app runs in Docker on AWS. The automatic reading is still off, until the quality check. `POST /sync` and `POST /analysis` (it spends money) are protected or removed before that. An ERROR in the log sends me an email.
 - [ ] **Applied, hidden, needs review**: I can mark postings as applied or hidden (R6) and see a separate "needs review" list (R8).
 - [ ] **API docs**: the REST API is documented with Swagger.
 - [ ] **Quality check**: 50 postings judged by me; an automated test checks that the app agrees at least 9 times out of 10.
   Done: the first 30 postings are chosen, with a copy of their text. Missing: 20 more, and my verdicts.
+  When it passes: the automatic reading is turned on, and the "Beta" label goes away.

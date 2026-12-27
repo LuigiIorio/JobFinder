@@ -2,80 +2,128 @@
 
 [![CI](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml)
 
-**JobFinder collects developer jobs from the career sites of 154 tech companies, has an AI read every ad in full,
-and shows you only the ones that match your requirements, with the reason.**
+**JobFinder reads developer job ads in Europe so you don't have to: it uses AI to pull out the years of experience, languages
+and relocation rules buried in the text, and shows only the jobs that fit you, with the sentence that proves it.**
 
-It covers the places where an EU citizen needs no visa: the EU, Norway, Iceland, Liechtenstein and Switzerland.
+<sub>154 tech companies · checked twice a day · only countries where an EU citizen needs no visa</sub>
 
-**Live: https://jobfinderfordevs.com** (beta)
+### [jobfinderfordevs.com](https://jobfinderfordevs.com) (beta)
 
-## Why it exists
+<!-- Screenshot: add it here when the new design is online -->
 
-Job boards filter by title and city. What decides whether you can apply is buried in the text: years of experience, languages,
-relocation. Today the only way to know is to open hundreds of ads and read them one by one.
+## The problem
+
+Job boards filter by title and city. What decides whether you can apply is buried in the text: how many years they ask for, which
+languages, whether you must already live there. The only way to know is to open hundreds of ads and read them one by one.
+
+With JobFinder:
+
+- **You filter on what the ad says, not only on its title.** Years, level, languages and relocation come from the full text.
+- **You can check every answer.** Each job has a table: what you asked, what the ad says, and the sentence it comes from.
+  The level is an estimate, and it is marked as one. If the ad says nothing, you read "Not stated".
+- **You see only jobs you can really take.** No visa needed for an EU citizen, straight from the companies' job boards.
+  Closed ads disappear.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    B[Greenhouse and Lever<br>job boards] -->|twice a day| S[Sync<br>developer jobs, allowed countries]
-    S --> DB[(PostgreSQL)]
-    DB -->|ads never read, or changed| A[Analysis]
-    A <-->|text of the ad / facts| C[Claude]
-    A -->|facts, each with its origin| DB
+    B[Company job boards<br>Greenhouse, Lever] -->|twice a day| S[Sync]
+    S -->|developer jobs,<br>allowed countries| DB[(PostgreSQL)]
+    DB -->|new or changed ads| A[Analysis]
+    A <-->|text / facts| C[Claude]
+    A -->|checked facts| DB
     DB --> F[Filters<br>plain Java, no AI]
     F --> P[Results page]
 ```
 
-1. **Sync**: twice a day it downloads the open postings, adds the new ones, updates the changed ones and closes the ones that disappeared.
-   Two cheap filters, on title and place, drop what is clearly not a developer job or not in an allowed country.
-2. **Analysis**: Claude reads each ad once and returns facts: years, level, languages, place, relocation, work mode, technologies.
-3. **Filters**: plain Java compares the facts with your filters. A filter can be strict, weak or off (the place is never off), and each job says why it matches.
+1. **Sync.** It downloads the open jobs, adds the new ones, updates the changed ones and closes the ones that disappeared.
+   Jobs that are clearly not for developers, or clearly in a country that needs a visa, are dropped before they cost anything.
+2. **Analysis.** Claude reads each ad once and returns facts: years, level, languages, place, relocation, work mode, technologies.
+3. **Filters.** Plain Java compares the facts with what you asked. You decide what happens when the ad does not say something:
+   hide the job or show it.
+4. **Page.** A short card for each job, and a table that explains why it matches.
 
-Some numbers (27 December 2026): 1,630 open postings, 0.019 dollars to read one, 238 automated tests.
+## Engineering decisions
 
-## Main decisions
+**The AI extracts facts, plain Java decides.**
+An ad is read and paid for once. After that, every filter is ordinary code: fast, free and covered by tests.
+*Trade-off:* to extract a new fact, every open ad must be read and paid for again.
 
-Each one has its reasons and the options I rejected in [docs](docs).
+**Every quoted sentence is checked against the ad.**
+The app searches each quote in the text. If the AI made one up, the whole answer is rejected and the ad is read again, at most 3 times:
+an invented requirement would hide a good job, and nobody would notice.
+*Trade-off:* one bad quote means paying for the whole reading again. And the check proves that the sentence exists, not that the AI
+understood it.
 
-| Decision | Why | What it costs |
-|---|---|---|
-| The AI extracts facts, the code decides | An ad is read and paid once, then everybody can filter it in any way. The rules are testable | A new fact means reading every ad again |
-| Every fact shows where it comes from | When the ad says it, the app shows the sentence and checks that it really is in the ad. If the AI made it up, the whole answer is rejected | Some readings are paid twice |
-| "The ad does not say it" is an answer | A missing fact is never guessed. You choose what to do with it: strict hides the job, weak shows it | One more idea to explain to the user |
-| Model chosen by measuring | Three models read the same ads. I took the most accurate one, not the cheapest ([results](docs/05-tech-stack.md)) | About 0.27 dollars a day more than the second one |
-| A limit on the money, saved in the database | At most 50 paid readings a day, even after a restart or with more copies of the app | The old ads need more than a month |
-| One sync at a time, with a lock in PostgreSQL | It holds for all the copies of the app. If a copy dies, the lock is free again on its own | The lock keeps one database connection busy |
-| No memory in the app | Filters live in the browser, so any copy can answer any click | The filters do not follow you to another device |
-| Containers on AWS Fargate, managed database | Updates without stopping, more copies during a peak | About three times the price of a single server |
-| A modular monolith | One application to build, test and run, split in packages by feature | Parts cannot grow separately, and today they do not need to |
+**The spending limit lives in the database.**
+At most 50 paid readings a day, even after a restart or with more copies of the app. So a bug costs about one dollar a day, not a surprise bill.
+*Trade-off:* when many new ads arrive together, some wait for the next day.
 
-More: [what the app must do](docs/02-requirements.md), [data model and rules](docs/04-domain-model.md),
-[tech choices](docs/05-tech-stack.md), [AWS setup](infra/README.md), [roadmap](docs/06-roadmap.md).
+**One lock in PostgreSQL for all the copies of the app.**
+The app can run in several copies, but only one sync may run at a time. If a copy dies halfway, its connection closes and the lock frees
+itself. A "sync running" flag in a table would stay on until somebody noticed.
+*Trade-off:* the lock keeps one database connection busy for the whole sync.
+
+**Infrastructure as code, updates without downtime.**
+The AWS setup is written in CloudFormation. Every push with green tests goes online on its own: the new version starts next to the old
+one, which stops only when the new one is ready. In a real update, with one request a second, the site answered 199 times out of 199.
+*Trade-off:* it costs about three times as much as a single server.
+
+The full reasoning, with the options I rejected: [scope and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),
+[tech choices](docs/05-tech-stack.md), [AWS setup](infra/README.md).
 
 ## Stack
 
-Java 25, Spring Boot 4 (Web, Data JPA, Security, Actuator), PostgreSQL 18, Flyway, Thymeleaf, Claude API,
-JUnit, Mockito and Testcontainers, Docker, GitHub Actions, AWS (ECS Fargate, RDS, CloudFormation).
+| | |
+|---|---|
+| Backend | Java 25, Spring Boot 4 (Web MVC, Data JPA, Security, Actuator), Thymeleaf |
+| Database | PostgreSQL, Flyway |
+| AI | Claude API |
+| Tests | JUnit, Mockito, Testcontainers (integration tests on a real PostgreSQL) |
+| Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, RDS, load balancer, CloudFormation) |
+| Structure | Modular monolith, with packages by feature |
 
-## How it is built
+## Status
 
-I decide what the app does, the data model, what happens when something fails and which trade-offs to accept.
-[Claude Code](https://claude.com/claude-code) writes the code. The decisions, with the rejected options, are in [docs](docs).
+JobFinder is online in **beta**.
 
-## Run it
+**Working today**
+- The jobs of 154 companies are updated every day at 07:00 and 19:00 (Berlin time)
+- Filters on place, years, level, languages and relocation, each one strict, weak or off
+- A page for each job that shows how it matches your filters, and why
 
-You need Java 25, and Docker Desktop running: the app starts its PostgreSQL database on its own.
+**Coming next**
+- Quality check: I judge 50 ads by hand, and an automated test checks that the app agrees at least 9 times out of 10
+- Automatic reading of the new ads, turned on after the quality check. Until then I start the readings by hand, so not every new job is on the site yet
+- Marking jobs as applied or hidden, and a list of the jobs that need a review
 
-    ./mvnw spring-boot:run
+The whole plan is in the [roadmap](docs/06-roadmap.md).
 
-Then open http://localhost:8080/ and set your filters at the top of the page.
+## Built with an AI agent
 
-- While the app is on, it downloads the postings every day at 07:00 and 19:00 (Berlin time). If it was off at those times, it catches up
-  when it starts. To do it right away: `POST /sync` (`http/sync.http`)
-- The page shows only the ads already read by Claude. To have a few read: set the environment variable `ANTHROPIC_API_KEY`,
-  then use `http/analysis.http`. **It spends real money**: the answer says how much
-- Commands and service pages (`/sync`, `/analysis`, `/analyses`, `/companies/failing`) ask for a password.
-  On your PC it is user `admin`, password `local`
-- Also open: http://localhost:8080/how-jobfinder-works (the app in a few words) and http://localhost:8080/jobs (the open postings as JSON)
-- Tests: `./mvnw verify` (Docker must be running)
+I made the product and architecture decisions: what the app does, the data model, what happens when something fails, which trade-offs to accept.
+They are in [docs](docs), each with its reasons. [Claude Code](https://claude.com/claude-code) wrote most of the code from those decisions, in small steps,
+with automated tests on every push.
+
+Made by Luigi Iorio, Java backend developer. [Get in touch](https://jobfinderfordevs.com/contact)
+
+<details>
+<summary><b>Run it on your computer</b></summary>
+
+You need Java 25, and Docker running: the app starts its own PostgreSQL.
+
+```
+./mvnw spring-boot:run
+```
+
+Then open http://localhost:8080.
+
+- **Jobs:** the first sync starts on its own and downloads the jobs from the job boards.
+- **Reading the ads:** the page shows only the ads already read by Claude, so at first it is empty. Set the environment variable
+  `ANTHROPIC_API_KEY` before starting the app, then send the first request in [http/analysis.http](http/analysis.http).
+  **It spends real money:** about 2 cents an ad, and the answer says the total.
+- **Password:** commands and service pages ask for one. On your computer it is user `admin`, password `local`.
+- **Tests:** `./mvnw verify`, with Docker running.
+
+</details>

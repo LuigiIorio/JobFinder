@@ -33,5 +33,5 @@ build/
 ### VS Code ###
 .vscode/
 
-### Personal Claude Code instructions ###
-CLAUDE.local.md
+### Personal files, never on GitHub ###
+*.local.md

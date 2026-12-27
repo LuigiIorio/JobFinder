@@ -1,2 +1,4 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Scripts for Linux: with the Windows line endings they do not start
+*.sh text eol=lf

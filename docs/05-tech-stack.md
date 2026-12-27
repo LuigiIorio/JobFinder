@@ -23,8 +23,9 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
 | Security | Spring Security | A password protects the commands that spend money and the service pages. The standard in Java backends |
 | Health check | Spring Boot Actuator | One page that says if a copy of the app is ready: the load balancer sends visitors only to the ready ones |
-| CI/CD | GitHub Actions | Tests run on every push |
+| CI/CD | GitHub Actions | Tests run on every push. With green tests the new version goes online on its own, as soon as the app is on AWS |
 | Cloud | AWS, with managed services: the app in containers (ECS Fargate) behind a load balancer, the database in RDS | It does not stop during an update, and copies can be added for a peak. Reasons and costs in 03-v1-scope.md |
+| Setup of the cloud | CloudFormation | Everything on AWS is written in files (infra/), so it can be created again in the same way. Why not Terraform: 03-v1-scope.md |
 
 ## Comparison of the models (27 December 2026)
 
@@ -98,8 +99,9 @@ At this price the other 1,530 postings cost about 29 dollars.
 - Levels: 5 junior, 34 mid, 61 senior. Only 5 ads ask for 2 years or less.
 - The same ad can be read in different ways. Mozilla has the same job in 7 countries: the level is SENIOR 3 times and MID 4 times,
   while the years are 4 every time. The years are copied from the ad, the level is a judgment.
-- Error seen again: English inferred only because the ad is in English (Elastic, Mozilla, Sysdig). To fix in the instructions
-  before reading the old postings.
+- Error seen again: English inferred only because the ad is in English: 7 postings (Elastic 3, GitLab 2, Mozilla 1, Sysdig 1).
+  Fixed in the instructions after the trial: English counts only when a sentence of the ad is about the language itself.
+  Not tried with Claude yet, because it costs money. The 7 postings keep the wrong fact until they are read again (about 0.13 dollars).
 - A contradiction in an ad can hide it: Blockchain.com says "Paris" as the place, but the text says "our office in Central London".
 - The same job is often published once per country: 410 of the 1,630 open postings are repeats of 141 jobs (same company, same title).
 
@@ -110,4 +112,5 @@ At this price the other 1,530 postings cost about 29 dollars.
 ## Status
 
 - In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security, Spring Boot Actuator, Docker image of the app
+- Written and ready, not launched yet: the setup of AWS (CloudFormation) and the automatic update from GitHub Actions
 - Next: the app online on AWS

@@ -47,19 +47,42 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - The site has its own domain. The name is chosen later.
   Why: it goes on my CV, and it stays mine even if the app moves somewhere else. It costs about 17 dollars a year (.dev), to renew every year.
   Rejected: the address given by AWS (free, but unreadable, and it can change if the site is built again).
-- The app and the database run in services managed by AWS (about 64 dollars a month in Frankfurt, without VAT: app 17, load balancer 20,
-  addresses 11, database 17). The app runs in containers, behind a load balancer that shares the visitors among the copies.
+- The app and the database run in services managed by AWS (about 59 dollars a month in Stockholm, without VAT: app 16, load balancer 17.5,
+  addresses 11, database 14, domain 0.5). The app runs in containers, behind a load balancer that shares the visitors among the copies.
   Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if the post on
   LinkedIn brings a peak, more copies are added.
   What follows: there can be more than one copy of the app, so "one sync at a time" must hold for all of them: the lock lives in the database
   (04-domain-model.md). And no copy keeps anything about a visitor in its memory, because the next click can reach another copy.
-  Rejected: everything on one server (about 20 dollars: the cheapest, but backups and database updates are my job, and the site stops at every
+  Rejected (prices of Frankfurt): everything on one server (about 20 dollars: the cheapest, but backups and database updates are my job, and the site stops at every
   new version) and the app on one server with a managed database (about 36 dollars: the data is safe, but the site still stops at every new version).
 - Every visitor has their own filters, saved in their browser. So do I.
   Why: like on any site. Who arrives from LinkedIn can really try the app, and nobody changes the filters of somebody else.
   Accepted downside: the filters do not follow me from the PC to the phone. Accounts with saved filters come after v1, with the login.
   Rejected: only I can change them, with the password (a visitor could not try the main part of the app), and visitors in the browser but
   mine in the database (two ways of saving the same thing, to build and to test).
+- Region: Stockholm (eu-north-1). First choice: Frankfurt.
+  Why: AWS has two kinds of account, and in the new one the region depends on the country of the owner and cannot be changed: for Italy it is
+  Stockholm. The classic account can choose any region, so Stockholm works in both cases. It is in the EU, close to Berlin, and it costs less.
+  Rejected: Frankfurt (about 64 dollars a month, and not available in the new kind of account) and Ireland (the same price as Stockholm, but
+  farther from Berlin, and not available for Italy in the new kind of account).
+- The app stays on ECS Fargate, on the Free plan of AWS.
+  AWS never names Fargate on the pages of the Free plan, but Fargate is a way of running ECS, and the rules of the plan allow all of ECS. The
+  part of the rules that I could read has nothing against Fargate. The certain answer comes at the first start.
+  If AWS refuses it: the same containers on one small server managed by ECS (EC2). The image, the load balancer, the database and the automatic
+  update stay the same. Accepted downside, only in that case: the operating system of the server is mine to update.
+- Everything on AWS is written in files (infra/, with CloudFormation), and nothing is created by hand except the first access.
+  Why: the same setup can be deleted, created again and read by anybody. CloudFormation belongs to AWS: nothing to install, nothing else to pay.
+  Rejected: creating the services by hand in the console (nobody remembers what was clicked) and Terraform (it works with any cloud, but it needs a
+  place of its own to remember what it created, and we use only AWS).
+- Claude Code works on AWS with a limited user: only the services of JobFinder, only in Stockholm. No payments, no users, no permissions to change,
+  and it cannot read back the Claude key once saved.
+  In the new kind of account a user cannot sign in from the browser, so it uses an access key. The key does not expire, so it is deleted
+  as soon as the site is online: from then on the updates come from GitHub, which has no key and can only publish a new version.
+  Rejected: working as the owner (a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
+  in the project).
+- Free plan and credits: 100 dollars at the start, up to 200 in total. At 59 dollars a month they last about 7 weeks, or about 3 months and a half.
+  When they finish, or after 6 months, AWS closes the account and the site goes down, unless the account has moved to the paid plan before.
+  So an email comes at 70% of the credits: with 100 dollars, about 2 weeks before the end. What to do then is a step of the roadmap.
 
 ## After v1
 - Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.

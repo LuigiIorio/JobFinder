@@ -1,0 +1,208 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  JobFinder 1/4. Who can do what. The owner of the account launches it by hand, once. It creates no service and costs nothing.
+
+Parameters:
+  GitHubSubject:
+    Type: String
+    # The numbers are the ids of the owner and of the repository: a new repository with the same name is not enough to get in
+    Default: repo:LuigiIorio@136848463/JobFinder@1512350614:ref:refs/heads/main
+    Description: How GitHub Actions introduces itself when it runs on the branch main of this repository
+
+Resources:
+
+  # ---------- The limited user that creates the services ----------
+
+  DeployUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: jobfinder-deploy
+      ManagedPolicyArns: [!Ref DeployPolicy]
+
+  DeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: jobfinder-deploy
+      Description: Everything JobFinder needs, in one region only. No users, no payments, no account settings
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ServicesOfJobFinderInThisRegionOnly
+            Effect: Allow
+            Action:
+              - ecs:*
+              - ecr:*
+              - elasticloadbalancing:*
+              - application-autoscaling:*
+              - rds:*
+              - acm:*
+              - logs:*
+              - cloudwatch:*
+              - sns:*
+              - ec2:Describe*
+              - ec2:*Vpc*
+              - ec2:*Subnet*
+              - ec2:*Route
+              - ec2:*RouteTable*
+              - ec2:*InternetGateway*
+              - ec2:*SecurityGroup*
+              - ec2:CreateTags
+              - ec2:DeleteTags
+            Resource: '*'
+            Condition: {StringEquals: {'aws:RequestedRegion': !Ref AWS::Region}}
+          - Sid: NoLongTermPurchases
+            Effect: Deny
+            Action: rds:PurchaseReservedDBInstancesOffering
+            Resource: '*'
+          - Sid: LaunchTheseTemplates
+            Effect: Allow
+            Action: cloudformation:*
+            Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/jobfinder-*
+          - Sid: CheckTheTemplates
+            Effect: Allow
+            Action:
+              - cloudformation:ValidateTemplate
+              - cloudformation:GetTemplateSummary
+              - cloudformation:DescribeStacks
+              - cloudformation:ListStacks
+              - cloudformation:ListExports
+              - cloudformation:ListImports
+            Resource: '*'
+          - Sid: NeverTouchTheAccessRules
+            Effect: Deny
+            NotAction: [cloudformation:Describe*, cloudformation:Get*, cloudformation:List*]
+            Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/jobfinder-access/*
+          - Sid: AddressesOfTheDomain
+            Effect: Allow
+            Action: route53:*
+            Resource: '*'
+          - Sid: SeeTheSpendingAlerts
+            Effect: Allow
+            Action: budgets:ViewBudget
+            Resource: '*'
+          - Sid: ChangeOnlyOurSpendingAlert
+            Effect: Allow
+            Action: budgets:ModifyBudget
+            Resource: !Sub arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/jobfinder-*
+          - Sid: SaveThePasswords
+            Effect: Allow
+            Action: [ssm:PutParameter, ssm:AddTagsToResource]
+            Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/*
+          - Sid: SeeWhichPasswordsExist
+            Effect: Allow
+            Action: ssm:DescribeParameters
+            Resource: '*'
+          # Only this one: CloudFormation needs it to create the database. The Claude key cannot be read back
+          - Sid: ReadOnlyTheDatabasePassword
+            Effect: Allow
+            Action: [ssm:GetParameter, ssm:GetParameters]
+            Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/db-password
+          - Sid: GiveTheContainersTheirRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt ExecutionRole.Arn
+            Condition: {StringEquals: {'iam:PassedToService': ecs-tasks.amazonaws.com}}
+          - Sid: RolesThatAwsMakesForItsOwnServices
+            Effect: Allow
+            Action: iam:CreateServiceLinkedRole
+            Resource: '*'
+            Condition:
+              StringEquals:
+                iam:AWSServiceName:
+                  - ecs.amazonaws.com
+                  - elasticloadbalancing.amazonaws.com
+                  - rds.amazonaws.com
+                  - ecs.application-autoscaling.amazonaws.com
+          # For "aws login": a 12-hour access from the browser, where the account allows it
+          - Sid: SignInFromTheBrowser
+            Effect: Allow
+            Action: [signin:AuthorizeOAuth2Access, signin:CreateOAuth2Token]
+            Resource: !Sub arn:${AWS::Partition}:signin:*:${AWS::AccountId}:oauth2/public-client/localhost
+
+  # ---------- What AWS uses to start the app: download the image, read the passwords, write the log ----------
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: jobfinder-execution
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition: {StringEquals: {'aws:SourceAccount': !Ref AWS::AccountId}}
+      Policies:
+        - PolicyName: start-the-app
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchCheckLayerAvailability, ecr:GetDownloadUrlForLayer, ecr:BatchGetImage]
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/jobfinder
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/jobfinder/*
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/*
+
+  # ---------- GitHub: it can only publish a new version of the app, and has no password ----------
+
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  GitHubRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: jobfinder-github
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Ref GitHub}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      Policies:
+        - PolicyName: publish-a-new-version
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:DescribeImages
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/jobfinder
+              - Effect: Allow
+                Action: [ecs:DescribeTaskDefinition, ecs:RegisterTaskDefinition]
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecs:DescribeServices, ecs:UpdateService]
+                Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/jobfinder/jobfinder
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt ExecutionRole.Arn
+                Condition: {StringEquals: {'iam:PassedToService': ecs-tasks.amazonaws.com}}
+
+Outputs:
+  GitHubRoleArn:
+    Description: Goes in the variable AWS_DEPLOY_ROLE of the GitHub repository
+    Value: !GetAtt GitHubRole.Arn

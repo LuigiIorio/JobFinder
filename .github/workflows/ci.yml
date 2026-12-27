@@ -1,10 +1,15 @@
 # Runs all tests on every push to main and on every pull request.
+# A push to main with green tests also goes online, once the variable AWS_DEPLOY_ROLE exists in the repository settings.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -22,3 +27,47 @@ jobs:
       # Docker is already installed on GitHub's Ubuntu machines, so Testcontainers can start PostgreSQL
       - name: Run tests
         run: ./mvnw -B verify
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One update at a time, in order
+    concurrency:
+      group: deploy
+    permissions:
+      contents: read
+      id-token: write # GitHub proves to AWS who it is: no AWS password is saved here
+    env:
+      AWS_REGION: eu-north-1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Publish the new version
+        run: |
+          registry="$(cut -d: -f5 <<< '${{ vars.AWS_DEPLOY_ROLE }}').dkr.ecr.$AWS_REGION.amazonaws.com"
+          image="$registry/jobfinder:$GITHUB_SHA"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          if aws ecr describe-images --repository-name jobfinder --image-ids "imageTag=$GITHUB_SHA" > /dev/null 2>&1; then
+            echo "This version is already published"
+            exit 0
+          fi
+          ./mvnw -B -DskipTests package
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          docker build --platform linux/arm64 --provenance=false --tag "$image" .
+          docker push "$image"
+
+      - name: Put it online
+        run: bash .github/put-online.sh

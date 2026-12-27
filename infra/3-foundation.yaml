@@ -1,0 +1,261 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  JobFinder 3/4. What stays when the app is updated: network, database, image store, log, domain, emails.
+  From here on it costs money (database about 14 dollars a month).
+
+Parameters:
+  DomainName:
+    Type: String
+    Description: Without www, for example example.dev
+  Email:
+    Type: String
+    Description: Who gets the emails when something breaks. Never written in this repository
+  BackupDays:
+    Type: Number
+    Default: 1
+    Description: How many days of database backups. AWS may refuse more than 1 on the Free plan. 7 after the upgrade
+
+Resources:
+
+  # ---------- Network: two zones, because the load balancer and the database want at least two ----------
+
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: jobfinder}]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref InternetGateway}
+
+  PublicRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc}
+
+  RouteToInternet:
+    Type: AWS::EC2::Route
+    DependsOn: InternetGatewayAttachment
+    Properties: {RouteTableId: !Ref PublicRoutes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway}
+
+  # The app has its own public address to reach the job boards and Claude: a NAT gateway would cost more than the app itself.
+  # Nobody can call it from outside: see AppFirewall
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{Key: Name, Value: jobfinder-public-a}]
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags: [{Key: Name, Value: jobfinder-public-b}]
+
+  PublicSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicSubnetA, RouteTableId: !Ref PublicRoutes}
+
+  PublicSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicSubnetB, RouteTableId: !Ref PublicRoutes}
+
+  # No route to the internet: the database cannot be reached from outside, even by mistake
+  DatabaseSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.10.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{Key: Name, Value: jobfinder-database-a}]
+
+  DatabaseSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.11.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags: [{Key: Name, Value: jobfinder-database-b}]
+
+  # ---------- Who can call whom: visitors -> load balancer -> app -> database ----------
+
+  LoadBalancerFirewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: The visitors reach only the load balancer
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: http is sent to https}
+
+  AppFirewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Only the load balancer reaches the app
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 8080, ToPort: 8080, SourceSecurityGroupId: !Ref LoadBalancerFirewall}
+
+  DatabaseFirewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Only the app reaches the database
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref AppFirewall}
+
+  # ---------- Database ----------
+
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: JobFinder database
+      SubnetIds: [!Ref DatabaseSubnetA, !Ref DatabaseSubnetB]
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    # If somebody deletes this stack, AWS keeps a last copy of the data
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: jobfinder
+      DBName: jobfinder
+      Engine: postgres
+      EngineVersion: '18' # the same as compose.yaml
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      MasterUsername: jobfinder
+      MasterUserPassword: '{{resolve:ssm-secure:/jobfinder/db-password}}'
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      VPCSecurityGroups: [!Ref DatabaseFirewall]
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: !Ref BackupDays
+      CopyTagsToSnapshot: true
+      AutoMinorVersionUpgrade: true
+      # At night (UTC), far from the two syncs of 07:00 and 19:00 Berlin time
+      PreferredBackupWindow: 01:00-01:30
+      PreferredMaintenanceWindow: sun:02:00-sun:03:00
+      DeletionProtection: true
+
+  # ---------- Image store, cluster, log ----------
+
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: jobfinder
+      # An image never changes after it is published, so going back to an old version gives exactly that version
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: {ScanOnPush: true}
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: >-
+          {"rules": [{"rulePriority": 1, "description": "Keep the last 10 versions", "action": {"type": "expire"},
+          "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 10}}]}
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: jobfinder
+      ClusterSettings: [{Name: containerInsights, Value: disabled}]
+
+  Log:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /jobfinder/app
+      RetentionInDays: 30
+
+  # ---------- Domain: bought elsewhere, its addresses are kept here ----------
+
+  Domain:
+    Type: AWS::Route53::HostedZone
+    Properties:
+      Name: !Ref DomainName
+
+  # ---------- Emails when something breaks ----------
+
+  Alarms:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: jobfinder-alarms
+      Subscription: [{Protocol: email, Endpoint: !Ref Email}]
+
+  # The log line starts with date and level: "2026-12-27T10:18:07.645+01:00 ERROR 1 --- ..."
+  ErrorsInTheLog:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Log
+      FilterPattern: '" ERROR "'
+      MetricTransformations:
+        - {MetricNamespace: JobFinder, MetricName: Errors, MetricValue: '1'}
+
+  ErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: jobfinder-error-in-the-log
+      AlarmDescription: The app wrote an ERROR. Read the log group /jobfinder/app
+      Namespace: JobFinder
+      MetricName: Errors
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alarms]
+
+  DatabaseSpaceAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: jobfinder-database-almost-full
+      AlarmDescription: Less than 2 GB left out of 20
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions: [{Name: DBInstanceIdentifier, Value: !Ref Database}]
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 2000000000
+      ComparisonOperator: LessThanThreshold
+      AlarmActions: [!Ref Alarms]
+
+Outputs:
+  NameServers:
+    Description: The four addresses to write in the site where the domain was bought
+    Value: !Join [' ', !GetAtt Domain.NameServers]
+  DomainName:
+    Value: !Ref DomainName
+    Export: {Name: jobfinder-domain-name}
+  DomainId:
+    Value: !Ref Domain
+    Export: {Name: jobfinder-domain-id}
+  Vpc:
+    Value: !Ref Vpc
+    Export: {Name: jobfinder-vpc}
+  PublicSubnets:
+    Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]]
+    Export: {Name: jobfinder-public-subnets}
+  LoadBalancerFirewall:
+    Value: !Ref LoadBalancerFirewall
+    Export: {Name: jobfinder-load-balancer-firewall}
+  AppFirewall:
+    Value: !Ref AppFirewall
+    Export: {Name: jobfinder-app-firewall}
+  DatabaseHost:
+    Value: !GetAtt Database.Endpoint.Address
+    Export: {Name: jobfinder-database-host}
+  AlarmTopic:
+    Value: !Ref Alarms
+    Export: {Name: jobfinder-alarm-topic}

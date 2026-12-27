@@ -1,0 +1,63 @@
+# JobFinder on AWS
+
+Everything the app needs on AWS is written in these files, so it can be deleted and created again in the same way.
+Nothing here is a secret: passwords, the Claude key and my email never enter the repository.
+Why these services: "Online: decisions" in [docs/03-v1-scope.md](../docs/03-v1-scope.md).
+
+```mermaid
+flowchart LR
+    V[Visitor] -->|https| LB[Load balancer]
+    LB --> A1[App, copy 1]
+    LB -.->|only during a peak or an update| A2[App, copy 2]
+    A1 --> DB[(PostgreSQL)]
+    A2 -.-> DB
+    A1 --> J[Greenhouse, Lever]
+    A1 --> C[Claude]
+    G[GitHub Actions] -->|new version, after green tests| A1
+```
+
+## Order
+
+Everything is in Stockholm (`eu-north-1`). Steps marked with (me) are done by hand, by the owner of the account.
+The scripts use the AWS profile `jobfinder` and are run with Git Bash.
+
+| | Step | From here it costs |
+|---|---|---|
+| 1 | (me) CloudFormation in the AWS console: `1-access.yaml`, name `jobfinder-access`. It creates the limited user and the two roles | nothing |
+| 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits | nothing |
+| 3 | (me) `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1`: two random passwords and the Claude key | nothing |
+| 4 | `aws cloudformation deploy --profile jobfinder --stack-name jobfinder-foundation --template-file infra/3-foundation.yaml --parameter-overrides DomainName=example.dev Email=me@example.com` | about 15 dollars a month |
+| 5 | (me) Confirm the email from AWS, and write the four name servers (output of step 4) in the site where the domain was bought | |
+| 6 | (me) On GitHub, Settings, Secrets and variables, Actions, Variables: `AWS_DEPLOY_ROLE` = output of step 1. Then run the CI workflow: it publishes the first version | |
+| 7 | `infra/copy-database.sh`: my local database goes online, with the postings already read | a few cents, once |
+| 8 | `infra/deploy-app.sh`: certificate, load balancer, app | about 59 dollars a month in total |
+
+After that, every push to main with green tests goes online on its own. If the new version does not start, the old one stays.
+
+## What it costs
+
+730 hours a month, one copy of the app, prices of 27 December 2026 without VAT:
+
+| | Dollars a month |
+|---|---|
+| App (half a processor, 1 GB) | 15.9 |
+| Load balancer | 17.5 |
+| 3 public addresses | 11.0 |
+| Database (machine 11.7, 20 GB of disk 2.4) | 14.1 |
+| Domain addresses | 0.5 |
+| **Total** | **about 59** |
+
+Log, images and backups should stay under 1 dollar. Each extra copy costs about 20 dollars a month (with its address), only for the time it is on.
+
+## What was checked, and what was not
+
+- Checked without an AWS account: the templates with cfn-lint, the official checker, for this region; the whole sequence on a fake AWS on my PC
+  (moto); the database copy on a real PostgreSQL, and the app started on the copied data.
+- Not checked: what only the real AWS can say. The permissions of the limited user, https with the real domain, the emails, and the
+  limits of the Free plan. The first launch will tell.
+
+## Turning it off
+
+- To stop paying for the app and keep the data: `aws cloudformation delete-stack --profile jobfinder --stack-name jobfinder-app`.
+  The database stays on, and `deploy-app.sh` brings the app back.
+- To remove everything: first turn off the deletion protection of the database, then delete `jobfinder-foundation`. AWS keeps a last copy of the data.

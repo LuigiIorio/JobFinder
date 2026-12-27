@@ -31,9 +31,8 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
   Done: the app is ready to go online. It runs in Docker, commands and service pages ask for the password, the filters are in the browser, and the locks are in the database. Tried with two copies on the same database: only one does the sync, and if it is killed halfway the other one finishes the work.
   Also done: everything on AWS is written in files, ready to launch (infra/README.md): app, database, https, emails when something breaks, email at 70% of the credits, update after every push with green tests, copy of the local database.
   A first draft of the new README is written, with the link to the site. It still needs a screenshot.
-  The limited user is connected (27 December 2026): it reaches the services of JobFinder in Stockholm, and AWS refuses it users, keys, costs, plan and other regions. The email at 70% of 100 dollars of credits is on.
-  Online since 27 December 2026, with the local database copied and https. Tried on the real site: Fargate works on the Free plan, the commands are refused without the password, each visitor keeps their own filters, and the "site down" email was sent while the app was starting for the first time.
-  Left: deleting the access key of the limited user.
+  The limited user is connected (27 December 2026): it reaches the services of JobFinder in Stockholm, and AWS refuses it users, keys, costs, plan and other regions. Two emails about money are on: at 70% of the 100 dollars of credits, and when one month costs more than 80 dollars.
+  Online since 27 December 2026, with the local database copied and https. Tried on the real site: Fargate works on the Free plan, the commands are refused without the password, each visitor keeps their own filters, the "site down" email was sent while the app was starting for the first time, and an update did not stop the site (199 good answers out of 199, one call a second).
 - [ ] **Before the AWS credits run out**: decide whether to keep this setup (about 59 dollars a month in Stockholm) or a cheaper one. The email at 70% of the credits says when. Without a decision AWS closes the account and the site goes down (03-v1-scope.md).
 - [ ] **Before the Claude key expires** (30 days after its creation, about the end of January 2027): create a new key in the Claude Console and save it with `infra/save-secrets.ps1 -NewClaudeKey`, which checks it, saves it and restarts the app.
   How I know: Anthropic sends an email to who created the key, before it expires. If it expires anyway, the site stays on but new jobs are not read: when the automatic reading is on, after 5 postings in a row without an answer the app writes an ERROR, and the ERROR sends me an email.
@@ -43,3 +42,4 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
 - [ ] **Quality check**: 50 postings judged by me; an automated test checks that the app agrees at least 9 times out of 10.
   Done: the first 30 postings are chosen, with a copy of their text. Missing: 20 more, and my verdicts.
   When it passes: the automatic reading is turned on, and the "Beta" label goes away.
+  At the end of the beta: delete the AWS key of jobfinder-deploy (it is created again in 2-3 minutes if needed).

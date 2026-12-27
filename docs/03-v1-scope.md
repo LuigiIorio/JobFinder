@@ -83,13 +83,15 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Claude Code works on AWS with a limited user: only the services of JobFinder, only in Stockholm. No payments, no users, no permissions to change,
   and it cannot read back the Claude key once saved.
   The Free plan forbids passwords for users but allows access keys, so it uses a key, created by me from CloudShell (a terminal inside the AWS
-  site). The key does not expire, so it is deleted as soon as the site is online: from then on the updates come from GitHub, which has no key
-  and can only publish a new version.
+  site). The key does not expire. It stays on during the beta, because it is used often for logs and fixes, and the risk is low: the user is limited.
+  It is deleted at the end of the beta. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
   Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
 - Free plan and credits: 100 dollars at the start, up to 200 in total. At 59 dollars a month they last about 7 weeks, or about 3 months and a half.
   When they finish, or after 6 months, AWS closes the account and the site goes down, unless the account has moved to the paid plan before.
   So an email comes at 70% of the credits: with 100 dollars, about 2 weeks before the end. What to do then is a step of the roadmap.
+  A second email comes when one month costs more than 80 dollars, counted before the credits: about 59 are expected, so more means that
+  something is on that should not be.
 
 ## After v1
 - Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.

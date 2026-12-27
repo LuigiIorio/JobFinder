@@ -24,7 +24,7 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 | | Step | From here it costs |
 |---|---|---|
 | 1 | (me) CloudFormation in the AWS console: `1-access.yaml`, name `jobfinder-access`. It creates the limited user and the two roles. Then, from CloudShell, the access key of the user, saved on the PC with `aws configure --profile jobfinder` | nothing |
-| 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits | nothing |
+| 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits, and one when a month costs more than 80 dollars | nothing |
 | 3 | (me) `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1`: two random passwords and the Claude key, checked before it is saved. Later, `-NewClaudeKey` replaces the Claude key and restarts the app | nothing |
 | 4 | `aws cloudformation deploy --profile jobfinder --stack-name jobfinder-foundation --template-file infra/3-foundation.yaml --parameter-overrides DomainName=example.dev Email=me@example.com` | about 15 dollars a month |
 | 5 | (me) Confirm the email from AWS, and write the four name servers (output of step 4) in the site where the domain was bought | |
@@ -54,9 +54,9 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 - Checked without an AWS account: the templates with cfn-lint, the official checker, for this region; the whole sequence on a fake AWS on my PC
   (moto); the database copy on a real PostgreSQL, and the app started on the copied data.
 - Checked on the real AWS, at the first launch (27 December 2026): the permissions of the limited user, Fargate and the load balancer on the Free
-  plan, https with the real domain, the first version published by GitHub, the copy of the database and the "site down" email.
-- Not checked yet: the update of the app while it is online (the next push), a second copy started by a peak, and the return to the
-  old version when a new one does not start.
+  plan, https with the real domain, the first version published by GitHub, the copy of the database, the "site down" email,
+  and an update with the app online: the site was called every second and always answered.
+- Not checked yet: a second copy started by a peak, and the return to the old version when a new one does not start.
 
 ## Turning it off
 

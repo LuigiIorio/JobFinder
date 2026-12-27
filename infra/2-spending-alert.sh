@@ -17,8 +17,8 @@ budget="{\"BudgetName\": \"jobfinder-credits\", \"BudgetType\": \"COST\", \"Time
   \"BudgetLimit\": {\"Amount\": \"$credits\", \"Unit\": \"USD\"},
   \"CostTypes\": {\"IncludeCredit\": false, \"IncludeRefund\": false}}"
 
-existing=$(aws budgets describe-budgets --account-id "$account" --query "Budgets[?BudgetName=='jobfinder-credits'] | length(@)" --output text)
-if [ "$existing" = "1" ]; then
+existing=$(aws budgets describe-budgets --account-id "$account" --query "Budgets[?BudgetName=='jobfinder-credits'].BudgetName" --output text) # "None" when there are no budgets at all
+if [ "$existing" = "jobfinder-credits" ]; then
   aws budgets update-budget --account-id "$account" --new-budget "$budget"
 else
   aws budgets create-budget --account-id "$account" --budget "$budget" --notifications-with-subscribers \

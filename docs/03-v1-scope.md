@@ -61,24 +61,29 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Rejected: only I can change them, with the password (a visitor could not try the main part of the app), and visitors in the browser but
   mine in the database (two ways of saving the same thing, to build and to test).
 - Region: Stockholm (eu-north-1). First choice: Frankfurt.
-  Why: AWS has two kinds of account, and in the new one the region depends on the country of the owner and cannot be changed: for Italy it is
-  Stockholm. The classic account can choose any region, so Stockholm works in both cases. It is in the EU, close to Berlin, and it costs less.
+  Why: my account is the new kind that AWS offers, where the region depends on the country of the owner and cannot be changed: for Italy it is
+  Stockholm. It is in the EU, close to Berlin, and it costs less.
   Rejected: Frankfurt (about 64 dollars a month, and not available in the new kind of account) and Ireland (the same price as Stockholm, but
   farther from Berlin, and not available for Italy in the new kind of account).
 - The app stays on ECS Fargate, on the Free plan of AWS.
-  AWS never names Fargate on the pages of the Free plan, but Fargate is a way of running ECS, and the rules of the plan allow all of ECS. The
-  part of the rules that I could read has nothing against Fargate. The certain answer comes at the first start.
+  AWS never names Fargate on the pages of the Free plan, but Fargate is a way of running ECS, and the rules of the plan allow all of ECS and
+  have nothing against Fargate. The load balancer, the database, the certificate and the domain addresses are in the plan by name. The certain
+  answer comes at the first start.
   If AWS refuses it: the same containers on one small server managed by ECS (EC2). The image, the load balancer, the database and the automatic
   update stay the same. Accepted downside, only in that case: the operating system of the server is mine to update.
 - Everything on AWS is written in files (infra/, with CloudFormation), and nothing is created by hand except the first access.
   Why: the same setup can be deleted, created again and read by anybody. CloudFormation belongs to AWS: nothing to install, nothing else to pay.
   Rejected: creating the services by hand in the console (nobody remembers what was clicked) and Terraform (it works with any cloud, but it needs a
   place of its own to remember what it created, and we use only AWS).
+- The account stays on the Free plan, without the "advanced features" of AWS.
+  Why: they need the paid plan, and turning them on removes the spend limits. On the Free plan AWS charges nothing.
+  Accepted downside: only one region, and no user can sign in from the browser. JobFinder needs neither.
 - Claude Code works on AWS with a limited user: only the services of JobFinder, only in Stockholm. No payments, no users, no permissions to change,
   and it cannot read back the Claude key once saved.
-  In the new kind of account a user cannot sign in from the browser, so it uses an access key. The key does not expire, so it is deleted
-  as soon as the site is online: from then on the updates come from GitHub, which has no key and can only publish a new version.
-  Rejected: working as the owner (a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
+  The Free plan forbids passwords for users but allows access keys, so it uses a key, created by me from CloudShell (a terminal inside the AWS
+  site). The key does not expire, so it is deleted as soon as the site is online: from then on the updates come from GitHub, which has no key
+  and can only publish a new version.
+  Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
 - Free plan and credits: 100 dollars at the start, up to 200 in total. At 59 dollars a month they last about 7 weeks, or about 3 months and a half.
   When they finish, or after 6 months, AWS closes the account and the site goes down, unless the account has moved to the paid plan before.

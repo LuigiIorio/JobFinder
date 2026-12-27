@@ -23,7 +23,7 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 
 | | Step | From here it costs |
 |---|---|---|
-| 1 | (me) CloudFormation in the AWS console: `1-access.yaml`, name `jobfinder-access`. It creates the limited user and the two roles | nothing |
+| 1 | (me) CloudFormation in the AWS console: `1-access.yaml`, name `jobfinder-access`. It creates the limited user and the two roles. Then, from CloudShell, the access key of the user, saved on the PC with `aws configure --profile jobfinder` | nothing |
 | 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits | nothing |
 | 3 | (me) `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1`: two random passwords and the Claude key | nothing |
 | 4 | `aws cloudformation deploy --profile jobfinder --stack-name jobfinder-foundation --template-file infra/3-foundation.yaml --parameter-overrides DomainName=example.dev Email=me@example.com` | about 15 dollars a month |

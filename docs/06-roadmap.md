@@ -31,7 +31,8 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
   Done: the app is ready to go online. It runs in Docker, commands and service pages ask for the password, the filters are in the browser, and the locks are in the database. Tried with two copies on the same database: only one does the sync, and if it is killed halfway the other one finishes the work.
   Also done: everything on AWS is written in files, ready to launch (infra/README.md): app, database, https, emails when something breaks, email at 70% of the credits, update after every push with green tests, copy of the local database. Tried only on a fake AWS on my PC.
   A first draft of the new README is written. When the site is online it needs the link and a screenshot.
-  Missing: the limited user on AWS and the domain (mine to do), then launching the files, one step at a time.
+  The limited user is connected (27 December 2026): it reaches the services of JobFinder in Stockholm, and AWS refuses it users, keys, costs, plan and other regions. The email at 70% of 100 dollars of credits is on. No service created yet, nothing that costs.
+  Missing: the domain (mine to do), then launching the files, one step at a time.
 - [ ] **Before the AWS credits run out**: decide whether to keep this setup (about 59 dollars a month in Stockholm) or a cheaper one. The email at 70% of the credits says when. Without a decision AWS closes the account and the site goes down (03-v1-scope.md).
 - [ ] **Contact**: a page with my email, LinkedIn and GitHub, linked at the top of every page (R15). It must be online before the post on LinkedIn. I give the three addresses when we build it.
 - [ ] **Applied, hidden, needs review**: I can mark postings as applied or hidden (R6) and see a separate "needs review" list (R8).

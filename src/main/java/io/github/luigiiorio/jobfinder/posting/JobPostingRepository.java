@@ -29,4 +29,7 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
             order by p.publishedAt desc, p.id desc
             """)
     List<Long> findIdsToAnalyze(Limit limit);
+
+    /** How many open postings have this status. */
+    long countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus analysisStatus);
 }

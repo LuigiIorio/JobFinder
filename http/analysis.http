@@ -1,5 +1,6 @@
 ### Have Claude read the 20 newest waiting postings, and see how much it cost. It spends real money.
 # It needs the environment variable ANTHROPIC_API_KEY, set before starting the app.
+# At most 50 postings a day (jobfinder.analysis.daily-limit): after that, "stopped" in the answer says so.
 # @timeout 900
 POST http://localhost:8080/analysis?limit=20
 

@@ -62,6 +62,11 @@ Rejected: keeping the fact marked as "not verified" (the filters would use it, a
 and turning only that fact into UNKNOWN (with a weak filter, a posting that really asks for 5 years would pass).
 Accepted downside: one wrong sentence makes the app pay for the whole reading again. To check again after the first real analyses.
 
+### AnalysisDay (one per day with at least one analysis)
+day, paid_answers
+How many answers of Claude were paid on that day, good or unusable. It is the memory of the daily limit.
+Why in the database: a restart of the app must not give 50 more analyses.
+
 ### FilterSettings (single row in v1)
 countries, cities, max_years, max_years_mode, accepted_languages,
 languages_mode, relocation_mode
@@ -117,6 +122,15 @@ JobPosting 1 -> many UserAction
   The rule is simple: no answer does not count and costs nothing, an answer that cannot be used counts and is paid.
 - Analysis circuit breaker: after 5 failures in a row the analysis stops, and starts again at the next hourly check.
   In a row, not in total: 5 failures spread over 1,630 postings are normal, 5 in a row mean a general problem.
+- Daily limit: Claude reads at most 50 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis and the
+  automatic analysis together. When the limit is reached the round stops, the other postings stay WAITING for the next day,
+  and the log says how many they are. The newest postings are always read first.
+  Why: the app spends real money on its own, so a mistake (a bug, a wrong command) must never cost more than one day of limit.
+  What counts: every answer that is paid, even if it cannot be used. No answer does not count, like for the attempts.
+  A day goes from midnight to midnight, Berlin time.
+  Accepted downside: with about 1,630 postings waiting, 50 a day take more than a month. The limit can be raised after the trial.
+  Still open, before turning on the automatic analysis: while there are old postings waiting, the 50 of the day are all used
+  right after midnight, so a posting found at 07:00 or 19:00 is read only after the next midnight.
 - How sync and analysis take turns: they share one lock. The sync takes it for all the companies, the analysis for one
   posting at a time, so a sync waits for one posting at most. The analysis starts from a "sync finished" event:
   the sync does not know the analysis exists. It runs on its own thread, so a long round never delays a sync.

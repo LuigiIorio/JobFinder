@@ -22,17 +22,21 @@ import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Runs the analysis on a real PostgreSQL, with fake answers of Claude. */
-@SpringBootTest
+@SpringBootTest(properties = "jobfinder.analysis.daily-limit=10")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class AnalysisServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-10T06:00:10Z");
@@ -43,6 +47,12 @@ class AnalysisServiceTest {
 
     @Autowired
     AnalysisRepository analysisRepository;
+
+    @Autowired
+    AnalysisDayRepository analysisDayRepository;
+
+    @Autowired
+    DailyLimit dailyLimit;
 
     @Autowired
     JobPostingRepository jobPostingRepository;
@@ -60,6 +70,7 @@ class AnalysisServiceTest {
     void emptyDatabase() {
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
+        analysisDayRepository.deleteAll();
     }
 
     @Test
@@ -201,6 +212,56 @@ class AnalysisServiceTest {
         mockMvc.perform(post("/analysis").param("limit", "2"))
                 .andExpect(jsonPath("$.analyzed").value(2))
                 .andExpect(jsonPath("$.dollars").value(0.0444));
+    }
+
+    @Test
+    void theDailyLimitHoldsForAllTheRoundsOfTheDay(CapturedOutput output) throws Exception {
+        for (int i = 1; i <= 12; i++) {
+            save("" + i);
+        }
+        claudeAnswers(TestAnswers.good());
+
+        // By hand first, then the way the automatic analysis does it
+        mockMvc.perform(post("/analysis").param("limit", "7"))
+                .andExpect(jsonPath("$.analyzed").value(7))
+                .andExpect(jsonPath("$.stopped").isEmpty());
+        AnalysisSummary automatic = analysisService.analyzeWaiting(Integer.MAX_VALUE);
+
+        assertThat(automatic.analyzed()).isEqualTo(3);
+        assertThat(automatic.stopped()).isEqualTo("daily limit of 10 reached");
+        assertThat(output).contains("daily limit of 10 reached, 2 postings keep waiting until tomorrow");
+        assertThat(jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING)).isEqualTo(2);
+
+        mockMvc.perform(post("/analysis"))
+                .andExpect(jsonPath("$.analyzed").value(0))
+                .andExpect(jsonPath("$.stopped").value("daily limit of 10 reached"));
+        verify(claudeClient, times(10)).read(any());
+    }
+
+    @Test
+    void unusableAnswersCountForTheDailyLimitButNoAnswerDoesNot() {
+        save("1");
+        save("2");
+        when(claudeClient.read(any()))
+                .thenReturn(new ClaudeClient.Answer(null, "incomplete answer", USAGE))
+                .thenThrow(new ClaudeUnavailableException(new RuntimeException("down")));
+
+        analyze();
+
+        assertThat(analysisDayRepository.findAll()).singleElement()
+                .extracting(AnalysisDay::getPaidAnswers).isEqualTo(1);
+    }
+
+    @Test
+    void theDailyLimitStartsAgainAtMidnightInBerlin() {
+        Instant lastSecond = Instant.parse("2026-12-10T22:59:59Z");
+        for (int i = 0; i < 10; i++) {
+            assertThat(dailyLimit.isReached(lastSecond)).isFalse();
+            dailyLimit.countPaidAnswer(lastSecond);
+        }
+
+        assertThat(dailyLimit.isReached(lastSecond)).isTrue();
+        assertThat(dailyLimit.isReached(lastSecond.plusSeconds(1))).isFalse();
     }
 
     private AnalysisSummary analyze() {

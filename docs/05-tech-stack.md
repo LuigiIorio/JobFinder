@@ -16,7 +16,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
-| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. Rough estimate, to be measured on about 20 postings before the first full run: 0.04-0.06 dollars per posting, so 60-100 dollars for the first 1,630 postings. The old estimate of 0.40 dollars a day was too low |
+| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. Rough estimate, to be measured on about 20 postings before the first full run: 0.04-0.06 dollars per posting, so 60-100 dollars for the first 1,630 postings. With the limit of 50 postings a day: 2-3 dollars a day at most. The old estimate of 0.40 dollars a day was too low |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |
 | Containers | Docker | Same environment on my PC, in CI and in production |
 | HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |

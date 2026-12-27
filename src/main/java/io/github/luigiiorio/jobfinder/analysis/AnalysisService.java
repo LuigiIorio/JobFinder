@@ -28,21 +28,26 @@ public class AnalysisService {
     private final JobPostingRepository jobPostingRepository;
     private final AnalysisRepository analysisRepository;
     private final ClaudeClient claudeClient;
+    private final DailyLimit dailyLimit;
     private final PostingLock postingLock;
     private final TransactionTemplate transactionTemplate;
     private final AtomicBoolean running = new AtomicBoolean();
 
     public AnalysisService(JobPostingRepository jobPostingRepository, AnalysisRepository analysisRepository,
-                           ClaudeClient claudeClient, PostingLock postingLock,
+                           ClaudeClient claudeClient, DailyLimit dailyLimit, PostingLock postingLock,
                            TransactionTemplate transactionTemplate) {
         this.jobPostingRepository = jobPostingRepository;
         this.analysisRepository = analysisRepository;
         this.claudeClient = claudeClient;
+        this.dailyLimit = dailyLimit;
         this.postingLock = postingLock;
         this.transactionTemplate = transactionTemplate;
     }
 
-    /** One round: every waiting posting is tried once, the newest first, up to the limit. One round at a time. */
+    /**
+     * One round: every waiting posting is tried once, the newest first, up to the limit of this round and to
+     * the daily limit, which holds for all the rounds of the day. One round at a time.
+     */
     public AnalysisSummary analyzeWaiting(int limit) {
         if (!running.compareAndSet(false, true)) {
             log.info("Analysis: a round is already running, nothing started");
@@ -59,6 +64,12 @@ public class AnalysisService {
         Round round = new Round();
         String stopped = null;
         for (Long id : postingIds) {
+            if (dailyLimit.isReached(Instant.now())) {
+                stopped = "daily limit of " + dailyLimit.value() + " reached";
+                log.warn("Analysis: {}, {} postings keep waiting until tomorrow", stopped,
+                        jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING));
+                break;
+            }
             // One posting per lock: between two postings a sync can start, and this round goes on after it
             postingLock.run(() -> {
                 analyze(id, round);
@@ -91,6 +102,7 @@ public class AnalysisService {
             round.noAnswer();
             return;
         }
+        dailyLimit.countPaidAnswer(Instant.now());
         round.tokens = round.tokens.plus(answer.usage());
 
         String problem = answer.problem();

@@ -1,10 +1,14 @@
 package io.github.luigiiorio.jobfinder.results;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
@@ -13,11 +17,16 @@ import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
+import io.github.luigiiorio.jobfinder.filter.FilterMode;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings;
+import io.github.luigiiorio.jobfinder.filter.FilterSettingsRepository;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
@@ -50,9 +59,13 @@ class ResultsControllerTest {
     @Autowired
     CompanyRepository companyRepository;
 
+    @Autowired
+    FilterSettingsRepository filterRepository;
+
     @BeforeEach
     @AfterEach
     void emptyDatabase() {
+        filterRepository.save(new FilterSettings());
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
     }
@@ -78,8 +91,8 @@ class ResultsControllerTest {
                 .andExpect(content().string(stringContainsInOrder("<strong>3</strong>", "jobs",
                         "<strong>1</strong>", "posting", "waiting for analysis",
                         "The text of this ad has changed", "Changed Developer",
-                        "https://example.com/2", "Go Developer", "N26", "Berlin (Germany)", "2+ years", "Not stated", "Kotlin",
-                        "Published", "5 Dec 2026", "Java &lt;Developer&gt;")))
+                        "Go Developer", "N26", "Berlin (Germany)", "2+ years", "Not stated", "Kotlin",
+                        "Published", "5 Dec 2026", "https://example.com/2", "Java &lt;Developer&gt;")))
                 .andExpect(content().string(not(containsString("Waiting Developer"))))
                 .andExpect(content().string(not(containsString("Closed Developer"))));
     }
@@ -98,15 +111,96 @@ class ResultsControllerTest {
     }
 
     @Test
+    void savesTheFiltersAndUsesThem() throws Exception {
+        analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
+
+        mockMvc.perform(post("/filters").param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
+                        .param("locationMode", "WEAK").param("minYears", "").param("maxYears", "3").param("yearsMode", "STRICT")
+                        .param("levels", "JUNIOR", "MID").param("levelMode", "WEAK")
+                        .param("languages", "English").param("languagesMode", "STRICT").param("relocationMode", "OFF"))
+                .andExpect(redirectedUrl("/"));
+
+        FilterSettings saved = filterRepository.current();
+        assertThat(saved.getCities()).containsExactly("Berlin");
+        assertThat(saved.getCountries()).isEmpty();
+        assertThat(saved.getMinYears()).isNull();
+        assertThat(saved.getMaxYears()).isEqualTo(3);
+        assertThat(saved.getLevels()).containsExactly(Seniority.JUNIOR, Seniority.MID);
+        assertThat(saved.getLanguagesMode()).isEqualTo(FilterMode.STRICT);
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "of", "1", "match your filters",
+                "Berlin (weak) · At most 3 years (strict) · Junior, Mid (weak) · English (strict)", "hidden by your strict filters", "<strong>1</strong>", "not say", "the languages", "No job matches your filters")));
+    }
+
+    @Test
+    void doesNotSaveAnImpossibleRangeOfYears() throws Exception {
+        mockMvc.perform(post("/filters").param("where", "EVERYWHERE").param("locationMode", "STRICT")
+                        .param("minYears", "5").param("maxYears", "3").param("yearsMode", "WEAK").param("levelMode", "WEAK")
+                        .param("languagesMode", "WEAK").param("relocationMode", "OFF"))
+                .andExpect(redirectedUrl("/")).andExpect(flash().attributeExists("filterError"));
+
+        assertThat(filterRepository.current().getMaxYears()).isNull();
+        mockMvc.perform(get("/").flashAttr("filterError", "Filters not saved"))
+                .andExpect(content().string(containsString("Filters not saved")));
+    }
+
+    @Test
+    void thePageOfAPostingSaysHowItMatchesAndShowsTheAdWithoutScripts() throws Exception {
+        FilterSettings filters = filterRepository.current();
+        filters.filterYears(null, 3, FilterMode.WEAK);
+        filters.filterLanguages(List.of("English"), FilterMode.WEAK);
+        filterRepository.save(filters);
+        JobPosting posting = jobPostingRepository.save(new JobPosting(n26(), "1", text("1", "Go <Developer>",
+                "<h2>About</h2><p onclick=\"x()\">Good <b>job</b></p><script>alert(1)</script><img src=\"x\">",
+                "2026-12-01T10:00:00Z"), NOW));
+        analyzed(posting, "A1", "A2", "A3", "A4", "A5", "A6", "A7");
+
+        mockMvc.perform(get("/postings/" + posting.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("Go &lt;Developer&gt;",
+                        "Location", "All the allowed countries", "Berlin (Germany)", "No filter",
+                        "Experience", "At most 3 years (weak)", "2+ years", "Stated:", "Matches",
+                        "Level", "Not stated", "No filter",
+                        "Languages", "English (weak)", "Not stated",
+                        "The ad does not say the languages: shown, because the filter is weak",
+                        "A7", "Original ad", "<p>Good <b>job</b></p>")))
+                .andExpect(content().string(not(containsString("alert(1)"))))
+                .andExpect(content().string(not(containsString("<img"))));
+        mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.getId() + "\"")));
+    }
+
+    @Test
+    void aPostingThatWasNotAnalyzedHasNoPage() throws Exception {
+        mockMvc.perform(get("/postings/" + save("1", "Waiting Developer", "2026-12-01T10:00:00Z").getId()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/how-filters-work")).andExpect(content().string(containsString("Strict, weak and off")));
+    }
+
+    @Test
     void saysThatThereIsNothingToShowYet() throws Exception {
         mockMvc.perform(get("/")).andExpect(content().string(containsString("No jobs to show yet")));
         mockMvc.perform(get("/jobfinder.css")).andExpect(status().isOk());
     }
 
+    @Test
+    void showsOnlyTheFirstSixTechnologies() throws Exception {
+        analyzed(save("1", "Six Developer", "2026-12-01T10:00:00Z"), "A1", "A2", "A3", "A4", "A5", "A6");
+        mockMvc.perform(get("/"))
+                .andExpect(content().string(stringContainsInOrder("A1", "A6")))
+                .andExpect(content().string(not(containsString("more in the ad"))));
+
+        analyzed(save("2", "Eight Developer", "2026-12-02T10:00:00Z"), "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8");
+        mockMvc.perform(get("/"))
+                .andExpect(content().string(stringContainsInOrder("B1", "B6", "2 more in the ad", "+2")))
+                .andExpect(content().string(not(containsString("B7"))));
+    }
+
     private JobPosting save(String id, String title, String publishedAt) {
-        return jobPostingRepository.save(new JobPosting(companyRepository.findAll().stream()
-                .filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow(),
-                id, text(id, title, "<p>Text</p>", publishedAt), NOW));
+        return jobPostingRepository.save(new JobPosting(n26(), id, text(id, title, "<p>Text</p>", publishedAt), NOW));
+    }
+
+    private Company n26() {
+        return companyRepository.findAll().stream()
+                .filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow();
     }
 
     private static PostingContent text(String id, String title, String description, String publishedAt) {
@@ -114,9 +208,13 @@ class ResultsControllerTest {
     }
 
     private void analyzed(JobPosting posting) {
+        analyzed(posting, "Kotlin");
+    }
+
+    private void analyzed(JobPosting posting, String... techStack) {
         Analysis analysis = new Analysis(posting);
         analysis.update(new Facts(true, List.of("DE"), List.of("Berlin"), 2, null, List.of(), null, null, null,
-                List.of("Kotlin"), Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "2+ years"))), "claude-opus-5-6", NOW);
+                List.of(techStack), Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "2+ years"))), "claude-opus-5-6", NOW);
         analysisRepository.save(analysis);
         posting.analysisDone();
         jobPostingRepository.save(posting);

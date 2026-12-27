@@ -20,7 +20,10 @@ Ordered steps to reach the v1 in 03-v1-scope.md. Each step says what the app can
 - [x] **Results page**: a web page shows each posting as a short card (R3) with a link to the original ad (R7) and a freshness label (R11), and can show only new postings (R5). It shows only analyzed postings, says how many are waiting (R12) and warns when the text of a posting has changed (R13).
   "New" means found by the app in the last 24 hours or 7 days; for a company just added, the published date counts (R5).
   A job published once per country has one card for each ad (why in 04-domain-model.md).
-- [ ] **Filters**: I set location (R10), max years of experience, languages and relocation, each strict / weak / off. Every posting gets a verdict with its reason, and a page explains how the filters work (R9). When I click a posting, its page starts with a table that shows how it matches my filters and why (R14).
+  The card shows the first 6 technologies of the ad, plus "+N" (R3).
+- [x] **Filters**: I set location (R10), years of experience (from a minimum to a maximum), level, languages and relocation, each strict / weak / off. Every posting gets a verdict with its reason, and a page explains how the filters work (R9). When I click a posting, its page starts with a table that shows how it matches my filters and why (R14). That page also shows all the technologies (R3).
+  With a filter on the years, the level counts only for the ads that do not say them. In strict mode the page says how many jobs are hidden because the ad does not say something, and for which filter.
+  The rules and their reasons are in 02-requirements.md.
 - [ ] **Online**: the app runs in Docker on AWS. `POST /sync` and `POST /analysis` (it spends money) are protected or removed before that. An ERROR in the log sends me an email.
 - [ ] **Applied, hidden, needs review**: I can mark postings as applied or hidden (R6) and see a separate "needs review" list (R8).
 - [ ] **API docs**: the REST API is documented with Swagger.

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How filters work - JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <p><a th:href="@{/}">All the jobs</a></p>
+    <h1>How filters work</h1>
+</header>
+<main class="posting">
+    <section>
+        <h2>Where the facts come from</h2>
+        <p>Claude, an AI model, reads the full text of each ad once and takes out its facts. Every fact is one of these:</p>
+        <ul>
+            <li><strong>Stated</strong>: the ad says it. You see the sentence, and the app has checked that it really is in the ad.</li>
+            <li><strong>Inferred</strong>: the ad does not say it directly. You see the reason, and it can be wrong.</li>
+            <li><strong>Not stated</strong>: the ad does not say it, and the app does not guess.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Strict, weak and off</h2>
+        <div class="scroll">
+            <table>
+                <thead>
+                <tr><th>Mode</th><th>The ad matches</th><th>The ad says the opposite</th><th>The ad does not say it</th></tr>
+                </thead>
+                <tbody>
+                <tr><th scope="row">Strict</th><td>Shown</td><td>Hidden</td><td>Hidden, and the page says how many</td></tr>
+                <tr><th scope="row">Weak</th><td>Shown</td><td>Hidden</td><td>Shown</td></tr>
+                <tr><th scope="row">Off</th><td>Shown</td><td>Shown</td><td>Shown</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>A filter with no value, such as no language chosen, hides nothing.</p>
+    </section>
+
+    <section>
+        <h2>Each filter</h2>
+        <h3>Location</h3>
+        <p>With some countries you see every job you can do from there, also the ones open to the whole EU.</p>
+        <p>With some cities you always see the ads that name one of them, and the remote jobs you can do from its country or from the whole EU.
+            Strict and weak decide only for the jobs that are not remote and name the country but no city: "Spain" could be Madrid or
+            Barcelona.</p>
+        <p>If the app cannot tell where a job is, the job needs a review, whatever your filters are.</p>
+        <h3>Years of experience</h3>
+        <p>The number is always copied from the ad, never worked out. For "3-5 years" it is 3. If the ad asks for different years for
+            different skills, it is the highest one that is required. About half of the ads do not say it.</p>
+        <h3>Level</h3>
+        <p>Junior, mid or senior is always inferred, from the responsibilities, the years and the title together. It is an estimate, so if
+            you also filter by years it is used only for the ads that do not say them: when the years are there, they decide.
+            Without a filter on the years it is used for all the ads.</p>
+        <h3>Languages</h3>
+        <p>An ad matches if you speak all the languages it asks for. The ones that are only nice to have do not count.
+            Most ads say nothing about languages, and that does not mean they hide a request: so this filter starts as weak.</p>
+        <h3>Relocation</h3>
+        <p>For who would move for the job. The opposite is an ad that asks to live there already. Asking for the right to work in
+            the EU is not a problem: EU citizens have it.</p>
+    </section>
+</main>
+</body>
+</html>

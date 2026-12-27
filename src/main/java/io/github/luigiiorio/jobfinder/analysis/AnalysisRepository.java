@@ -27,13 +27,21 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
     /** The open postings with an analysis, the last published first. The origins of the facts are not read. */
     @Query("""
             select new io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting(
-                a, p.analysisStatus, p.title, p.url, p.publishedAt, p.firstSeenAt, p.lastSeenAt,
+                p.id, a, p.analysisStatus, p.title, p.url, p.publishedAt, p.firstSeenAt, p.lastSeenAt,
                 c.name, c.firstSyncedAt, c.lastSyncedAt, c.failingSince)
             from Analysis a join a.jobPosting p join p.company c
             where p.closedAt is null
             order by p.publishedAt desc, p.id desc
             """)
     List<AnalyzedPosting> findOpenPostings();
+
+    /** One posting with everything to show on its page, closed or not. Empty if it was never analyzed. */
+    @Query("""
+            select a from Analysis a
+            join fetch a.jobPosting p join fetch p.company left join fetch a.origins
+            where p.id = :postingId
+            """)
+    Optional<Analysis> findToShow(Long postingId);
 
     /** Open postings with this status and no facts at all, not even about an older text. */
     @Query("""

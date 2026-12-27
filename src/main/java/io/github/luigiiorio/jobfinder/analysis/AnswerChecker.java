@@ -1,5 +1,6 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +46,9 @@ final class AnswerChecker {
                 value(Fact.WORK_MODE, answer.workMode(), answer.workMode().value()),
                 value(Fact.CONTRACT_TYPE, answer.contractType(), answer.contractType().value()),
                 // Only on the card, never in a filter: a name that is not in the ad is dropped, the rest is good
-                clean(answer.techStack()).stream().filter(text::contains).toList(),
+                // In the order of the ad, because the card shows only the first ones
+                clean(answer.techStack()).stream().filter(text::contains)
+                        .sorted(Comparator.comparingInt(text::positionOf)).toList(),
                 origins);
     }
 

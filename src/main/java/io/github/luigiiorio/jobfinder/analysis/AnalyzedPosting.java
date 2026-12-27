@@ -2,12 +2,22 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.time.Instant;
 
+import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.posting.JobPosting;
 
-/** An open posting with its facts, without the text of the ad, which is long. */
-public record AnalyzedPosting(Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
+/** A posting with its facts, without the text of the ad, which is long. */
+public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
                               Instant firstSeenAt, Instant lastSeenAt, String company, Instant companyFirstSyncedAt,
                               Instant companySyncedAt, Instant companyFailingSince) {
+
+    public static AnalyzedPosting of(Analysis analysis) {
+        JobPosting posting = analysis.getJobPosting();
+        Company company = posting.getCompany();
+        return new AnalyzedPosting(posting.getId(), analysis, posting.getAnalysisStatus(), posting.getTitle(), posting.getUrl(),
+                posting.getPublishedAt(), posting.getFirstSeenAt(), posting.getLastSeenAt(), company.getName(),
+                company.getFirstSyncedAt(), company.getLastSyncedAt(), company.getFailingSince());
+    }
 
     /** False if it was already on the job board when its company was added to the list. */
     public boolean foundAfterFirstSync() {

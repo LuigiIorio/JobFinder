@@ -36,6 +36,12 @@ final class TestAnswers {
         return with(new PostingAnswer.Years("", Optional.empty()), place);
     }
 
+    static PostingAnswer withTechStack(String... names) {
+        PostingAnswer good = good();
+        return new PostingAnswer(good.softwareDeveloper(), good.place(), good.minYears(), good.seniority(),
+                good.requiredLanguages(), good.residenceRequired(), good.workMode(), good.contractType(), List.of(names));
+    }
+
     private static PostingAnswer with(PostingAnswer.Years years, PostingAnswer.Place place) {
         return new PostingAnswer(
                 new PostingAnswer.YesNo(AnswerSource.STATED, "Backend Developer", Optional.of(true)),

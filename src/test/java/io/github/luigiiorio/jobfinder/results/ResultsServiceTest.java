@@ -16,10 +16,15 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.company.Company;
+import io.github.luigiiorio.jobfinder.filter.FilterMode;
+import io.github.luigiiorio.jobfinder.filter.FilterName;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings;
+import io.github.luigiiorio.jobfinder.filter.FilterSettingsRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Which postings are shown, and what their cards say. */
@@ -32,8 +37,15 @@ class ResultsServiceTest {
     private static final Instant LAST_EVENING = Instant.parse("2026-12-09T18:03:00Z");
 
     private final AnalysisRepository repository = mock(AnalysisRepository.class);
-    private final ResultsService service = new ResultsService(repository,
+    private final FilterSettings filters = new FilterSettings();
+    private final FilterSettingsRepository filterRepository = mock(FilterSettingsRepository.class);
+    private final ResultsService service = new ResultsService(repository, filterRepository,
             new SyncSchedule(List.of("07:00", "19:00"), "Europe/Berlin"), "Europe/Berlin");
+
+    @BeforeEach
+    void noFilters() {
+        when(filterRepository.current()).thenReturn(filters);
+    }
 
     @Test
     void theCardSaysTheFactsInWords() {
@@ -42,9 +54,9 @@ class ResultsServiceTest {
 
         JobCard card = onlyCard(posting(facts, AnalysisStatus.DONE));
 
-        assertThat(card).isEqualTo(new JobCard("Backend Developer", "N26", "https://example.com/1", "10 Dec 2026", null,
+        assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026", null,
                 new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", "2+ years", "Junior",
-                "English, French", "Hybrid", "Possible", "Fixed term", List.of("Java")));
+                "English, French", "Hybrid", "Possible", "Fixed term", List.of("Java"), 0));
     }
 
     @Test
@@ -78,6 +90,43 @@ class ResultsServiceTest {
         assertThat(page.cards()).extracting(JobCard::place).containsExactly("United Kingdom, Italy");
         assertThat(page.waiting()).isEqualTo(23);
         assertThat(page.needsReview()).isEqualTo(3 + 2);
+    }
+
+    /** Only the jobs that weak mode would give back are counted. */
+    @Test
+    void countsTheJobsHiddenOnlyBecauseTheAdDoesNotSaySomething() {
+        filters.filterYears(null, 3, FilterMode.STRICT);
+        filters.filterLanguages(List.of("English"), FilterMode.STRICT);
+        postings(
+                posting(asks(2, "English"), AnalysisStatus.DONE), // shown
+                posting(asks(null, "English"), AnalysisStatus.DONE), // no years
+                posting(asks(3), AnalysisStatus.DONE), // no languages
+                posting(asks(null), AnalysisStatus.DONE), // neither: once in the total
+                posting(asks(8), AnalysisStatus.DONE), // rejected by the years anyway
+                posting(asks(null, "Polish"), AnalysisStatus.DONE)); // rejected by the languages anyway
+
+        ResultsPage page = service.page(NOW, null);
+
+        assertThat(page.cards()).hasSize(1);
+        assertThat(page.beforeFilters()).isEqualTo(6);
+        assertThat(page.hidden()).isEqualTo(new HiddenJobs(3, Map.of(FilterName.YEARS, 2L, FilterName.LANGUAGES, 2L)));
+    }
+
+    @Test
+    void theTableSaysWhenAJobIsFoundOnlyBecauseItIsRemote() {
+        filters.searchCities(List.of("Milan"), FilterMode.STRICT);
+
+        assertThat(locationOutcome("Rome")).isEqualTo("Matches: it is remote, you can do it from there");
+        assertThat(locationOutcome("Milan")).isEqualTo("Matches");
+    }
+
+    private String locationOutcome(String city) {
+        return FilterRow.of(analysis(new Facts(true, List.of("IT"), List.of(city), null, null, List.of(), null, WorkMode.REMOTE,
+                null, List.of(), Map.of())), filters).getFirst().outcome();
+    }
+
+    private static Facts asks(Integer years, String... languages) {
+        return new Facts(true, List.of("IT"), List.of(), years, null, List.of(languages), null, null, null, List.of(), Map.of());
     }
 
     /** New means found recently by the app: a company can reuse an ad with a very old date. */
@@ -116,7 +165,7 @@ class ResultsServiceTest {
     }
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
-        return new AnalyzedPosting(analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
+        return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
                 publishedAt, foundAt, THIS_MORNING, "N26", firstSync, THIS_MORNING, null);
     }
 
@@ -144,7 +193,7 @@ class ResultsServiceTest {
     }
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
-        postings(new AnalyzedPosting(analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
+        postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
                 "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince));
         return service.page(now, null).cards().getFirst().freshness();
     }
@@ -161,7 +210,7 @@ class ResultsServiceTest {
     }
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status) {
-        return new AnalyzedPosting(analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
+        return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
                 FIRST_SYNC, THIS_MORNING, "N26", FIRST_SYNC, THIS_MORNING, null);
     }
 

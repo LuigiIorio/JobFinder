@@ -14,12 +14,28 @@
 <main>
     <ul class="counts">
         <li><strong th:text="${#numbers.formatInteger(page.cards.size(), 1, 'COMMA')}">0</strong>
-            <span th:text="${page.cards.size() == 1 ? 'job' : 'jobs'}">jobs</span></li>
+            <span th:text="${page.cards.size() == 1 ? 'job' : 'jobs'}">jobs</span>
+            <span th:if="${page.cards.size() < page.beforeFilters}">of <span th:text="${#numbers.formatInteger(page.beforeFilters, 1, 'COMMA')}">97</span> match your filters</span></li>
         <li th:if="${page.waiting > 0}"><strong th:text="${#numbers.formatInteger(page.waiting, 1, 'COMMA')}">0</strong>
             <span th:text="${page.waiting == 1 ? 'posting' : 'postings'}">postings</span> waiting for analysis</li>
         <li th:if="${page.needsReview > 0}"><strong th:text="${#numbers.formatInteger(page.needsReview, 1, 'COMMA')}">0</strong>
             <span th:text="${page.needsReview == 1 ? 'needs' : 'need'}">need</span> a review: something essential is missing</li>
     </ul>
+
+    <p class="warning" th:if="${filterError != null}" th:text="${filterError}">Filters not saved</p>
+    <details th:replace="~{filters :: form(${page.filters}, ${page.filtersInUse}, ${choices})}"></details>
+    <div class="hidden-jobs" th:if="${page.hidden.total > 0}">
+        <p><strong th:text="${page.hidden.total}">71</strong>
+            <span th:text="${page.hidden.total == 1 ? 'job is' : 'jobs are'}">jobs are</span> hidden by your strict filters, only because
+            <span th:text="${page.hidden.total == 1 ? 'the ad does' : 'the ads do'}">the ads do</span> not say something:</p>
+        <ul>
+            <li th:each="missing : ${page.hidden.byFilter}"><strong th:text="${missing.value}">71</strong>
+                <span th:text="${missing.value == 1 ? 'does' : 'do'}">do</span> not say
+                <span th:text="${missing.key.missing()}">the languages</span></li>
+        </ul>
+        <p th:if="${page.hidden.byFilter.size() > 1}">A job can miss more than one thing. A filter in weak mode does not hide them.</p>
+        <p th:if="${page.hidden.byFilter.size() == 1}">Set this filter to weak to show them.</p>
+    </div>
 
     <nav aria-label="New jobs">
         <a th:href="@{/}" th:attr="aria-current=${page.days == null ? 'page' : null}">All</a>
@@ -27,13 +43,14 @@
         <a th:href="@{/(days=7)}" th:attr="aria-current=${page.days == 7 ? 'page' : null}">Last 7 days</a>
     </nav>
 
-    <p class="empty" th:if="${page.cards.isEmpty() and page.days == null}">No jobs to show yet. A posting appears here once it has been analyzed.</p>
-    <p class="empty" th:if="${page.cards.isEmpty() and page.days != null}">No new job in this period, among the analyzed ones.</p>
+    <p class="empty" th:if="${page.beforeFilters == 0 and page.days == null}">No jobs to show yet. A posting appears here once it has been analyzed.</p>
+    <p class="empty" th:if="${page.beforeFilters == 0 and page.days != null}">No new job in this period, among the analyzed ones.</p>
+    <p class="empty" th:if="${page.cards.isEmpty() and page.beforeFilters > 0}">No job matches your filters.</p>
 
     <article th:each="card : ${page.cards}">
         <p class="warning" th:if="${card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
             Check the original ad.</p>
-        <h2><a th:href="${card.url}" th:text="${card.title}" target="_blank" rel="noopener">Backend Developer</a></h2>
+        <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:text="${card.title}">Backend Developer</a></h2>
         <p class="where"><strong th:text="${card.company}">N26</strong> · <span th:text="${card.place}">Berlin (Germany)</span></p>
         <dl>
             <div th:replace="~{:: fact('Experience', ${card.years})}"></div>
@@ -45,8 +62,10 @@
         </dl>
         <ul class="stack" th:unless="${card.techStack.isEmpty()}" aria-label="Tech stack">
             <li th:each="technology : ${card.techStack}" th:text="${technology}">Java</li>
+            <li class="more" th:if="${card.moreTechnologies > 0}" th:text="|+${card.moreTechnologies}|"
+                th:title="|${card.moreTechnologies} more in the ad|">+3</li>
         </ul>
-        <footer>
+        <footer th:fragment="facts-footer(card)">
             <span class="fresh" th:classappend="${card.freshness.late} ? 'late'" th:text="${card.freshness.text}"
                   th:title="${card.freshness.late} ? 'The last check of this company did not work: the job may be closed' : 'The job is still on the company site'">Checked today</span>
             <span>Published <span th:text="${card.published}">10 Dec 2026</span></span>

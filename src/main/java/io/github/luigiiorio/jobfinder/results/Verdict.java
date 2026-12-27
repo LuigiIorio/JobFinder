@@ -13,7 +13,7 @@ enum Verdict {
     /** The app cannot tell: something essential is unknown, or the analysis failed. */
     NEEDS_REVIEW;
 
-    /** Only the rules that hold for every search. The filters of the user are not here yet. */
+    /** Only the rules that hold for every search. The filters of the user come after: see FilterSettings. */
     static Verdict of(Analysis analysis, AnalysisStatus status) {
         if (status == AnalysisStatus.FAILED) {
             return NEEDS_REVIEW; // the facts are about an older text

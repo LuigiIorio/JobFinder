@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- The filters of the results page. filters: the saved ones, inUse: the same in words, choices: what can be chosen -->
+<details class="filters" th:fragment="form(filters, inUse, choices)" th:open="${filterError != null}">
+    <summary>Filters <span th:text="${#strings.listJoin(inUse, ' · ')}">Berlin (strict) · At most 3 years (weak)</span></summary>
+    <form method="post" th:action="@{/filters}">
+        <fieldset>
+            <legend>Location</legend>
+            <p class="options">
+                <label><input type="radio" name="where" value="EVERYWHERE"
+                              th:checked="${filters.countries.isEmpty() and filters.cities.isEmpty()}"> All the allowed countries</label>
+                <label><input type="radio" name="where" value="COUNTRIES" id="where-countries"
+                              th:checked="${!filters.countries.isEmpty()}"> Some countries</label>
+                <label><input type="radio" name="where" value="CITIES" id="where-cities"
+                              th:checked="${!filters.cities.isEmpty()}"> Some cities</label>
+            </p>
+            <div class="choices countries">
+                <label th:each="country : ${choices.countries}"><input type="checkbox" name="countries" th:value="${country.code}"
+                       th:checked="${filters.countries.contains(country.code)}"> <span th:text="${country.name}">Germany</span></label>
+            </div>
+            <div class="choices cities">
+                <p th:each="country : ${choices.countries}" th:unless="${country.cities.isEmpty()}">
+                    <strong th:text="${country.name}">Germany</strong>
+                    <label th:each="city : ${country.cities}"><input type="checkbox" name="cities" th:value="${city}"
+                           th:checked="${filters.cities.contains(city)}"> <span th:text="${city}">Berlin</span></label>
+                </p>
+            </div>
+            <p class="mode cities">
+                <label>Not remote, and the ad names only the country
+                    <select name="locationMode">
+                        <option value="STRICT" th:selected="${filters.locationMode.name() == 'STRICT'}">Strict: hide them</option>
+                        <option value="WEAK" th:selected="${filters.locationMode.name() == 'WEAK'}">Weak: show them</option>
+                    </select></label>
+                <small>Remote jobs you can do from the country of the city are always shown.</small>
+            </p>
+        </fieldset>
+
+        <fieldset>
+            <legend>Years of experience</legend>
+            <p class="options">
+                <label>From <input type="number" name="minYears" min="0" max="30" th:value="${filters.minYears}"></label>
+                <label>to <input type="number" name="maxYears" min="0" max="30" th:value="${filters.maxYears}"></label>
+                <label class="mode">Mode <th:block th:replace="~{:: mode('yearsMode', ${filters.yearsMode})}"></th:block></label>
+            </p>
+        </fieldset>
+
+        <fieldset>
+            <legend>Level</legend>
+            <p class="options">
+                <label th:each="level : ${T(io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority).values()}">
+                    <input type="checkbox" name="levels" th:value="${level.name()}" th:checked="${filters.levels.contains(level)}">
+                    <span th:text="${#strings.capitalize(#strings.toLowerCase(level.name()))}">Junior</span></label>
+                <label class="mode">Mode <th:block th:replace="~{:: mode('levelMode', ${filters.levelMode})}"></th:block></label>
+            </p>
+            <small>If you also filter by years, it is used only for the ads that do not say them.</small>
+        </fieldset>
+
+        <fieldset>
+            <legend>Languages I speak</legend>
+            <div class="choices languages">
+                <label th:each="language : ${choices.languages}"><input type="checkbox" name="languages" th:value="${language}"
+                       th:checked="${filters.languages.contains(language)}"> <span th:text="${language}">English</span></label>
+            </div>
+            <p class="options"><label class="mode">Mode
+                <th:block th:replace="~{:: mode('languagesMode', ${filters.languagesMode})}"></th:block></label></p>
+        </fieldset>
+
+        <fieldset>
+            <legend>Relocation</legend>
+            <p class="options">
+                <label class="mode">I would move there for the job
+                    <th:block th:replace="~{:: mode('relocationMode', ${filters.relocationMode})}"></th:block></label>
+            </p>
+        </fieldset>
+
+        <p class="actions">
+            <button type="submit">Save filters</button>
+            <a th:href="@{/how-filters-work}">How filters work</a>
+        </p>
+    </form>
+</details>
+
+<select th:fragment="mode(name, value)" th:name="${name}">
+    <option value="STRICT" th:selected="${value.name() == 'STRICT'}">Strict: the ad must say it</option>
+    <option value="WEAK" th:selected="${value.name() == 'WEAK'}">Weak: show the ads that do not say it</option>
+    <option value="OFF" th:selected="${value.name() == 'OFF'}">Off</option>
+</select>
+</body>
+</html>

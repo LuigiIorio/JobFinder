@@ -2,6 +2,8 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import org.jsoup.Jsoup;
@@ -26,6 +28,21 @@ record JobText(String title, String location, String description) {
         return !wanted.isEmpty()
                 && (onlyLetters(title).contains(wanted) || onlyLetters(location).contains(wanted)
                         || onlyLetters(description).contains(wanted));
+    }
+
+    /**
+     * Where this name first appears in the posting as a whole word: Java is not JavaScript, C is not C++.
+     * The same upper/lower case wins, so Go is not the verb. A name written in another way in the ad comes last.
+     */
+    int positionOf(String name) {
+        String word = "(?<![\\p{L}\\d])" + Pattern.quote(name) + "(?![\\p{L}\\d+#])";
+        String posting = title + "\n" + location + "\n" + description;
+        Matcher sameCase = Pattern.compile(word).matcher(posting);
+        if (sameCase.find()) {
+            return sameCase.start();
+        }
+        Matcher anyCase = Pattern.compile(word, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(posting);
+        return anyCase.find() ? anyCase.start() : Integer.MAX_VALUE;
     }
 
     private static String plainText(String html) {

@@ -17,6 +17,7 @@ Docker Desktop must be running: the app starts its PostgreSQL database on its ow
 - To do it right away: `POST http://localhost:8080/sync`
   (in IntelliJ, open `http/sync.http` and click the green arrow)
 - **The results page**: http://localhost:8080/ shows the jobs Claude has already read, one card each
+  Set your filters at the top of the page (http://localhost:8080/how-filters-work explains them), and click a job to see how it matches them
 - Open postings saved in the database: http://localhost:8080/jobs
 - Companies whose sync is failing: http://localhost:8080/companies/failing
 - To have Claude read a few postings: set the environment variable `ANTHROPIC_API_KEY`, then use `http/analysis.http`.

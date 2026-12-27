@@ -35,7 +35,7 @@ all the open postings again, and it is paid again.
 countries has ISO codes (DE, IT), plus EU when the job can be done from any allowed country (remote in the EU, in Europe, in the world).
 cities, countries and languages always have English names or codes, so Munich and München are the same city.
 Years and level are two separate facts. min_years is a fact: always STATED, with the sentence copied from the ad, never worked out
-from the level. The main filter is "max years". seniority is always INFERRED: Claude works it out from responsibilities, years and
+from the level. The main filter is the range of years. seniority is always INFERRED: Claude works it out from responsibilities, years and
 title together, and explains why. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior).
 If the ad does not say the level and there are only the years: 0-2 is JUNIOR (so "2+ years" is junior), 3-5 is MID, more is SENIOR.
 Managers who mainly lead people do not count as software developers.
@@ -44,6 +44,7 @@ Managers who mainly lead people do not count as software developers.
 analysis_id, fact, source (STATED | INFERRED), evidence
 Every fact has its origin: source and evidence, one short sentence. A fact without an origin is UNKNOWN.
 The tech stack has no origin: its names are copied from the ad, and a name that is not there is dropped.
+They are saved in the order in which they first appear in the ad, because the card shows only the first 6 (R3).
 Why a separate table: the values that the filters use stay simple columns, and the origins are only read to be shown.
 STATED: evidence is the sentence copied from the posting. INFERRED: evidence is Claude's explanation.
 Why: a copied sentence can be checked at a glance, and the app can check that it really is in the text.
@@ -83,10 +84,12 @@ How many answers of Claude were paid on that day, good or unusable. It is the me
 Why in the database: a restart of the app must not give 50 more analyses.
 
 ### FilterSettings (single row in v1)
-countries, cities, max_years, max_years_mode, accepted_languages,
-languages_mode, relocation_mode
-Modes: STRICT | WEAK | OFF
+countries, cities, location_mode, min_years, max_years, years_mode, levels, level_mode,
+languages, languages_mode, relocation_mode
+Modes: STRICT | WEAK | OFF. location_mode is never OFF, because location is the only mandatory filter.
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
+An empty value (no years, no level, no languages) means that the filter hides nothing.
+The row is there from the start, with the modes chosen in 02-requirements.md. The database refuses a second row.
 
 ### UserAction
 id, job_posting_id, type (APPLIED | HIDDEN), created_at
@@ -183,6 +186,10 @@ JobPosting 1 -> many UserAction
   It is computed on each search from Analysis and FilterSettings.
   Rules that hold for every search, already in the code: a job that is not for a software developer, or only outside the allowed
   countries, is FAIL and is not shown. If the role or the place is unknown, or the analysis failed, it is NEEDS_REVIEW.
+  Then the filters, one by one: each says YES, NO, UNKNOWN (the ad does not say it) or NOT USED. One NO is enough for FAIL.
+  An UNKNOWN is a FAIL only for a strict filter, and these postings are counted on the page.
+- Posting page (R14): /postings/{id}. It shows the text of the ad after removing everything that is not plain text formatting
+  (scripts, images, forms), because it is HTML written by somebody else.
 - Results page (http://localhost:8080/): one card for each PASS, the newest first (what "new" means: R5 in 02-requirements.md). A fact that the ad does not say is
   shown as "Not stated", never left out. NEEDS_REVIEW postings are only counted, until they have their own list.
 - Same job in several countries: in v1 one card for each ad, even when a company publishes the same job once per country.

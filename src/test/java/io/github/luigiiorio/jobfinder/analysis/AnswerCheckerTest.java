@@ -83,6 +83,15 @@ class AnswerCheckerTest {
         assertThat(AnswerChecker.check(TestAnswers.good(), TestAnswers.TEXT).techStack()).containsExactly("Java");
     }
 
+    @Test
+    void technologiesHaveTheOrderOfTheAd() {
+        JobText text = new JobText("Backend Developer, JavaScript and C++", "Berlin, Germany",
+                TestAnswers.TEXT.description() + "\nReady to go further? You know kafka, Go and C, or Node JS");
+
+        assertThat(AnswerChecker.check(TestAnswers.withTechStack("Node.js", "C", "Go", "Kafka", "Java", "C++", "JavaScript"), text)
+                .techStack()).containsExactly("JavaScript", "C++", "Java", "Kafka", "Go", "C", "Node.js");
+    }
+
     private static void assertUnusable(PostingAnswer answer) {
         assertThatThrownBy(() -> AnswerChecker.check(answer, TestAnswers.TEXT))
                 .isInstanceOf(UnusableAnswerException.class);

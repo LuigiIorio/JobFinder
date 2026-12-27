@@ -1,16 +1,17 @@
 # Requirements (v1)
 
 ## User stories
-- R1 Filters: as a user I set filters (location, seniority/max years of experience, required languages, relocation/residence). Each filter has a mode (strict, weak, off) that decides which postings I see: see "Filter logic". Filters for agencies, freelance and on-call come after v1 (03-v1-scope.md).
+- R1 Filters: as a user I set filters (location, years of experience from a minimum to a maximum, level, languages, relocation/residence). Each filter has a mode (strict, weak, off) that decides which postings I see: see "Filter logic". Filters for agencies, freelance and on-call come after v1 (03-v1-scope.md).
 - R2 Preferences: as a user I set preferences (tech stack, e.g. Java; hybrid/remote; product company). They never hide postings, they only affect the order. How the order works is to be defined.
 - R3 Quick summary: for every posting I see a short card with years required, languages, tech stack, work mode, relocation/residence, contract type, and the verdict with its reason.
+  Tech stack on the card: the first 6 technologies, in the order in which they appear in the ad, plus "+N" if there are more. The posting page (R14) shows all of them.
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
 - R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back.
 - R7 Original link: every posting links to the original ad on the company's careers site.
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list. If the analysis cannot tell where the job can be done, the posting always goes here. A posting whose analysis failed 3 times goes here too, so it does not disappear. Each posting says why it is here: which information is missing, or that the analysis failed.
 - R9 How filters work: as a user I can open a page that explains how the app works out each fact (seniority, languages, relocation, etc.) from a posting, and what strict, weak and off mean for each filter.
-- R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter: open points".
+- R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter (R10)".
 - R11 Freshness label: every posting shows when the app last checked that it is still on the company's job board, in days, never hours ("Checked today", "Checked 3 days ago"). It is green when the last scheduled sync of that company (07:00 or 19:00) worked, and a warning when it did not. So before 07:00 "Checked yesterday" is still green: nothing is late. Why: old or closed postings are a real problem on other job sites, so freshness is a reason to use this app. "Checked", not "updated": the company did not change the posting.
 - R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The page says how many are waiting (e.g. "23 postings waiting for analysis").
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old verdict and a warning ("The text of this ad has changed, and the new one is not analyzed yet") until it is analyzed again. The user can check the original ad with one click (R7).
@@ -33,28 +34,69 @@ Every filter has three modes:
 
 | Mode   | YES  | NO       | UNKNOWN                               |
 |--------|------|----------|---------------------------------------|
-| Strict | pass | rejected | rejected (or moved to "needs review") |
+| Strict | pass | rejected | hidden, and the page says how many    |
 | Weak   | pass | rejected | pass                                  |
 | Off    | pass | pass     | pass                                  |
 
 Years and level are two separate facts:
-- Years: a fact, shown with the sentence copied from the ad. The main filter is "max years". If the ad gives no number, the years are UNKNOWN.
+- Years: a fact, shown with the sentence copied from the ad. The main filter is a range, from a minimum to a maximum, both optional.
+  If the ad gives no number, the years are UNKNOWN.
 - Level (junior, mid, senior): always inferred by Claude from responsibilities, years and title together, and shown with its explanation. "Lead the team" or "design the architecture" means senior even without a number. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
-- To be decided in the Filters step: whether the level is also a filter, next to "max years". It matters for ads without a number.
-  To consider: the level is inferred, so it can hide a good ad (example in 05-tech-stack.md, "Decision: Opus 5.6").
-  In the trial the same ad was read as MID and as SENIOR, while the years never changed. But only 48 ads of 100 give the years.
 
+### Years and level (decided)
+- The level is a filter (e.g. junior and mid). When I also filter by years, it counts only for the ads that do not say the years:
+  if the years are there, they decide.
+  Example: an ad that asks for "2+ years" but is read as SENIOR passes with "max 3 years".
+  Why a filter: half of the ads do not say the years (51 of the 97 in the trial, 37 of them senior), and the level is the only way to judge them.
+  Why the years win: they are a fact copied from the ad, the level is an estimate that changes. Mozilla has the same ad in 7 countries:
+  read SENIOR 3 times and MID 4 times, while the years are always 4.
+  The level is always on the card, so I can see when it does not agree with the years.
+  Rejected: a level filter on all the ads (an estimate would hide ads whose years are right) and no level filter (all the seniors that
+  do not say the years would stay: 37 of the 65 jobs shown with "max 3 years").
+  What follows: with the years in strict mode the level has nothing to do, because the ads without years are already hidden.
+- Without a filter on the years (off, or no years chosen) the level counts for all the ads.
+  Why: otherwise nothing would judge an ad that says "8+ years", and it would pass even with "junior".
+- The years are a range, not only a maximum. The minimum is optional and empty at the start. Today I need the maximum,
+  and as a mid developer I will use the minimum too, to leave out the roles that are too junior.
+
+### What strict does when the ad does not say it (decided)
+- The posting is hidden, and the page says how many are hidden and for which filter ("71 do not say the languages").
+  Why: I never lose postings without knowing it, and "needs review" stays only for what the app cannot judge.
+  Rejected: moving them to "needs review" (with one strict filter it would get 51 postings, and it would mix "the ad does not say it"
+  with "the app cannot tell") and hiding them without a word.
+- Only the postings that miss nothing but this information are counted: one that another filter rejects is not. So the number says what
+  I can get back with weak. A posting that misses two facts counts for both filters, and once in the total.
+
+### Languages: what the data says
+- Of the 97 postings, 71 say nothing about languages. I searched their texts: none of them asks for another language anywhere.
+  So the languages filter starts in weak mode: strict would hide 71 good postings to avoid none.
+- "The ad is written in English" does not mean that it asks for English. In the trial Claude made this mistake 7 times: harmless for who speaks
+  English, but to fix in the instructions before reading the old postings.
+
+### Modes at the start
+Location strict, years weak, level weak, languages weak, relocation off. A filter without a value (no years, no level, no languages)
+hides nothing. Relocation has no value to choose, so it is off until I turn it on: it depends on where I live.
 
 Rejected postings are not shown at all: the app never shows a posting to say "this is not for you because...". The reason of a verdict (R3) is for the postings I do see.
 
-Every filter starts with a default mode set by the app, and the user can switch each filter to any of the three modes.
+Every filter starts with a default mode set by the app, and the user can switch each filter to any of the three modes (location has no off).
 
-## Location filter: open points
-To be decided before building R10:
-- The same city can have different names (e.g. Munich / München). Decided: the analysis saves the English name, so the filter compares only that.
-- One posting can list several cities. Decided: the analysis saves all of them. Still open: how the filter treats them.
-- A posting can be remote, or have no recognizable city. Already decided: if the location is unclear the posting is saved, the
-  analysis looks for the place in the full text, and if it is still unclear the posting goes to "needs review" (R8).
+## Location filter (R10)
+- With a country: every job that can be done from there, so also the ones open to the whole EU. Strict and weak change nothing.
+- With a city, always shown: the ads that name it, and the remote jobs that can be done from its country or from the whole EU,
+  because I can do them living there.
+- Strict and weak decide only for the ads that are not remote (or do not say it) and name the country but no city: "Spain", in an office,
+  could be Madrid or Barcelona. Strict hides them and says how many, weak shows them. The same holds for "Europe" when the job is not remote.
+  Location starts in strict mode.
+  Why: 47 of the 97 postings name no city, and 40 of them are remote. A filter that looks only for the name of the city would lose
+  almost all the remote jobs (Madrid: 1 job instead of 17).
+  Rejected: always showing the ads with only the country (the office may be far away) and moving them to "needs review" (one more list to check).
+- Location is the only mandatory filter, so it has no off mode: "all the allowed countries" is the widest choice.
+- One posting can list several cities: one of mine is enough.
+- The same city can have different names (e.g. Munich / München): the analysis saves the English name, so the filter compares only that.
+- The cities I can choose are a fixed list in the code, with their country: the app must know that Madrid is in Spain to find the remote jobs.
+- If the location is unclear the posting is saved, the analysis looks for the place in the full text, and if it is still unclear the
+  posting goes to "needs review" (R8), whatever the filters are.
 - Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. The country code is used
   to filter the places during the sync (rule in 04-domain-model.md), but it is not saved. The work mode is not used for now.
 

@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.posting;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -19,6 +20,11 @@ public final class AllowedCountries {
             "NO", "IS", "LI", "CH");
 
     private AllowedCountries() {
+    }
+
+    /** "DE" -> "Germany" */
+    public static String nameOf(String code) {
+        return code.equals(ANYWHERE) ? "anywhere in the EU" : Locale.of("", code).getDisplayCountry(Locale.ENGLISH);
     }
 
     /** True if the job can be done only in other countries. No countries means that the place is unknown, not outside. */

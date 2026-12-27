@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${page.card.title} - JobFinder|">JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <p><a th:href="@{/}">All the jobs</a></p>
+    <h1 th:text="${page.card.title}">Backend Developer</h1>
+    <p><strong th:text="${page.card.company}">N26</strong> · <span th:text="${page.card.place}">Berlin (Germany)</span></p>
+</header>
+<main class="posting">
+    <p class="warning" th:if="${page.closed}">This job is no longer on the company site.</p>
+    <p class="warning" th:if="${page.card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
+        The table is about the old one.</p>
+
+    <section>
+        <h2>How it matches your filters</h2>
+        <div class="scroll">
+            <table>
+                <thead>
+                <tr><th>Filter</th><th>You asked</th><th>The ad says</th><th>Result</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${page.rows}">
+                    <th scope="row" th:text="${row.filter}">Experience</th>
+                    <td th:text="${row.asked ?: '—'}" th:classappend="${row.asked == null} ? 'unknown'">At most 3 years</td>
+                    <td>
+                        <span th:text="${row.says ?: 'Not stated'}" th:classappend="${row.says == null} ? 'unknown'">2+ years</span>
+                        <small th:if="${row.origin != null and row.origin.source.name() == 'STATED'}">Stated:
+                            <q th:text="${row.origin.evidence}">2+ years of experience with Java</q></small>
+                        <small th:if="${row.origin != null and row.origin.source.name() == 'INFERRED'}">Inferred, it can be wrong:
+                            <span th:text="${row.origin.evidence}">Leads the team.</span></small>
+                    </td>
+                    <td th:text="${row.outcome}" th:classappend="|answer-${#strings.toLowerCase(row.answer.name())}|">Matches</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section>
+        <h2>Other facts</h2>
+        <dl>
+            <div th:replace="~{results :: fact('Work mode', ${page.card.workMode})}"></div>
+            <div th:replace="~{results :: fact('Contract', ${page.card.contract})}"></div>
+        </dl>
+        <ul class="stack" th:unless="${page.techStack.isEmpty()}" aria-label="Tech stack">
+            <li th:each="technology : ${page.techStack}" th:text="${technology}">Java</li>
+        </ul>
+        <footer th:replace="~{results :: facts-footer(${page.card})}"></footer>
+    </section>
+
+    <section class="ad">
+        <h2>The ad</h2>
+        <div th:utext="${page.text}">Text of the ad, already made safe</div>
+    </section>
+</main>
+</body>
+</html>

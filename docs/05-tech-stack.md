@@ -83,8 +83,8 @@ good postings and nobody would notice. The errors of Opus are harmless for the f
 about 0.27 dollars a day with the limit of 50.
 Rejected: Sonnet 5.6 (a third cheaper, but see above) and Haiku 5.5 (almost free, but its errors are on country and languages,
 which are filters).
-To remember when deciding whether the level is also a filter: Opus read as SENIOR an ad that asks for 2+ years (Pigment).
-With "max years" that ad passes, with a filter on the level it would be hidden.
+Opus read as SENIOR an ad that asks for 2+ years (Pigment). This is one of the reasons why the years win over the level
+("Years and level" in 02-requirements.md).
 
 ## Trial on real postings (27 December 2026)
 
@@ -108,4 +108,4 @@ At this price the other 1,530 postings cost about 29 dollars.
 ## Status
 
 - In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf
-- Next: the filters, on the results page
+- Next: the app online, with Docker on AWS

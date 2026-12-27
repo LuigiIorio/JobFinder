@@ -1,0 +1,46 @@
+# Reads the Java code on every push to main and looks for security holes, such as SQL written with the text of a visitor.
+# What it finds is in the Security tab of the repository, and only people who can write to the repository see it.
+# The run itself says only how many problems there are.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # to save what it finds in the Security tab
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+
+      # CodeQL watches the compiler, so it sees the code together with the libraries. The tests are not analyzed: they never go online
+      - name: Compile
+        run: ./mvnw -B compile
+
+      - uses: github/codeql-action/analyze@v4
+        id: analyze
+
+      - name: Say how many problems there are
+        run: |
+          found="$(jq -s '[.[].runs[].results[]?] | length' '${{ steps.analyze.outputs.sarif-output }}'/*.sarif)"
+          level=notice
+          if [ "$found" -gt 0 ]; then level=warning; fi
+          echo "::$level title=CodeQL::Problems found: $found"

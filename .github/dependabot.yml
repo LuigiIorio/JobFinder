@@ -1,0 +1,28 @@
+# Every Monday GitHub looks for new versions of what the app is made of, and opens a pull request for each one.
+# The tests run on it (ci.yml). Nothing changes, and nothing goes online, until I merge it.
+version: 2
+updates:
+  # The Java libraries: pom.xml
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  # The ready-made steps used in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  # The images under the app and under the copy of the database.
+  # Not the big jumps: Java stays on the long-term version, and PostgreSQL must be the same as on AWS
+  - package-ecosystem: docker
+    directories: [/, /infra/database-copy]
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]

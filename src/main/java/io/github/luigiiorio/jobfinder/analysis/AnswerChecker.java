@@ -9,15 +9,13 @@ import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.AnswerSource;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Sourced;
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 
 /**
  * Turns Claude's answer into facts the app can show. Every sentence Claude says it copied must really be in the ad:
  * one made-up sentence makes the whole answer unusable. It cannot check what Claude inferred.
  */
 final class AnswerChecker {
-
-    /** Not a country: the job can be done from any allowed country. */
-    static final String ANYWHERE_IN_EU = "EU";
 
     private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
 
@@ -86,7 +84,7 @@ final class AnswerChecker {
     private static List<String> countries(List<String> codes) {
         List<String> countries = clean(codes).stream().map(code -> code.toUpperCase(Locale.ROOT)).toList();
         for (String country : countries) {
-            if (!country.equals(ANYWHERE_IN_EU) && !COUNTRIES.contains(country)) {
+            if (!country.equals(AllowedCountries.ANYWHERE) && !COUNTRIES.contains(country)) {
                 throw new UnusableAnswerException(Fact.PLACE + ": not a country code: " + country);
             }
         }

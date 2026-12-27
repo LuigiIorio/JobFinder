@@ -271,6 +271,56 @@ class AnalysisServiceTest {
     }
 
     @Test
+    void aRoundByHandCanRaiseTheDailyLimitOnlyForItself() throws Exception {
+        for (int i = 1; i <= 13; i++) {
+            save(String.valueOf(i));
+        }
+        claudeAnswers(TestAnswers.good());
+
+        mockMvc.perform(post("/analysis").param("limit", "100").param("dailyLimit", "12"))
+                .andExpect(jsonPath("$.analyzed").value(12))
+                .andExpect(jsonPath("$.stopped").value("daily limit of 12 reached"));
+
+        // The next round has the usual limit of 10 again
+        assertThat(analyze().stopped()).isEqualTo("daily limit of 10 reached");
+    }
+
+    @Test
+    void theSameTextIsReadOnceAndItsFactsAreCopied() {
+        save("1");
+        claudeAnswers(TestAnswers.good());
+        analyze();
+        // Another posting with the same title, place and text
+        jobPostingRepository.save(new JobPosting(stored("1").getCompany(), "2", new PostingContent("Backend Developer",
+                "Berlin, Germany", stored("1").getDescription(), "https://example.com/2", NOW), NOW));
+
+        AnalysisSummary summary = analyze();
+
+        assertThat(summary.reused()).isEqualTo(1);
+        assertThat(summary.analyzed()).isZero();
+        assertThat(summary.dollars()).isZero();
+        assertThat(status("2")).isEqualTo(AnalysisStatus.DONE);
+        assertThat(analysisDayRepository.findAll().getFirst().getPaidAnswers()).isEqualTo(1);
+        verify(claudeClient, times(1)).read(any(), any());
+        assertThat(analysisRepository.findAllToShow()).hasSize(2).extracting(Analysis::facts)
+                .allSatisfy(facts -> assertThat(facts.origins().get(Fact.MIN_YEARS).evidence())
+                        .isEqualTo("2+ years of experience with Java"));
+    }
+
+    @Test
+    void aRoundByHandCanReadOnlyClearDeveloperTitles() throws Exception {
+        save("1");
+        save("2", "Security Engineer");
+        claudeAnswers(TestAnswers.good());
+
+        mockMvc.perform(post("/analysis").param("clearTitles", "true"))
+                .andExpect(jsonPath("$.analyzed").value(1));
+
+        assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
+        assertThat(status("2")).isEqualTo(AnalysisStatus.WAITING);
+    }
+
+    @Test
     void unusableAnswersCountForTheDailyLimitButNoAnswerDoesNot() {
         save("1");
         save("2");
@@ -305,9 +355,14 @@ class AnalysisServiceTest {
     }
 
     private void save(String id) {
+        save(id, "Backend Developer");
+    }
+
+    private void save(String id, String title) {
         jobPostingRepository.save(new JobPosting(companyRepository.findAll().stream()
                 .filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow(),
-                id, content(id, TestAnswers.AD), NOW));
+                id, new PostingContent(title, "Berlin, Germany", TestAnswers.AD + "<p>Job " + id + "</p>",
+                        "https://example.com/" + id, NOW), NOW));
     }
 
     private static PostingContent content(String id, String description) {

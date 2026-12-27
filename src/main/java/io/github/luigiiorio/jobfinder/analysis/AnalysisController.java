@@ -22,10 +22,17 @@ public class AnalysisController {
         this.analysisRepository = analysisRepository;
     }
 
-    /** Analyzes a few waiting postings right now, and says how much it cost. It spends real money. */
+    /**
+     * Analyzes a few waiting postings right now, and says how much it cost. It spends real money.
+     *
+     * @param dailyLimit  in place of the configured daily limit, for this round only
+     * @param clearTitles read only the postings whose title is surely a developer job
+     */
     @PostMapping("/analysis")
-    public AnalysisSummary analyze(@RequestParam(defaultValue = "20") int limit) {
-        return analysisService.analyzeWaiting(limit);
+    public AnalysisSummary analyze(@RequestParam(defaultValue = "20") int limit,
+                                   @RequestParam(defaultValue = "${jobfinder.analysis.daily-limit}") int dailyLimit,
+                                   @RequestParam(defaultValue = "false") boolean clearTitles) {
+        return analysisService.analyzeWaiting(limit, dailyLimit, clearTitles);
     }
 
     /** Has the models read the postings of the quality check, and says how much each one cost. It spends real money. */

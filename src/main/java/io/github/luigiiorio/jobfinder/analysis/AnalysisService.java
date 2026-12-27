@@ -8,10 +8,10 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingLock;
+import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -54,19 +54,37 @@ public class AnalysisService {
      * the daily limit, which holds for all the rounds of the day. One round at a time.
      */
     public AnalysisSummary analyzeWaiting(int limit) {
-        return roundLock.tryRun(() -> runRound(jobPostingRepository.findIdsToAnalyze(Limit.of(limit))))
+        return analyzeWaiting(limit, dailyLimit.value(), false);
+    }
+
+    /**
+     * The same, started by hand with its own rules.
+     *
+     * @param limitOfTheDay in place of the daily limit, for this round only
+     * @param clearTitles   read only the postings whose title is surely a developer job
+     */
+    public AnalysisSummary analyzeWaiting(int limit, int limitOfTheDay, boolean clearTitles) {
+        return roundLock.tryRun(() -> runRound(toRead(limit, clearTitles), limitOfTheDay))
                 .orElseGet(() -> {
                     log.info("Analysis: a round is already running, nothing started");
                     return new Round().summary("another round is already running");
                 });
     }
 
-    private AnalysisSummary runRound(List<Long> postingIds) {
+    private List<Long> toRead(int limit, boolean clearTitles) {
+        return jobPostingRepository.findWaiting().stream()
+                .filter(posting -> !clearTitles || ClearDeveloperTitle.matches(posting.title()))
+                .limit(limit)
+                .map(WaitingPosting::id)
+                .toList();
+    }
+
+    private AnalysisSummary runRound(List<Long> postingIds, int limitOfTheDay) {
         Round round = new Round();
         String stopped = null;
         for (Long id : postingIds) {
-            if (dailyLimit.left(Instant.now()) == 0) {
-                stopped = "daily limit of " + dailyLimit.value() + " reached";
+            if (dailyLimit.left(Instant.now(), limitOfTheDay) == 0) {
+                stopped = "daily limit of " + limitOfTheDay + " reached";
                 log.warn("Analysis: {}, {} postings keep waiting until tomorrow", stopped,
                         jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING));
                 break;
@@ -83,8 +101,9 @@ public class AnalysisService {
             }
         }
         AnalysisSummary summary = round.summary(stopped);
-        log.info("Analysis finished with {}: {} waiting, {} analyzed, {} failed, {} without an answer, {} dollars",
-                model.id, postingIds.size(), summary.analyzed(), summary.failed(), summary.noAnswer(), summary.dollars());
+        log.info("Analysis finished with {}: {} waiting, {} analyzed, {} reused, {} failed, {} without an answer, {} dollars",
+                model.id, postingIds.size(), summary.analyzed(), summary.reused(), summary.failed(),
+                summary.noAnswer(), summary.dollars());
         return summary;
     }
 
@@ -92,6 +111,10 @@ public class AnalysisService {
         JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
         if (!posting.isOpen() || posting.getAnalysisStatus() != AnalysisStatus.WAITING) {
             return; // a sync closed it while this round was running
+        }
+        if (reuseFacts(id)) {
+            round.reused();
+            return;
         }
         JobText text = JobText.of(posting);
         ClaudeClient.Answer answer;
@@ -123,6 +146,20 @@ public class AnalysisService {
         round.failed();
     }
 
+    /** If this model has already read exactly the same text, its facts are copied: nothing to pay. */
+    private boolean reuseFacts(Long id) {
+        return Boolean.TRUE.equals(transactionTemplate.execute(status -> {
+            JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
+            return analysisRepository
+                    .findFirstByAnalyzedContentHashAndModelOrderByAnalyzedAtDesc(posting.getContentHash(), model.id)
+                    .map(same -> {
+                        saveFacts(id, same.facts());
+                        return true;
+                    })
+                    .orElse(false);
+        }));
+    }
+
     private void saveFacts(Long id, Facts facts) {
         transactionTemplate.executeWithoutResult(status -> {
             JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
@@ -130,18 +167,12 @@ public class AnalysisService {
             analysis.update(facts, model.id, Instant.now());
             analysisRepository.save(analysis);
             posting.analysisDone();
-            if (isOutside(facts)) {
+            if (AllowedCountries.isOutside(facts.countries())) {
                 // The location filter let it in: its place can be added to the ones to drop
                 log.info("Analysis: outside the allowed countries {}: location \"{}\", {} ({})", facts.countries(),
                         posting.getLocation(), posting.getTitle(), posting.getCompany().getName());
             }
         });
-    }
-
-    /** Unknown is not outside. */
-    private static boolean isOutside(Facts facts) {
-        return !facts.countries().isEmpty() && facts.countries().stream().noneMatch(country ->
-                country.equals(AnswerChecker.ANYWHERE_IN_EU) || AllowedCountries.CODES.contains(country));
     }
 
     private void saveFailure(Long id, String problem) {
@@ -153,6 +184,7 @@ public class AnalysisService {
     private class Round {
 
         private int analyzed;
+        private int reused;
         private int failed;
         private int noAnswer;
         private int failuresInARow;
@@ -160,6 +192,11 @@ public class AnalysisService {
 
         void analyzed() {
             analyzed++;
+            failuresInARow = 0;
+        }
+
+        void reused() {
+            reused++;
             failuresInARow = 0;
         }
 
@@ -174,7 +211,7 @@ public class AnalysisService {
         }
 
         AnalysisSummary summary(String stopped) {
-            return new AnalysisSummary(model.id, analyzed, failed, noAnswer, stopped, tokens, tokens.dollars(model));
+            return new AnalysisSummary(model.id, analyzed, reused, failed, noAnswer, stopped, tokens, tokens.dollars(model));
         }
     }
 }

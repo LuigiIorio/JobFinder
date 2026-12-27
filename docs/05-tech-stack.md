@@ -86,11 +86,26 @@ which are filters).
 To remember when deciding whether the level is also a filter: Opus read as SENIOR an ad that asks for 2+ years (Pigment).
 With "max years" that ad passes, with a filter on the level it would be hidden.
 
+## Trial on real postings (27 December 2026)
+
+Opus 5.6 read the 100 newest postings with a clear developer title: 100 analyzed, 0 failed, 1.89 dollars (0.019 dollars each).
+At this price the other 1,530 postings cost about 29 dollars.
+
+- On the page: 97. Left out: 1 that is not a developer job, 1 whose text says London. To review: 1 with no place at all ("N/A").
+- Known facts: level 100, work mode 76, years 48, languages 27, relocation 14, contract 7. For the others the ad says nothing.
+- Levels: 5 junior, 34 mid, 61 senior. Only 5 ads ask for 2 years or less.
+- The same ad can be read in different ways. Mozilla has the same job in 7 countries: the level is SENIOR 3 times and MID 4 times,
+  while the years are 4 every time. The years are copied from the ad, the level is a judgment.
+- Error seen again: English inferred only because the ad is in English (Elastic, Mozilla, Sysdig). To fix in the instructions
+  before reading the old postings.
+- A contradiction in an ad can hide it: Blockchain.com says "Paris" as the place, but the text says "our office in Central London".
+- The same job is often published once per country: 410 of the 1,630 open postings are repeats of 141 jobs (same company, same title).
+
 ## After v1
 
 - Kafka, microservices, Kubernetes
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup
-- Next: measure the analysis on real postings, then Thymeleaf for the results page
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Docker (database only), Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf
+- Next: the filters, on the results page

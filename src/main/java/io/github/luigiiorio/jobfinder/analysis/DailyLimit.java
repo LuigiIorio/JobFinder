@@ -29,6 +29,11 @@ public class DailyLimit {
 
     /** How many postings can still be read today. */
     public int left(Instant now) {
+        return left(now, limit);
+    }
+
+    /** The same, with another limit: only for a round started by hand. */
+    public int left(Instant now, int limit) {
         int paidToday = analysisDayRepository.findById(dayOf(now)).map(AnalysisDay::getPaidAnswers).orElse(0);
         return Math.max(0, limit - paidToday);
     }

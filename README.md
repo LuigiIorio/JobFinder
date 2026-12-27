@@ -16,10 +16,11 @@ Docker Desktop must be running: the app starts its PostgreSQL database on its ow
   If it was off at those times, it catches up when it starts
 - To do it right away: `POST http://localhost:8080/sync`
   (in IntelliJ, open `http/sync.http` and click the green arrow)
+- **The results page**: http://localhost:8080/ shows the jobs Claude has already read, one card each
 - Open postings saved in the database: http://localhost:8080/jobs
 - Companies whose sync is failing: http://localhost:8080/companies/failing
 - To have Claude read a few postings: set the environment variable `ANTHROPIC_API_KEY`, then use `http/analysis.http`.
   It spends real money: the answer says how much, and Claude reads at most 50 postings a day
-  (`jobfinder.analysis.daily-limit`). The facts found: http://localhost:8080/analyses
+  (`jobfinder.analysis.daily-limit`), unless the request itself asks for more. The facts found: http://localhost:8080/analyses
 
 Docs: see the `docs` folder.

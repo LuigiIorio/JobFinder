@@ -115,4 +115,44 @@ public class Analysis {
     public String getModel() {
         return model;
     }
+
+    public Boolean getSoftwareDeveloper() {
+        return isSoftwareDeveloper;
+    }
+
+    public List<String> getCountries() {
+        return countries;
+    }
+
+    public List<String> getCities() {
+        return cities;
+    }
+
+    public Integer getMinYears() {
+        return minYears;
+    }
+
+    public Seniority getSeniority() {
+        return seniority;
+    }
+
+    public List<String> getRequiredLanguages() {
+        return requiredLanguages;
+    }
+
+    public Boolean getResidenceRequired() {
+        return residenceRequired;
+    }
+
+    public WorkMode getWorkMode() {
+        return workMode;
+    }
+
+    public ContractType getContractType() {
+        return contractType;
+    }
+
+    public List<String> getTechStack() {
+        return techStack;
+    }
 }

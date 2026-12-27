@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.analysis;
 import java.util.List;
 import java.util.Optional;
 
+import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -19,4 +20,26 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
             order by a.analyzedAt desc, a.id desc
             """)
     List<Analysis> findAllToShow();
+
+    /** The last analysis of exactly this text (title, place and description) by this model, whatever the posting. */
+    Optional<Analysis> findFirstByAnalyzedContentHashAndModelOrderByAnalyzedAtDesc(String contentHash, String model);
+
+    /** The open postings with an analysis, the last published first. The origins of the facts are not read. */
+    @Query("""
+            select new io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting(
+                a, p.analysisStatus, p.title, p.url, p.publishedAt, p.firstSeenAt, p.lastSeenAt,
+                c.name, c.firstSyncedAt, c.lastSyncedAt, c.failingSince)
+            from Analysis a join a.jobPosting p join p.company c
+            where p.closedAt is null
+            order by p.publishedAt desc, p.id desc
+            """)
+    List<AnalyzedPosting> findOpenPostings();
+
+    /** Open postings with this status and no facts at all, not even about an older text. */
+    @Query("""
+            select count(p) from JobPosting p
+            where p.closedAt is null and p.analysisStatus = :status
+              and not exists (select 1 from Analysis a where a.jobPosting = p)
+            """)
+    long countNeverAnalyzed(AnalysisStatus status);
 }

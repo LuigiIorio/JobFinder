@@ -25,6 +25,7 @@ public class Company {
 
     private String boardSlug;
 
+    private Instant firstSyncedAt; // null if never synced
     private Instant lastSyncedAt; // null if never synced
     private Instant failingSince; // null while the sync works
     private Instant lastFailedAt;
@@ -45,6 +46,9 @@ public class Company {
     }
 
     public void syncSucceeded(Instant now) {
+        if (firstSyncedAt == null) {
+            firstSyncedAt = now;
+        }
         lastSyncedAt = now;
         failingSince = null;
         lastFailedAt = null;
@@ -83,6 +87,10 @@ public class Company {
 
     public String getBoardSlug() {
         return boardSlug;
+    }
+
+    public Instant getFirstSyncedAt() {
+        return firstSyncedAt;
     }
 
     public Instant getLastSyncedAt() {

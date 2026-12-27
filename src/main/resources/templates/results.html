@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <h1>JobFinder</h1>
+    <p>Developer jobs in Europe where an EU citizen needs no visa</p>
+</header>
+<main>
+    <ul class="counts">
+        <li><strong th:text="${#numbers.formatInteger(page.cards.size(), 1, 'COMMA')}">0</strong>
+            <span th:text="${page.cards.size() == 1 ? 'job' : 'jobs'}">jobs</span></li>
+        <li th:if="${page.waiting > 0}"><strong th:text="${#numbers.formatInteger(page.waiting, 1, 'COMMA')}">0</strong>
+            <span th:text="${page.waiting == 1 ? 'posting' : 'postings'}">postings</span> waiting for analysis</li>
+        <li th:if="${page.needsReview > 0}"><strong th:text="${#numbers.formatInteger(page.needsReview, 1, 'COMMA')}">0</strong>
+            <span th:text="${page.needsReview == 1 ? 'needs' : 'need'}">need</span> a review: something essential is missing</li>
+    </ul>
+
+    <nav aria-label="New jobs">
+        <a th:href="@{/}" th:attr="aria-current=${page.days == null ? 'page' : null}">All</a>
+        <a th:href="@{/(days=1)}" th:attr="aria-current=${page.days == 1 ? 'page' : null}">Last 24 hours</a>
+        <a th:href="@{/(days=7)}" th:attr="aria-current=${page.days == 7 ? 'page' : null}">Last 7 days</a>
+    </nav>
+
+    <p class="empty" th:if="${page.cards.isEmpty() and page.days == null}">No jobs to show yet. A posting appears here once it has been analyzed.</p>
+    <p class="empty" th:if="${page.cards.isEmpty() and page.days != null}">No new job in this period, among the analyzed ones.</p>
+
+    <article th:each="card : ${page.cards}">
+        <p class="warning" th:if="${card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
+            Check the original ad.</p>
+        <h2><a th:href="${card.url}" th:text="${card.title}" target="_blank" rel="noopener">Backend Developer</a></h2>
+        <p class="where"><strong th:text="${card.company}">N26</strong> · <span th:text="${card.place}">Berlin (Germany)</span></p>
+        <dl>
+            <div th:replace="~{:: fact('Experience', ${card.years})}"></div>
+            <div th:replace="~{:: fact('Level', ${card.level})}"></div>
+            <div th:replace="~{:: fact('Languages', ${card.languages})}"></div>
+            <div th:replace="~{:: fact('Work mode', ${card.workMode})}"></div>
+            <div th:replace="~{:: fact('Relocation', ${card.relocation})}"></div>
+            <div th:replace="~{:: fact('Contract', ${card.contract})}"></div>
+        </dl>
+        <ul class="stack" th:unless="${card.techStack.isEmpty()}" aria-label="Tech stack">
+            <li th:each="technology : ${card.techStack}" th:text="${technology}">Java</li>
+        </ul>
+        <footer>
+            <span class="fresh" th:classappend="${card.freshness.late} ? 'late'" th:text="${card.freshness.text}"
+                  th:title="${card.freshness.late} ? 'The last check of this company did not work: the job may be closed' : 'The job is still on the company site'">Checked today</span>
+            <span>Published <span th:text="${card.published}">10 Dec 2026</span></span>
+            <span th:if="${card.found != null}">Found <span th:text="${card.found}">11 Dec 2026</span></span>
+            <a th:href="${card.url}" target="_blank" rel="noopener">Original ad</a>
+        </footer>
+    </article>
+</main>
+
+<th:block th:if="${false}">
+    <div th:fragment="fact(name, value)">
+        <dt th:text="${name}">Experience</dt>
+        <dd th:if="${value != null}" th:text="${value}">2+ years</dd>
+        <dd th:if="${value == null}" class="unknown">Not stated</dd>
+    </div>
+</th:block>
+</body>
+</html>

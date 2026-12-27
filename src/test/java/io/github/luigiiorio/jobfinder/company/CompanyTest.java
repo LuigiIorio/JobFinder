@@ -29,6 +29,16 @@ class CompanyTest {
     }
 
     @Test
+    void theFirstSyncIsRememberedForever() {
+        company.syncFailed(TODAY, TODAY);
+        assertThat(company.getFirstSyncedAt()).isNull();
+
+        company.syncSucceeded(TODAY);
+        company.syncSucceeded(TOMORROW);
+        assertThat(company.getFirstSyncedAt()).isEqualTo(TODAY);
+    }
+
+    @Test
     void afterThreeFailuresItStopsUntilTheNextDay() {
         fail(TODAY, 2);
         assertThat(company.needsSync(TODAY, 3)).isTrue();

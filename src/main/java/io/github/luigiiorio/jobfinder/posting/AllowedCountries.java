@@ -1,5 +1,6 @@
 package io.github.luigiiorio.jobfinder.posting;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -8,6 +9,9 @@ import java.util.Set;
  */
 public final class AllowedCountries {
 
+    /** Not a country: the job can be done from any allowed country. */
+    public static final String ANYWHERE = "EU";
+
     /** ISO codes. */
     public static final Set<String> CODES = Set.of(
             "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT",
@@ -15,5 +19,11 @@ public final class AllowedCountries {
             "NO", "IS", "LI", "CH");
 
     private AllowedCountries() {
+    }
+
+    /** True if the job can be done only in other countries. No countries means that the place is unknown, not outside. */
+    public static boolean isOutside(List<String> countries) {
+        return !countries.isEmpty()
+                && countries.stream().noneMatch(country -> country.equals(ANYWHERE) || CODES.contains(country));
     }
 }

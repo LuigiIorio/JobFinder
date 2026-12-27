@@ -4,8 +4,8 @@
 
 ### Company
 id, name, ats_type (GREENHOUSE | LEVER), board_slug,
-last_synced_at, failing_since, last_failed_at, failed_attempts
-The last four are the memory of the sync. failing_since is empty while the sync works.
+first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts
+The last five are the memory of the sync. first_synced_at tells which postings were already there when the company was added (R5). failing_since is empty while the sync works.
 Unique: (ats_type, board_slug)
 The company list lives only in the database. It is inserted by Flyway
 migrations (V2, then a new migration for every change), never kept in app config.
@@ -144,13 +144,24 @@ JobPosting 1 -> many UserAction
   What counts: every answer that is paid, even if it cannot be used. No answer does not count, like for the attempts.
   A day goes from midnight to midnight, Berlin time.
   Accepted downside: with about 1,630 postings waiting, 50 a day take more than a month. The limit can be raised after the trial.
+  Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays at 50.
   Still open, before turning on the automatic analysis: while there are old postings waiting, the 50 of the day are all used
   right after midnight, so a posting found at 07:00 or 19:00 is read only after the next midnight.
 - How sync and analysis take turns: they share one lock. The sync takes it for all the companies, the analysis for one
   posting at a time, so a sync waits for one posting at most. The analysis starts from a "sync finished" event:
   the sync does not know the analysis exists. It runs on its own thread, so a long round never delays a sync.
-- Turning it on: the automatic analysis is off (jobfinder.analysis.automatic) until its cost is measured.
-  POST /analysis?limit=20 analyzes a few postings by hand and says how much it cost. GET /analyses shows the facts found.
+- Turning it on: the automatic analysis stays off (jobfinder.analysis.automatic) until the quality check, and the old postings
+  are read only when the app is ready to be really used.
+  Why: the app is still in development, so there is no reason to spend money before it is needed.
+  Until then POST /analysis reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
+- Identical text: if the same model has already read a posting with the same content_hash, its facts are copied. Claude is not called,
+  so it costs nothing and does not count for the daily limit. Why: the same text must not be paid twice, or get two different answers.
+  content_hash includes the place, so it does not help with the same job in several countries: today it saves 2 readings of 1,630.
+  To remember: if the instructions for Claude change, a copied analysis still comes from the old ones.
+- Trial (27 December 2026): one round by hand on 100 postings (about 1.70 dollars), to build the results page and the filters on real data.
+  They are the newest ones with a clear developer title (clearTitles=true), in the allowed countries. Why the stricter titles: the
+  title filter of the sync is wide on purpose, and only 37 of the 100 newest postings are clearly developer jobs.
+  Accepted downside: with the automatic analysis off, a trial posting whose text changes keeps its warning (R13) until it is read by hand.
 - Analysis status: WAITING means Claude has not read the current text yet, it is only a matter of time.
   FAILED means something is broken: 3 attempts failed, and analysis_error says why. DONE means the facts are saved.
   They are never mixed, otherwise a real problem would be hidden among postings that are just waiting.
@@ -170,6 +181,21 @@ JobPosting 1 -> many UserAction
 - Reopening: if a closed posting comes back, closed_at is cleared.
 - Verdict: PASS | FAIL | NEEDS_REVIEW is not stored.
   It is computed on each search from Analysis and FilterSettings.
+  Rules that hold for every search, already in the code: a job that is not for a software developer, or only outside the allowed
+  countries, is FAIL and is not shown. If the role or the place is unknown, or the analysis failed, it is NEEDS_REVIEW.
+- Results page (http://localhost:8080/): one card for each PASS, the newest first (what "new" means: R5 in 02-requirements.md). A fact that the ad does not say is
+  shown as "Not stated", never left out. NEEDS_REVIEW postings are only counted, until they have their own list.
+- Same job in several countries: in v1 one card for each ad, even when a company publishes the same job once per country.
+  Grouping them comes after v1. Why: every card links to the ad of its country, and there is nothing to guess.
+  Measured on the 1,630 open postings: 141 jobs are repeated (same company, same title), with 269 more cards than jobs.
+  Speed is not the reason: grouping all of them by company, title and text takes 9 milliseconds, because every posting is read
+  once and put in its group, never compared with all the others. The reason is that the texts are almost never identical: each
+  country has its own salary. Grouping only identical texts would remove 53 cards of 269.
+  Rejected for v1: one card for the same company and title (it mixes different jobs: 20 of the 141 groups have texts that are mostly
+  different) and one card for almost identical texts (it needs a threshold to choose and to maintain).
+  To check again after the filters: with one country chosen, most of the repeats disappear.
+- Freshness label (R11): it is a warning when the last sync of the company failed, or when the last scheduled one is missing
+  for more than an hour (until then the sync may still be running).
 - No fake values: a required field is never filled with a placeholder
   (e.g. "unknown" location). If required data is missing, the posting is not saved.
 - Invalid posting: it is skipped with a WARN log (company, external_id, reason).

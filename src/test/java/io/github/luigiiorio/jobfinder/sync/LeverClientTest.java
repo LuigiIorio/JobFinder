@@ -25,6 +25,7 @@ class LeverClientTest {
                   "id": "a-1",
                   "text": "Java Developer",
                   "categories": {"location": "Paris", "allLocations": ["Paris", "Lyon"], "team": "Tech"},
+                  "country": "FR",
                   "description": "<p>We build things.</p>",
                   "lists": [{"text": "You & us", "content": "<li>3+ years of Java</li>"}],
                   "additional": "<p>Remote is fine.</p>",
@@ -35,6 +36,7 @@ class LeverClientTest {
         assertThat(posting.externalId()).isEqualTo("a-1");
         assertThat(posting.title()).isEqualTo("Java Developer");
         assertThat(posting.location()).isEqualTo("Paris; Lyon");
+        assertThat(posting.country()).isEqualTo("FR");
         assertThat(posting.description()).isEqualTo("""
                 <p>We build things.</p>
                 <h3>You &amp; us</h3>

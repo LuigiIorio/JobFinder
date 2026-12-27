@@ -2,13 +2,13 @@ package io.github.luigiiorio.jobfinder.sync;
 
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+
 /**
- * Cheap check on the location: can an EU citizen work there without a visa?
- * Allowed: the EU, Norway, Iceland, Liechtenstein and Switzerland. Not the UK: since Brexit it needs a visa.
+ * Cheap check on the location: can an EU citizen work there without a visa? See AllowedCountries.
  * A posting is dropped only if its location is clearly outside. When in doubt ("Remote", "EMEA", an unknown
  * town) it passes, because the analysis checks the full text later.
  */
@@ -16,11 +16,6 @@ final class LocationFilter {
 
     private static final int FLAGS =
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
-
-    private static final Set<String> ALLOWED_COUNTRIES = Set.of(
-            "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT",
-            "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", // the EU
-            "NO", "IS", "LI", "CH");
 
     /** Regions that include allowed countries, other names of the countries, and the cities found in the postings. */
     private static final String ALLOWED_PLACES = String.join("|",
@@ -87,32 +82,44 @@ final class LocationFilter {
 
     private static final Pattern ALLOWED = Pattern.compile(
             "\\b(" + countryNames(true) + "|" + ALLOWED_PLACES + ")\\b"
-                    + "|[,(]\\s*(?-i:" + String.join("|", ALLOWED_COUNTRIES) + ")\\b", FLAGS);
+                    + "|[,(]\\s*(?-i:" + String.join("|", AllowedCountries.CODES) + ")\\b", FLAGS);
 
     private static final Pattern OUTSIDE = Pattern.compile(
             "\\b(" + countryNames(false) + "|" + OUTSIDE_PLACES + "|" + US_STATES + ")(?!\\w)"
                     + "|,\\s*" + US_STATE_CODES + "\\b", FLAGS);
 
-    /** One of the places is just "Remote" or "Worldwide", with no country. */
-    private static final Pattern REMOTE_ANYWHERE = Pattern.compile(
-            "\\b(worldwide|anywhere|global)\\b|(^|;|\\|)\\s*(fully |100% )?remote\\s*($|;|\\|)", FLAGS);
+    private static final Pattern WORLDWIDE = Pattern.compile("\\b(worldwide|anywhere|global)\\b", FLAGS);
+
+    /** One of the places is just "Remote", with no country. */
+    private static final Pattern REMOTE = Pattern.compile(
+            "(^|;|\\|)\\s*(fully |100% )?remote\\s*($|;|\\|)", FLAGS);
 
     private LocationFilter() {
     }
 
-    /** With several places, one allowed place is enough. */
-    static boolean matches(String location) {
+    /**
+     * With several places, one allowed place is enough.
+     *
+     * @param country ISO code sent by the job board, null if it sends none. It is the country of the first place only,
+     *                so it decides only when there is one place and the text does not tell where it is.
+     */
+    static boolean matches(String location, String country) {
         String text = AMERICAN_NAMESAKE.matcher(location).replaceAll("USA");
         text = NORTHERN_IRELAND.matcher(text).replaceAll("UK");
-        return ALLOWED.matcher(text).find()
-                || REMOTE_ANYWHERE.matcher(text).find()
-                || !OUTSIDE.matcher(text).find();
+        if (ALLOWED.matcher(text).find() || WORLDWIDE.matcher(text).find()) {
+            return true;
+        }
+        if (OUTSIDE.matcher(text).find()) {
+            return REMOTE.matcher(text).find(); // "London; Remote"
+        }
+        return country == null || location.contains(";")
+                || AllowedCountries.CODES.contains(country.toUpperCase(Locale.ROOT));
     }
 
     /** English names of all the countries in the world, allowed or not. Java already knows them. */
     private static String countryNames(boolean allowed) {
         return Arrays.stream(Locale.getISOCountries())
-                .filter(code -> ALLOWED_COUNTRIES.contains(code) == allowed)
+                .filter(code -> AllowedCountries.CODES.contains(code) == allowed)
                 .map(code -> Locale.of("", code).getDisplayCountry(Locale.ENGLISH))
                 .map(Pattern::quote)
                 .collect(Collectors.joining("|"));

@@ -2,14 +2,15 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -31,17 +32,21 @@ public class AnalysisService {
     private final DailyLimit dailyLimit;
     private final PostingLock postingLock;
     private final TransactionTemplate transactionTemplate;
-    private final AtomicBoolean running = new AtomicBoolean();
+    private final RoundLock roundLock;
+    private final ClaudeModel model;
 
     public AnalysisService(JobPostingRepository jobPostingRepository, AnalysisRepository analysisRepository,
                            ClaudeClient claudeClient, DailyLimit dailyLimit, PostingLock postingLock,
-                           TransactionTemplate transactionTemplate) {
+                           TransactionTemplate transactionTemplate, RoundLock roundLock,
+                           @Value("${jobfinder.analysis.model}") String model) {
         this.jobPostingRepository = jobPostingRepository;
         this.analysisRepository = analysisRepository;
         this.claudeClient = claudeClient;
         this.dailyLimit = dailyLimit;
         this.postingLock = postingLock;
         this.transactionTemplate = transactionTemplate;
+        this.roundLock = roundLock;
+        this.model = ClaudeModel.withId(model);
     }
 
     /**
@@ -49,22 +54,18 @@ public class AnalysisService {
      * the daily limit, which holds for all the rounds of the day. One round at a time.
      */
     public AnalysisSummary analyzeWaiting(int limit) {
-        if (!running.compareAndSet(false, true)) {
-            log.info("Analysis: a round is already running, nothing started");
-            return new Round().summary("another round is already running");
-        }
-        try {
-            return runRound(jobPostingRepository.findIdsToAnalyze(Limit.of(limit)));
-        } finally {
-            running.set(false);
-        }
+        return roundLock.tryRun(() -> runRound(jobPostingRepository.findIdsToAnalyze(Limit.of(limit))))
+                .orElseGet(() -> {
+                    log.info("Analysis: a round is already running, nothing started");
+                    return new Round().summary("another round is already running");
+                });
     }
 
     private AnalysisSummary runRound(List<Long> postingIds) {
         Round round = new Round();
         String stopped = null;
         for (Long id : postingIds) {
-            if (dailyLimit.isReached(Instant.now())) {
+            if (dailyLimit.left(Instant.now()) == 0) {
                 stopped = "daily limit of " + dailyLimit.value() + " reached";
                 log.warn("Analysis: {}, {} postings keep waiting until tomorrow", stopped,
                         jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING));
@@ -82,8 +83,8 @@ public class AnalysisService {
             }
         }
         AnalysisSummary summary = round.summary(stopped);
-        log.info("Analysis finished: {} waiting, {} analyzed, {} failed, {} without an answer, {} dollars",
-                postingIds.size(), summary.analyzed(), summary.failed(), summary.noAnswer(), summary.dollars());
+        log.info("Analysis finished with {}: {} waiting, {} analyzed, {} failed, {} without an answer, {} dollars",
+                model.id, postingIds.size(), summary.analyzed(), summary.failed(), summary.noAnswer(), summary.dollars());
         return summary;
     }
 
@@ -96,7 +97,7 @@ public class AnalysisService {
         ClaudeClient.Answer answer;
         try {
             // Outside the transaction: Claude takes seconds, and the database must not wait for it
-            answer = claudeClient.read(text);
+            answer = claudeClient.read(text, model);
         } catch (ClaudeUnavailableException e) {
             log.warn("Analysis of posting {}: Claude did not answer, the attempt does not count: {}", id, e.getMessage());
             round.noAnswer();
@@ -126,10 +127,21 @@ public class AnalysisService {
         transactionTemplate.executeWithoutResult(status -> {
             JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
             Analysis analysis = analysisRepository.findByJobPosting(posting).orElseGet(() -> new Analysis(posting));
-            analysis.update(facts, ClaudeClient.MODEL, Instant.now());
+            analysis.update(facts, model.id, Instant.now());
             analysisRepository.save(analysis);
             posting.analysisDone();
+            if (isOutside(facts)) {
+                // The location filter let it in: its place can be added to the ones to drop
+                log.info("Analysis: outside the allowed countries {}: location \"{}\", {} ({})", facts.countries(),
+                        posting.getLocation(), posting.getTitle(), posting.getCompany().getName());
+            }
         });
+    }
+
+    /** Unknown is not outside. */
+    private static boolean isOutside(Facts facts) {
+        return !facts.countries().isEmpty() && facts.countries().stream().noneMatch(country ->
+                country.equals(AnswerChecker.ANYWHERE_IN_EU) || AllowedCountries.CODES.contains(country));
     }
 
     private void saveFailure(Long id, String problem) {
@@ -138,7 +150,7 @@ public class AnalysisService {
     }
 
     /** Counts what happens in one round. */
-    private static class Round {
+    private class Round {
 
         private int analyzed;
         private int failed;
@@ -162,7 +174,7 @@ public class AnalysisService {
         }
 
         AnalysisSummary summary(String stopped) {
-            return new AnalysisSummary(analyzed, failed, noAnswer, stopped, tokens, tokens.dollars());
+            return new AnalysisSummary(model.id, analyzed, failed, noAnswer, stopped, tokens, tokens.dollars(model));
         }
     }
 }

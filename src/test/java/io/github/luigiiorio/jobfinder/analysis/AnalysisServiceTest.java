@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.time.Instant;
+import java.util.List;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
@@ -84,7 +85,7 @@ class AnalysisServiceTest {
         assertThat(summary.tokens()).isEqualTo(USAGE);
         assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
         assertThat(analyze().analyzed()).isZero();
-        verify(claudeClient, times(1)).read(any());
+        verify(claudeClient, times(1)).read(any(), any());
 
         mockMvc.perform(get("/analyses"))
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -94,6 +95,37 @@ class AnalysisServiceTest {
                 .andExpect(jsonPath("$[0].facts.seniority").value("JUNIOR"))
                 .andExpect(jsonPath("$[0].facts.countries", contains("DE")))
                 .andExpect(jsonPath("$[0].facts.origins.MIN_YEARS.evidence").value("2+ years of experience with Java"));
+    }
+
+    @Test
+    void aPlaceOutsideTheAllowedCountriesIsLogged(CapturedOutput output) {
+        save("1");
+        claudeAnswers(TestAnswers.withPlace(new PostingAnswer.Place(PostingAnswer.AnswerSource.STATED,
+                "Berlin, Germany", List.of("GB"), List.of("Worksop"))));
+
+        assertThat(analyze().analyzed()).isEqualTo(1);
+
+        assertThat(output).contains("outside the allowed countries [GB]: location \"Berlin, Germany\", Backend Developer (N26)");
+    }
+
+    @Test
+    void allowedAndUnknownPlacesAreNotLogged(CapturedOutput output) {
+        save("1");
+        save("2");
+        save("3");
+        when(claudeClient.read(any(), any())).thenReturn(
+                place(PostingAnswer.AnswerSource.STATED, List.of("GB", "DE")),
+                place(PostingAnswer.AnswerSource.STATED, List.of("EU")),
+                place(PostingAnswer.AnswerSource.NOT_STATED, List.of()));
+
+        assertThat(analyze().analyzed()).isEqualTo(3);
+
+        assertThat(output).doesNotContain("outside the allowed countries");
+    }
+
+    private static ClaudeClient.Answer place(PostingAnswer.AnswerSource source, List<String> countries) {
+        return new ClaudeClient.Answer(TestAnswers.withPlace(new PostingAnswer.Place(source, "Berlin, Germany",
+                countries, List.of())), null, USAGE);
     }
 
     @Test
@@ -110,13 +142,13 @@ class AnalysisServiceTest {
         assertThat(stored("1").getAnalysisError()).contains("5+ years of experience");
         assertThat(analysisRepository.count()).isZero();
         analyze();
-        verify(claudeClient, times(3)).read(any());
+        verify(claudeClient, times(3)).read(any(), any());
     }
 
     @Test
     void whenClaudeDoesNotAnswerTheAttemptDoesNotCount() {
         save("1");
-        when(claudeClient.read(any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("no credit")));
+        when(claudeClient.read(any(), any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("no credit")));
 
         for (int round = 0; round < 4; round++) {
             assertThat(analyze().noAnswer()).isEqualTo(1);
@@ -131,10 +163,10 @@ class AnalysisServiceTest {
         for (int i = 1; i <= 7; i++) {
             save("" + i);
         }
-        when(claudeClient.read(any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("down")));
+        when(claudeClient.read(any(), any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("down")));
 
         assertThat(analyze().stopped()).isEqualTo("5 failures in a row");
-        verify(claudeClient, times(5)).read(any());
+        verify(claudeClient, times(5)).read(any(), any());
     }
 
     @Test
@@ -144,7 +176,7 @@ class AnalysisServiceTest {
         }
         ClaudeClient.Answer good = new ClaudeClient.Answer(TestAnswers.good(), null, USAGE);
         ClaudeClient.Answer bad = new ClaudeClient.Answer(null, "incomplete answer", USAGE);
-        when(claudeClient.read(any())).thenReturn(bad, bad, bad, bad, good, bad, bad, bad, bad);
+        when(claudeClient.read(any(), any())).thenReturn(bad, bad, bad, bad, good, bad, bad, bad, bad);
 
         AnalysisSummary summary = analyze();
 
@@ -235,14 +267,14 @@ class AnalysisServiceTest {
         mockMvc.perform(post("/analysis"))
                 .andExpect(jsonPath("$.analyzed").value(0))
                 .andExpect(jsonPath("$.stopped").value("daily limit of 10 reached"));
-        verify(claudeClient, times(10)).read(any());
+        verify(claudeClient, times(10)).read(any(), any());
     }
 
     @Test
     void unusableAnswersCountForTheDailyLimitButNoAnswerDoesNot() {
         save("1");
         save("2");
-        when(claudeClient.read(any()))
+        when(claudeClient.read(any(), any()))
                 .thenReturn(new ClaudeClient.Answer(null, "incomplete answer", USAGE))
                 .thenThrow(new ClaudeUnavailableException(new RuntimeException("down")));
 
@@ -256,12 +288,12 @@ class AnalysisServiceTest {
     void theDailyLimitStartsAgainAtMidnightInBerlin() {
         Instant lastSecond = Instant.parse("2026-12-10T22:59:59Z");
         for (int i = 0; i < 10; i++) {
-            assertThat(dailyLimit.isReached(lastSecond)).isFalse();
+            assertThat(dailyLimit.left(lastSecond)).isEqualTo(10 - i);
             dailyLimit.countPaidAnswer(lastSecond);
         }
 
-        assertThat(dailyLimit.isReached(lastSecond)).isTrue();
-        assertThat(dailyLimit.isReached(lastSecond.plusSeconds(1))).isFalse();
+        assertThat(dailyLimit.left(lastSecond)).isZero();
+        assertThat(dailyLimit.left(lastSecond.plusSeconds(1))).isEqualTo(10);
     }
 
     private AnalysisSummary analyze() {
@@ -269,7 +301,7 @@ class AnalysisServiceTest {
     }
 
     private void claudeAnswers(PostingAnswer facts) {
-        when(claudeClient.read(any())).thenReturn(new ClaudeClient.Answer(facts, null, USAGE));
+        when(claudeClient.read(any(), any())).thenReturn(new ClaudeClient.Answer(facts, null, USAGE));
     }
 
     private void save(String id) {

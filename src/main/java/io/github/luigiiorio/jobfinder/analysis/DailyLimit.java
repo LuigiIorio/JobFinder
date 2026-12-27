@@ -27,9 +27,10 @@ public class DailyLimit {
         this.zone = ZoneId.of(zone);
     }
 
-    public boolean isReached(Instant now) {
+    /** How many postings can still be read today. */
+    public int left(Instant now) {
         int paidToday = analysisDayRepository.findById(dayOf(now)).map(AnalysisDay::getPaidAnswers).orElse(0);
-        return paidToday >= limit;
+        return Math.max(0, limit - paidToday);
     }
 
     /** Claude answered: it is paid, even if the answer cannot be used. */

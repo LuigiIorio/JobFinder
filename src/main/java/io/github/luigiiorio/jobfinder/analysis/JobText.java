@@ -13,7 +13,11 @@ record JobText(String title, String location, String description) {
     private static final String BLOCKS = "br, p, div, li, ul, ol, tr, h1, h2, h3, h4, h5, h6";
 
     static JobText of(JobPosting posting) {
-        return new JobText(posting.getTitle(), posting.getLocation(), plainText(posting.getDescription()));
+        return of(posting.getTitle(), posting.getLocation(), posting.getDescription());
+    }
+
+    static JobText of(String title, String location, String html) {
+        return new JobText(title, location, plainText(html));
     }
 
     /** Is this sentence in the posting? Spaces, upper/lower case, punctuation and formatting do not count. */

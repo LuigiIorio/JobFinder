@@ -22,7 +22,8 @@ class DeveloperTitleFilterTest {
     @ValueSource(strings = {
             "Senior Product Marketing Manager", "AFC Analyst ", "Enterprise Account Executive DACH (f/m/d)",
             "Business Development Manager", "Senior Legal Counsel Banking Law",
-            "DACH Senior Solution Engineer (f/m/d)", "Solutions Engineer", "Sales Engineer", "Pre-Sales Engineer"
+            "DACH Senior Solution Engineer (f/m/d)", "Solutions Engineer", "Sales Engineer", "Pre-Sales Engineer",
+            "Business Developer - French Speaking", "Key Business Developer, Jewellery"
     })
     void keepsOtherTitlesOut(String title) {
         assertThat(DeveloperTitleFilter.matches(title)).isFalse();

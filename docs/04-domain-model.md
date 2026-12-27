@@ -62,6 +62,21 @@ Rejected: keeping the fact marked as "not verified" (the filters would use it, a
 and turning only that fact into UNKNOWN (with a weak filter, a posting that really asks for 5 years would pass).
 Accepted downside: one wrong sentence makes the app pay for the whole reading again. To check again after the first real analyses.
 
+### QualityPosting (the postings of the quality check)
+id, job_posting_id, title, location, description, content_hash, added_at
+A copy of the text of each posting, so the check stays the same when the company changes or closes the posting.
+They are chosen by hand and added with SQL, only in my local database: the texts belong to the companies, so they do not go on GitHub.
+My verdicts will be added in the Quality check step.
+
+### ModelComparison (one per posting and model)
+id, job_posting_id, model, content_hash, read_at, facts (JSON), problem, tokens, dollars
+Unique: (job_posting_id, model, content_hash)
+What each model answered about the same posting, to choose the model. Filled only by POST /analysis/comparison, which has
+the chosen models read the postings of the quality check.
+Why a separate table: Analysis has one row per posting, so the second model would overwrite the first. A comparison never
+changes the facts or the status of a posting, and an answer already saved is not paid again.
+Every model gets one attempt: an answer that cannot be used is a result too (problem says why, facts is empty).
+
 ### AnalysisDay (one per day with at least one analysis)
 day, paid_answers
 How many answers of Claude were paid on that day, good or unusable. It is the memory of the daily limit.
@@ -122,8 +137,8 @@ JobPosting 1 -> many UserAction
   The rule is simple: no answer does not count and costs nothing, an answer that cannot be used counts and is paid.
 - Analysis circuit breaker: after 5 failures in a row the analysis stops, and starts again at the next hourly check.
   In a row, not in total: 5 failures spread over 1,630 postings are normal, 5 in a row mean a general problem.
-- Daily limit: Claude reads at most 50 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis and the
-  automatic analysis together. When the limit is reached the round stops, the other postings stay WAITING for the next day,
+- Daily limit: Claude reads at most 50 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis, the
+  automatic analysis and the comparison of the models together. When the limit is reached the round stops, the other postings stay WAITING for the next day,
   and the log says how many they are. The newest postings are always read first.
   Why: the app spends real money on its own, so a mistake (a bug, a wrong command) must never cost more than one day of limit.
   What counts: every answer that is paid, even if it cannot be used. No answer does not count, like for the attempts.
@@ -166,8 +181,8 @@ JobPosting 1 -> many UserAction
 - Developer roles only: a posting whose title does not look like a developer role
   is not saved, and its title is logged. The filter is wide: when in doubt the
   posting passes, and the analysis decides on the full text.
-  This includes "Business Developer" (sales) and hardware, mechanical or electrical engineers: they are saved,
-  and the analysis discards them. A few useless analyses cost less than losing a mixed role
+  This includes hardware, mechanical or electrical engineers: they are saved, and the analysis discards them.
+  "Business Developer" is dropped by its title, like "Sales Engineer": it is always a sales role. A few useless analyses cost less than losing a mixed role
   like "Hardware/Software Engineer".
   Data scientists do not count as developers.
   If a saved posting stops looking like a developer role, it is closed.
@@ -175,5 +190,9 @@ JobPosting 1 -> many UserAction
   needs no visa. A posting that is clearly elsewhere ("London", "Remote (UK)", "Remote US") is not saved,
   and its title and location are logged. With several places ("London or Berlin") one allowed place is enough.
   An unclear location ("Remote", "EMEA", an unknown town) passes, and the analysis decides on the full text.
+  Lever also sends the country code of the first place. It decides only when there is one place and its text does not tell
+  where it is: "Remote" with GB is dropped, "Remote - Europe" with US passes. Greenhouse sends no code.
+  If the analysis finds that a posting is outside the allowed countries, the log says its original location
+  ("outside the allowed countries"), so I can add that place to the ones to drop. Known so far: Worksop (UK).
   If the analysis cannot tell either, the verdict is NEEDS_REVIEW, whatever the filter modes are.
   If a saved posting moves to a place that is not allowed, it is closed.

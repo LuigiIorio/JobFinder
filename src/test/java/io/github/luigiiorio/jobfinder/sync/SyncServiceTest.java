@@ -272,7 +272,7 @@ class SyncServiceTest {
     }
 
     private static FetchedPosting posting(String id, String title, String location) {
-        return new FetchedPosting(id, title, location, "<p>We build things.</p>", "https://example.com/" + id,
+        return new FetchedPosting(id, title, location, null, "<p>We build things.</p>", "https://example.com/" + id,
                 PUBLISHED);
     }
 }

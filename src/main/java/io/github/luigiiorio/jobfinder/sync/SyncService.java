@@ -141,8 +141,9 @@ public class SyncService {
                 continue;
             }
             // Same here: a saved posting that moves to a place where a visa is needed gets closed
-            if (!isBlank(posting.location()) && !LocationFilter.matches(posting.location())) {
-                log.info("Sync {}: filtered out, visa needed: {} [{}]", slug, posting.title(), posting.location());
+            if (!isBlank(posting.location()) && !LocationFilter.matches(posting.location(), posting.country())) {
+                log.info("Sync {}: filtered out, visa needed: {} [{}]{}", slug, posting.title(), posting.location(),
+                        posting.country() == null ? "" : " country " + posting.country());
                 outside++;
                 continue;
             }

@@ -16,13 +16,67 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | API docs | Swagger (OpenAPI) | API documentation generated from the code |
-| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. Rough estimate, to be measured on about 20 postings before the first full run: 0.04-0.06 dollars per posting, so 60-100 dollars for the first 1,630 postings. With the limit of 50 postings a day: 2-3 dollars a day at most. The old estimate of 0.40 dollars a day was too low |
+| AI | Claude API, starting with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL |
 | Containers | Docker | Same environment on my PC, in CI and in production |
 | HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |
 | Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
 | CI/CD | GitHub Actions | Tests run on every push |
 | Cloud | AWS | Deployed as soon as v1 works end to end |
+
+## Comparison of the models (27 December 2026)
+
+### First round: three models, 20 newest postings
+
+Haiku 5.5, Sonnet 5.6 and Opus 5.6 read the same 20 postings, the newest ones, with the same instructions.
+
+| | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
+|---|---|---|---|
+| 20 postings | 0.018 dollars | 0.230 dollars | 0.361 dollars |
+| One posting | 0.0009 dollars | 0.0115 dollars | 0.0181 dollars |
+| 50 postings (one day of limit) | 0.04 dollars | 0.58 dollars | 0.90 dollars |
+| All the 1,630 waiting postings | about 1.50 dollars | about 19 dollars | about 29 dollars |
+| Answers that cannot be used (made-up sentences) | 0 | 0 | 0 |
+| Clear errors, where the models disagree | 3 | 2 | 0 |
+
+- The real cost is lower than the first estimate (0.04-0.06 dollars per posting with Opus).
+- The models disagree on 12 facts in 7 postings (the tech stack is not counted). 5 are clear errors against the instructions,
+  7 can be read both ways: mostly the level (MID or SENIOR) and the work mode.
+- Errors of Haiku: it took "Remote" alone as "any allowed country", it wrote Flemish instead of Dutch, and it inferred English
+  because the ad is in English. Errors of Sonnet: it inferred English in the same way, and took the seat of the company as the city.
+- Limits of this test: only 2 of the 20 postings are developer jobs, and 9 are "Business Developer" (there are 17 in all the
+  1,630). The facts on which the three models agree were not checked. The errors were judged by Claude, not by me.
+
+### Second round: Sonnet and Opus, 30 developer postings
+
+The first 30 postings of the quality check: clear developer titles, open, in allowed countries, one per company.
+
+| | Sonnet 5.6 | Opus 5.6 |
+|---|---|---|
+| 30 postings | 0.332 dollars | 0.491 dollars |
+| One posting | 0.0111 dollars | 0.0164 dollars |
+| 50 postings (one day of limit) | 0.55 dollars | 0.82 dollars |
+| All the 1,630 waiting postings | about 18 dollars | about 27 dollars |
+| Answers that cannot be used (made-up sentences) | 0 | 0 |
+| Clear errors, where the models disagree | 1 | 1 |
+
+They agree on 264 facts out of 270 (9 facts per posting, the tech stack is not counted). The 6 differences:
+
+| Posting | Fact | Sonnet | Opus | What the ad says | Who is right |
+|---|---|---|---|---|---|
+| Pigment, Growth Engineer | Languages | English | not stated | nothing about languages | Opus: an ad in English does not ask for English |
+| GitLab, Staff Backend Engineer | Languages | not stated | English | "Clear written, asynchronous communication" | Sonnet, for the same reason |
+| Mozilla, Senior Software Engineer | Residence | required | not stated | "Remote France" | unclear: working from France is not the same as already living there |
+| Databricks, Software Engineer - Backend | Level | MID | JUNIOR | "2+ years of software engineering experience" | unclear: the rule "2+ years is junior" is for Opus |
+| Pigment, Growth Engineer | Level | MID | SENIOR | "Drive architectural decisions", but "2+ years of experience" | unclear: responsibilities and years say different things |
+| Pigment, Growth Engineer | Work mode | not stated | HYBRID | "Remote-friendly environment", with offices in Paris | unclear |
+
+- The years are the same in all the 30 postings, and they match the text of the ads.
+- The tech stack differs in 10 postings. Sonnet lists more names (CI/CD, REST, Slack). It is only shown on the card.
+- A "B2B contract" (common in Poland) is read as FREELANCE by both.
+- Limits of this test: the errors were judged by Claude, not by me. My verdicts come in the Quality check step.
+
+Still open: which model to use.
 
 ## After v1
 

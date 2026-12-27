@@ -49,11 +49,11 @@ class ClaudeClientTest {
     void readsTheFactsAndTheTokensUsed() {
         claudeAnswers(200, message("end_turn", FACTS));
 
-        ClaudeClient.Answer answer = claude.read(TestAnswers.TEXT);
+        ClaudeClient.Answer answer = claude.read(TestAnswers.TEXT, ClaudeModel.OPUS);
 
         assertThat(answer.problem()).isNull();
         assertThat(answer.usage()).isEqualTo(new TokenUsage(3000, 0, 1200, 500));
-        assertThat(answer.usage().dollars()).isEqualByComparingTo("0.0222");
+        assertThat(answer.usage().dollars(ClaudeModel.OPUS)).isEqualByComparingTo("0.02224");
         Facts facts = AnswerChecker.check(answer.facts(), TestAnswers.TEXT);
         assertThat(facts.minYears()).isEqualTo(2);
         assertThat(facts.seniority()).isEqualTo(Analysis.Seniority.JUNIOR);
@@ -64,19 +64,31 @@ class ClaudeClientTest {
     void sendsTheAdTheInstructionsAndTheFormToFillIn() {
         claudeAnswers(200, message("end_turn", FACTS));
 
-        claude.read(TestAnswers.TEXT);
+        claude.read(TestAnswers.TEXT, ClaudeModel.OPUS);
 
         assertThat(request).contains("\"claude-opus-5-6\"", "Fluent English is required", "You read job ads",
                 "\"json_schema\"", "\"NOT_STATED\"", "residenceRequired", "\"cache_control\"");
     }
 
     @Test
+    void everyModelHasItsNameAndItsPrice() {
+        claudeAnswers(200, message("end_turn", FACTS));
+
+        TokenUsage usage = claude.read(TestAnswers.TEXT, ClaudeModel.withId("claude-haiku-5-5")).usage();
+
+        assertThat(request).contains("\"claude-haiku-5-5\"");
+        assertThat(usage.dollars(ClaudeModel.HAIKU)).isEqualByComparingTo("0.000562");
+        assertThat(usage.dollars(ClaudeModel.SONNET)).isEqualByComparingTo("0.01112");
+        assertThatThrownBy(() -> ClaudeModel.withId("claude-haiku")).hasMessageContaining("unknown model claude-haiku");
+    }
+
+    @Test
     void anIncompleteOrUnreadableAnswerIsAProblemOfTheAnswer() {
         claudeAnswers(200, message("max_tokens", "{\"softwareDeveloper\": "));
-        assertThat(claude.read(TestAnswers.TEXT).problem()).contains("incomplete answer: max_tokens");
+        assertThat(claude.read(TestAnswers.TEXT, ClaudeModel.OPUS).problem()).contains("incomplete answer: max_tokens");
 
         claudeAnswers(200, message("end_turn", "{\"softwareDeveloper\": "));
-        ClaudeClient.Answer unreadable = claude.read(TestAnswers.TEXT);
+        ClaudeClient.Answer unreadable = claude.read(TestAnswers.TEXT, ClaudeModel.OPUS);
         assertThat(unreadable.problem()).startsWith("unreadable answer");
         assertThat(unreadable.usage().output()).isEqualTo(500); // paid all the same
     }
@@ -85,10 +97,10 @@ class ClaudeClientTest {
     void noAnswerIsAProblemOfClaude() {
         for (int status : new int[] {400, 401, 402, 429, 500, 529}) {
             claudeAnswers(status, "{\"type\": \"error\", \"error\": {\"type\": \"api_error\", \"message\": \"no\"}}");
-            assertThatThrownBy(() -> claude.read(TestAnswers.TEXT)).isInstanceOf(ClaudeUnavailableException.class);
+            assertThatThrownBy(() -> claude.read(TestAnswers.TEXT, ClaudeModel.OPUS)).isInstanceOf(ClaudeUnavailableException.class);
         }
         server.stop(0);
-        assertThatThrownBy(() -> claude.read(TestAnswers.TEXT)).isInstanceOf(ClaudeUnavailableException.class);
+        assertThatThrownBy(() -> claude.read(TestAnswers.TEXT, ClaudeModel.OPUS)).isInstanceOf(ClaudeUnavailableException.class);
     }
 
     private static String message(String stopReason, String text) {

@@ -32,6 +32,7 @@ public class GreenhouseClient {
                 job.id() == null ? null : job.id().toString(),
                 job.title(),
                 job.location() == null ? null : job.location().name(),
+                null, // no country code: only the text of the location
                 // Greenhouse sends the HTML escaped (&lt;p&gt;): store it as normal HTML
                 job.content() == null ? null : HtmlUtils.htmlUnescape(job.content()),
                 job.absolute_url(),

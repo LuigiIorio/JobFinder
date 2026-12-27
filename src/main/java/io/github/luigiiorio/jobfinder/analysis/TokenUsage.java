@@ -13,9 +13,10 @@ public record TokenUsage(long input, long cacheWrite, long cacheRead, long outpu
                 output + other.output);
     }
 
-    /** Prices of Opus 5.6 in dollars per million tokens (December 2026). Cached: the instructions, always the same. */
-    BigDecimal dollars() {
-        double millionths = input * 4.0 + cacheWrite * 5.0 + cacheRead * 0.20 + output * 20.0;
-        return BigDecimal.valueOf(millionths / 1_000_000).setScale(4, RoundingMode.HALF_UP);
+    /** Six decimals: one posting read by Haiku costs less than a tenth of a cent. */
+    BigDecimal dollars(ClaudeModel model) {
+        double millionths = input * model.input + cacheWrite * model.cacheWrite + cacheRead * model.cacheRead
+                + output * model.output;
+        return BigDecimal.valueOf(millionths / 1_000_000).setScale(6, RoundingMode.HALF_UP);
     }
 }

@@ -19,7 +19,8 @@ final class DeveloperTitleFilter {
             "\\b(java|kotlin|python|golang|android|ios)\\b"), FLAGS);
 
     /** Whole phrases, not single words: "Backend Engineer, Sales Tools" must pass. */
-    private static final Pattern NOT_DEVELOPER = Pattern.compile("\\b(pre-?)?sales engineer|\\bsolutions? engineer", FLAGS);
+    private static final Pattern NOT_DEVELOPER = Pattern.compile(
+            "\\b(pre-?)?sales engineer|\\bsolutions? engineer|\\bbusiness developer", FLAGS);
 
     private DeveloperTitleFilter() {
     }

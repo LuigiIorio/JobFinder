@@ -25,9 +25,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class ClaudeClient {
 
-    /** If it changes, the prices in TokenUsage change too. */
-    static final String MODEL = "claude-opus-5-6";
-
     private final String instructions = readInstructions();
     private AnthropicClient client;
 
@@ -44,9 +41,9 @@ public class ClaudeClient {
     record Answer(PostingAnswer facts, String problem, TokenUsage usage) {
     }
 
-    Answer read(JobText text) {
+    Answer read(JobText text, ClaudeModel model) {
         try {
-            return toAnswer(client().messages().create(request(text)));
+            return toAnswer(client().messages().create(request(text, model)));
         } catch (AnthropicInvalidDataException e) {
             return new Answer(null, "unreadable answer: " + e.getMessage(), TokenUsage.NONE);
         } catch (AnthropicException e) {
@@ -55,9 +52,9 @@ public class ClaudeClient {
         }
     }
 
-    private StructuredMessageCreateParams<PostingAnswer> request(JobText text) {
+    private StructuredMessageCreateParams<PostingAnswer> request(JobText text, ClaudeModel model) {
         return MessageCreateParams.builder()
-                .model(MODEL)
+                .model(model.id)
                 .maxTokens(16_000L)
                 .systemOfTextBlockParams(List.of(TextBlockParam.builder()
                         .text(instructions)

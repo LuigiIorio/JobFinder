@@ -53,7 +53,8 @@ To be decided before building R10:
 - One posting can list several cities. Decided: the analysis saves all of them. Still open: how the filter treats them.
 - A posting can be remote, or have no recognizable city. Already decided: if the location is unclear the posting is saved, the
   analysis looks for the place in the full text, and if it is still unclear the posting goes to "needs review" (R8).
-- Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. Not saved for now.
+- Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. The country code is used
+  to filter the places during the sync (rule in 04-domain-model.md), but it is not saved. The work mode is not used for now.
 
 ## New only (R5): open point
 To be decided before building R5: what "new" means. On Lever the published date can be years old for a

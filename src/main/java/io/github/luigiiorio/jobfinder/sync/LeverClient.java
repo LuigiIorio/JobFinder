@@ -38,6 +38,7 @@ public class LeverClient {
                 posting.id(),
                 posting.text(),
                 location(posting.categories()),
+                posting.country(),
                 fullText(posting),
                 posting.hostedUrl(),
                 posting.createdAt() == null ? null : Instant.ofEpochMilli(posting.createdAt()));
@@ -77,8 +78,8 @@ public class LeverClient {
     }
 
     // Shape of the Lever JSON: only the fields we need
-    record LeverPosting(String id, String text, Categories categories, String description, List<TextList> lists,
-                        String additional, String hostedUrl, Long createdAt) {
+    record LeverPosting(String id, String text, Categories categories, String country, String description,
+                        List<TextList> lists, String additional, String hostedUrl, Long createdAt) {
     }
 
     record Categories(String location, List<String> allLocations) {

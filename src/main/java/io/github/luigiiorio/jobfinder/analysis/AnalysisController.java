@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,10 +12,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AnalysisController {
 
     private final AnalysisService analysisService;
+    private final ModelComparison modelComparison;
     private final AnalysisRepository analysisRepository;
 
-    public AnalysisController(AnalysisService analysisService, AnalysisRepository analysisRepository) {
+    public AnalysisController(AnalysisService analysisService, ModelComparison modelComparison,
+                              AnalysisRepository analysisRepository) {
         this.analysisService = analysisService;
+        this.modelComparison = modelComparison;
         this.analysisRepository = analysisRepository;
     }
 
@@ -22,6 +26,12 @@ public class AnalysisController {
     @PostMapping("/analysis")
     public AnalysisSummary analyze(@RequestParam(defaultValue = "20") int limit) {
         return analysisService.analyzeWaiting(limit);
+    }
+
+    /** Has the models read the postings of the quality check, and says how much each one cost. It spends real money. */
+    @PostMapping("/analysis/comparison")
+    public ModelComparison.Result compare(@RequestParam Set<ClaudeModel> models) {
+        return modelComparison.compare(models);
     }
 
     /** The facts found so far, with where they come from. */

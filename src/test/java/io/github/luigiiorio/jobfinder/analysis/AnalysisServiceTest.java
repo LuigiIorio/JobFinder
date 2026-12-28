@@ -22,6 +22,7 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import io.github.luigiiorio.jobfinder.posting.PostingOutbox;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,6 +61,12 @@ class AnalysisServiceTest {
     JobPostingRepository jobPostingRepository;
 
     @Autowired
+    PostingOutbox postingOutbox;
+
+    @Autowired
+    ReadingRepository readingRepository;
+
+    @Autowired
     CompanyRepository companyRepository;
 
     @Autowired
@@ -70,6 +77,7 @@ class AnalysisServiceTest {
 
     @BeforeEach
     void emptyDatabase() {
+        readingRepository.deleteAll();
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
         analysisDayRepository.deleteAll();
@@ -204,6 +212,29 @@ class AnalysisServiceTest {
         assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
         assertThat(analysisRepository.findAll()).singleElement()
                 .extracting(Analysis::getAnalyzedContentHash).isEqualTo(stored("1").getContentHash());
+    }
+
+    /** The answer is about the old text: its facts are shown until the new text is read. */
+    @Test
+    void anAdThatChangesWhileClaudeReadsItWaitsForAnotherReading() {
+        save("1");
+        when(claudeClient.read(any(), any())).thenAnswer(call -> {
+            JobPosting posting = stored("1");
+            posting.refresh(content("1", TestAnswers.AD + "<p>New line</p>"), NOW);
+            jobPostingRepository.save(posting);
+            postingOutbox.sendChanged();
+            return new ClaudeClient.Answer(TestAnswers.good(), null, USAGE);
+        }).thenReturn(new ClaudeClient.Answer(TestAnswers.good(), null, USAGE));
+
+        assertThat(analyze().analyzed()).isEqualTo(1);
+
+        assertThat(status("1")).isEqualTo(AnalysisStatus.WAITING);
+        assertThat(analysisRepository.findByJobPosting(stored("1")).orElseThrow().getAnalyzedContentHash())
+                .isNotEqualTo(stored("1").getContentHash());
+
+        assertThat(analyze().analyzed()).isEqualTo(1);
+        assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
+        assertThat(analyze().analyzed()).isZero();
     }
 
     @Test
@@ -347,7 +378,9 @@ class AnalysisServiceTest {
         assertThat(dailyLimit.left(lastSecond.plusSeconds(1))).isEqualTo(10);
     }
 
+    /** The way it goes after a sync: first the postings are sent, then they are read. */
     private AnalysisSummary analyze() {
+        postingOutbox.sendChanged();
         return analysisService.analyzeWaiting(100);
     }
 
@@ -364,6 +397,7 @@ class AnalysisServiceTest {
                 .filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow(),
                 id, new PostingContent(title, "Berlin, Germany", TestAnswers.AD + "<p>Job " + id + "</p>",
                         "https://example.com/" + id, NOW, null), NOW));
+        postingOutbox.sendChanged();
     }
 
     private static PostingContent content(String id, String description) {

@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import io.github.luigiiorio.jobfinder.posting.JobPosting;
-import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -29,19 +27,17 @@ public class BlockCheck {
 
     private final BlockReader blockReader;
     private final ReadingBlockPostingRepository blockPostingRepository;
-    private final AnalysisRepository analysisRepository;
-    private final JobPostingRepository jobPostingRepository;
+    private final ReadingRepository readingRepository;
     private final String model;
     private final int sampleSize;
     private final JsonMapper json = new JsonMapper();
 
-    BlockCheck(BlockReader blockReader, ReadingBlockPostingRepository blockPostingRepository, AnalysisRepository analysisRepository,
-               JobPostingRepository jobPostingRepository, @Value("${jobfinder.analysis.model}") String model,
+    BlockCheck(BlockReader blockReader, ReadingBlockPostingRepository blockPostingRepository, ReadingRepository readingRepository,
+               @Value("${jobfinder.analysis.model}") String model,
                @Value("${jobfinder.analysis.blocks.sample}") int sampleSize) {
         this.blockReader = blockReader;
         this.blockPostingRepository = blockPostingRepository;
-        this.analysisRepository = analysisRepository;
-        this.jobPostingRepository = jobPostingRepository;
+        this.readingRepository = readingRepository;
         this.model = model;
         this.sampleSize = sampleSize;
     }
@@ -79,12 +75,12 @@ public class BlockCheck {
         List<Ad> ads = postings.stream().filter(posting -> posting.getSampleHash() != null)
                 .map(posting -> new Object() {
                     final String hash = posting.getSampleHash();
-                    final JobPosting ad = jobPostingRepository.findById(posting.getJobPostingId()).orElseThrow();
+                    final Reading ad = readingRepository.findById(posting.getJobPostingId()).orElseThrow();
                 })
                 .filter(chosen -> chosen.ad.getContentHash().equals(chosen.hash))
                 .map(chosen -> {
                     JobText text = JobText.of(chosen.ad);
-                    return new Ad(chosen.ad.getId(), text.title(), text.location(), text.description());
+                    return new Ad(chosen.ad.getPostingId(), text.title(), text.location(), text.description());
                 }).toList();
         if (ads.isEmpty()) {
             throw new BlockRefused("Block " + block + " has no ad to check");
@@ -101,7 +97,7 @@ public class BlockCheck {
                 return;
             }
             if (posting.getOutcome() == Allowance.Outcome.READ) {
-                JobPosting ad = jobPostingRepository.findById(posting.getJobPostingId()).orElseThrow();
+                Reading ad = readingRepository.findById(posting.getJobPostingId()).orElseThrow();
                 if (hasFactsAbout(ad, ad.getContentHash())) {
                     posting.inTheSample(ad.getContentHash());
                     chosen++;
@@ -137,8 +133,8 @@ public class BlockCheck {
     }
 
     private Compared compare(ReadingBlockPosting posting, String answer) {
-        JobPosting ad = jobPostingRepository.findById(posting.getJobPostingId()).orElseThrow();
-        Facts app = analysisRepository.findByJobPosting(ad).map(Analysis::facts).orElse(null);
+        Reading ad = readingRepository.findById(posting.getJobPostingId()).orElseThrow();
+        Facts app = ad.getFacts();
         Facts other = null;
         String problem = null;
         boolean changed = app == null || !hasFactsAbout(ad, posting.getSampleHash());
@@ -154,7 +150,7 @@ public class BlockCheck {
                 problem = "not in the right form: " + e.getMessage();
             }
         }
-        return new Compared(ad.getId(), ad.getTitle(), ad.getCompany().getName(), app, other, problem, changed);
+        return new Compared(ad.getPostingId(), ad.getTitle(), ad.getCompany(), app, other, problem, changed);
     }
 
     private PostingAnswer parse(String answer) {
@@ -164,9 +160,8 @@ public class BlockCheck {
     }
 
     /** Is this still the text of the ad, and the one the app read? */
-    private boolean hasFactsAbout(JobPosting ad, String contentHash) {
-        return ad.getContentHash().equals(contentHash) && analysisRepository.findByJobPosting(ad)
-                .filter(analysis -> analysis.getAnalyzedContentHash().equals(contentHash)).isPresent();
+    private boolean hasFactsAbout(Reading ad, String contentHash) {
+        return ad.isReadAsItIsNow() && ad.getContentHash().equals(contentHash);
     }
 
     static String task() {

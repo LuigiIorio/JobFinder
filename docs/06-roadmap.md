@@ -9,13 +9,17 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 2. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
    ([R6 and R8](02-requirements.md#user-stories)). It comes after the login, which decides who can mark a job and where it is saved.
 3. **More sources**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
-   To decide first: which ones, looking at how many companies and how many developer jobs each one adds.
-4. **Automatic reading on**: the old jobs are read in blocks of 50, 100, 200 and then all the others, each one checked by another model
+   The research is done (28 December 2026): how many companies and developer jobs each one adds, the cost and the access rules. Only my choice is missing.
+   Recruitee closes its free access on 10 February 2027. The details are in a file that stays only on my PC.
+4. **Three services with Kafka**: collection, reading and site, each with its own data ([decisions, how it works and the steps](07-services.md)).
+   Steps 1 and 2 are ready on my PC, with Kafka behind a setting that is off. Next: the copy of the jobs for the site, after the login is in main,
+   then the permissions on AWS and the Confluent account (from there it costs about 14 dollars a month).
+5. **Automatic reading on**: the old jobs are read in blocks of 50, 100, 200 and then all the others, each one checked by another model
    ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic`
    goes on, new jobs are read on their own, and the "Beta" label goes away. The code is ready, online and off.
    Why not now: it costs about 29 dollars, and jobs close every day. It starts when the site is about to be really used, only by my command.
    Needed first: a top-up of the Claude credit.
-5. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
+6. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
    ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
 
 ## Where we are (28 December 2026)

@@ -18,7 +18,7 @@ public class ReadAgain {
 
     private static final Logger log = LoggerFactory.getLogger(ReadAgain.class);
 
-    private final AnalysisRepository analysisRepository;
+    private final ReadingRepository readingRepository;
     private final AnalysisService analysisService;
     private final RoundLock roundLock;
     private final ClaudeModel model;
@@ -26,10 +26,10 @@ public class ReadAgain {
     private volatile boolean running;
     private volatile AnalysisSummary last;
 
-    ReadAgain(AnalysisRepository analysisRepository, AnalysisService analysisService, RoundLock roundLock,
+    ReadAgain(ReadingRepository readingRepository, AnalysisService analysisService, RoundLock roundLock,
               @Value("${jobfinder.analysis.model}") String model,
               @Value("${jobfinder.analysis.again.max-dollars}") BigDecimal maxDollars) {
-        this.analysisRepository = analysisRepository;
+        this.readingRepository = readingRepository;
         this.analysisService = analysisService;
         this.roundLock = roundLock;
         this.model = ClaudeModel.withId(model);
@@ -79,7 +79,7 @@ public class ReadAgain {
     }
 
     private List<Long> toRead() {
-        return analysisRepository.findReadWithOtherInstructions(Instructions.HASH);
+        return readingRepository.findReadWithOtherInstructions(Instructions.HASH);
     }
 
     private class UpTo implements Allowance {

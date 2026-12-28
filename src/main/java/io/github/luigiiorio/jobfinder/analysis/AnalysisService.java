@@ -2,13 +2,12 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 import io.github.luigiiorio.jobfinder.analysis.Allowance.Outcome;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
-import io.github.luigiiorio.jobfinder.posting.JobPosting;
-import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
-import io.github.luigiiorio.jobfinder.posting.PostingLock;
 import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,24 +26,22 @@ public class AnalysisService {
     /** Circuit breaker: this many failures in a row mean a general problem, so the round stops. */
     static final int MAX_FAILURES_IN_A_ROW = 5;
 
-    private final JobPostingRepository jobPostingRepository;
-    private final AnalysisRepository analysisRepository;
+    private final ReadingRepository readingRepository;
+    private final ReadingOutbox readingOutbox;
     private final ClaudeClient claudeClient;
     private final DailyLimit dailyLimit;
-    private final PostingLock postingLock;
     private final TransactionTemplate transactionTemplate;
     private final RoundLock roundLock;
     private final ClaudeModel model;
 
-    public AnalysisService(JobPostingRepository jobPostingRepository, AnalysisRepository analysisRepository,
-                           ClaudeClient claudeClient, DailyLimit dailyLimit, PostingLock postingLock,
+    public AnalysisService(ReadingRepository readingRepository, ReadingOutbox readingOutbox,
+                           ClaudeClient claudeClient, DailyLimit dailyLimit,
                            TransactionTemplate transactionTemplate, RoundLock roundLock,
                            @Value("${jobfinder.analysis.model}") String model) {
-        this.jobPostingRepository = jobPostingRepository;
-        this.analysisRepository = analysisRepository;
+        this.readingRepository = readingRepository;
+        this.readingOutbox = readingOutbox;
         this.claudeClient = claudeClient;
         this.dailyLimit = dailyLimit;
-        this.postingLock = postingLock;
         this.transactionTemplate = transactionTemplate;
         this.roundLock = roundLock;
         this.model = ClaudeModel.withId(model);
@@ -73,7 +70,7 @@ public class AnalysisService {
     }
 
     private List<Long> toRead(int limit, boolean clearTitles) {
-        return jobPostingRepository.findWaiting().stream()
+        return readingRepository.findWaiting().stream()
                 .filter(posting -> !clearTitles || ClearDeveloperTitle.matches(posting.title()))
                 .limit(limit)
                 .map(WaitingPosting::id)
@@ -89,7 +86,7 @@ public class AnalysisService {
                 }
                 String reached = "daily limit of " + limitOfTheDay + " reached";
                 log.warn("Analysis: {}, {} postings keep waiting until tomorrow", reached,
-                        jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING));
+                        readingRepository.countByOpenTrueAndStatus(AnalysisStatus.WAITING));
                 return reached;
             }
 
@@ -118,11 +115,8 @@ public class AnalysisService {
             if (stopped != null) {
                 break;
             }
-            // One posting per lock: between two postings a sync can start, and this round goes on after it
-            postingLock.run(() -> {
-                allowance.tried(id, analyze(id, toRead, round, allowance));
-                return null;
-            });
+            allowance.tried(id, analyze(id, toRead, round, allowance));
+            readingOutbox.sendNew();
             if (round.failuresInARow >= MAX_FAILURES_IN_A_ROW) {
                 stopped = MAX_FAILURES_IN_A_ROW + " failures in a row";
                 log.error("Analysis: stopped after {}, it starts again at the next round", stopped);
@@ -137,16 +131,17 @@ public class AnalysisService {
     }
 
     private Outcome analyze(Long id, AnalysisStatus toRead, Round round, Allowance allowance) {
-        JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
-        if (!posting.isOpen() || posting.getAnalysisStatus() != toRead) {
-            // A sync closed it while this round was running, or it was read just before the app was stopped
-            return posting.isOpen() && posting.getAnalysisStatus() == AnalysisStatus.DONE ? Outcome.READ : Outcome.GONE;
+        // The text of now: if a new one arrives while Claude reads, the answer is saved as the one of this text
+        Reading reading = readingRepository.findById(id).orElseThrow();
+        if (!reading.isOpen() || reading.getStatus() != toRead) {
+            // It was closed while this round was running, or it was read just before the app was stopped
+            return reading.isOpen() && reading.getStatus() == AnalysisStatus.DONE ? Outcome.READ : Outcome.GONE;
         }
-        if (reuseFacts(id)) {
+        if (reuseFacts(reading)) {
             round.reused();
             return Outcome.READ;
         }
-        JobText text = JobText.of(posting);
+        JobText text = JobText.of(reading);
         ClaudeClient.Answer answer;
         try {
             // Outside the transaction: Claude takes seconds, and the database must not wait for it
@@ -162,7 +157,7 @@ public class AnalysisService {
         String problem = answer.problem();
         if (problem == null) {
             try {
-                saveFacts(id, AnswerChecker.check(answer.facts(), text));
+                saveFacts(reading, AnswerChecker.check(answer.facts(), text));
                 round.analyzed();
                 return Outcome.READ;
             } catch (UnusableAnswerException e) {
@@ -173,45 +168,37 @@ public class AnalysisService {
         }
         log.warn("Analysis of posting {} failed: {}", id, problem);
         if (toRead == AnalysisStatus.WAITING) {
-            saveFailure(id, problem);
+            saveFailure(reading, problem);
         }
         round.failed();
         return Outcome.FAILED;
     }
 
     /** If this model has already read exactly the same text with the instructions of today, its facts are copied: nothing to pay. */
-    private boolean reuseFacts(Long id) {
-        return Boolean.TRUE.equals(transactionTemplate.execute(status -> {
-            JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
-            return analysisRepository
-                    .findFirstByAnalyzedContentHashAndModelAndInstructionsHashOrderByAnalyzedAtDesc(
-                            posting.getContentHash(), model.id, Instructions.HASH)
-                    .map(same -> {
-                        saveFacts(id, same.facts());
-                        return true;
-                    })
-                    .orElse(false);
-        }));
+    private boolean reuseFacts(Reading reading) {
+        Optional<Reading> same = readingRepository.findFirstByReadHashAndModelAndInstructionsHashOrderByReadAtDesc(
+                reading.getContentHash(), model.id, Instructions.HASH);
+        same.ifPresent(alreadyRead -> saveFacts(reading, alreadyRead.getFacts()));
+        return same.isPresent();
     }
 
-    private void saveFacts(Long id, Facts facts) {
-        transactionTemplate.executeWithoutResult(status -> {
-            JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
-            Analysis analysis = analysisRepository.findByJobPosting(posting).orElseGet(() -> new Analysis(posting));
-            analysis.update(facts, model.id, Instant.now());
-            analysisRepository.save(analysis);
-            posting.analysisDone();
-            if (AllowedCountries.isOutside(facts.countries())) {
-                // The location filter let it in: its place can be added to the ones to drop
-                log.info("Analysis: outside the allowed countries {}: location \"{}\", {} ({})", facts.countries(),
-                        posting.getLocation(), posting.getTitle(), posting.getCompany().getName());
-            }
-        });
+    /** @param reading as it was when Claude read it: in the meantime a new text can have arrived */
+    private void saveFacts(Reading reading, Facts facts) {
+        change(reading, now -> now.done(reading.getContentHash(), facts, model.id, Instructions.HASH, Instant.now()));
+        if (AllowedCountries.isOutside(facts.countries())) {
+            // The location filter let it in: its place can be added to the ones to drop
+            log.info("Analysis: outside the allowed countries {}: location \"{}\", {} ({})", facts.countries(),
+                    reading.getLocation(), reading.getTitle(), reading.getCompany());
+        }
     }
 
-    private void saveFailure(Long id, String problem) {
+    private void saveFailure(Reading reading, String problem) {
+        change(reading, now -> now.failed(reading.getContentHash(), problem, MAX_ATTEMPTS));
+    }
+
+    private void change(Reading reading, Consumer<Reading> change) {
         transactionTemplate.executeWithoutResult(status ->
-                jobPostingRepository.findById(id).orElseThrow().analysisFailed(problem, MAX_ATTEMPTS));
+                change.accept(readingRepository.findToChange(reading.getPostingId()).orElseThrow()));
     }
 
     /** Counts what happens in one round. */

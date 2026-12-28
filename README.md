@@ -75,7 +75,7 @@ one, which stops only when the new one is ready. In a real update, with one requ
 *Trade-off:* it costs about three times as much as a single server.
 
 The full reasoning, with the options I rejected: [scope and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),
-[tech choices](docs/05-tech-stack.md), [AWS setup](infra/README.md).
+[tech choices](docs/05-tech-stack.md), [services and Kafka](docs/07-services.md), [AWS setup](infra/README.md).
 
 ## Stack
 

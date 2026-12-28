@@ -64,7 +64,7 @@ public class SyncService {
         return sync(company -> company.needsSync(schedule.lastSyncTime(Instant.now()), MAX_ATTEMPTS));
     }
 
-    /** One sync at a time, and never together with an analysis: if one is running, this one waits. */
+    /** One sync at a time: if another one is running, this one waits. */
     private List<CompanySyncResult> sync(Predicate<Company> toSync) {
         List<CompanySyncResult> results = postingLock.run(() ->
                 companyRepository.findAll().stream().filter(toSync).map(this::syncCompany).toList());

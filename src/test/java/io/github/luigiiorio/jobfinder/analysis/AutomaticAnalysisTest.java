@@ -1,58 +1,38 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
-import io.github.luigiiorio.jobfinder.sync.CompanySyncResult;
-import io.github.luigiiorio.jobfinder.sync.GreenhouseClient;
-import io.github.luigiiorio.jobfinder.sync.LeverClient;
-import io.github.luigiiorio.jobfinder.sync.SyncService;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** The analysis starts on its own after a sync, and the sync does not care how it goes. */
-@SpringBootTest(properties = "jobfinder.analysis.automatic=true")
-@Import(TestcontainersConfiguration.class)
+/** What the reading does every hour. */
 class AutomaticAnalysisTest {
 
-    @Autowired
-    SyncService syncService;
-
-    @MockitoBean
-    AnalysisService analysisService;
-
-    @MockitoBean
-    AutomaticReading automaticReading;
-
-    @MockitoBean
-    GreenhouseClient greenhouseClient; // every board is empty
-
-    @MockitoBean
-    LeverClient leverClient; // same here
+    private final AnalysisService analysisService = mock(AnalysisService.class);
+    private final AutomaticReading automaticReading = mock(AutomaticReading.class);
+    private final ReadingOutbox readingOutbox = mock(ReadingOutbox.class);
+    private final AutomaticAnalysis automaticAnalysis = new AutomaticAnalysis(analysisService, automaticReading, readingOutbox);
 
     @Test
-    void everySyncStartsAnAnalysis() {
+    void itReadsWhatIsWaiting() {
         when(automaticReading.isOn()).thenReturn(true);
-        when(analysisService.analyzeWaiting(anyInt())).thenThrow(new IllegalStateException("broken"));
 
-        assertThat(syncService.syncAll()).extracting(CompanySyncResult::error).containsOnlyNulls();
+        automaticAnalysis.check();
 
         verify(analysisService, timeout(5000)).analyzeWaiting(Integer.MAX_VALUE);
     }
 
-    /** Otherwise the old postings would be read here, 50 a day, without any check. */
+    /** Otherwise the old postings would be read here, 50 a day, without any check. The results not sent yet go anyway. */
     @Test
-    void nothingStartsBeforeTheOldPostingsAreRead() {
-        syncService.syncAll();
+    void nothingIsReadBeforeTheOldPostingsAreRead() {
+        automaticAnalysis.check();
 
+        verify(readingOutbox, timeout(5000)).sendNew();
         verify(automaticReading, timeout(5000)).isOn();
         verify(analysisService, after(300).never()).analyzeWaiting(anyInt());
     }

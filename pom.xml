@@ -78,6 +78,11 @@
 			<artifactId>jsoup</artifactId>
 			<version>1.24.1</version>
 		</dependency>
+		<!-- Carries the ads from the collection to the reading, and the facts back. Used only with jobfinder.kafka.enabled=true -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-kafka</artifactId>
+		</dependency>
 		<!-- API docs: the public page /swagger-ui.html, generated from the code -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
@@ -110,6 +115,11 @@
 		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-kafka</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

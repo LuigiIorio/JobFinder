@@ -4,7 +4,9 @@ import java.util.List;
 
 import io.github.luigiiorio.jobfinder.company.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
 
@@ -21,13 +23,31 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
             """)
     List<OpenJob> findOpenJobs();
 
-    /** Open postings that Claude still has to read, newest first. */
+    /** Open postings never sent, and all the ones that are not as they were sent. The version is the one of PostingMessage. */
     @Query("""
-            select new io.github.luigiiorio.jobfinder.posting.WaitingPosting(p.id, p.title) from JobPosting p
-            where p.closedAt is null and p.analysisStatus = AnalysisStatus.WAITING
-            order by p.publishedAt desc, p.id desc
+            select p.id from JobPosting p
+            where (p.sentVersion is null and p.closedAt is null)
+               or p.sentVersion <> concat(p.contentHash, case when p.closedAt is null then '' else ' closed' end)
+            order by p.id
             """)
-    List<WaitingPosting> findWaiting();
+    List<Long> findToSend();
+
+    @Query("select p from JobPosting p join fetch p.company where p.id = :id")
+    JobPosting findWithCompany(Long id);
+
+    @Transactional
+    @Modifying
+    @Query("update JobPosting p set p.sentVersion = :version where p.id = :id")
+    void markSent(Long id, String version);
+
+    /** Only if the posting still has this text. */
+    @Transactional
+    @Modifying
+    @Query("""
+            update JobPosting p set p.analysisStatus = :status, p.analysisAttempts = :attempts, p.analysisError = :error
+            where p.id = :id and p.contentHash = :contentHash
+            """)
+    void updateAnalysisStatus(Long id, String contentHash, AnalysisStatus status, int attempts, String error);
 
     /** How many open postings have this status. */
     long countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus analysisStatus);

@@ -17,5 +17,15 @@ services:
       timeout: 3s
       retries: 10
 
+  # Only with "docker compose --profile kafka up": without the switch (jobfinder.kafka.enabled) the app does not need it.
+  # It keeps nothing when the container is removed: the ads are in the databases, and they are not lost
+  kafka:
+    image: apache/kafka:4.1.1
+    profiles: [kafka]
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx256m -Xms256m
+    ports:
+      - "127.0.0.1:9092:9092" # reachable only from this PC
+
 volumes:
   postgres-data:

@@ -152,4 +152,4 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Filters for agencies, freelance, on-call
 - Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. To check again in v1, when more sources are added (e.g. Personio), using the discarded titles in the logs.
 - Multiple users with login, and their filters saved in the account
-- Kafka, microservices, Kubernetes
+- Kubernetes. Kafka and the services were here too: they started earlier ([why and how](07-services.md))

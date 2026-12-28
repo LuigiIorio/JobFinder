@@ -13,10 +13,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
+// Only what changed is written: a sync and the result of a reading can touch the same posting at the same moment
+@DynamicUpdate
 @Entity
 @Table(name = "job_posting")
 public class JobPosting {
+
+    /** Added to the version of a closed posting. */
+    static final String CLOSED = " closed";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,6 +49,7 @@ public class JobPosting {
     private AnalysisStatus analysisStatus = AnalysisStatus.WAITING;
     private int analysisAttempts; // failed attempts on the current text
     private String analysisError; // null unless the last attempt failed
+    private String sentVersion; // the last version sent to the reading (PostingOutbox), null if none
 
     protected JobPosting() {
         // for JPA
@@ -78,18 +85,10 @@ public class JobPosting {
         closedAt = now;
     }
 
+    /** Only for the tests of the site: in the app the status comes with the result of the reading (AnalysisUpdater). */
     public void analysisDone() {
         analysisStatus = AnalysisStatus.DONE;
         analysisError = null;
-    }
-
-    /** Counts one more failed attempt. After the last one the app stops trying until the text changes. */
-    public void analysisFailed(String error, int maxAttempts) {
-        analysisAttempts++;
-        analysisError = error;
-        if (analysisAttempts >= maxAttempts) {
-            analysisStatus = AnalysisStatus.FAILED;
-        }
     }
 
     /** The text is new: Claude has to read it, with all its attempts again. An older analysis stays until then. */

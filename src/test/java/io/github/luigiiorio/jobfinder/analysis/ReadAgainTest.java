@@ -24,6 +24,7 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import io.github.luigiiorio.jobfinder.posting.PostingOutbox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -61,10 +61,13 @@ class ReadAgainTest {
     JobPostingRepository jobPostingRepository;
 
     @Autowired
-    CompanyRepository companyRepository;
+    PostingOutbox postingOutbox;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    ReadingRepository readingRepository;
+
+    @Autowired
+    CompanyRepository companyRepository;
 
     @Autowired
     MockMvc mockMvc;
@@ -75,6 +78,7 @@ class ReadAgainTest {
     @BeforeEach
     @AfterEach
     void emptyDatabase() {
+        readingRepository.deleteAll();
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
         analysisDayRepository.deleteAll();
@@ -86,10 +90,12 @@ class ReadAgainTest {
         read(1, null);
         read(2, "older");
         read(3, Instructions.HASH);
-        JobPosting closed = read(4, null);
+        // Loaded again: it was marked as sent in the meantime
+        JobPosting closed = jobPostingRepository.findById(read(4, null).getId()).orElseThrow();
         closed.close(NOW);
         jobPostingRepository.save(closed);
         jobPostingRepository.save(posting(5)); // waiting
+        postingOutbox.sendChanged();
         claudeSays(TestAnswers.good(), USAGE);
 
         assertThat(readAgain.status().toRead()).isEqualTo(2);
@@ -110,8 +116,8 @@ class ReadAgainTest {
 
         assertThat(readToTheEnd().failed()).isEqualTo(1);
 
-        assertThat(jobPostingRepository.findById(posting.getId()).orElseThrow().getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
-        assertThat(analysisRepository.findByJobPosting(posting).orElseThrow().getMinYears()).isEqualTo(2);
+        assertThat(readingRepository.findById(posting.getId()).orElseThrow().getStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(readingRepository.findById(posting.getId()).orElseThrow().getFacts().minYears()).isEqualTo(2);
         assertThat(readAgain.status().toRead()).isEqualTo(1);
     }
 
@@ -165,13 +171,11 @@ class ReadAgainTest {
 
     /** An ad already read, with this version of the instructions. */
     private JobPosting read(int number, String instructions) {
-        JobPosting posting = posting(number);
-        posting.analysisDone();
-        jobPostingRepository.save(posting);
-        Analysis analysis = new Analysis(posting);
-        analysis.update(AnswerChecker.check(TestAnswers.good(), JobText.of(posting)), "claude-opus-5-6", NOW);
-        analysisRepository.save(analysis);
-        jdbcTemplate.update("UPDATE analysis SET instructions_hash = ? WHERE job_posting_id = ?", instructions, posting.getId());
+        JobPosting posting = jobPostingRepository.save(posting(number));
+        postingOutbox.sendChanged();
+        Reading reading = readingRepository.findById(posting.getId()).orElseThrow();
+        reading.done(reading.getContentHash(), AnswerChecker.check(TestAnswers.good(), JobText.of(reading)), "claude-opus-5-6", instructions, NOW);
+        readingRepository.save(reading);
         return posting;
     }
 

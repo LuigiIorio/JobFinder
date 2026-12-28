@@ -29,6 +29,7 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import io.github.luigiiorio.jobfinder.posting.PostingOutbox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,6 +85,12 @@ class BlockReaderTest {
     JobPostingRepository jobPostingRepository;
 
     @Autowired
+    PostingOutbox postingOutbox;
+
+    @Autowired
+    ReadingRepository readingRepository;
+
+    @Autowired
     CompanyRepository companyRepository;
 
     @Autowired
@@ -97,6 +104,7 @@ class BlockReaderTest {
     void emptyDatabase() {
         blockPostingRepository.deleteAll();
         blockRepository.deleteAll();
+        readingRepository.deleteAll();
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
         analysisDayRepository.deleteAll();
@@ -193,12 +201,9 @@ class BlockReaderTest {
         blockRepository.save(block);
         List<JobPosting> postings = jobPostingRepository.findAll();
         postings.forEach(posting -> blockPostingRepository.save(new ReadingBlockPosting(1, posting.getId())));
-        JobPosting read = postings.getFirst();
-        Analysis analysis = new Analysis(read);
-        analysis.update(AnswerChecker.check(TestAnswers.good(), JobText.of(read)), "claude-opus-5-6", NOW);
-        analysisRepository.save(analysis);
-        read.analysisDone();
-        jobPostingRepository.save(read);
+        Reading read = readingRepository.findById(postings.getFirst().getId()).orElseThrow();
+        read.done(read.getContentHash(), AnswerChecker.check(TestAnswers.good(), JobText.of(read)), "claude-opus-5-6", Instructions.HASH, NOW);
+        readingRepository.save(read);
         assertThat(blockReader.blocks().getFirst().state()).isEqualTo(Block.State.READING);
 
         assertThat(readNextBlock().read()).isEqualTo(2);
@@ -334,6 +339,7 @@ class BlockReaderTest {
         JobPosting posting = jobPostingRepository.findById(answers.keySet().iterator().next()).orElseThrow();
         posting.refresh(new PostingContent("Backend Developer", "Berlin, Germany", "<p>All new</p>", "https://example.com/new", NOW, null), NOW);
         jobPostingRepository.save(posting);
+        postingOutbox.sendChanged();
 
         String report = report(compare(1, answers).andExpect(jsonPath("$.complete").value(true)).andExpect(jsonPath("$.ads").value(1)));
 
@@ -415,5 +421,6 @@ class BlockReaderTest {
             jobPostingRepository.save(new JobPosting(companyRepository.findAll().getFirst(), "" + i, new PostingContent("Backend Developer",
                     "Berlin, Germany", TestAnswers.AD + "<p>Job " + i + "</p>", "https://example.com/" + i, NOW, null), NOW));
         }
+        postingOutbox.sendChanged();
     }
 }

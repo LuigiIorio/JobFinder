@@ -10,7 +10,6 @@ import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 
 import io.github.luigiiorio.jobfinder.analysis.Allowance.Outcome;
-import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,7 +34,7 @@ public class BlockReader {
 
     private final ReadingBlockRepository blockRepository;
     private final ReadingBlockPostingRepository blockPostingRepository;
-    private final JobPostingRepository jobPostingRepository;
+    private final ReadingRepository readingRepository;
     private final AnalysisService analysisService;
     private final RoundLock roundLock;
     private final TransactionTemplate transactionTemplate;
@@ -44,7 +43,7 @@ public class BlockReader {
     private final List<BigDecimal> maxDollars;
 
     BlockReader(ReadingBlockRepository blockRepository, ReadingBlockPostingRepository blockPostingRepository,
-                JobPostingRepository jobPostingRepository, AnalysisService analysisService, RoundLock roundLock,
+                ReadingRepository readingRepository, AnalysisService analysisService, RoundLock roundLock,
                 TransactionTemplate transactionTemplate, @Value("${jobfinder.analysis.model}") String model,
                 @Value("${jobfinder.analysis.blocks.sizes}") List<String> sizes,
                 @Value("${jobfinder.analysis.blocks.max-dollars}") List<BigDecimal> maxDollars) {
@@ -52,7 +51,7 @@ public class BlockReader {
                 "jobfinder.analysis.blocks: every block needs a size and a maximum in dollars, and the last one reads \"all\"");
         this.blockRepository = blockRepository;
         this.blockPostingRepository = blockPostingRepository;
-        this.jobPostingRepository = jobPostingRepository;
+        this.readingRepository = readingRepository;
         this.analysisService = analysisService;
         this.roundLock = roundLock;
         this.transactionTemplate = transactionTemplate;
@@ -155,7 +154,7 @@ public class BlockReader {
     private int open() {
         int number = (int) blockRepository.countByApprovedAtIsNotNull() + 1;
         if (number > sizes.size()) {
-            throw new BlockRefused("All the old ads are read: the new ones are read after every sync");
+            throw new BlockRefused("All the old ads are read: the new ones are read every hour");
         }
         BigDecimal max = maxDollars.get(number - 1);
         transactionTemplate.executeWithoutResult(status -> {
@@ -179,7 +178,7 @@ public class BlockReader {
     /** The newest postings first, like in the other rounds. */
     private List<Long> toRead(int number, int taken) {
         String size = sizes.get(number - 1);
-        return jobPostingRepository.findWaiting().stream().map(WaitingPosting::id).skip(taken)
+        return readingRepository.findWaiting().stream().map(WaitingPosting::id).skip(taken)
                 .limit(size.equals(ALL) ? Long.MAX_VALUE : Long.parseLong(size)).toList();
     }
 

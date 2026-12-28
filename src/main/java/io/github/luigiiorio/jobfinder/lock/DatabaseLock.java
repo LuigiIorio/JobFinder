@@ -26,7 +26,7 @@ public class DatabaseLock {
 
     /** What can be locked. The number is what PostgreSQL sees: never change it, an old copy may still be running. */
     public enum Name {
-        /** Who changes the postings: a sync, or the analysis of one posting. */
+        /** Who changes the postings: a sync. */
         POSTINGS(1),
         /** Who spends money: an analysis round or a comparison of the models. */
         PAID_ROUND(2);

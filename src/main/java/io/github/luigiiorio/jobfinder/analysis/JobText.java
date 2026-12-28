@@ -18,6 +18,10 @@ record JobText(String title, String location, String description) {
         return of(posting.getTitle(), posting.getLocation(), posting.getDescription());
     }
 
+    static JobText of(Reading reading) {
+        return of(reading.getTitle(), reading.getLocation(), reading.getDescription());
+    }
+
     static JobText of(String title, String location, String html) {
         return new JobText(title, location, plainText(html));
     }

@@ -77,10 +77,18 @@ public class Analysis {
 
     /** Saves what Claude found, in place of the facts of an older text. */
     public void update(Facts facts, String model, Instant now) {
-        analyzedContentHash = jobPosting.getContentHash();
-        analyzedAt = now;
+        update(facts, jobPosting.getContentHash(), model, Instructions.HASH, now);
+    }
+
+    void update(ReadingMessage reading) {
+        update(reading.facts(), reading.readHash(), reading.model(), reading.instructionsHash(), reading.readAt());
+    }
+
+    private void update(Facts facts, String readHash, String model, String instructionsHash, Instant readAt) {
+        analyzedContentHash = readHash;
+        analyzedAt = readAt;
         this.model = model;
-        instructionsHash = Instructions.HASH;
+        this.instructionsHash = instructionsHash;
         isSoftwareDeveloper = facts.softwareDeveloper();
         countries = facts.countries();
         cities = facts.cities();

@@ -14,9 +14,11 @@ The first Lever companies (V4) are Pigment, FINN, Malt, Swile and Brevo.
 ### JobPosting
 id, company_id, external_id, title, location, description, url,
 content_hash, published_at, first_seen_at, last_seen_at, closed_at,
-analysis_status (WAITING | DONE | FAILED), analysis_attempts, analysis_error, board_work_mode (REMOTE | HYBRID | ONSITE)
+analysis_status (WAITING | DONE | FAILED), analysis_attempts, analysis_error, board_work_mode (REMOTE | HYBRID | ONSITE), sent_version
 Unique: (company_id, external_id)
-Only closed_at, analysis_error and board_work_mode can be empty: an empty closed_at means the posting is still open.
+Only closed_at, analysis_error, board_work_mode and sent_version can be empty: an empty closed_at means the posting is still open.
+sent_version is the last version sent to the reading (its content_hash, plus "closed"), empty if it was never sent ([how](07-services.md#how-it-works)).
+The three analysis_ columns are a copy for the site: the ones that decide are in Reading.
 board_work_mode is a field of Lever (workplaceType). It is empty for Greenhouse, or if the company did not choose it.
 location is the text written by the company. The sync uses it to drop the postings that are clearly elsewhere (see Rules).
 The location filter (R10 in 02-requirements.md) uses countries and cities of the Analysis, which Claude takes from the whole ad.
@@ -105,6 +107,18 @@ day, paid_answers
 How many answers of Claude were paid on that day, good or unusable. It is the memory of the daily limit.
 Why in the database: a restart of the app must not give 50 more analyses.
 
+### Reading (one per posting that arrived at the reading)
+posting_id, company, title, location, description, content_hash, published_at, open, status (WAITING | DONE | FAILED), attempts, error,
+read_hash, facts (JSON), model, instructions_hash, read_at, results, results_sent
+The list of the postings to read, with its own copy of the text, and what Claude found. The reading uses only this table, never JobPosting or Analysis.
+posting_id is only a number, not a link between tables: one day the two tables will be in two databases ([why](07-services.md#decisions)).
+read_hash says which text the facts are about: different from content_hash, the new text is still to read. results and results_sent say if there is something to send to the site.
+Why the text is copied: with a service of its own, the reading cannot look into the database of the collection. Accepted downside: the same text is saved twice.
+
+### Delivery (one row)
+way (DIRECT | KAFKA)
+How the messages traveled until now. If the setting says something else at the start of the app, everything is sent again once ([why](07-services.md#the-switch)).
+
 ### ReadingBlock (one per block of old postings, at most 4) and ReadingBlockPosting (one per posting of a block)
 number, started_at, max_dollars, dollars, paid_answers, stopped, finished_at, checked_at, approved_at
 block_number, job_posting_id, outcome (READ | FAILED | GONE, empty = still to read), sample_hash
@@ -165,13 +179,12 @@ JobPosting 1 -> many UserAction
   special copy that does the syncs (two kinds of copies to run and to pay).
 - Sync and analysis are two separate processes: the sync does its job even when Claude is down,
   and a failed analysis never counts as a failure of the company.
-- When the analysis runs: only for new postings, once the old ones are read. At every hourly check, right after the sync. First the companies that are behind,
-  then the open postings that need an analysis (never analyzed, or content changed).
-  It never runs together with a sync, so it does not read a posting that is about to change: if a sync
-  has to start, the analysis stops between one posting and the next, and goes on after the sync.
-  Rejected: analyzing during the sync (it mixes two processes, and a Claude outage would block new
-  postings), an analysis on its own timer (it could read a posting while the sync is changing it),
-  and an analysis at a fixed time (it would miss the postings of a company synced later by a retry).
+- When the analysis runs: only for new postings, once the old ones are read. Every hour, 10 minutes past, it looks at its own list (Reading) and reads
+  the open postings that need it (never analyzed, or content changed). It does not know the syncs: the postings arrive as messages ([how](07-services.md#how-it-works)).
+  Until 28 December 2026 it started right after a sync and shared its lock, because both worked on the same rows. Now each has its own table.
+  Accepted downside: a new posting can wait some minutes more.
+  Rejected: analyzing during the sync (it mixes two processes, and a Claude outage would block new postings), and an analysis at a fixed time of the day
+  (it would miss the postings of a company synced later by a retry).
 - Analysis retries, per posting: at most 3 attempts, one per hourly check. Then the app stops trying until the
   content changes, because the same text would almost always fail again and every attempt costs money.
   The verdict of that posting is NEEDS_REVIEW, so it does not disappear.
@@ -214,9 +227,8 @@ JobPosting 1 -> many UserAction
   The app checks the sentences of the other model too: if one is not in the ad, or an answer is missing, the check is not finished and the block cannot be approved.
   Not decided yet: how to read a block again if it goes badly. For now everything stops there. When the instructions change, the command of
   "Changed instructions" (below) reads again all the jobs read with the older ones, not only one block.
-- How sync and analysis take turns: they share one lock, the one in the database. The sync takes it for all the companies, the analysis for one
-  posting at a time, so a sync waits for one posting at most. The analysis starts from a "sync finished" event:
-  the sync does not know the analysis exists. It runs on its own thread, so a long round never delays a sync.
+- Sync and analysis do not wait for each other: a posting can change while Claude is reading it. The answer is saved as the one of the old text, and the new
+  text stays WAITING. The lock in the database is only for two syncs, and another one for two rounds of reading.
 - Turning it on: the automatic analysis stays off (jobfinder.analysis.automatic) until the quality check, and the old postings
   are read only when the app is ready to be really used.
   Why: the app is still in development, so there is no reason to spend money before it is needed.

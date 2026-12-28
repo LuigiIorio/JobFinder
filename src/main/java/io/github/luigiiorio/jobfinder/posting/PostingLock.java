@@ -8,9 +8,8 @@ import io.github.luigiiorio.jobfinder.lock.DatabaseLock;
 import org.springframework.stereotype.Component;
 
 /**
- * Sync and analysis never touch the postings at the same time, in any copy of the app: whoever comes second waits.
- * The sync takes the lock once for all the companies, the analysis once per posting. The lock is fair (first come,
- * first served), so a sync that has to start waits for one posting at most, and the analysis goes on after it.
+ * One sync at a time, in any copy of the app: whoever comes second waits, first come, first served.
+ * The analysis does not need it: it works on its own list (Reading).
  */
 @Component
 public class PostingLock {

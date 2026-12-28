@@ -10,7 +10,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Backend | Spring Boot 4 (REST API) | The standard for Java backends in Europe |
 | Code structure | Packages by feature (e.g. company, posting, sync), with controller, service, repository and entity inside each | A modular monolith: each module can become its own service. Collection and reading already talk only with messages ([services](07-services.md)) |
 | Build | Maven (wrapper pinned to 3.9) | IntelliJ cannot import Maven 3.10 reliably yet |
-| Messages between the parts | Kafka, with Spring for Apache Kafka. Off online, behind a setting | It keeps the messages when a part is down, and it lets the parts become services of their own ([why and how](07-services.md)) |
+| Messages between the parts | Kafka, with Spring for Apache Kafka. In Docker on my PC, on Confluent Cloud online. Off for now, behind a setting | It keeps the messages when a part is down, and it lets the parts become services of their own ([why and how](07-services.md)) |
 | Database | PostgreSQL | Relational data with unique constraints; free and widely used |
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |
 | Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...). During an update the old and the new version of the app run together for a while, so a migration must not break the old one |

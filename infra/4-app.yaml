@@ -129,7 +129,15 @@ Resources:
             - {Name: SPRING_DATASOURCE_USERNAME, Value: jobfinder}
             - Name: SPRING_DATASOURCE_URL
               Value: !Sub ['jdbc:postgresql://${Host}:5432/jobfinder?sslmode=require', {Host: !ImportValue jobfinder-database-host}]
+            # Kafka on, with the settings of application-confluent.properties
+            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,confluent'}
           Secrets:
+            - Name: KAFKA_ADDRESS
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-address
+            - Name: KAFKA_KEY
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-key
+            - Name: KAFKA_SECRET
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-secret
             - Name: SPRING_DATASOURCE_PASSWORD
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/db-password
             - Name: ADMIN_PASSWORD
@@ -211,3 +219,11 @@ Outputs:
   LoadBalancer:
     Description: The address given by AWS. The visitors use the domain
     Value: !GetAtt LoadBalancer.DNSName
+  HttpsListener:
+    Description: 5-services.yaml sends the commands of the reading from here to its service
+    Value: !Ref HttpsListener
+    Export: {Name: jobfinder-https-listener}
+  LoadBalancerName:
+    Description: 5-services.yaml needs it for the alarm of the reading
+    Value: !GetAtt LoadBalancer.LoadBalancerFullName
+    Export: {Name: jobfinder-load-balancer-name}

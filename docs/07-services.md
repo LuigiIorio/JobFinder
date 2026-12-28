@@ -80,12 +80,66 @@ still inside Kafka when it was switched off, and that ad was missing. It costs n
 | The database | Everything that uses it stops, and the messages are tried again until it is back |
 | A message that cannot be used | Tried 3 more times, then left out with an ERROR, so it does not block the ones after it |
 
+## Online
+
+Ready in `infra/`, **not launched**. Launching it costs about 14 dollars a month.
+
+```mermaid
+flowchart LR
+    V[Visitor] -->|https| LB[Load balancer]
+    LB --> S[Site, always on]
+    LB -->|only my commands| R[Reading, always on]
+    T[Clock, every hour] -->|turns on| C[Collection, some minutes]
+    S <--> K[[Kafka on Confluent]]
+    R <--> K
+    C --> K
+    S --> D1[(site)]
+    R --> D2[(reading)]
+    C --> D3[(collection)]
+```
+
+The three databases are on the same machine, each with its own user and password: who enters one cannot enter the others.
+
+- **The collection starts every hour**, not only at 07:00 and 19:00. Why: today too the app checks every hour, so a company that failed, or an ad that could not be sent,
+  is tried again soon. When there is nothing to do it turns itself off at once.
+- **An alarm if the collection has not finished for 3 hours.** Why: a service that is off most of the time can stay off without anybody noticing.
+  Its last log line, `Collection finished`, is what the alarm counts.
+- **An alarm if the reading does not answer for 10 minutes.** An ERROR of any of the three sends the same email as today.
+- **When the reading is updated, the old copy stops before the new one starts.** Why: never two copies that read the same ad. The messages wait in Kafka for a minute.
+- **The addresses of my commands do not change:** the load balancer sends `/analysis` and `/analyses` to the reading.
+- **One Confluent key for the three services**, which can use only names that start with `jobfinder.`. Why: one key to renew instead of three.
+  Accepted downside: if it is stolen, all the messages can be read and written. They are public ads, and there is no user data in them.
+- **The Confluent cluster cannot grow** (maximum 1 unit). Why: the first unit is free, each other one is about 100 dollars a month.
+  Accepted downside: over 20 connections Confluent can refuse some, and the messages wait. The app as it is now uses 8 on my PC.
+
+### The order on the day
+
+1. (me) Update `1-access.yaml` by hand in the AWS console, as the first time: the role of the clock and the new permissions.
+2. (me) [The Confluent account](../infra/confluent.md), up to the key saved on AWS.
+3. `3-foundation.yaml` again (it keeps more versions, because now they are of three services), then `infra/create-databases.sh`.
+4. The site goes through Kafka: `infra/deploy-app.sh`.
+5. The reading and the collection: push, so GitHub publishes them, then `infra/deploy-services.sh`. Never while a block is being read.
+
+### Checked, and not
+
+- Checked on my PC, for free: the files with the official checker; the two databases on a real PostgreSQL (each user enters only its own);
+  the test of the key and the app itself on a Kafka that asks for a key and gives only those permissions;
+  the script of the keys with made-up keys; the services on a fake AWS.
+- Not checked: the clock and the alarms (the fake AWS does not know them), the permissions on the real AWS, and everything on the real Confluent, the number of connections included.
+
+### Still missing, after the login is in main
+
+- The three modules, the site's copy of the ads, the separate databases in the code, and moving the data already there.
+- The collection that does its work, writes `Collection finished` and turns itself off.
+- GitHub that publishes three images (`reading-<commit>`, `collection-<commit>`) and updates the reading.
+- `deploy-app.sh` must check that the Confluent key is there, and the site must lose the Claude key.
+
 ## The steps
 
 1. **Every part touches only its tables.** Collection and reading: done. The site still reads the ads from the tables of the collection: it gets its own copy after the login is in main,
    because the two works touch the same files.
 2. **Kafka on my PC and in the tests.** Done for the ads and for the answers.
-3. Permissions on AWS and the Confluent account. From here it costs money.
+3. Permissions on AWS and the Confluent account. **The files and [the guide](../infra/confluent.md) are ready**, nothing is launched. From the launch it costs money.
 4. The reading becomes a service of its own, next to the app. Never while a block is being read.
 5. The same for the collection.
 6. The old code and the old columns go away.

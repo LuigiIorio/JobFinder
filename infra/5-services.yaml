@@ -1,0 +1,254 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  JobFinder 5. The two services next to the site: the reading, always on, and the collection, on for some minutes every hour.
+  Launched by deploy-services.sh, after 4-app.yaml. It can be deleted and created again without losing any data.
+
+Parameters:
+  ReadingImage:
+    Type: String
+    Description: The version of the reading to run. deploy-services.sh finds it
+  CollectionImage:
+    Type: String
+    Description: The version of the collection to run. deploy-services.sh finds it
+
+Resources:
+
+  # ---------- Reading: gets the ads from Kafka, has Claude read them, sends the answers to Kafka ----------
+
+  ReadingLog:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /jobfinder/reading
+      RetentionInDays: 30
+
+  # The same count as the site: an ERROR of any service sends the email of the alarm in 3-foundation.yaml
+  ReadingErrors:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ReadingLog
+      FilterPattern: '" ERROR "'
+      MetricTransformations:
+        - {MetricNamespace: JobFinder, MetricName: Errors, MetricValue: '1'}
+
+  ReadingTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: jobfinder-reading
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      # Half of the site: most of the time it waits for Claude
+      Cpu: '256'
+      Memory: '1024'
+      RuntimePlatform: {CpuArchitecture: ARM64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/jobfinder-execution
+      ContainerDefinitions:
+        - Name: reading
+          Image: !Ref ReadingImage
+          Essential: true
+          PortMappings: [{ContainerPort: 8080}]
+          # Time to finish the ad that Claude is reading, before AWS stops it
+          StopTimeout: 60
+          Environment:
+            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,confluent'}
+            - {Name: SPRING_DATASOURCE_USERNAME, Value: jobfinder_reading}
+            - Name: SPRING_DATASOURCE_URL
+              Value: !Sub ['jdbc:postgresql://${Host}:5432/jobfinder_reading?sslmode=require', {Host: !ImportValue jobfinder-database-host}]
+            # Three services share the connections of one small machine
+            - {Name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE, Value: '5'}
+          Secrets:
+            - Name: SPRING_DATASOURCE_PASSWORD
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/reading-db-password
+            # For the commands on the old ads: the same password as before
+            - Name: ADMIN_PASSWORD
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/admin-password
+            - Name: ANTHROPIC_API_KEY
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/anthropic-api-key
+            - Name: KAFKA_ADDRESS
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-address
+            - Name: KAFKA_KEY
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-key
+            - Name: KAFKA_SECRET
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-secret
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref ReadingLog
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: reading
+
+  ReadingService:
+    Type: AWS::ECS::Service
+    DependsOn: ReadingCommands
+    Properties:
+      ServiceName: jobfinder-reading
+      Cluster: jobfinder
+      LaunchType: FARGATE
+      TaskDefinition: !Ref ReadingTask
+      DesiredCount: 1
+      # No visitor waits for it, so the old copy stops before the new one starts: never two, and the messages wait in Kafka.
+      # If the new one does not start, AWS goes back to the old version on its own
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      HealthCheckGracePeriodSeconds: 240
+      LoadBalancers: [{ContainerName: reading, ContainerPort: 8080, TargetGroupArn: !Ref ReadingCopies}]
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Split [',', !ImportValue jobfinder-public-subnets]
+          SecurityGroups: [!ImportValue jobfinder-app-firewall]
+
+  # The commands on the old ads (read-old-ads.ps1) keep their address, and arrive at the reading instead of the site.
+  # They ask for the password, as before
+  ReadingCopies:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: jobfinder-reading
+      VpcId: !ImportValue jobfinder-vpc
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8080
+      HealthCheckPath: /actuator/health/readiness
+      HealthCheckIntervalSeconds: 30
+      HealthCheckTimeoutSeconds: 10
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      TargetGroupAttributes:
+        - {Key: deregistration_delay.timeout_seconds, Value: '30'}
+
+  ReadingCommands:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !ImportValue jobfinder-https-listener
+      Priority: 2
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig: {Values: [/analysis, /analysis/*, /analyses]}
+      Actions: [{Type: forward, TargetGroupArn: !Ref ReadingCopies}]
+
+  ReadingDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: jobfinder-reading-down
+      AlarmDescription: For 10 minutes the reading has not answered. The site works, but new ads are not read. Log group /jobfinder/reading
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - {Name: LoadBalancer, Value: !ImportValue jobfinder-load-balancer-name}
+        - {Name: TargetGroup, Value: !GetAtt ReadingCopies.TargetGroupFullName}
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 10
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!ImportValue jobfinder-alarm-topic]
+      OKActions: [!ImportValue jobfinder-alarm-topic]
+
+  # ---------- Collection: starts every hour, downloads what is due, sends the ads to Kafka, and turns itself off ----------
+
+  CollectionLog:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /jobfinder/collection
+      RetentionInDays: 30
+
+  CollectionErrors:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref CollectionLog
+      FilterPattern: '" ERROR "'
+      MetricTransformations:
+        - {MetricNamespace: JobFinder, MetricName: Errors, MetricValue: '1'}
+
+  CollectionTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: jobfinder-collection
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      RuntimePlatform: {CpuArchitecture: ARM64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/jobfinder-execution
+      ContainerDefinitions:
+        - Name: collection
+          Image: !Ref CollectionImage
+          Essential: true
+          StopTimeout: 60
+          Environment:
+            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,confluent'}
+            - {Name: SPRING_DATASOURCE_USERNAME, Value: jobfinder_collection}
+            - Name: SPRING_DATASOURCE_URL
+              Value: !Sub ['jdbc:postgresql://${Host}:5432/jobfinder_collection?sslmode=require', {Host: !ImportValue jobfinder-database-host}]
+            - {Name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE, Value: '5'}
+          Secrets:
+            - Name: SPRING_DATASOURCE_PASSWORD
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/collection-db-password
+            - Name: KAFKA_ADDRESS
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-address
+            - Name: KAFKA_KEY
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-key
+            - Name: KAFKA_SECRET
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-secret
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref CollectionLog
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: collection
+
+  # Every hour, not only at 07:00 and 19:00: like today, a company that failed is tried again, and so is an ad that could not be sent
+  CollectionClock:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: jobfinder-collection
+      ScheduleExpression: cron(0 * * * ? *)
+      ScheduleExpressionTimezone: Europe/Berlin
+      FlexibleTimeWindow: {Mode: 'OFF'}
+      Target:
+        Arn: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/jobfinder
+        RoleArn: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/jobfinder-clock
+        RetryPolicy: {MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 1800}
+        EcsParameters:
+          # Without the number of the version: it always starts the last one, so GitHub does not have to change this clock
+          TaskDefinitionArn: !Sub
+            - arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${Family}
+            - {Family: !Select [0, !Split [':', !Select [1, !Split ['task-definition/', !Ref CollectionTask]]]]}
+          LaunchType: FARGATE
+          TaskCount: 1
+          NetworkConfiguration:
+            AwsvpcConfiguration:
+              AssignPublicIp: ENABLED
+              Subnets: !Split [',', !ImportValue jobfinder-public-subnets]
+              SecurityGroups: [!ImportValue jobfinder-app-firewall]
+
+  # A service that is off most of the time can stay off without anybody noticing. Its last log line says that it did its job
+  CollectionRuns:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref CollectionLog
+      FilterPattern: '"Collection finished"'
+      MetricTransformations:
+        - {MetricNamespace: JobFinder, MetricName: CollectionRuns, MetricValue: '1'}
+
+  CollectionStoppedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: jobfinder-collection-stopped
+      AlarmDescription: For 3 hours the collection has not finished a run. The site works, but no new ad arrives. Log group /jobfinder/collection
+      Namespace: JobFinder
+      MetricName: CollectionRuns
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!ImportValue jobfinder-alarm-topic]
+      OKActions: [!ImportValue jobfinder-alarm-topic]

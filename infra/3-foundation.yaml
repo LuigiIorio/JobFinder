@@ -160,8 +160,8 @@ Resources:
       EmptyOnDelete: true
       LifecyclePolicy:
         LifecyclePolicyText: >-
-          {"rules": [{"rulePriority": 1, "description": "Keep the last 10 versions", "action": {"type": "expire"},
-          "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 10}}]}
+          {"rules": [{"rulePriority": 1, "description": "Keep the last 30 images: about 10 versions of the three services", "action": {"type": "expire"},
+          "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 30}}]}
 
   Cluster:
     Type: AWS::ECS::Cluster

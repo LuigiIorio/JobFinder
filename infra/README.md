@@ -116,3 +116,8 @@ P=$(aws ssm get-parameter --region eu-north-1 --name /jobfinder/admin-password -
 ```
 
 The answer says how many ads and the maximum in dollars. The end is in the log of the app: `Analysis finished with ...`, with the cost.
+
+## Three services and Kafka
+
+Ready, not launched: `5-services.yaml` (the reading and the collection), `create-databases.sh`, `deploy-services.sh`, `save-service-keys.ps1`,
+`confluent-permissions.ps1` and [the guide for the Confluent account](confluent.md). The order and what was checked: [docs/07-services.md](../docs/07-services.md#online).

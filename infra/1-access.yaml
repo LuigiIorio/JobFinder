@@ -102,6 +102,15 @@ Resources:
             Action: iam:PassRole
             Resource: !GetAtt ExecutionRole.Arn
             Condition: {StringEquals: {'iam:PassedToService': ecs-tasks.amazonaws.com}}
+          - Sid: DecideWhenTheCollectionStarts
+            Effect: Allow
+            Action: scheduler:*
+            Resource: !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/jobfinder-*
+          - Sid: GiveTheClockItsRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt ClockRole.Arn
+            Condition: {StringEquals: {'iam:PassedToService': scheduler.amazonaws.com}}
           - Sid: RolesThatAwsMakesForItsOwnServices
             Effect: Allow
             Action: iam:CreateServiceLinkedRole
@@ -150,6 +159,35 @@ Resources:
                 Action: ssm:GetParameters
                 Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/*
 
+  # ---------- What AWS uses to start the collection every hour: it can start that service and nothing else ----------
+
+  ClockRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: jobfinder-clock
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition: {StringEquals: {'aws:SourceAccount': !Ref AWS::AccountId}}
+      Policies:
+        - PolicyName: start-the-collection
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecs:RunTask
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/jobfinder-collection
+                  - !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/jobfinder-collection:*
+                Condition: {ArnEquals: {'ecs:cluster': !Sub 'arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/jobfinder'}}
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt ExecutionRole.Arn
+                Condition: {StringEquals: {'iam:PassedToService': ecs-tasks.amazonaws.com}}
+
   # ---------- GitHub: it can only publish a new version of the app, and has no password ----------
 
   GitHub:
@@ -196,7 +234,9 @@ Resources:
                 Resource: '*'
               - Effect: Allow
                 Action: [ecs:DescribeServices, ecs:UpdateService]
-                Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/jobfinder/jobfinder
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/jobfinder/jobfinder
+                  - !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/jobfinder/jobfinder-reading
               - Effect: Allow
                 Action: iam:PassRole
                 Resource: !GetAtt ExecutionRole.Arn

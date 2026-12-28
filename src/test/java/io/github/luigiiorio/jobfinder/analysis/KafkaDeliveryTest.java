@@ -132,12 +132,15 @@ class KafkaDeliveryTest {
         messages.send(new PostingMessage(id, reading.getCompany(), reading.getTitle(), reading.getLocation(),
                 reading.getDescription(), reading.getContentHash(), NOW, true));
         messages.send(reading.message());
-        awaitReading(sendAnother("2"));
+        Long second = sendAnother("2");
+        awaitReading(second);
 
         assertThat(readingRepository.findById(id).orElseThrow().getStatus()).isEqualTo(AnalysisStatus.DONE);
         assertThat(analysisService.analyzeWaiting(10).analyzed()).isEqualTo(1); // only the second ad
         verify(claudeClient, times(2)).read(any(), any());
-        assertThat(analysisRepository.count()).isLessThanOrEqualTo(2);
+        // The answer of the second ad travels behind the repeated messages: when it is here, they have all arrived
+        awaitStatus(second, AnalysisStatus.DONE);
+        assertThat(analysisRepository.count()).isEqualTo(2);
     }
 
     @Test

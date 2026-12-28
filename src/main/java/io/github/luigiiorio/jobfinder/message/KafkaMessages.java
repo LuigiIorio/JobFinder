@@ -53,14 +53,15 @@ class KafkaMessages implements Messages {
         }
     }
 
+    // The names of the groups and of the topics start with "jobfinder.": the key of Confluent can use only those
     // A message counts as received only when the method ends well: if the app stops in the middle, it comes again
 
-    @KafkaListener(id = "reading", topics = KafkaConfiguration.POSTINGS)
+    @KafkaListener(id = "reading", groupId = "jobfinder.reading", topics = KafkaConfiguration.POSTINGS)
     void postingArrived(String message) {
         readingList.receive(json.readValue(message, PostingMessage.class));
     }
 
-    @KafkaListener(id = "site", topics = KafkaConfiguration.READINGS)
+    @KafkaListener(id = "site", groupId = "jobfinder.site", topics = KafkaConfiguration.READINGS)
     void readingArrived(String message) {
         analysisUpdater.receive(json.readValue(message, ReadingMessage.class));
     }

@@ -160,6 +160,9 @@ the site stays online, and the problem is fixed. The copy of step 2 is the last 
 - Checked online, on the day of the launch: 154 companies, 1,656 ads and 100 readings moved; the ads of the site and of the collection identical after they went through Kafka; the same jobs on
   the home page; the site called every second for the whole launch, and it always answered; the Kafka server cannot be reached from the internet; no alarm on.
 - The clock started the collection on its own at 17:00, and the 100 readings went through Kafka at 17:10: the site got them all. The login was tried by me with Google and GitHub.
+- The first download with the three services, on 28 December 2026 at 19:00: finished at 19:03. 153 companies out of 154 answered; ResearchGate gave 404, as it already did in the morning.
+  2 new ads, 2 changed, 1 closed: 5 messages, all arrived. Afterwards the ads of the site and of the collection were identical (1,658, of which 1,612 open), the reading had the same numbers
+  with the 2 new ones in its list, nothing was left to send, and no alarm was on.
 - Two things went wrong on the day, without effects on the site. The tests on GitHub failed once and passed the second time, with the same code: now the page of the run names the failed test.
   Step 6 needs step 5 finished: started together, AWS cancelled it, and it was done again.
 - Not checked online: a Kafka server lost with its disk (tried only on my PC), its Sunday updates, and the emails of the new alarms.

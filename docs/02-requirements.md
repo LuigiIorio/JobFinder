@@ -18,7 +18,7 @@
 - R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The home page has a "Beta" label, and "How JobFinder works" explains it. The number of the waiting ones is not on the site.
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old verdict and a warning ("The text of this ad has changed, and the new one is not analyzed yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 Posting page: when I click a posting, the first thing I see is a table with one row per filter: what I asked for, what the posting says, and where that comes from (see "Where a fact comes from"). So I understand at once why the posting matched. If the posting does not say it and the filter is weak, the row says so. The text of the ad comes after the table. The list keeps only the short card (R3), without sentences or explanations.
-  It will change in v2: one table of the facts, the same for everybody, with the text under it ([roadmap](06-roadmap.md#v2)).
+  In v2 it becomes one table, with the same rows for everybody, and the text under it. The comparison with my filters stays ([roadmap](06-roadmap.md#v2)).
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
   It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
 - R19 First look: who opens the site understands in 10 seconds what it does and that it is real. See "First look (R19)".

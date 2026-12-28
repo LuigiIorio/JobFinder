@@ -87,13 +87,35 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("JobFinder", "Beta", "Spend your time applying, not scrolling.", "One place", "Filters that work", "No surprises",
-                        "<strong>3</strong>", "jobs", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "2+ years", "Java &lt;Developer&gt;",
+                .andExpect(content().string(stringContainsInOrder("JobFinder", "Beta", "Spend your time applying, not scrolling.", "What other job sites show you", "What the ad really asks for", "Polish, C1",
+                        "See the difference", "<strong>3</strong>", "jobs", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "title=\"Published 5 Dec 2026\"", "2+ years", "Java &lt;Developer&gt;",
                         "class=\"ad\"", "Changed Developer", "the AI has not read the new text yet")))
                 .andExpect(content().string(not(containsString("Waiting Developer"))))
                 .andExpect(content().string(not(containsString("waiting for analysis"))))
                 .andExpect(content().string(not(containsString("Last 24 hours")))) // always empty while the new jobs are not read
                 .andExpect(content().string(not(containsString("Closed Developer"))));
+    }
+
+    @Test
+    void theExampleOfTheFirstVisitGoesAwayWithAFilterOrWithTheX() throws Exception {
+        mockMvc.perform(get("/")).andExpect(content().string(containsString("What the ad really asks for")));
+        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("levels", "MID")).andReturn().getResponse().getCookie("filters");
+        Cookie closed = mockMvc.perform(post("/welcome/close").with(csrf())).andExpect(redirectedUrl("/")).andReturn().getResponse().getCookie("welcome");
+        for (Cookie cookie : List.of(filters, closed)) {
+            mockMvc.perform(get("/").cookie(cookie))
+                    .andExpect(content().string(not(containsString("What the ad really asks for"))))
+                    .andExpect(content().string(not(containsString("Spend your time applying"))))
+                    .andExpect(content().string(containsString("See the difference")));
+        }
+    }
+
+    @Test
+    void theTitleIsWithoutTheGenders() throws Exception {
+        MadeUpAd ad = save(1, "Java Developer (m/f/d)", "2026-12-01T10:00:00Z");
+        analyzed(ad);
+        for (String page : List.of("/", "/postings/" + ad.id())) {
+            mockMvc.perform(get(page)).andExpect(content().string(containsString("Java Developer<"))).andExpect(content().string(not(containsString("m/f/d"))));
+        }
     }
 
     /** As online until the keys of Google and GitHub are saved. */
@@ -275,8 +297,9 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/how-jobfinder-works"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("Beta", "the AI has not read them all yet", "07:00 and 19:00",
-                        "Estimated by AI", "Not stated", "id=\"filters\"", "Where", "Level", "Languages", "Work mode", "Relocation")));
+                .andExpect(content().string(stringContainsInOrder("Beta", "the AI has not read them all yet", "One place", "Filters that work", "No surprises",
+                        "id=\"filters\"", "Why these filters are different", "Level", "Languages I speak", "Work mode", "Relocation", "07:00 and 19:00",
+                        "Estimated by AI", "Not stated", "Where", "Level", "Languages", "Work mode", "Relocation")));
     }
 
     @Test

@@ -58,7 +58,7 @@ body {
 .top span { flex: 1; }
 body > header { padding: .75rem max(1rem, calc((100% - var(--width)) / 2 + 1rem)) 1.5rem; background: var(--card); border-bottom: 1px solid var(--line); }
 body > .top:not(:has(+ header)) { border-bottom: 1px solid var(--line); }
-body > header > p { margin: .35rem 0 0; color: var(--muted); font-size: 1.05rem; }
+:is(body > header, .welcome) > p { margin: .35rem 0 0; color: var(--muted); font-size: 1.05rem; }
 main { max-width: var(--width); margin: 0 auto; padding: 1.25rem 1rem 3rem; }
 h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
 h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; letter-spacing: -.005em; overflow-wrap: anywhere; }
@@ -87,13 +87,25 @@ a:focus-visible { border-radius: 2px; }
 .home { --width: var(--wide); display: flex; flex-direction: column; min-height: 100dvh; }
 .home > header { padding-bottom: .9rem; }
 .home > header h1 { font-size: 1.75rem; }
-.home > header > .unseen + form { margin-top: .25rem; }
+.home > header > .welcome:has(> .unseen) + form { margin-top: .25rem; }
 .home > main { display: flex; flex: 1 0 auto; flex-direction: column; width: 100%; padding: .6rem 1rem .75rem; }
 .columns { display: grid; flex: 1 0 32rem; grid-template: minmax(0, 1fr) / minmax(0, 27rem) minmax(0, 1fr); gap: .75rem; min-height: 0; height: 0; }
 .columns > * { overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
 
-.promises { display: grid; grid-template-columns: repeat(3, auto); gap: .5rem 1.75rem; margin: .8rem 0 0; padding: 0; color: var(--muted); font-size: .85rem; line-height: 1.4; list-style: none; }
-.promises strong { display: block; color: var(--text); font-size: .95rem; }
+/* The first visit: the same ad on other sites and here */
+.welcome { position: relative; }
+.welcome > form { position: absolute; top: 0; right: 0; }
+.close { min-height: 0; width: 2rem; height: 2rem; padding: 0; border: 0; background: none; color: var(--muted); font-size: 1.4rem; font-weight: 400; line-height: 1; }
+.close:hover { background: var(--soft); color: var(--text); filter: none; }
+.example { display: grid; grid-template-columns: 1fr 1.35fr; gap: .75rem; max-width: 52rem; margin: .8rem 0 0; }
+.example section { padding: .6rem 1rem .75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.example h2 { margin-bottom: .4rem; color: var(--muted); font-size: .85rem; font-weight: 500; }
+.example p { margin: 0; padding: .15rem 0; }
+.example section + section { border: 2px solid var(--link); background: color-mix(in srgb, var(--link) 9%, var(--card)); }
+.example section + section h2 { color: var(--link); font-weight: 600; }
+.example ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.example li { padding: .15rem .7rem; border-radius: 6px; background: var(--card); box-shadow: inset 0 0 0 1px var(--link); font-weight: 700; }
+.welcome > .example + p { margin-top: .5rem; color: var(--text); font-size: .95rem; font-weight: 500; }
 
 .counts { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.25rem; margin-bottom: .6rem; color: var(--muted); font-size: .9rem; }
 .counts p { margin: 0; }
@@ -108,7 +120,7 @@ a:focus-visible { border-radius: 2px; }
 /* A card is low, so many fit in the window: every line of it is one line. All of it can be clicked */
 .card { position: relative; padding: .5rem 1rem .55rem; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
 .card h2 { font-size: 1rem; line-height: 1.25; }
-.card :is(h2, .where) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card :is(h2, .where > :first-child) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card h2 a { color: var(--text); text-decoration: none; }
 .card h2 a::after { content: ""; position: absolute; inset: 0; }
 .card h2 a:focus-visible { outline: none; }
@@ -116,7 +128,8 @@ a:focus-visible { border-radius: 2px; }
 .card:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -2px; }
 .card:has([aria-current]) { background: color-mix(in srgb, var(--link) 11%, var(--card)); box-shadow: inset 4px 0 var(--link); }
 .card:has([aria-current]) h2 a { color: var(--link); }
-.card .where { margin: 0; font-size: .88rem; line-height: 1.4; }
+.card .where { display: flex; gap: .75rem; margin: 0; font-size: .88rem; line-height: 1.4; }
+.card .age { position: relative; flex: none; margin-left: auto; font-size: .8rem; cursor: pointer; } /* over the link of the card, to show the whole date */
 .card .stack { flex-wrap: nowrap; margin: .2rem 0 0; overflow: hidden; }
 .card .stack li { flex: none; padding: .05rem .5rem; font-size: .78rem; }
 .card .stack li:last-child { flex: 0 1 auto; }
@@ -145,6 +158,10 @@ a:focus-visible { border-radius: 2px; }
 /* The five filters, in one row. The long ones open a menu over the page */
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1.25rem; margin-top: .9rem; }
 .filters .name { display: block; margin-bottom: .25rem; color: var(--muted); font-size: .8rem; }
+.difference { flex: 1 1 14rem; max-width: 22rem; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.difference.new { padding: .45rem .8rem; border-left: 3px solid var(--link); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--link) 9%, var(--card)); color: var(--text); font-size: .9rem; }
+.difference a { white-space: nowrap; }
+.difference.new a { font-weight: 600; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; }
 .options.lines { flex-direction: column; align-items: start; }
 .options strong { flex: 0 0 8.5rem; color: var(--muted); font-size: .9rem; font-weight: 500; }
@@ -193,6 +210,18 @@ button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; col
 .beta strong { margin-right: .35rem; }
 :is(.beta strong, .badge) { padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 999px; font-size: .8rem; }
 .badge { margin-left: .35rem; color: var(--warn); font-weight: 600; text-decoration: none; }
+
+/* How it works: the three promises, then each filter on other sites and here */
+.promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem 1.5rem; margin: 0 0 1.25rem; padding: 0 .35rem; color: var(--muted); font-size: .9rem; line-height: 1.4; list-style: none; }
+.promises strong { display: block; color: var(--text); font-size: 1rem; }
+.posting section:target { scroll-margin-top: 1rem; }
+.pair { display: grid; grid-template-columns: 9rem 1fr 1.35fr; gap: .35rem .75rem; padding: .75rem 0; border-top: 1px solid var(--line); }
+.pair h3 { margin: 0; padding-top: .45rem; font-size: 1rem; }
+.pair p { margin: 0; padding: .45rem .8rem; border-radius: 8px; background: var(--soft); color: var(--muted); font-size: .95rem; line-height: 1.4; }
+.pair p span { display: block; font-size: .8rem; }
+.pair p + p { background: color-mix(in srgb, var(--link) 11%, var(--card)); color: var(--text); font-weight: 600; }
+.pair p + p span { color: var(--link); }
+.pair small { grid-column: 2 / -1; }
 
 /* An ad: one block, next to the list or on a page of its own */
 .ad { padding: 1.25rem 1.6rem 1.5rem; }
@@ -302,7 +331,8 @@ button.danger { border-color: var(--danger); background: var(--danger); }
     .top { gap: 0 1.1rem; }
     .top span { flex: 1 0 40%; }
     h1, .home > header h1 { font-size: 1.5rem; }
-    .promises { grid-template-columns: 1fr; }
+    .example, .pair, .promises { grid-template-columns: 1fr; }
+    .pair small { grid-column: 1; }
     .menu > div, .menu > .wide { width: 88vw; }
     .options strong { flex-basis: 100%; }
     .ad, .posting section { padding: 1.1rem 1rem; }

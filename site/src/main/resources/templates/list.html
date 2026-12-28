@@ -19,7 +19,8 @@
     </div>
     <article class="card" th:unless="${gone}">
         <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:attr="data-job=${card.id},aria-current=${page.isOpen(job) ? 'true' : null}" th:text="${card.title}">Backend Developer</a></h2>
-        <p class="where"><strong th:text="${card.company}">N26</strong> · <span th:text="${card.place}">Berlin (Germany)</span></p>
+        <p class="where"><span><strong th:text="${card.company}">N26</strong> · <span th:text="${card.place}">Berlin (Germany)</span></span>
+            <span class="age" th:title="${card.age.date}" th:text="${card.age.text}">3 days ago</span></p>
         <ul class="stack"><li th:each="fact : ${card.inShort}" th:text="${fact}">2+ years</li></ul>
     </article>
     </th:block>

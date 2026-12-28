@@ -21,7 +21,7 @@ record JobGroup(JobCard card, List<Place> places) {
     record Place(JobCard ad, String name, List<String> differences) {
     }
 
-    /** @param ads not empty, all of the same job */
+    /** @param ads not empty, all of the same job, the newest first */
     static JobGroup of(List<JobCard> ads) {
         if (ads.size() == 1) {
             JobCard only = ads.getFirst();
@@ -33,7 +33,7 @@ record JobGroup(JobCard card, List<Place> places) {
                 .toList();
         JobCard first = places.getFirst().ad();
         JobCard card = new JobCard(first.id(), first.title(), first.company(), first.url(),
-                shared(ads, JobCard::published), first.freshness(), false, places.size() + " places", null,
+                shared(ads, JobCard::published), ads.getFirst().age(), first.freshness(), false, places.size() + " places", null,
                 shared(ads, JobCard::years), shared(ads, JobCard::level), shared(ads, JobCard::programmingLanguages),
                 shared(ads, JobCard::languages), shared(ads, JobCard::workMode), shared(ads, JobCard::relocation), shared(ads, JobCard::contract));
         return new JobGroup(card, places);

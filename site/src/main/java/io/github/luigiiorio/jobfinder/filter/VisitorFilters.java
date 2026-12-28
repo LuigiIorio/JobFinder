@@ -45,6 +45,11 @@ public class VisitorFilters {
         }
     }
 
+    /** If a filter was ever chosen in this browser, without a login. */
+    public static boolean wereChosen(HttpServletRequest request) {
+        return cookieOf(request) != null;
+    }
+
     private static String cookieOf(HttpServletRequest request) {
         Cookie found = WebUtils.getCookie(request, FilterCookie.NAME);
         return found == null ? null : found.getValue();

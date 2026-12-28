@@ -127,8 +127,12 @@ The times of the updates and the Beta label are read from the settings, so they 
 - The problem to say: who looks for a developer job visits too many sites, the filters do not work (ask for junior, get senior) and many ads are not clear.
 - At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Contact, Log in (My jobs and Account after a login).
 - The big sentence: "Spend your time applying, not scrolling." Under it: "We read developer job ads all over Europe and show you only the ones that fit you."
-- Three promises: "One place", "Filters that work", "No surprises".
-- After a login the big sentence, the line under it and the promises are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
+- Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
+  It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
+- All of this is only for the first visit: it goes away with the first filter or with the X, the browser remembers it (cookie `welcome`), and the list goes up.
+  With a menu of the filters open it waits until the menu closes, or the menu would move away from under the mouse.
+- Next to the filters, always: "These filters read the whole ad, not just the title. See the difference". Easy to see at the first visit, small after. It opens the part on the filters in How it works.
+- After a login the big sentence, the line under it and the example are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
 - The only number is how many jobs I see. "updated today" is next to it only if it is true: at least 9 jobs out of 10 were checked today.
   Rejected: "12,000+ openings from 150+ tech companies". It is about the app, and the visitor looks for their jobs.
 - "Last 24 hours" is hidden while the new jobs are not read on their own, because it would always be empty.
@@ -161,6 +165,10 @@ The times of the updates and the Beta label are read from the settings, so they 
 - My jobs and the page of a job are still about one ad.
 
 ## The list (R21)
+- On the right of each card how old the job is: "Today", "Yesterday", "3 days ago", "2 weeks ago". With the mouse on it, the whole date.
+  It counts from the day that gives the order of the list: when the ad was published, or when we found it if it was new for us later. So the ages always go from the newest to the oldest.
+- Titles are shown without "(m/f/d)", "(all genders)", "H/F" and the like, with or without brackets. Nothing else is taken away, and the database keeps the title of the company.
+  Tried on the 3,835 real titles of 28 December 2026: 339 change. "(human)" stays, because it is a word and not a code.
 - On a computer there are two columns, and each one scrolls on its own. The first ad is already open. A click anywhere on a card opens its ad on the right without loading the page again.
 - The address changes with the open job (`/?days=7&page=3&job=1234`), and nothing about it is kept by the site. So "back" works, and the link can be sent to somebody:
   it opens the job also if their filters would hide it. A job that is not in the list opens anyway.

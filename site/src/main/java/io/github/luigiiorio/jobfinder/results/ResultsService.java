@@ -211,7 +211,7 @@ class ResultsService {
     }
 
     private JobCard card(AnalyzedPosting ad, Seniority level, Instant now) {
-        return JobCard.of(ad, level, freshness(ad, now), zone);
+        return JobCard.of(ad, level, freshness(ad, now), now, zone);
     }
 
     /**

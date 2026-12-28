@@ -42,6 +42,10 @@ const addressOf = id => {
 };
 
 list.addEventListener('click', async event => {
+    if (event.target.closest('.age')) { // it is over the link of the card, to show the whole date
+        event.target.closest('.card').querySelector('a[data-job]').click();
+        return;
+    }
     const card = event.target.closest('a[data-job]');
     if (!card || !twoColumns.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
         return;

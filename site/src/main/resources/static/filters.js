@@ -2,6 +2,31 @@
 const filters = document.getElementById('filters');
 let updating = false;
 let changedAgain = false;
+let topOfThePage = null;
+
+// The example of the first visit goes away with the first filter. Not while a menu is open: it would move away from under the mouse
+const changeTheTop = () => {
+    if (topOfThePage && !filters.querySelector('.menu[open]')) {
+        document.getElementById('welcome').replaceChildren(...topOfThePage.getElementById('welcome').childNodes);
+        document.getElementById('difference').className = topOfThePage.getElementById('difference').className;
+        topOfThePage = null;
+    }
+};
+filters.addEventListener('toggle', changeTheTop, true);
+
+// The X closes it without loading the page again
+document.getElementById('close-welcome')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target;
+    const answer = await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form))}).catch(() => null);
+    if (!answer || !answer.ok) {
+        form.submit();
+        return;
+    }
+    topOfThePage = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    changeTheTop();
+    filters.querySelector('summary').focus({preventScroll: true});
+});
 
 const update = async () => {
     if (updating) { // one at a time, or an old answer could arrive after a new one
@@ -24,6 +49,8 @@ const update = async () => {
             for (const id of ['count', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen', 'relocation-chosen']) {
                 document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
             }
+            topOfThePage = page;
+            changeTheTop();
             document.getElementById('list').dataset.list = page.getElementById('list').dataset.list;
             document.getElementById('clear').hidden = page.getElementById('clear').hidden;
             document.getElementById('list').scrollTop = 0;

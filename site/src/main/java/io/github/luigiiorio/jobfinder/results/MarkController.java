@@ -68,7 +68,7 @@ class MarkController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         if (account == null) {
-            new PendingMark(ids, status, postings.getFirst().title(), next).keep(request);
+            new PendingMark(ids, status, CleanTitle.of(postings.getFirst().title()), next).keep(request);
             return "redirect:/login";
         }
         savedJobs.mark(account.id(), ids, status, Instant.now());

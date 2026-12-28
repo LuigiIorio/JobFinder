@@ -44,6 +44,7 @@ class ResultsController {
         model.addAttribute("page", resultsService.page(Instant.now(), list, visitorFilters.of(account, request),
                 marks.of(account), job, marked));
         model.addAttribute("choices", FilterChoices.all());
+        model.addAttribute("welcome", WelcomeController.isWelcome(account, request));
         model.addAttribute("job", job);
         model.addAttribute("expired", expired != null);
         return "results";

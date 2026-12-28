@@ -3,9 +3,10 @@
 <body>
 <!--
     The five filters, always in sight. The list changes at every choice (filters.js): without the script there is a button.
-    filters: the saved ones, days: the period chosen in the list, null for all, choices: what can be chosen
+    filters: the saved ones, days: the period chosen in the list, null for all, choices: what can be chosen,
+    welcome: at the first visit the line about the filters is easier to see
 -->
-<form class="filters" id="filters" method="post" aria-label="Filters" th:fragment="form(filters, days, choices)" th:action="@{/filters}">
+<form class="filters" id="filters" method="post" aria-label="Filters" th:fragment="form(filters, days, choices, welcome)" th:action="@{/filters}">
     <input type="hidden" name="days" th:if="${days != null}" th:value="${days}">
 
     <div role="group" aria-labelledby="where-name">
@@ -87,6 +88,8 @@
             </div>
         </details>
     </div>
+    <p class="difference" id="difference" th:classappend="${welcome} ? 'new'">These filters read the whole ad, not just the title.
+        <a th:href="@{/how-jobfinder-works#filters}">See the difference</a></p>
     <noscript><button>Show the jobs</button></noscript>
 </form>
 

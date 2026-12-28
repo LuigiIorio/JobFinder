@@ -42,7 +42,7 @@ class MarksService {
     }
 
     private MarkedJob marked(SavedJob job, PostingName name) {
-        return new MarkedJob(name.id(), job.getStatus(), name.title(), name.company(), name.url(), name.closedAt() != null,
+        return new MarkedJob(name.id(), job.getStatus(), CleanTitle.of(name.title()), name.company(), name.url(), name.closedAt() != null,
                 JobCard.DATE.format(job.getSavedAt().atZone(zone)));
     }
 

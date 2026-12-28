@@ -9,17 +9,32 @@
 <body class="home">
 <nav th:replace="~{top :: links('/')}"></nav>
 <header>
-    <!-- Who logged in knows what the site does: only the filters and the list -->
-    <h1 class="unseen" th:if="${visitor.loggedIn}">Developer jobs</h1>
-    <h1 th:unless="${visitor.loggedIn}">Spend your time applying, not scrolling.</h1>
-    <p th:unless="${visitor.loggedIn}">We read developer job ads all over Europe and show you only the ones that fit you.</p>
-    <ul class="promises" th:unless="${visitor.loggedIn}">
-
-        <li><strong>One place</strong> Jobs straight from the companies' own pages, checked twice a day.</li>
-        <li><strong>Filters that work</strong> AI reads the whole ad, not just the title. Ask for junior, get junior.</li>
-        <li><strong>No surprises</strong> Half of the ads never say how many years they want. We tell you the level before you apply.</li>
-    </ul>
-    <form th:replace="~{filters :: form(${page.filters}, ${page.list.days}, ${choices})}"></form>
+    <!-- The first visit: an example of what the filters do. The words are fixed, so they stay also when that ad (/postings/1075) closes.
+         Who logged in, closed it or chose a filter knows it already: only the filters and the list (WelcomeController, filters.js) -->
+    <div class="welcome" id="welcome">
+        <h1 class="unseen" th:unless="${welcome}">Developer jobs</h1>
+        <th:block th:if="${welcome}">
+        <form method="post" id="close-welcome" th:action="@{/welcome/close}"><button class="close" aria-label="Close" title="Close">×</button></form>
+        <h1>Spend your time applying, not scrolling.</h1>
+        <p>We read developer job ads all over Europe and show you only the ones that fit you.</p>
+        <div class="example">
+            <section>
+                <h2>What other job sites show you</h2>
+                <p>Software Engineer, Warsaw</p>
+            </section>
+            <section>
+                <h2>What the ad really asks for</h2>
+                <ul>
+                    <li>Senior</li>
+                    <li>Polish, C1</li>
+                    <li>Freelance contract</li>
+                </ul>
+            </section>
+        </div>
+        <p>We read the whole ad, so you find out before you click.</p>
+        </th:block>
+    </div>
+    <form th:replace="~{filters :: form(${page.filters}, ${page.list.days}, ${choices}, ${welcome})}"></form>
 </header>
 <main>
     <p class="warning" th:if="${expired}">This page was open for too long, so your last click was not saved. Please try again.</p>

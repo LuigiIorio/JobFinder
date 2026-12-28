@@ -1,12 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <th:block th:replace="~{head :: tags(|${page.card.title} - JobFinder|, |${page.card.company}, ${page.card.place}: what the ad really asks for, and the sentences that say it.|)}"></th:block>
     <!-- The original ad, on the company site, is the one that search engines must show -->
     <meta name="robots" content="noindex">
-    <title th:text="|${page.card.title} - JobFinder|">JobFinder</title>
-    <link rel="stylesheet" th:href="@{/jobfinder.css}">
     <script th:src="@{/apply.js}" defer></script>
 </head>
 <body>
@@ -24,21 +21,21 @@
         <p class="done" th:if="${page.mark != null}"><span th:text="${page.mark.status.name() == 'HIDDEN' ? 'Hidden' : 'Marked as applied'}">Marked as applied</span>
             on <span th:text="${page.mark.markedOn}">28 Dec 2026</span><span th:if="${page.mark.status.name() != 'HIDDEN'}">. Did not apply?</span></p>
         <th:block th:if="${page.similar != null}"><p th:replace="~{marks :: similar(${page.similar})}"></p></th:block>
-        <th:block th:if="${page.mark == null or page.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${page.card.id}, ${page.closed ? null : page.card.url}, 'POSTING', null, ${page.mark == null})}"></div></th:block>
+        <th:block th:if="${page.mark == null or page.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${page.card.id}, ${page.closed ? null : page.card.url}, 'POSTING', null, ${page.mark == null}, true)}"></div></th:block>
         <th:block th:if="${page.mark != null}"><form th:replace="~{marks :: undo(${page.card.id}, 'POSTING', null)}"></form></th:block>
     </div>
 
     <section>
-        <h2>How it matches your filters</h2>
-        <table class="matches">
+        <h2 th:text="${page.compared ? 'How it matches your filters' : 'What the ad says'}">How it matches your filters</h2>
+        <table class="matches" th:classappend="${page.compared} ? '' : 'facts'">
             <thead>
-            <tr><th>Filter</th><th>You asked</th><th>The ad says</th><th>Result</th></tr>
+            <tr th:if="${page.compared}"><th>Filter</th><th>You asked</th><th>The ad says</th><th>Result</th></tr>
             </thead>
             <tbody>
             <tr th:each="row : ${page.rows}">
                 <th scope="row" th:text="${row.filter}">Experience</th>
-                <td data-label="You asked" th:text="${row.asked ?: '—'}" th:classappend="${row.asked == null} ? 'unknown'">At most 3 years</td>
-                <td data-label="The ad says">
+                <td data-label="You asked" th:if="${page.compared}" th:text="${row.asked ?: '—'}" th:classappend="${row.asked == null} ? 'unknown'">At most 3 years</td>
+                <td th:data-label="${page.compared ? 'The ad says' : null}">
                     <span th:text="${row.says ?: 'Not stated'}" th:classappend="${row.says == null} ? 'unknown'">2+ years</span>
                     <small th:if="${row.placesLeftOut}">The ad also names places where a visa is needed: they are left out here.</small>
                     <small th:if="${row.origin != null and row.origin.source.name() == 'STATED'}">Stated:
@@ -46,7 +43,7 @@
                     <small th:if="${row.origin != null and row.origin.source.name() == 'INFERRED'}">Inferred, it can be wrong:
                         <span th:text="${row.origin.evidence}">Leads the team.</span></small>
                 </td>
-                <td th:text="${row.outcome}" th:classappend="|answer-${#strings.toLowerCase(row.answer.name())}|">Matches</td>
+                <td th:if="${page.compared}" th:text="${row.outcome}" th:classappend="|answer-${#strings.toLowerCase(row.answer.name())}|">Matches</td>
             </tr>
             </tbody>
         </table>
@@ -62,7 +59,7 @@
         <ul class="stack" th:unless="${page.techStack.isEmpty()}" aria-label="Tech stack">
             <li th:each="technology : ${page.techStack}" th:text="${technology}">Java</li>
         </ul>
-        <footer th:replace="~{results :: facts-footer(${page.card})}"></footer>
+        <footer th:replace="~{results :: facts-footer(${page.card}, false)}"></footer>
     </section>
 
     <section class="ad">

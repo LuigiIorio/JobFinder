@@ -9,7 +9,8 @@ import java.time.Instant;
  * @param firstSyncedAt the postings found by this sync are not new for real. Null if no sync ever worked
  * @param lastSyncedAt  the last sync that worked: then all the open postings were on the job board. Null if none ever did
  * @param failingSince  null while the sync works
+ * @param openings      on its job board at the last sync, before leaving any out. Null if never counted
  */
 public record CompanyMessage(Long id, String name, AtsType atsType, String boardSlug, Instant firstSyncedAt, Instant lastSyncedAt,
-                             Instant failingSince, Instant lastFailedAt) {
+                             Instant failingSince, Instant lastFailedAt, Integer openings) {
 }

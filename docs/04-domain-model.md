@@ -1,10 +1,19 @@
 # Domain model (v1)
 
+The data is in three databases, one for each service ([why](07-services.md#decisions)). The same ad has the same number in all of them.
+
+| Database | Entities |
+|---|---|
+| Collection | Company, JobPosting |
+| Reading | Reading, AnalysisDay, ReadingBlock, ReadingBlockPosting, ModelComparison, QualityPosting, QualityReading, QualityJudgment |
+| Site | its copy of Company and JobPosting, Analysis, ReadingStatus, Account, AccountIdentity, SavedJob, the sessions |
+
 ## Entities
 
 ### Company
-id, name, ats_type (GREENHOUSE | LEVER), board_slug,
+id, name, ats_type (GREENHOUSE | LEVER), board_slug, openings
 first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts
+openings: how many the job board had at the last sync, before leaving any out. Empty if never counted, and then the company is synced again.
 The last five are the memory of the sync. first_synced_at tells which postings were already there when the company was added (R5). failing_since is empty while the sync works.
 Unique: (ats_type, board_slug)
 The company list lives only in the database. It is inserted by Flyway
@@ -14,11 +23,12 @@ The first Lever companies (V4) are Pigment, FINN, Malt, Swile and Brevo.
 ### JobPosting
 id, company_id, external_id, title, location, description, url,
 content_hash, published_at, first_seen_at, last_seen_at, closed_at,
-analysis_status (WAITING | DONE | FAILED), analysis_attempts, analysis_error, board_work_mode (REMOTE | HYBRID | ONSITE), sent_version
+board_work_mode (REMOTE | HYBRID | ONSITE), changes, changes_sent
 Unique: (company_id, external_id)
-Only closed_at, analysis_error, board_work_mode and sent_version can be empty: an empty closed_at means the posting is still open.
-sent_version is the last version sent to the reading (its content_hash, plus "closed"), empty if it was never sent ([how](07-services.md#how-it-works)).
-The three analysis_ columns are a copy for the site: the ones that decide are in Reading.
+Only closed_at and board_work_mode can be empty: an empty closed_at means the posting is still open.
+changes counts how many times there was something to tell the other services, and changes_sent is the last one that was sent: if they are different, the posting goes
+([how](07-services.md#how-it-works)). Company has the same two columns.
+The copy of the site has no external_id and has analysis_status (WAITING | DONE | FAILED), about the text it shows.
 board_work_mode is a field of Lever (workplaceType). It is empty for Greenhouse, or if the company did not choose it.
 location is the text written by the company. The sync uses it to drop the postings that are clearly elsewhere (see Rules).
 The location filter (R10 in 02-requirements.md) uses countries and cities of the Analysis, which Claude takes from the whole ad.
@@ -107,17 +117,17 @@ day, paid_answers
 How many answers of Claude were paid on that day, good or unusable. It is the memory of the daily limit.
 Why in the database: a restart of the app must not give 50 more analyses.
 
+### ReadingStatus (in the site, one per posting with an answer)
+posting_id, content_hash, status
+How the reading of an ad is, and for which version of its text. Why not in JobPosting: the answer can arrive before the ad, or before its new text, and it must not be lost.
+
 ### Reading (one per posting that arrived at the reading)
 posting_id, company, title, location, description, content_hash, published_at, open, status (WAITING | DONE | FAILED), attempts, error,
 read_hash, facts (JSON), model, instructions_hash, read_at, results, results_sent
 The list of the postings to read, with its own copy of the text, and what Claude found. The reading uses only this table, never JobPosting or Analysis.
-posting_id is only a number, not a link between tables: one day the two tables will be in two databases ([why](07-services.md#decisions)).
+posting_id is only a number, not a link: the posting is in another database ([why](07-services.md#decisions)).
 read_hash says which text the facts are about: different from content_hash, the new text is still to read. results and results_sent say if there is something to send to the site.
-Why the text is copied: with a service of its own, the reading cannot look into the database of the collection. Accepted downside: the same text is saved twice.
-
-### Delivery (one row)
-way (DIRECT | KAFKA)
-How the messages traveled until now. If the setting says something else at the start of the app, everything is sent again once ([why](07-services.md#the-switch)).
+Why the text is copied: the reading cannot look into the database of the collection. Accepted downside: the same text is saved twice.
 
 ### ReadingBlock (one per block of old postings, at most 4) and ReadingBlockPosting (one per posting of a block)
 number, started_at, max_dollars, dollars, paid_answers, stopped, finished_at, checked_at, approved_at
@@ -149,8 +159,8 @@ Unique: (provider, subject). subject is the number of the person on Google or Gi
 ### SavedJob (one per account and marked job)
 id, account_id, job_posting_id, status (APPLIED | HIDDEN), saved_at
 Unique: (account_id, job_posting_id), so a job has one state.
-job_posting_id is only a number, without a foreign key: Account, AccountIdentity, SavedJob and the sessions belong to the site, and one day the ads
-will be in the database of another service ([why](03-v1-scope.md#login-decisions-28-december-2026)). The site asks for titles and companies by number, in one place (PostingNames).
+job_posting_id is only a number, without a foreign key: Account, AccountIdentity, SavedJob and the sessions belong to the site, and the ads
+are only a copy, which comes from another service ([why](03-v1-scope.md#login-decisions-28-december-2026)). The site asks for titles and companies by number, in one place (PostingNames).
 
 ### Sessions (spring_session, spring_session_attributes)
 Tables of Spring Session. A session has the number of the account and nothing else about the person.
@@ -179,7 +189,7 @@ JobPosting 1 -> many SavedJob, only by number
   A failed fetch closes nothing. Postings are never hard deleted.
 - Failed company: if the fetch or the save of one company fails, nothing changes for
   that company, the error is logged and the sync goes on with the next one.
-- Automatic sync: at startup and every hour the app syncs only the companies that are behind:
+- Automatic sync: the collection starts every hour and syncs only the companies that are behind:
   not synced since the last scheduled time (07:00 or 19:00, Berlin) and with attempts left. This one rule
   covers the two daily syncs, the retries, and the catch-up when the app was off at that time.
 - Retries: after 3 failures a company waits for the next scheduled time, then it is tried again.
@@ -193,7 +203,7 @@ JobPosting 1 -> many SavedJob, only by number
   failure, the oldest first. A company leaves the list as soon as its sync works again.
 - Open postings: GET /jobs reads only the database (closed_at empty), newest first. It never calls
   the job boards, so it works and stays fast even when one of them is down.
-- A manual sync (POST /sync) always syncs every company, and its failures count as attempts.
+- A manual sync (the collection started with `jobfinder.sync.everything=true`) always syncs every company, and its failures count as attempts.
 - One sync at a time: a second one waits for the first to finish. This holds for all the copies of the app, because the lock is in the
   database (PostgreSQL advisory lock): two copies have separate memories, but the same database.
   When the second copy gets its turn it looks again at which companies are behind, finds none, and downloads nothing.

@@ -75,10 +75,10 @@ class CompanyControllerTest {
 
     private void fail(long id, String name, Duration ago) {
         Instant failedAt = Instant.now().minus(ago);
-        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), null, null, failedAt, failedAt));
+        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), null, null, failedAt, failedAt, null));
     }
 
     private void works(long id, String name) {
-        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), Instant.now(), Instant.now(), null, null));
+        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), Instant.now(), Instant.now(), null, null, 12));
     }
 }

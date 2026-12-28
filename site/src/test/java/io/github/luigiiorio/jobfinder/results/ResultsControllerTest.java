@@ -26,6 +26,7 @@ import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
 import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The home page on a real PostgreSQL. */
@@ -68,7 +70,7 @@ class ResultsControllerTest {
     }
 
     @Test
-    void showsTheAnalyzedPostingsNewestFirstAndCountsTheOthers() throws Exception {
+    void showsTheAnalyzedPostingsNewestFirst() throws Exception {
         analyzed(save(1, "Java <Developer>", "2026-12-01T10:00:00Z"));
         analyzed(save(2, "Go Developer", "2026-12-05T10:00:00Z"));
         save(3, "Waiting Developer", "2026-12-06T10:00:00Z");
@@ -83,12 +85,14 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("<strong>3</strong>", "jobs",
-                        "<strong>1</strong>", "posting", "waiting for analysis",
+                .andExpect(content().string(stringContainsInOrder("AI reads every job ad in full", "<strong>3</strong>", "jobs", "Beta",
                         "The text of this ad has changed", "Changed Developer",
-                        "Go Developer", "N26", "Berlin (Germany)", "2+ years", "Not stated", "Kotlin",
+                        "Go Developer", "N26", "Berlin (Germany)", "2+ years", "Kotlin",
                         "Published", "5 Dec 2026", "https://example.com/2", "Java &lt;Developer&gt;")))
                 .andExpect(content().string(not(containsString("Waiting Developer"))))
+                .andExpect(content().string(not(containsString("waiting for analysis"))))
+                .andExpect(content().string(not(containsString("Not stated")))) // only on the page of the job
+                .andExpect(content().string(not(containsString("Last 24 hours")))) // always empty while the new jobs are not read
                 .andExpect(content().string(not(containsString("Closed Developer"))));
     }
 
@@ -117,6 +121,17 @@ class ResultsControllerTest {
     }
 
     @Test
+    void theOtherLanguagesAreInAMenuUnlessTheyAreChosen() throws Exception {
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Languages I speak",
+                ">English<", ">German<", ">French<", ">Spanish<", ">Italian<", ">Dutch<", "More languages", ">Polish<", ">Swedish<")));
+
+        Cookie polish = mockMvc.perform(post("/filters").with(csrf()).param("languages", "English", "Polish")).andReturn().getResponse().getCookie("filters");
+        String page = mockMvc.perform(get("/").cookie(polish)).andExpect(content().string(stringContainsInOrder(">Dutch<", ">Polish<", "More languages", ">Swedish<")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(page).containsOnlyOnce("value=\"Polish\"");
+    }
+
+    @Test
     void eachBrowserKeepsItsOwnFilters() throws Exception {
         analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
 
@@ -129,13 +144,13 @@ class ResultsControllerTest {
         assertThat(mine.getMaxAge()).isEqualTo(365 * 24 * 3600);
 
         mockMvc.perform(get("/").cookie(mine)).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "of", "1", "match your filters",
-                "Berlin (weak) · At most 3 years (strict) · Junior, Mid · English · Relocation possible (strict)", "hidden by your strict filters", "<strong>1</strong>", "not say", "if you can move there for the job", "No job matches your filters")));
+                "Berlin, or only the country · At most 3 years · Junior, Mid · English · Relocation possible<", "hidden only because", "<strong>1</strong>", "not say", "if you can move there for the job", "No job matches your filters")));
         // Another visitor, with another browser: nothing of mine
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
-                "All the allowed countries", "Berlin Developer")));
+                "All countries", "Berlin Developer")));
     }
 
-@Test
+    @Test
     void anOldLinkWithAModeForLevelAndLanguagesStillWorks() throws Exception {
         analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z")); // no level, no languages
 
@@ -144,7 +159,7 @@ class ResultsControllerTest {
                 .andExpect(redirectedUrl("/")).andReturn().getResponse().getCookie("filters");
         mockMvc.perform(get("/").param("levelMode", "STRICT").param("languagesMode", "OFF").cookie(filters))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("All the allowed countries · Junior · English<", "Berlin Developer")))
+                .andExpect(content().string(stringContainsInOrder("All countries · Junior · English<", "Berlin Developer")))
                 .andExpect(content().string(not(containsString("levelMode"))))
                 .andExpect(content().string(not(containsString("languagesMode"))));
     }
@@ -176,8 +191,8 @@ class ResultsControllerTest {
         mockMvc.perform(get("/postings/" + posting.id()).cookie(filters))
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("noindex", "Go &lt;Developer&gt;",
-                        "Location", "All the allowed countries", "Berlin (Germany)", "No filter",
-                        "Experience", "At most 3 years (weak)", "2+ years", "Stated:", "Matches",
+                        "Location", "All countries", "Berlin (Germany)", "No filter",
+                        "Experience", "At most 3 years, or not stated", "2+ years", "Stated:", "Matches",
                         "Level", "Not stated", "No filter",
                         "Languages", "English", "Not stated",
                         "The ad does not say the languages: shown anyway",
@@ -185,6 +200,34 @@ class ResultsControllerTest {
                 .andExpect(content().string(not(containsString("alert(1)"))))
                 .andExpect(content().string(not(containsString("<img"))));
         mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.id() + "\"")));
+    }
+
+    @Test
+    void withoutFiltersThePageOfAPostingOnlySaysWhatIsInTheAd() throws Exception {
+        MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
+        analyzed(posting);
+        mockMvc.perform(get("/postings/" + posting.id()))
+                .andExpect(content().string(stringContainsInOrder("What the ad says", "Experience", "2+ years", "Stated:")))
+                .andExpect(content().string(not(containsString("You asked")))).andExpect(content().string(not(containsString("No filter"))));
+    }
+
+    /** What a visitor sees after a wrong address. MockMvc does not go there on its own. */
+    @Test
+    void anErrorHasAPageOfTheSite() throws Exception {
+        for (var error : Map.of(404, "This page does not exist", 400, "This page cannot be opened", 500, "Something went wrong").entrySet()) {
+            mockMvc.perform(get("/error").accept(MediaType.TEXT_HTML).requestAttr(RequestDispatcher.ERROR_STATUS_CODE, error.getKey()))
+                    .andExpect(status().is(error.getKey()))
+                    .andExpect(content().string(stringContainsInOrder("href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
+        }
+    }
+
+    @Test
+    void aSharedLinkHasATitleADescriptionAndAPicture() throws Exception {
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<title>JobFinder - Developer jobs in Europe</title>",
+                "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon")));
+        for (String file : List.of("/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/preview.png")) {
+            mockMvc.perform(get(file)).andExpect(status().isOk());
+        }
     }
 
     @Test
@@ -216,7 +259,7 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/how-jobfinder-works"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("Beta", "they wait to be read", "07:00 and 19:00",
+                .andExpect(content().string(stringContainsInOrder("Beta", "the AI has not read them all yet", "07:00 and 19:00",
                         "Stated", "Inferred", "Not stated", "id=\"filters\"",
                         "Location", "Years", "Relocation", "Level:", "Languages:")));
     }
@@ -226,7 +269,7 @@ class ResultsControllerTest {
         MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
         for (String page : List.of("/", "/postings/" + posting.id(), "/how-jobfinder-works", "/contact")) {
-            mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/contact\"")));
+            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"/contact\"", "Made by", "https://github.com/LuigiIorio/JobFinder\"")));
         }
 
         mockMvc.perform(get("/contact"))

@@ -52,7 +52,7 @@ class SiteListenerTest {
 
         messages.send(ad.read(new Facts(true, List.of("DE"), List.of("Berlin"), 2, null, List.of(), null, null, null, List.of(), Map.of()), NOW));
         messages.send(ad.message());
-        messages.send(new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", NOW, NOW, null, null));
+        messages.send(new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", NOW, NOW, null, null, 80));
 
         await().atMost(A_WHILE).untilAsserted(() -> assertThat(analyses.findOpenPostings()).singleElement().satisfies(shown -> {
             assertThat(shown.title()).isEqualTo("Java Developer");

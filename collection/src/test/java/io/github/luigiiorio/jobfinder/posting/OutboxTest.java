@@ -98,7 +98,7 @@ class OutboxTest {
     @Test
     void aCompanyGoesAfterEverySync() {
         Company company = companyRepository.findAll().getFirst();
-        company.syncSucceeded(NOW);
+        company.syncSucceeded(NOW, 12);
         companyRepository.save(company);
         outbox.sendChanged();
         outbox.sendChanged();

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
@@ -48,7 +49,7 @@ class ResultsServiceTest {
         JobCard card = onlyCard(posting(facts, AnalysisStatus.DONE));
 
         assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026", null,
-                new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", "2+ years", "Junior",
+                new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior",
                 "English, French", "Hybrid", "Possible", "Fixed term", List.of("Java"), 0));
     }
 
@@ -62,7 +63,7 @@ class ResultsServiceTest {
         // A small town: with only allowed countries it is surely there, otherwise it could be anywhere
         assertThat(place(List.of("DE"), "Parsdorf")).isEqualTo("Parsdorf (Germany)");
         assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Germany");
-        assertThat(place(List.of("GB"), "London")).isEqualTo("outside the allowed countries");
+        assertThat(place(List.of("GB"), "London")).isEqualTo("outside the countries of JobFinder");
     }
 
     @Test
@@ -116,7 +117,7 @@ class ResultsServiceTest {
     }
 
     @Test
-    void showsOnlyDeveloperJobsInTheAllowedCountriesAndCountsTheUnclearOnes() {
+    void showsOnlyDeveloperJobsInTheAllowedCountries() {
         postings(
                 posting(facts(true, "GB", "IT"), AnalysisStatus.DONE),
                 posting(facts(false, "IT"), AnalysisStatus.DONE), // not a developer
@@ -125,14 +126,10 @@ class ResultsServiceTest {
                 posting(facts(true), AnalysisStatus.DONE), // unknown place
                 posting(facts(null, "IT"), AnalysisStatus.DONE), // unknown role
                 posting(facts(true, "IT"), AnalysisStatus.FAILED)); // the new text could not be analyzed
-        when(repository.countNeverAnalyzed(AnalysisStatus.WAITING)).thenReturn(23L);
-        when(repository.countNeverAnalyzed(AnalysisStatus.FAILED)).thenReturn(2L);
 
         ResultsPage page = service.page(NOW, null, filters, Marks.NONE, null);
 
-        assertThat(page.cards()).extracting(JobCard::place).containsExactly("Italy");
-        assertThat(page.waiting()).isEqualTo(23);
-        assertThat(page.needsReview()).isEqualTo(3 + 2);
+        assertThat(page.cards()).extracting(job -> job.card().place()).containsExactly("Italy");
     }
 
     /** Only the jobs that weak mode would give back are counted. */
@@ -223,12 +220,12 @@ class ResultsServiceTest {
     }
 
     private List<String> titles(Integer days) {
-        return service.page(NOW, days, filters, Marks.NONE, null).cards().stream().map(JobCard::title).toList();
+        return service.page(NOW, days, filters, Marks.NONE, null).cards().stream().map(job -> job.card().title()).toList();
     }
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
         return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
-                publishedAt, foundAt, THIS_MORNING, "N26", firstSync, THIS_MORNING, null, null);
+                publishedAt, foundAt, THIS_MORNING, "N26", firstSync, THIS_MORNING, null, null, null);
     }
 
     @Test
@@ -256,19 +253,26 @@ class ResultsServiceTest {
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
-                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince, null));
-        return service.page(now, null, filters, Marks.NONE, null).cards().getFirst().freshness();
+                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
+        return service.page(now, null, filters, Marks.NONE, null).cards().getFirst().card().freshness();
     }
 
     private JobCard onlyCard(AnalyzedPosting posting) {
         postings(posting);
-        List<JobCard> cards = service.page(NOW, null, filters, Marks.NONE, null).cards();
+        List<JobGroup> cards = service.page(NOW, null, filters, Marks.NONE, null).cards();
         assertThat(cards).hasSize(1);
-        return cards.getFirst();
+        return cards.getFirst().card();
     }
 
+    /** Different jobs, also when the test gives them the same title: the same job in many places is in SameJobTest. */
     private void postings(AnalyzedPosting... postings) {
-        when(repository.findOpenPostings()).thenReturn(List.of(postings));
+        when(repository.findOpenPostings()).thenReturn(IntStream.range(0, postings.length).mapToObj(i -> i == 0 ? postings[i]
+                : withTitle(postings[i], postings[i].title().equals("Backend Developer") ? "Backend Developer " + i : postings[i].title())).toList());
+    }
+
+    private static AnalyzedPosting withTitle(AnalyzedPosting p, String title) {
+        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), p.company(),
+                p.companyFirstSyncedAt(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
     }
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status) {
@@ -277,7 +281,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status, WorkMode boardWorkMode) {
         return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
-                FIRST_SYNC, THIS_MORNING, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode);
+                FIRST_SYNC, THIS_MORNING, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode, null);
     }
 
     private static Analysis analysis(Facts facts) {

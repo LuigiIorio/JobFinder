@@ -21,7 +21,7 @@ final class Words {
     /** "Paris, Berlin (France, Germany)". Only the allowed places: from "London, Warsaw" it says "Warsaw (Poland)". */
     static String place(Analysis facts) {
         if (AllowedCountries.isOutside(facts.getCountries())) {
-            return "outside the allowed countries";
+            return "outside the countries of JobFinder";
         }
         String cities = String.join(", ", shownCities(facts));
         String countries = countries(facts.getCountries().stream().filter(AllowedCountries::isAllowed).toList());

@@ -32,6 +32,8 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 | 7 | `infra/copy-database.sh`: my local database goes online, with the postings already read | a few cents, once |
 | 8 | `infra/deploy-app.sh`: certificate, load balancer, app | about 59 dollars a month in total |
 
+The other two services come after, with their own order: [docs/07-services.md](../docs/07-services.md#the-order-on-the-day).
+
 After that, every push to main with green tests goes online on its own. If the new version does not start, the old one stays.
 
 ## Login with Google and GitHub
@@ -106,7 +108,7 @@ an answer the app writes an ERROR, and the ERROR sends me an email.
 ## Reading the old ads
 
 The ads collected before the automatic reading are read in 4 blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
-With `-Local` it works on the app on my PC.
+With `-Local` it works on the reading on my PC.
 
 On the live site it asks for the password, which does not appear while typing. The AWS user of the scripts cannot read it, on purpose:
 I read it in CloudShell, the terminal inside the AWS site, where I am the owner of the account.
@@ -125,7 +127,7 @@ aws ssm get-parameter --region eu-north-1 --name /jobfinder/admin-password --wit
 | 4. Compare | `-Compare 1`: writes `report.md`, only with the ads where the two do not agree. I read those ads and decide who is right | nothing |
 | 5. The block went well | `-Approve 1`: now the next one can start | nothing |
 
-Do not push while a block is being read, or while ads are read again: the update restarts the app, and the reading stops until the next command.
+Do not push while a block is being read, or while ads are read again: the update restarts the reading, and the block stops until the next command.
 
 To read again the ads already read, without copying the password, one line in CloudShell is enough:
 
@@ -133,9 +135,18 @@ To read again the ads already read, without copying the password, one line in Cl
 P=$(aws ssm get-parameter --region eu-north-1 --name /jobfinder/admin-password --with-decryption --query Parameter.Value --output text); curl -sS -u "admin:$P" -X POST https://jobfinderfordevs.com/analysis/blocks/again
 ```
 
-The answer says how many ads and the maximum in dollars. The end is in the log of the app: `Analysis finished with ...`, with the cost.
+The answer says how many ads and the maximum in dollars. The end is in the log of the reading (`/jobfinder/reading`): `Analysis finished with ...`, with the cost.
 
 ## Three services and Kafka
 
-Ready, not launched: `5-services.yaml` (the reading and the collection), `create-databases.sh`, `deploy-services.sh`, `save-service-keys.ps1`,
-`confluent-permissions.ps1` and [the guide for the Confluent account](confluent.md). The order and what was checked: [docs/07-services.md](../docs/07-services.md#online).
+Ready, not launched. The order and what was checked: [docs/07-services.md](../docs/07-services.md#the-order-on-the-day).
+
+| File | What it does |
+|---|---|
+| [confluent.md](confluent.md), `confluent-permissions.ps1`, `save-service-keys.ps1` | The Confluent account, its permissions, its key saved on AWS |
+| `create-databases.sh` | The databases of the reading and of the collection, each with its own user |
+| `5-services.yaml`, `deploy-services.sh` | The reading and the collection. `--on` and `--off` turn on and off the clock of the collection |
+| `move-data.sh` | Once: ads and readings go from the database of the site to the other two |
+
+To sync now, without waiting for 07:00 or 19:00: in the AWS console, ECS, cluster `jobfinder`, "Run new task" with `jobfinder-collection`, and `JOBFINDER_SYNC_EVERYTHING` = `true`
+among the environment variables.

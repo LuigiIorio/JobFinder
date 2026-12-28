@@ -1,10 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>How JobFinder works - JobFinder</title>
-    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <th:block th:replace="~{head :: tags('How JobFinder works - JobFinder', 'Where the jobs come from, what the AI reads in each ad, what it can get wrong and how the filters work.')}"></th:block>
 </head>
 <body>
 <header>
@@ -13,7 +10,7 @@
 </header>
 <main class="posting">
     <p class="warning beta" th:if="${beta}"><strong>Beta</strong>
-        New jobs are collected every day, but for now they wait to be read, so you do not see them yet.</p>
+        New jobs are collected every day, but the AI has not read them all yet. You see only the ones it has read.</p>
 
     <section>
         <h2>Where the jobs come from</h2>
@@ -53,29 +50,29 @@
         <p>For location, years and relocation you also choose what happens to the ads that <strong>do not say it</strong>:</p>
         <table class="modes">
             <thead>
-            <tr><th>Filter</th><th>Example</th><th>Strict</th><th>Weak</th><th>Off</th></tr>
+            <tr><th>Filter</th><th>Example</th><th>Hide jobs that don't say it</th><th>Show also jobs that don't say it</th><th>Don't filter</th></tr>
             </thead>
             <tbody>
             <tr>
                 <th scope="row">Location</th>
                 <td>You choose Madrid. The ad says only "Spain", in an office</td>
-                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could be Barcelona</td>
-                <td data-mode="Weak"><b class="answer-yes">Shown</b>: it could be Madrid</td>
-                <td data-mode="Off">Never off: choose "All the allowed countries"</td>
+                <td data-mode="Hide"><b class="answer-no">Hidden</b>: it could be Barcelona</td>
+                <td data-mode="Show also"><b class="answer-yes">Shown</b>: it could be Madrid</td>
+                <td data-mode="Don't filter">Choose "All countries"</td>
             </tr>
             <tr>
                 <th scope="row">Years</th>
                 <td>You choose at most 3. The ad does not say the years</td>
-                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could ask for 8</td>
-                <td data-mode="Weak"><b class="answer-yes">Shown</b>: it could ask for 2</td>
-                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if the ad asks for 8</td>
+                <td data-mode="Hide"><b class="answer-no">Hidden</b>: it could ask for 8</td>
+                <td data-mode="Show also"><b class="answer-yes">Shown</b>: it could ask for 2</td>
+                <td data-mode="Don't filter"><b class="answer-yes">Shown</b>, even if the ad asks for 8</td>
             </tr>
             <tr>
                 <th scope="row">Relocation</th>
                 <td>You would move there. The ad does not say if you can</td>
-                <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could want somebody who already lives there</td>
-                <td data-mode="Weak"><b class="answer-yes">Shown</b>: it could be fine</td>
-                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if the ad wants somebody who already lives there</td>
+                <td data-mode="Hide"><b class="answer-no">Hidden</b>: it could want somebody who already lives there</td>
+                <td data-mode="Show also"><b class="answer-yes">Shown</b>: it could be fine</td>
+                <td data-mode="Don't filter"><b class="answer-yes">Shown</b>, even if the ad wants somebody who already lives there</td>
             </tr>
             </tbody>
         </table>

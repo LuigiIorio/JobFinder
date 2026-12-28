@@ -6,6 +6,7 @@ import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
 import io.github.luigiiorio.jobfinder.filter.VisitorFilters;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -22,11 +23,16 @@ class ResultsController {
     private final ResultsService resultsService;
     private final VisitorFilters visitorFilters;
     private final MarksService marks;
+    private final ScanLine scanLine;
+    private final boolean beta;
 
-    ResultsController(ResultsService resultsService, VisitorFilters visitorFilters, MarksService marks) {
+    ResultsController(ResultsService resultsService, VisitorFilters visitorFilters, MarksService marks,
+                      ScanLine scanLine, @Value("${jobfinder.beta}") boolean beta) {
         this.resultsService = resultsService;
         this.visitorFilters = visitorFilters;
         this.marks = marks;
+        this.scanLine = scanLine;
+        this.beta = beta;
     }
 
     /**
@@ -41,6 +47,8 @@ class ResultsController {
                    @RequestParam(required = false) String expired, @RequestParam(required = false) Long marked,
                    @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
         model.addAttribute("page", resultsService.page(Instant.now(), days, visitorFilters.of(account, request), marks.of(account), marked));
+        model.addAttribute("scanned", scanLine.inWords());
+        model.addAttribute("beta", beta);
         model.addAttribute("choices", FilterChoices.all());
         model.addAttribute("filterError", filterError != null);
         model.addAttribute("expired", expired != null);

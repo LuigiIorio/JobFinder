@@ -12,7 +12,7 @@ run() { local password="${1}_PASSWORD"; PGPASSWORD="${!password:-}" psql "${!1}"
 # All the files show the same moment, also if the site is on
 run SITE <<'SQL'
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
-\copy (SELECT id, name, ats_type, board_slug, first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts, 1, 0 FROM company WHERE board_slug IS NOT NULL) TO 'company'
+\copy (SELECT id, name, ats_type, board_slug, first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts, openings, 1, 0 FROM company WHERE board_slug IS NOT NULL) TO 'company'
 \copy (SELECT id, company_id, external_id, title, location, description, url, content_hash, published_at, first_seen_at, last_seen_at, closed_at, board_work_mode, 1, 0 FROM job_posting WHERE external_id IS NOT NULL) TO 'job_posting'
 -- What was already read or tried: otherwise it would be read, and paid, again. The other ads arrive as messages.
 -- Also the ones of the quality check, whose page needs the name of the company
@@ -50,7 +50,7 @@ BEGIN;
 LOCK TABLE company, job_posting;
 DO $$ BEGIN IF EXISTS (SELECT FROM job_posting) THEN RAISE 'The collection already has ads: nothing was moved'; END IF; END $$;
 DELETE FROM company;
-\copy company (id, name, ats_type, board_slug, first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts, changes, changes_sent) FROM 'company'
+\copy company (id, name, ats_type, board_slug, first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts, openings, changes, changes_sent) FROM 'company'
 \copy job_posting (id, company_id, external_id, title, location, description, url, content_hash, published_at, first_seen_at, last_seen_at, closed_at, board_work_mode, changes, changes_sent) FROM 'job_posting'
 SELECT setval(pg_get_serial_sequence('company', 'id'), max(id)) FROM company \g /dev/null
 SELECT setval(pg_get_serial_sequence('job_posting', 'id'), max(id)) FROM job_posting \g /dev/null

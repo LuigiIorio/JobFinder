@@ -21,4 +21,10 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Company c where c.id = :id")
     Company findToChange(Long id);
+
+    @Query("""
+            select new io.github.luigiiorio.jobfinder.company.Scanned(count(c), sum(c.openings))
+            from Company c where c.openings is not null
+            """)
+    Scanned countScanned();
 }

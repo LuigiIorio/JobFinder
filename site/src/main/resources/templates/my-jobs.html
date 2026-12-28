@@ -1,10 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My jobs - JobFinder</title>
-    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <th:block th:replace="~{head :: tags('My jobs - JobFinder', 'The jobs you marked.')}"></th:block>
     <script th:src="@{/apply.js}" defer></script>
 </head>
 <body>
@@ -38,7 +35,7 @@
             <small><strong th:text="${job.company}">N26</strong> · <span th:text="${what}">Applied</span> on <span th:text="${job.markedOn}">28 Dec 2026</span>
                 <span th:if="${job.closed}" class="closed">· No longer on the company site</span></small>
         </div>
-        <th:block th:if="${what == 'Hidden'}"><div th:replace="~{marks :: buttons(${job.id}, ${job.closed ? null : job.url}, 'MY_JOBS', null, false)}"></div></th:block>
+        <th:block th:if="${what == 'Hidden'}"><div th:replace="~{marks :: buttons(${job.id}, ${job.closed ? null : job.url}, 'MY_JOBS', null, false, true)}"></div></th:block>
         <form th:replace="~{marks :: undo(${job.id}, 'MY_JOBS', null)}"></form>
     </th:block>
 </th:block>

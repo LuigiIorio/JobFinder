@@ -1,10 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Contact - JobFinder</title>
-    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <th:block th:replace="~{head :: tags('Contact - JobFinder', 'Who made JobFinder, the code on GitHub and how to write to me.')}"></th:block>
 </head>
 <body>
 <header>
@@ -14,7 +11,9 @@
 <main class="posting">
     <section>
         <h2>Luigi Iorio</h2>
-        <p>I made JobFinder. Did you find a mistake, or do you have an idea? Write to me.</p>
+        <p>I made JobFinder with Java 25, Spring Boot, PostgreSQL, Docker and AWS. The AI that reads the ads is Claude.
+            <a href="https://github.com/LuigiIorio/JobFinder" target="_blank" rel="noopener">See the code on GitHub</a>.</p>
+        <p>Did you find a mistake, or do you have an idea? Write to me.</p>
         <ul class="contacts">
             <li>Email: <a href="mailto:luigi.iorio.dev@gmail.com">luigi.iorio.dev@gmail.com</a></li>
             <li>LinkedIn: <a href="https://www.linkedin.com/in/luigiiorio/" target="_blank" rel="noopener">linkedin.com/in/luigiiorio</a></li>

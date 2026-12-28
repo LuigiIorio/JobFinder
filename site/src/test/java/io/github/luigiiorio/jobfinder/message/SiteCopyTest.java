@@ -18,6 +18,7 @@ import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import io.github.luigiiorio.jobfinder.company.CompanyMessage;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
+import io.github.luigiiorio.jobfinder.company.Scanned;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -35,7 +36,7 @@ class SiteCopyTest {
     private static final Instant FOUND = Instant.parse("2026-12-10T06:00:10Z");
     private static final Instant NEXT_SYNC = Instant.parse("2026-12-10T18:00:10Z");
     private static final MadeUpAd AD = MadeUpAd.of(7, "Java Developer", FOUND);
-    private static final CompanyMessage COMPANY = new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", FOUND, NEXT_SYNC, null, null);
+    private static final CompanyMessage COMPANY = new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", FOUND, NEXT_SYNC, null, null, 80);
 
     @Autowired
     SiteCopy siteCopy;
@@ -65,7 +66,7 @@ class SiteCopyTest {
     void inTheUsualOrder() {
         siteCopy.receive(COMPANY);
         siteCopy.receive(AD.message());
-        assertThat(analyses.countNeverAnalyzed(AnalysisStatus.WAITING)).isEqualTo(1);
+        assertThat(postings.findById(AD.id()).orElseThrow().getAnalysisStatus()).isEqualTo(AnalysisStatus.WAITING);
         siteCopy.receive(AD.read(facts(2), FOUND));
 
         assertThatItIsShown();
@@ -122,12 +123,11 @@ class SiteCopyTest {
     }
 
     @Test
-    void anAdThatClaudeCannotReadIsCountedInAnyOrder() {
+    void anAdThatClaudeCannotReadIsFailedInAnyOrder() {
         siteCopy.receive(new ReadingMessage(AD.id(), AD.message().contentHash(), AnalysisStatus.FAILED, null, null, null, null, null));
         siteCopy.receive(AD.message());
 
-        assertThat(analyses.countNeverAnalyzed(AnalysisStatus.FAILED)).isEqualTo(1);
-        assertThat(analyses.countNeverAnalyzed(AnalysisStatus.WAITING)).isZero();
+        assertThat(postings.findById(AD.id()).orElseThrow().getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
     }
 
     @Test
@@ -163,6 +163,7 @@ class SiteCopyTest {
         assertThat(shown().status()).isEqualTo(AnalysisStatus.DONE);
         assertThat(shown().company()).isEqualTo("N26");
         assertThat(shown().companySyncedAt()).isEqualTo(NEXT_SYNC);
+        assertThat(companies.countScanned()).isEqualTo(new Scanned(1, 80L));
         Facts saved = analyses.findToShow(AD.id()).orElseThrow().facts();
         assertThat(saved).isEqualTo(facts(2));
     }

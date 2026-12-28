@@ -9,6 +9,7 @@ CREATE TABLE company (
     failing_since   TIMESTAMPTZ,                -- first failure after the last good sync, NULL means it works
     last_failed_at  TIMESTAMPTZ,
     failed_attempts INTEGER NOT NULL DEFAULT 0, -- since the last scheduled sync
+    openings        INTEGER,                    -- on its job board at the last sync, before leaving any out. NULL: never counted
     changes         INTEGER NOT NULL DEFAULT 0, -- how many times there was something to tell the site
     changes_sent    INTEGER NOT NULL DEFAULT 0, -- the last of them that was sent
     UNIQUE (ats_type, board_slug)

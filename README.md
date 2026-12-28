@@ -32,18 +32,20 @@ With JobFinder:
 
 ```mermaid
 flowchart LR
-    B[Company job boards<br>Greenhouse, Lever] -->|twice a day| S[Sync]
-    S -->|developer jobs,<br>allowed countries| DB[(PostgreSQL)]
-    DB -->|new or changed ads| A[Analysis]
-    A <-->|text / facts| C[Claude]
-    A -->|checked facts| DB
-    DB --> F[Filters<br>plain Java, no AI]
-    F --> P[Results page]
+    B[Company job boards<br>Greenhouse, Lever] -->|twice a day| C[Collection]
+    C -->|developer jobs,<br>allowed countries| K[[Kafka]]
+    K -->|new or changed ads| R[Reading]
+    R <-->|text / facts| A[Claude]
+    R -->|checked facts| K
+    K -->|ads and facts| S[Site<br>filters in plain Java, no AI]
+    V[Visitor] --> S
 ```
 
-1. **Sync.** It downloads the open jobs, adds the new ones, updates the changed ones and closes the ones that disappeared.
+Three services, each with its own PostgreSQL database. They talk only through Kafka.
+
+1. **Collection.** It downloads the open jobs, adds the new ones, updates the changed ones and closes the ones that disappeared.
    Jobs that are clearly not for developers, or clearly in a country that needs a visa, are dropped before they cost anything.
-2. **Analysis.** Claude reads each ad once and returns facts: years, level, languages, place, relocation, work mode, technologies.
+2. **Reading.** Claude reads each ad once and returns facts: years, level, languages, place, relocation, work mode, technologies.
 3. **Filters.** Plain Java compares the facts with what you asked. You decide what happens when the ad does not say something:
    hide the job or show it.
 4. **Page.** A short card for each job, and a table that explains why it matches.
@@ -64,8 +66,14 @@ understood it.
 At most 50 paid readings a day, even after a restart or with more copies of the app. So a bug costs about one dollar a day, not a surprise bill.
 *Trade-off:* when many new ads arrive together, some wait for the next day.
 
-**One lock in PostgreSQL for all the copies of the app.**
-The app can run in several copies, but only one sync may run at a time. If a copy dies halfway, its connection closes and the lock frees
+**Three services with Kafka, because they fail for different reasons.**
+If Claude or a job board is down, the site does not notice. Each service keeps in its database what it still has to send, and marks it as sent
+only when Kafka has it (outbox pattern), so with Kafka down no ad is lost. Messages can arrive twice or in any order: the result is the same.
+*Trade-off:* about 10 useful ads a day do not need Kafka. It costs about 14 dollars a month more, the site shows a copy that can be some
+seconds late, and there are three things to watch instead of one.
+
+**One lock in PostgreSQL for all the copies of a service.**
+Two copies can be on at the same moment, but only one sync may run at a time. If a copy dies halfway, its connection closes and the lock frees
 itself. A "sync running" flag in a table would stay on until somebody noticed.
 *Trade-off:* the lock keeps one database connection busy for the whole sync.
 
@@ -82,11 +90,12 @@ The full reasoning, with the options I rejected: [scope and hosting](docs/03-v1-
 | | |
 |---|---|
 | Backend | Java 25, Spring Boot 4 (Web MVC, Data JPA, Security, Actuator), Thymeleaf |
-| Database | PostgreSQL, Flyway |
+| Messages | Kafka (Confluent Cloud) |
+| Database | PostgreSQL, one for each service, Flyway |
 | AI | Claude API |
-| Tests | JUnit, Mockito, Testcontainers (integration tests on a real PostgreSQL) |
-| Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, RDS, load balancer, CloudFormation) |
-| Structure | Modular monolith, with packages by feature |
+| Tests | JUnit, Mockito, Testcontainers (integration tests on a real PostgreSQL and a real Kafka) |
+| Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, RDS, load balancer, EventBridge Scheduler, CloudFormation) |
+| Structure | Three services in one Maven repository, with packages by feature |
 
 ## Status
 
@@ -119,19 +128,23 @@ Made by Luigi Iorio, Java backend developer. [Get in touch](https://jobfinderfor
 <details>
 <summary><b>Run it on your computer</b></summary>
 
-You need Java 25, and Docker running: the app starts its own PostgreSQL.
+You need Java 25, and Docker running: the first service starts PostgreSQL and Kafka. One terminal for each service:
 
 ```
-./mvnw spring-boot:run
+./mvnw -pl site -am spring-boot:run
+./mvnw -pl collection -am spring-boot:run
+./mvnw -pl reading -am spring-boot:run
 ```
 
 Then open http://localhost:8080.
 
-- **Jobs:** the first sync starts on its own and downloads the jobs from the job boards.
+- **Jobs:** the collection downloads them from the job boards, sends them and turns itself off. Start it again to look for new ones.
 - **Reading the ads:** the page shows only the ads already read by Claude, so at first it is empty. Set the environment variable
-  `ANTHROPIC_API_KEY` before starting the app, then send the first request in [http/analysis.http](http/analysis.http).
+  `ANTHROPIC_API_KEY` before starting the reading, then send the first request in [http/analysis.http](http/analysis.http).
   **It spends real money:** about 2 cents an ad, and the answer says the total.
 - **Password:** commands and service pages ask for one. On your computer it is user `admin`, password `local`.
-- **Tests:** `./mvnw verify`, with Docker running.
+- **Tests:** `./mvnw -T 1C verify`, with Docker running.
+- **A database from before the three services:** once, run `docker exec -i jobfinder-postgres-1 psql -U jobfinder < infra/local-databases.sql`,
+  start the reading, start the collection with `-Dspring-boot.run.arguments=--jobfinder.sync.automatic=false`, then run `infra/move-data.sh --local`.
 
 </details>

@@ -89,7 +89,7 @@ public class SyncService {
             result = transactionTemplate.execute(status -> {
                 Company current = reload(company);
                 CompanySyncResult saved = save(current, fetched);
-                current.syncSucceeded(Instant.now());
+                current.syncSucceeded(Instant.now(), fetched.size());
                 return saved;
             });
         } catch (RuntimeException e) {

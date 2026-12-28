@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.results;
 
 import java.util.List;
 
+import io.github.luigiiorio.jobfinder.filter.FilterResult.Answer;
 import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
 
 /**
@@ -16,4 +17,9 @@ import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
  */
 record PostingPage(JobCard card, boolean closed, List<FilterRow> rows, List<String> techStack,
                    boolean workModeOnlyOnTheBoard, String text, MarkedJob mark, MarkedJob similar) {
+
+    /** Without filters there is nothing to compare: the page only says what is in the ad. */
+    public boolean isCompared() {
+        return rows.stream().anyMatch(row -> row.answer() != Answer.NOT_USED);
+    }
 }

@@ -26,6 +26,7 @@ public class Company {
     private Instant lastSyncedAt; // null if never synced
     private Instant failingSince; // null while the sync works
     private Instant lastFailedAt;
+    private Integer openings; // on its job board at the last sync, before leaving any out. Null if never counted
 
     protected Company() {
         // for JPA
@@ -39,6 +40,7 @@ public class Company {
         lastSyncedAt = message.lastSyncedAt();
         failingSince = message.failingSince();
         lastFailedAt = message.lastFailedAt();
+        openings = message.openings();
     }
 
     /** For how many full days the sync has been failing, 0 if it works. */
@@ -76,5 +78,9 @@ public class Company {
 
     public Instant getLastFailedAt() {
         return lastFailedAt;
+    }
+
+    public Integer getOpenings() {
+        return openings;
     }
 }

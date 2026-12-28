@@ -18,9 +18,12 @@ flowchart LR
 
 | Service | What it does | Its tables |
 |---|---|---|
-| Collection | Downloads the ads, drops the ones that are not for us, notices what is new, changed or closed | company, job_posting |
+| Collection | Downloads the ads, drops the ones that are not for us, notices what is new, changed or closed. Then it turns itself off | company, job_posting |
 | Reading | Keeps its own list of the ads to read, has Claude read them, respects the limits | reading, analysis_day, reading_block, reading_block_posting, and the ones of the quality check |
-| Site | Shows the ads with the filters | analysis, and later its own copy of the ads |
+| Site | Shows the ads with the filters, and keeps accounts and marked jobs | its own copy of company and job_posting, analysis, reading_status, account, saved_job |
+
+In the code each one is a module of Maven (`collection`, `reading`, `site`), and `common` has what they share, first of all the messages.
+No module can use the code of another one: they know only `common`.
 
 ## Decisions
 
@@ -49,25 +52,23 @@ Goal of all of them: get hired by a product company, spending little. Between tw
 
 ## How it works
 
-- **What travels.** Two topics: `jobfinder.postings` (an ad as it is now, with its text, open or closed) and `jobfinder.readings` (what Claude found in it).
-  A message is a picture of the whole thing, not "what changed": whoever gets it needs nothing else, and getting it twice does no harm.
-- **No ad is lost.** The collection writes down, next to each ad, the last version it sent. After every sync it sends the ads whose version is different, and writes
-  it down only when Kafka says "I have it". If Kafka is down the ad stays different, and it goes at the next hourly check. The reading does the same with its answers.
-  This is called the outbox pattern; here the outbox is a column, not one more table.
+- **What travels.** Three topics: `jobfinder.companies` (how the sync of a company is going), `jobfinder.postings` (an ad as it is now, with its text, open or closed)
+  and `jobfinder.readings` (what Claude found in it). A message is a picture of the whole thing, not "what changed": whoever gets it needs nothing else,
+  and getting it twice does no harm.
+- **No ad is lost.** The collection counts, next to each ad, how many times it changed and which of these changes it has sent. After every sync it sends the ads
+  with something new, and writes it down only when Kafka says "I have it". If Kafka is down the ad stays to be sent, and it goes at the next start, within an hour. The reading does the same with its answers.
+  This is called the outbox pattern; here the outbox is two columns, not one more table.
 - **No ad is paid twice.** The reading has one row for each ad, with the version of the text. A message with a version it already has changes nothing.
   The only gap is the one decided above: Claude has answered, and the answer is not saved yet.
 - **Why the reading has a list and does not read straight from Kafka.** Kafka gives the messages in order of arrival. Our rules want the newest first, 50 a day, and the blocks.
   So Kafka delivers, and the list decides.
 - **An ad that changes while Claude reads it.** The answer is saved for the old text, and the new text waits its turn. So the collection and the reading do not wait for each other any more.
+- **The order of the messages does not matter for the site.** Ads and answers are on different topics, so an answer can arrive before its ad, or before the new text of the ad.
+  The site keeps what it cannot show yet (`reading_status`) and joins it when the rest arrives. The result is the same in any order, and also if everything arrives twice.
+- **An open ad sends no message at every sync.** It would be 1,600 messages twice a day to say "still there". The company says when its last good sync was, and that holds for all its open ads.
 - **When it reads.** The reading looks at its list every hour, 10 minutes past. It does not know when a sync ends.
 - **Kafka keeps the last message of every ad, forever** (a "compacted" topic). A service that starts from zero reads the topic from the beginning and has all the ads.
 - **One partition for each topic.** All the messages stay in order, and the numbers are tiny. Accepted downside: only one copy of a service works on a topic at a time.
-
-## The switch
-
-`jobfinder.kafka.enabled`, off by default and online. Off: the same messages go straight from one part of the app to the other, without Kafka. On: they go through Kafka.
-The rest of the code is the same, so going back is one setting. When the switch moves, everything is sent again once, on its own: in the trial one message was
-still inside Kafka when it was switched off, and that ad was missing. It costs nothing, because what was already read stays read.
 
 ## If something stops
 
@@ -76,13 +77,14 @@ still inside Kafka when it was switched off, and that ad was missing. It costs n
 | The collection, halfway | The company in progress is undone and tried again. The ads not sent yet go at the next check |
 | Kafka | The ads and the answers wait in the database, and an ERROR sends me an email. They go when it is back |
 | The reading | The messages wait in Kafka. Its list and its limits are in the database, so it goes on from there |
-| The site | The other two go on. The answers wait in Kafka |
+| The site | The other two go on. The ads and the answers wait in Kafka |
+| Kafka, while a service starts | It starts anyway: the site shows the ads it already has |
 | The database | Everything that uses it stops, and the messages are tried again until it is back |
 | A message that cannot be used | Tried 3 more times, then left out with an ERROR, so it does not block the ones after it |
 
 ## Online
 
-Ready in `infra/`, **not launched**. Launching it costs about 14 dollars a month.
+Ready, **not launched**. Launching it costs about 14 dollars a month.
 
 ```mermaid
 flowchart LR
@@ -100,13 +102,14 @@ flowchart LR
 
 The three databases are on the same machine, each with its own user and password: who enters one cannot enter the others.
 
-- **The collection starts every hour**, not only at 07:00 and 19:00. Why: today too the app checks every hour, so a company that failed, or an ad that could not be sent,
-  is tried again soon. When there is nothing to do it turns itself off at once.
+- **The ads are downloaded only at 07:00 and 19:00**, as always. The collection starts every hour for two other reasons: to try again the companies that failed, and to send the
+  messages that could not be sent. If there is nothing to do it turns itself off at once. A company that was never counted or synced is synced at the first start.
 - **An alarm if the collection has not finished for 3 hours.** Why: a service that is off most of the time can stay off without anybody noticing.
   Its last log line, `Collection finished`, is what the alarm counts.
 - **An alarm if the reading does not answer for 10 minutes.** An ERROR of any of the three sends the same email as today.
 - **When the reading is updated, the old copy stops before the new one starts.** Why: never two copies that read the same ad. The messages wait in Kafka for a minute.
-- **The addresses of my commands do not change:** the load balancer sends `/analysis` and `/analyses` to the reading.
+- **The addresses of my commands do not change:** the load balancer sends `/analysis` to the reading. `/analyses` shows facts, so it stays in the site. `/sync` is gone: a sync by hand is a start of the
+  collection (with `jobfinder.sync.everything=true` it takes all the companies).
 - **One Confluent key for the three services**, which can use only names that start with `jobfinder.`. Why: one key to renew instead of three.
   Accepted downside: if it is stolen, all the messages can be read and written. They are public ads, and there is no user data in them.
 - **The Confluent cluster cannot grow** (maximum 1 unit). Why: the first unit is free, each other one is about 100 dollars a month.
@@ -114,32 +117,36 @@ The three databases are on the same machine, each with its own user and password
 
 ### The order on the day
 
-1. (me) Update `1-access.yaml` by hand in the AWS console, as the first time: the role of the clock and the new permissions.
-2. (me) [The Confluent account](../infra/confluent.md), up to the key saved on AWS.
-3. `3-foundation.yaml` again (it keeps more versions, because now they are of three services), then `infra/create-databases.sh`.
-4. The site goes through Kafka: `infra/deploy-app.sh`.
-5. The reading and the collection: push, so GitHub publishes them, then `infra/deploy-services.sh`. Never while a block is being read.
+Between 07:00 and 19:00, never while a block is being read. The site never stops, and nobody pays Claude.
+
+| | Who | Step | How to go back |
+|---|---|---|---|
+| 0 | me | Some days before: the keys of the login ([how](../infra/README.md#login-with-google-and-github)). They are not on AWS yet, and step 5 stops without them | Delete them on Google and GitHub |
+| 1 | me | Update `1-access.yaml` by hand in the AWS console, as the first time: the role of the clock and the new permissions | Nothing to do: they are only permissions |
+| 2 | me | [The Confluent account](../infra/confluent.md), up to the key saved on AWS | Delete the cluster |
+| 3 | Claude Code | `3-foundation.yaml` again (it keeps the images of three services), then `infra/create-databases.sh`, and a manual copy of the database | Nothing to do: the new databases are empty |
+| 4 | Claude Code, after my yes | Merge and push. GitHub publishes the three images and puts the new site online, with the same ads as before. From here nobody downloads ads until step 8 | The previous version of the site: tried, it works on the changed tables |
+| 5 | Claude Code | `infra/deploy-app.sh`: the site connects to Kafka, and loses the Claude key | The same as step 4 |
+| 6 | Claude Code | `infra/deploy-services.sh`: the reading on, the collection ready with its clock off | Delete the stack `jobfinder-services` |
+| 7 | Claude Code | `infra/move-data.sh`: ads and readings in the new databases, with the same numbers. The site is only read | Empty the two new databases and do it again |
+| 8 | Claude Code | `infra/deploy-services.sh --on`: the collection starts, and sends everything to the other two once | `--off`: the site stays online with the ads it has |
+| 9 | both | Checks: the same jobs on the site, the emails, a new ad after 19:00 | |
+
+After step 8 the way back is no longer the old version: the new ads have no number of the job board in the site, so the old app would save them twice. If something is wrong the clock goes off,
+the site stays online, and the problem is fixed. The copy of step 3 is the last resort.
 
 ### Checked, and not
 
-- Checked on my PC, for free: the files with the official checker; the two databases on a real PostgreSQL (each user enters only its own);
-  the test of the key and the app itself on a Kafka that asks for a key and gives only those permissions;
-  the script of the keys with made-up keys; the services on a fake AWS.
-- Not checked: the clock and the alarms (the fake AWS does not know them), the permissions on the real AWS, and everything on the real Confluent, the number of connections included.
+- Checked on my PC on 28 December 2026, for free, with 1,610 real ads collected by the old app and made-up readings: the whole order above, without AWS.
+  154 companies and 1,610 ads moved in 2 seconds. After everything was sent again, the ads, the facts, the marks of the users and the home page were identical; only one company had a newer date, because its
+  sync was really tried again.
+  A second run of the move is refused. The new site starts also with Kafka down, in 16 seconds. The old version starts again on the changed database.
+- Checked before: the files with the official checker; the two databases on a real PostgreSQL (each user enters only its own); the test of the key on a Kafka that asks
+  for a key and gives only those permissions; the services on a fake AWS.
+- Not checked: the clock and the alarms (the fake AWS does not know them), the permissions on the real AWS, the scripts of steps 5-8 on the real AWS, and everything on
+  the real Confluent, the number of connections included.
 
-### Still missing, after the login is in main
+## After the launch
 
-- The three modules, the site's copy of the ads, the separate databases in the code, and moving the data already there.
-- The collection that does its work, writes `Collection finished` and turns itself off.
-- GitHub that publishes three images (`reading-<commit>`, `collection-<commit>`) and updates the reading.
-- `deploy-app.sh` must check that the Confluent key is there, and the site must lose the Claude key.
-
-## The steps
-
-1. **Every part touches only its tables.** Collection and reading: done. The site still reads the ads from the tables of the collection: it gets its own copy after the login is in main,
-   because the two works touch the same files.
-2. **Kafka on my PC and in the tests.** Done for the ads and for the answers.
-3. Permissions on AWS and the Confluent account. **The files and [the guide](../infra/confluent.md) are ready**, nothing is launched. From the launch it costs money.
-4. The reading becomes a service of its own, next to the app. Never while a block is being read.
-5. The same for the collection.
-6. The old code and the old columns go away.
+The site still has the tables and columns that belong to the other two now (reading_block, analysis_day, the ones of the quality check, external_id...). They are deleted some days later, with a migration
+of its own: until then they are the way back.

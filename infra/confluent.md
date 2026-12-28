@@ -77,8 +77,8 @@ It worked if the last line is `/jobfinder/kafka-secret saved`. Now the page with
 - **The key is about to expire:** step 4 with the same service account (the permissions are already there), then step 6 with `-NewConfluentKey`.
   When the services are back, delete the old key on Confluent.
 - **What it costs:** "Billing & payment". Expected: 0 for the cluster, some cents for the data.
-- **Turning it off:** first the services go back to working without Kafka ([the switch](../docs/07-services.md#the-switch)), then delete the cluster.
-  No ad is lost: Kafka only carries them, and they are all in the databases.
+- **Turning it off:** the services wait for Kafka to come back, and the site stays online with the ads it has. No ad is lost: Kafka only carries them, and they are all in the
+  databases. To go on without Confluent, another Kafka is needed: only the address and the key change.
 
 ## Where this comes from
 

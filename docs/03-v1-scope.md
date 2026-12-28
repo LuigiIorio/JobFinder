@@ -24,7 +24,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Beta: the app goes online with the automatic reading still off, until the quality check. The "How JobFinder works" page says it openly, with a "Beta" label and one line: new jobs are collected, but they wait to be read.
   Why: the app is online early, and no money is spent before I know that the analysis is good enough.
   What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
-- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), number of postings waiting for analysis (R12), warning on changed postings (R13), posting page with the table of my filters (R14).
+- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), warning on changed postings (R13), posting page with the table of my filters (R14).
 - Quality: 50 postings, 13 judged by me and 37 by a second AI, compared with the answers of the app ([rules and result](#quality-check-the-rules-28-december-2026)). They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
   The last 20 of the 50 were chosen to cover the hard cases: a local language required (Greek, German, Spanish) or only welcome, an ad written in French,
   remote jobs, a work permit or a residence required, and titles that say one level while the years say another.
@@ -81,8 +81,9 @@ The smallest version that works end to end: it collects real postings, analyzes 
   the answers of the app or by an AI, and the new sentence on where one must live was added at the end. So the old ads are read in blocks, and each block is checked.
 
 ## Online: decisions (27 December 2026)
-- Commands and service pages are behind a password, with Spring Security: `POST /sync`, `POST /analysis`, `POST /analysis/comparison`,
+- Commands and service pages are behind a password, with Spring Security: `POST /analysis`, `POST /analysis/comparison`,
   `GET /analyses` and `GET /companies/failing`. The pages for the visitors stay open.
+  Changed with the three services: `POST /sync` is gone, because a sync is a start of the collection ([services](07-services.md#online)).
   Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is what
   Java backends use, so I want to learn it.
   Online the command cannot raise the limit of 50 postings a day: it changes only in the settings (the blocks of old postings have their own maximum, 04-domain-model.md). So even somebody who finds the password
@@ -174,6 +175,17 @@ The smallest version that works end to end: it collects real postings, analyzes 
   The commands behind my password stay as they were, on a separate door: a user of the site can never start one.
 - Only the cookies that the site needs, so there is no banner.
 - Without the keys of Google and GitHub the login is off: no "Hide", and "Apply" only opens the ad. The rest of the site works as before. So the code can go online before the keys.
+
+## Site review: decisions (28 December 2026)
+- The home page says what the app does and how much it works, not how much is still to do ([R19](02-requirements.md#first-look-r19)).
+  Why: a recruiter who opens it from my CV decides in 10 seconds. "1,514 postings waiting for analysis" was the first number they saw.
+  Rejected: keeping that number on the page. "Beta" and its explanation already say honestly that something is missing.
+- The openings on each job board are counted at every sync and saved with the company.
+  Why: until now the number was only in the log, and the site must not show a number written by hand.
+- The filters say what happens to the jobs, instead of strict, weak and off. Why: nobody should need the guide to try a filter.
+- One card for the same job in many places ([R20](02-requirements.md#the-same-job-in-many-places-r20)). Why: 95 cards were 70 different jobs, and one of them was there eight times.
+  The ads are put together only when the page is made. Nothing changes in the database, so a mark is always for one ad.
+  Rejected: company and title only, because it would hide different jobs behind one title. Rejected: one mark for all the places, because who says no to Dublin can say yes to Madrid.
 
 ## After v1
 - Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.

@@ -8,13 +8,13 @@ One line per choice: what we use and why. A new technology is added only when a 
 |---|---|---|
 | Language | Java 25 | Latest LTS, and the language I already work with |
 | Backend | Spring Boot 4 (REST API) | The standard for Java backends in Europe |
-| Code structure | Packages by feature (e.g. company, posting, sync), with controller, service, repository and entity inside each | A modular monolith: each module can become its own service. Collection and reading already talk only with messages ([services](07-services.md)) |
+| Code structure | Three services in one repository, each a Maven module (`collection`, `reading`, `site`), plus `common` for what they share. Packages by feature inside each (company, posting, sync), with controller, service, repository and entity | It started as a modular monolith, and the modules became services ([why](07-services.md)). One repository: a change in a message is one commit |
 | Build | Maven (wrapper pinned to 3.9) | IntelliJ cannot import Maven 3.10 reliably yet |
-| Messages between the parts | Kafka, with Spring for Apache Kafka. In Docker on my PC, on Confluent Cloud online. Off for now, behind a setting | It keeps the messages when a part is down, and it lets the parts become services of their own ([why and how](07-services.md)) |
+| Messages between the parts | Kafka, with Spring for Apache Kafka. In Docker on my PC, on Confluent Cloud online | It keeps the messages when a service is down ([why and how](07-services.md)) |
 | Database | PostgreSQL | Relational data with unique constraints; free and widely used |
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |
 | Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...). During an update the old and the new version of the app run together for a while, so a migration must not break the old one |
-| Automatic sync | Spring scheduler (@Scheduled) | Already part of Spring: nothing to install for two syncs a day |
+| Automatic sync | EventBridge Scheduler of AWS starts the collection every hour | The collection is paid only for the minutes it works. The reading and the site, always on, use the scheduler of Spring |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device |
 | API docs | Swagger (OpenAPI), with springdoc: `/swagger-ui.html` | API documentation generated from the code. The page is public, so recruiters and developers can see and try the API. The commands behind the password show a lock, and without the password they answer 401. A test checks that the locks are where the password is really asked |
@@ -22,7 +22,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL and a real Kafka |
 | Containers | Docker | Same environment on my PC, in CI and in production |
 | HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |
-| Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
+| Local database | spring-boot-docker-compose | Starts PostgreSQL and Kafka automatically with the first service during development |
 | Security | Spring Security | A password protects the commands that spend money and the service pages. The standard in Java backends |
 | Login | Spring Security OAuth2, with Google and GitHub | No passwords to keep. The standard way in Java backends |
 | Sessions | Spring Session, in PostgreSQL | Who is logged in survives an update, and every copy of the app knows it. No Redis: nothing more to run or to pay |
@@ -116,5 +116,5 @@ At this price the other 1,530 postings cost about 29 dollars.
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security (with the login), Spring Session, Spring Boot Actuator, Swagger (springdoc), Kafka (off by default), Docker image of the app
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security (with the login), Spring Session, Spring Boot Actuator, Swagger (springdoc), Kafka, one Docker image for each service
 - Online on AWS since 27 December 2026: ECS Fargate, RDS, a load balancer with https, CloudFormation, and the automatic update from GitHub Actions

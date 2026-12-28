@@ -111,7 +111,7 @@ Companies publish one ad for each city, and sometimes on two job boards. JobFind
 
 **The spending limit lives in the database.**
 At most 50 paid readings a day, even after a restart or with more copies of the app. The old ads are read in blocks, each with its own maximum in dollars.
-So a bug costs a few dollars, not a surprise bill.
+So a bug cannot become a surprise bill.
 *Trade-off:* when many new ads arrive together, some wait for the next day.
 
 **Gentle with the job boards.**
@@ -126,7 +126,7 @@ until somebody noticed.
 **Infrastructure as code, updates without downtime.**
 The AWS setup is written in CloudFormation, and every push with green tests goes online on its own. The new version of the site starts next to the old one,
 opens its own pages to warm up, and only then gets the visitors. In two real updates, with one request a second, the site answered 1,076 times out of 1,076.
-*Trade-off:* it costs about three times as much as a single server.
+*Trade-off:* everything together costs about 84 dollars a month, about four times as much as a single server.
 
 The full reasoning, with the options I rejected and their prices: [scope, companies and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),
 [tech choices](docs/05-tech-stack.md), [services and Kafka](docs/07-services.md), [AWS setup](infra/README.md).

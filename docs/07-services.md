@@ -140,6 +140,7 @@ the site stays online, and the problem is fixed. The copy of step 3 is the last 
 - Checked on my PC on 28 December 2026, for free, with 1,610 real ads collected by the old app and made-up readings: the whole order above, without AWS.
   154 companies and 1,610 ads moved in 2 seconds. After everything was sent again, the ads, the facts, the marks of the users and the home page were identical; only one company had a newer date, because its
   sync was really tried again.
+  Repeated after the last changes of the site, from the version that is online today, with 1,600 made-up ads: everything identical.
   A second run of the move is refused. The new site starts also with Kafka down, in 16 seconds. The old version starts again on the changed database.
 - Checked before: the files with the official checker; the two databases on a real PostgreSQL (each user enters only its own); the test of the key on a Kafka that asks
   for a key and gives only those permissions; the services on a fake AWS.

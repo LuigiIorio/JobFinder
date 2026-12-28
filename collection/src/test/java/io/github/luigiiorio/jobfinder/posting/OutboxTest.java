@@ -15,6 +15,7 @@ import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyMessage;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
+import io.github.luigiiorio.jobfinder.message.KafkaServer;
 import io.github.luigiiorio.jobfinder.message.Messages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,9 @@ class OutboxTest {
 
     @MockitoBean
     Messages messages;
+
+    @MockitoBean
+    KafkaServer kafkaServer;
 
     @BeforeEach
     @AfterEach

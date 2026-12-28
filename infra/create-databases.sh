@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the databases of the reading and of the collection on the machine that is already on, each with a user that sees only its own.
-# To run once, after save-service-keys.ps1. A second run changes nothing, except the two passwords: it sets the saved ones again.
+# To run once, after save-service-passwords.sh. A second run changes nothing, except the two passwords: it sets the saved ones again.
 set -euo pipefail
 export AWS_PROFILE="${AWS_PROFILE:-jobfinder}" AWS_REGION="${AWS_REGION:-eu-north-1}" AWS_PAGER=""
 export MSYS_NO_PATHCONV=1 # Git Bash on Windows would turn names such as /jobfinder/app into folders of the PC

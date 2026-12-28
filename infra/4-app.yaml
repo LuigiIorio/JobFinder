@@ -129,15 +129,15 @@ Resources:
             - {Name: SPRING_DATASOURCE_USERNAME, Value: jobfinder}
             - Name: SPRING_DATASOURCE_URL
               Value: !Sub ['jdbc:postgresql://${Host}:5432/jobfinder?sslmode=require', {Host: !ImportValue jobfinder-database-host}]
-            # confluent: the address and the keys of Kafka online, common-confluent.properties
-            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,confluent'}
-          Secrets:
+            # kafka: how to reach Kafka online, common-kafka.properties
+            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,kafka'}
             - Name: KAFKA_ADDRESS
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-address
-            - Name: KAFKA_KEY
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-key
-            - Name: KAFKA_SECRET
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-secret
+              Value: !Sub ['kafka.${Name}:9092', {Name: !ImportValue jobfinder-domain-name}]
+          Secrets:
+            - Name: KAFKA_PASSWORD
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-password
+            - Name: KAFKA_CERTIFICATE
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-certificate
             - Name: SPRING_DATASOURCE_PASSWORD
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/db-password
             - Name: ADMIN_PASSWORD

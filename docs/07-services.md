@@ -38,11 +38,12 @@ The rule behind all of them: spend little, and between two valid solutions take 
   Why: every service has its own data, as in real microservices, without paying three machines.
   Accepted downside: the site keeps a copy of the ads, which can be some seconds late. If the machine stops, all three stop.
   Rejected: one shared database (the simplest, but a change in a table can break two services) and one machine for each (about 14 dollars more each).
-- **Kafka on Confluent Cloud online, in Docker on my PC and in the tests** (0 dollars, then cents for the data).
-  Why: somebody else keeps it running, it is in Stockholm like the app, and the messages stay after a restart.
-  Accepted downside: one more account and one more key, with another company, and the price can change.
-  Rejected: a container of ours on AWS (19.50 dollars, and it empties at every restart), a small server of ours (17 dollars, and the updates are my job)
-  and MSK, the Kafka of AWS (71 dollars, and it needs the paid plan of AWS).
+- **Kafka online on a small server of ours on AWS (EC2), in Docker on my PC and in the tests** (about 11 dollars a month: server 6.3, address 3.7, disk 0.8).
+  Why: it is the cheapest one that we can have now, and it stays next to the services, on the same private network.
+  Accepted downside: one server, so if it stops the new ads wait. It takes care of itself (below), and it can be made again from zero with one command.
+  The first choice was **Confluent Cloud** (0 dollars, then cents for the data, and somebody else keeps it running), but on 28 December 2026 it did not accept new accounts.
+  It stays the alternative: only the address, the password and two lines of settings change ([how](../infra/confluent.md)).
+  Rejected: a container on Fargate (19.50 dollars, and it empties at every restart) and MSK, the Kafka of AWS (71 dollars, and it needs the paid plan of AWS).
 - **If the reading stops while Claude is answering, the ad is read again on its own**, as today.
   Why: the simplest, and no ad waits for me. Accepted downside: that one ad can be paid twice, about 2 cents each time.
   Rejected: putting it in "needs review" (never paid twice, but it waits for me) and sending the ads to Claude in groups (half the price, and the answers can be
@@ -67,6 +68,9 @@ The rule behind all of them: spend little, and between two valid solutions take 
   The site keeps what it cannot show yet (`reading_status`) and joins it when the rest arrives. The result is the same in any order, and also if everything arrives twice.
 - **An open ad sends no message at every sync.** It would be 1,600 messages twice a day to say "still there". The company says when its last good sync was, and that holds for all its open ads.
 - **When it reads.** The reading looks at its list every hour, 10 minutes past. It does not know when a sync ends.
+- **If Kafka is lost with its disk, nothing is lost.** Every Kafka has an id. The collection and the reading keep in their database the id of the one that got their messages. When another one
+  answers, it is empty: they create the topics and send everything again, at their next check, within an hour. The databases are the truth, Kafka only carries.
+  Why: so the disk needs no copies, and "delete the server and make it again" solves every problem. Accepted downside: some thousands of messages that the site already knows, twice.
 - **Kafka keeps the last message of every ad, forever** (a "compacted" topic). A service that starts from zero reads the topic from the beginning and has all the ads.
 - **One partition for each topic.** All the messages stay in order, and the numbers are tiny. Accepted downside: only one copy of a service works on a topic at a time.
 
@@ -78,13 +82,14 @@ The rule behind all of them: spend little, and between two valid solutions take 
 | Kafka | The ads and the answers wait in the database, and an ERROR sends me an email. They go when it is back |
 | The reading | The messages wait in Kafka. Its list and its limits are in the database, so it goes on from there |
 | The site | The other two go on. The ads and the answers wait in Kafka |
+| The server of Kafka, for good | A new one is made from zero, and the services send everything again on their own |
 | Kafka, while a service starts | It starts anyway: the site shows the ads it already has |
 | The database | Everything that uses it stops, and the messages are tried again until it is back |
 | A message that cannot be used | Tried 3 more times, then left out with an ERROR, so it does not block the ones after it |
 
 ## Online
 
-Ready, **not launched**. Launching it costs about 14 dollars a month.
+Ready, **not launched**. Launching it costs about 25 dollars a month: 14 for the services and 11 for Kafka.
 
 ```mermaid
 flowchart LR
@@ -92,7 +97,7 @@ flowchart LR
     LB --> S[Site, always on]
     LB -->|only my commands| R[Reading, always on]
     T[Clock, every hour] -->|turns on| C[Collection, some minutes]
-    S <--> K[[Kafka on Confluent]]
+    S <--> K[[Kafka, a small server]]
     R <--> K
     C --> K
     S --> D1[(site)]
@@ -110,10 +115,14 @@ The three databases are on the same machine, each with its own user and password
 - **When the reading is updated, the old copy stops before the new one starts.** Why: never two copies that read the same ad. The messages wait in Kafka for a minute.
 - **The addresses of my commands do not change:** the load balancer sends `/analysis` to the reading. `/analyses` shows facts, so it stays in the site. `/sync` is gone: a sync by hand is a start of the
   collection (with `jobfinder.sync.everything=true` it takes all the companies).
-- **One Confluent key for the three services**, which can use only names that start with `jobfinder.`. Why: one key to renew instead of three.
-  Accepted downside: if it is stolen, all the messages can be read and written. They are public ads, and there is no user data in them.
-- **The Confluent cluster cannot grow** (maximum 1 unit). Why: the first unit is free, each other one is about 100 dollars a month.
-  Accepted downside: over 20 connections Confluent can refuse some, and the messages wait. The app as it is now uses 8 on my PC.
+- **The server of Kafka** (`infra/6-kafka.yaml`): the smallest one that the Free plan allows (1 GB of memory, Kafka uses about 400 MB), with a disk of 10 GB.
+  - Closed to the internet: only the three services can call it, with a password, on an encrypted connection. Nobody can enter the server, not even me: its log is on AWS.
+  - A message is on the disk before Kafka says "I have it", so a power cut loses nothing.
+  - It starts again on its own after a crash, and if the machine under it breaks AWS moves it. Every Sunday at 03:30 (UTC) it installs the updates of the system and restarts. A new version of Kafka
+    is a change of number and `infra/deploy-kafka.sh`, which makes the server again from zero.
+  - An email if it does not answer for 15 minutes, and one if the disk is full for more than 80%.
+- **One password of Kafka for the three services.** Why: they are all mine, and one is simpler than three.
+  Accepted downside: if it is stolen, all the messages can be read and written, but only from inside our network. They are public ads, and there is no user data in them.
 
 ### The order on the day
 
@@ -121,10 +130,10 @@ Between 07:00 and 19:00, never while a block is being read. The site never stops
 
 | | Who | Step | How to go back |
 |---|---|---|---|
-| 0 | me | Some days before: the keys of the login ([how](../infra/README.md#login-with-google-and-github)). They are not on AWS yet, and step 5 stops without them | Delete them on Google and GitHub |
-| 1 | me | Update `1-access.yaml` by hand in the AWS console, as the first time: the role of the clock and the new permissions | Nothing to do: they are only permissions |
-| 2 | me | [The Confluent account](../infra/confluent.md), up to the key saved on AWS | Delete the cluster |
-| 3 | Claude Code | `3-foundation.yaml` again (it keeps the images of three services), then `infra/create-databases.sh`, and a manual copy of the database | Nothing to do: the new databases are empty |
+| 0 | me | The keys of the login, saved on 28 December 2026. The login is already on | |
+| 1 | me | One line in CloudShell: it updates `1-access.yaml` (new permissions, and the role of the Kafka server) and runs `infra/save-service-passwords.sh`, which makes up the passwords and saves them without showing them | Nothing to do: they are only permissions and passwords |
+| 2 | Claude Code | A manual copy of the database, `3-foundation.yaml` again (it keeps the images of three services), then `infra/create-databases.sh` | Nothing to do: the new databases are empty |
+| 3 | Claude Code | `infra/deploy-kafka.sh`: the server of Kafka. From here it costs | Delete the stack `jobfinder-kafka` |
 | 4 | Claude Code, after my yes | Merge and push. GitHub publishes the three images and puts the new site online, with the same ads as before. From here nobody downloads ads until step 8 | The previous version of the site: tried, it works on the changed tables |
 | 5 | Claude Code | `infra/deploy-app.sh`: the site connects to Kafka, and loses the Claude key | The same as step 4 |
 | 6 | Claude Code | `infra/deploy-services.sh`: the reading on, the collection ready with its clock off | Delete the stack `jobfinder-services` |
@@ -133,7 +142,7 @@ Between 07:00 and 19:00, never while a block is being read. The site never stops
 | 9 | both | Checks: the same jobs on the site, the emails, a new ad after 19:00 | |
 
 After step 8 the way back is no longer the old version: the new ads have no number of the job board in the site, so the old app would save them twice. If something is wrong the clock goes off,
-the site stays online, and the problem is fixed. The copy of step 3 is the last resort.
+the site stays online, and the problem is fixed. The copy of step 2 is the last resort.
 
 ### Checked, and not
 
@@ -142,10 +151,12 @@ the site stays online, and the problem is fixed. The copy of step 3 is the last 
   sync was really tried again.
   Repeated after the last changes of the site, from the version that is online today, with 1,600 made-up ads: everything identical.
   A second run of the move is refused. The new site starts also with Kafka down, in 16 seconds. The old version starts again on the changed database.
-- Checked before: the files with the official checker; the two databases on a real PostgreSQL (each user enters only its own); the test of the key on a Kafka that asks
-  for a key and gives only those permissions; the services on a fake AWS.
-- Not checked: the clock and the alarms (the fake AWS does not know them), the permissions on the real AWS, the scripts of steps 5-8 on the real AWS, and everything on
-  the real Confluent, the number of connections included.
+- The server of Kafka, checked on my PC on the same day: its real start script on the same system (Amazon Linux), with 1 GB of memory, a made-up store for the passwords, and 1,600 made-up ads.
+  Server killed in the middle of the sending: the ads already taken were still there, Kafka came back on its own, and the others went at the next run.
+  Server deleted with its disk, while the site had not read 200 changed ads yet: a new one was made, everything was sent again, and the databases were identical.
+- Checked before: the files with the official checker; the two databases on a real PostgreSQL (each user enters only its own); the services on a fake AWS.
+- Not checked: the clock and the alarms (the fake AWS does not know them), the permissions on the real AWS, the scripts of steps 2-8 on the real AWS, and the Kafka server on a real machine of AWS
+  (there it has an ARM processor, on my PC not).
 
 ## After the launch
 

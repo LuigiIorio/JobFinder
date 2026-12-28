@@ -19,6 +19,7 @@ import java.util.List;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
+import io.github.luigiiorio.jobfinder.message.KafkaServer;
 import io.github.luigiiorio.jobfinder.message.Messages;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +64,9 @@ class AnalysisServiceTest {
 
     @MockitoBean
     Messages messages;
+
+    @MockitoBean
+    KafkaServer kafkaServer;
 
     @MockitoBean
     ClaudeClient claudeClient;

@@ -59,7 +59,9 @@ Resources:
           # Time to finish the ad that Claude is reading, before AWS stops it
           StopTimeout: 60
           Environment:
-            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,confluent'}
+            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,kafka'}
+            - Name: KAFKA_ADDRESS
+              Value: !Sub ['kafka.${Name}:9092', {Name: !ImportValue jobfinder-domain-name}]
             - {Name: SPRING_DATASOURCE_USERNAME, Value: jobfinder_reading}
             - Name: SPRING_DATASOURCE_URL
               Value: !Sub ['jdbc:postgresql://${Host}:5432/jobfinder_reading?sslmode=require', {Host: !ImportValue jobfinder-database-host}]
@@ -73,12 +75,10 @@ Resources:
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/admin-password
             - Name: ANTHROPIC_API_KEY
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/anthropic-api-key
-            - Name: KAFKA_ADDRESS
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-address
-            - Name: KAFKA_KEY
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-key
-            - Name: KAFKA_SECRET
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-secret
+            - Name: KAFKA_PASSWORD
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-password
+            - Name: KAFKA_CERTIFICATE
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-certificate
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -190,7 +190,9 @@ Resources:
           Essential: true
           StopTimeout: 60
           Environment:
-            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,confluent'}
+            - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,kafka'}
+            - Name: KAFKA_ADDRESS
+              Value: !Sub ['kafka.${Name}:9092', {Name: !ImportValue jobfinder-domain-name}]
             - {Name: SPRING_DATASOURCE_USERNAME, Value: jobfinder_collection}
             - Name: SPRING_DATASOURCE_URL
               Value: !Sub ['jdbc:postgresql://${Host}:5432/jobfinder_collection?sslmode=require', {Host: !ImportValue jobfinder-database-host}]
@@ -198,12 +200,10 @@ Resources:
           Secrets:
             - Name: SPRING_DATASOURCE_PASSWORD
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/collection-db-password
-            - Name: KAFKA_ADDRESS
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-address
-            - Name: KAFKA_KEY
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-key
-            - Name: KAFKA_SECRET
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-secret
+            - Name: KAFKA_PASSWORD
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-password
+            - Name: KAFKA_CERTIFICATE
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/kafka-certificate
           LogConfiguration:
             LogDriver: awslogs
             Options:

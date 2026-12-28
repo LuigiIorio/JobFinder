@@ -59,10 +59,11 @@ the site still shows the jobs it has. It started as one app.
 
 **Why Kafka?** It keeps the services apart. Each one can be updated, stopped and restarted without touching the others: its messages wait for it,
 and it goes on from where it was. And a new service can read all the ads again from the beginning, with no change to the others.
-*Trade-off:* one more system to run, so online it is a managed one (Confluent Cloud).
+*Trade-off:* one more system to run. Online it is one small server: if it stops, the new ads wait and the site stays up.
 
 **What if Kafka is down?** No ad is lost. Each service saves first in its own database, and marks a message as sent only when Kafka has it
 (outbox pattern). What is left goes at the next check, within an hour.
+If the Kafka server is lost with its disk, the services notice that the new one is empty, and send everything again.
 
 **What if a message arrives twice, or in the wrong order?** Nothing changes. A message is a full picture of the ad, not "what changed",
 and the site reaches the same result in any order. An ad whose facts are saved is not paid for again.
@@ -107,11 +108,11 @@ The full reasoning, with the options I rejected: [scope and hosting](docs/03-v1-
 | | |
 |---|---|
 | Backend | Java 25, Spring Boot 4 (Web MVC, Data JPA, Security, Actuator), Thymeleaf |
-| Messages | Kafka (Confluent Cloud) |
+| Messages | Kafka (on EC2) |
 | Database | PostgreSQL, one for each service, Flyway |
 | AI | Claude API |
 | Tests | JUnit, Mockito, Testcontainers (integration tests on a real PostgreSQL and a real Kafka) |
-| Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, RDS, load balancer, EventBridge Scheduler, CloudFormation) |
+| Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, EC2, RDS, load balancer, EventBridge Scheduler, CloudFormation) |
 | Structure | Three services in one Maven repository, with packages by feature |
 
 ## Status

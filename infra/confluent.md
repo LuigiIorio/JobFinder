@@ -1,5 +1,9 @@
 # The Confluent account, step by step
 
+**Not used now: it is the alternative.** On 28 December 2026 Confluent did not accept new accounts, so Kafka runs on a small server of ours ([why](../docs/07-services.md#decisions)).
+To move there one day: this guide, then in `common-kafka.properties` the user and the password become the key and the secret of Confluent, and the two lines of the certificate go away.
+The services see that it is a new Kafka and send everything again on their own. The two scripts named below were deleted: they are in the commit `2749177`.
+
 Confluent keeps Kafka running for us: the three services leave their messages there ([why](../docs/07-services.md#decisions)).
 All of this is done by hand, by the owner of the account. It takes about half an hour. The names of the buttons are those of 28 December 2026.
 

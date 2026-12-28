@@ -1,6 +1,6 @@
 package io.github.luigiiorio.jobfinder.message;
 
-/** Where the messages go. The names of the topics and of the groups start with "jobfinder.": the key of Confluent can use only those. */
+/** Where the messages go. The names of the topics and of the groups start with "jobfinder.". */
 public final class Topics {
 
     /** From the collection to the site. */

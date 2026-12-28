@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
+import io.github.luigiiorio.jobfinder.message.KafkaServer;
 import io.github.luigiiorio.jobfinder.message.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,15 +24,22 @@ public class Outbox {
     private final CompanyRepository companyRepository;
     private final JobPostingRepository jobPostingRepository;
     private final Messages messages;
+    private final KafkaServer kafkaServer;
 
-    public Outbox(CompanyRepository companyRepository, JobPostingRepository jobPostingRepository, Messages messages) {
+    public Outbox(CompanyRepository companyRepository, JobPostingRepository jobPostingRepository, Messages messages,
+            KafkaServer kafkaServer) {
         this.companyRepository = companyRepository;
         this.jobPostingRepository = jobPostingRepository;
         this.messages = messages;
+        this.kafkaServer = kafkaServer;
     }
 
     /** After every sync, also when there was nothing to sync. */
     public void sendChanged() {
+        kafkaServer.ifNew(() -> {
+            companyRepository.markAllToSend();
+            jobPostingRepository.markAllToSend();
+        });
         if (send("companies", companyRepository.findToSend(), this::sendCompany)) {
             send("postings", jobPostingRepository.findToSend(), this::sendPosting);
         }

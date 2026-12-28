@@ -25,4 +25,10 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     @Modifying
     @Query("update JobPosting p set p.changesSent = :change where p.id = :id")
     void markSent(Long id, int change);
+
+    /** Kafka is new: whatever was sent is to send again. */
+    @Transactional
+    @Modifying
+    @Query("update JobPosting p set p.changesSent = 0")
+    void markAllToSend();
 }

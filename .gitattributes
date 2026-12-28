@@ -4,3 +4,5 @@
 *.sh text eol=lf
 # Sent to the containers on AWS as they are
 infra/*.sql text eol=lf
+# The first one has inside the script that the Kafka server runs at its start
+infra/*.yaml text eol=lf

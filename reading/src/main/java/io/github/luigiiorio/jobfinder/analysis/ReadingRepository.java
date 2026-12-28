@@ -51,4 +51,10 @@ public interface ReadingRepository extends JpaRepository<Reading, Long> {
     @Modifying
     @Query("update Reading r set r.resultsSent = :result where r.postingId = :postingId")
     void markSent(Long postingId, int result);
+
+    /** Kafka is new: whatever was sent is to send again. */
+    @Transactional
+    @Modifying
+    @Query("update Reading r set r.resultsSent = 0")
+    void markAllToSend();
 }

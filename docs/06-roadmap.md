@@ -4,11 +4,11 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 
 ## Next
 
-1. **Login, with Applied and Hidden**: the code is in main, with the login off ([rules](02-requirements.md#login-r17), [decisions](03-v1-scope.md#login-decisions-28-december-2026)).
-   Without a login "Apply" only opens the ad. Missing: the keys of Google and GitHub (made by me), then `infra/deploy-app.sh` turns the login on.
+1. **Login, with Applied and Hidden**: online since 28 December 2026 ([rules](02-requirements.md#login-r17), [decisions](03-v1-scope.md#login-decisions-28-december-2026)).
+   Without a login "Apply" only opens the ad. Missing: my own try with Google and GitHub.
 2. **Three services with Kafka**: the collection, the reading and the site are separate services, each one with its own database ([decisions and how it works](07-services.md)).
-   The code is ready and tried on my PC with real ads, not online. Missing: the launch, on 28 December 2026 in the afternoon, step by step ([the order on the day](07-services.md#the-order-on-the-day)).
-   Needed first: the keys of the login (point 1), the update of `1-access.yaml` and the Confluent account, all made by me.
+   The code is ready and tried on my PC with real ads, not online. Missing: the launch, on 29 December 2026 at 10:00, step by step ([the order on the day](07-services.md#the-order-on-the-day)).
+   Kafka is on a small server of ours: Confluent did not accept new accounts. Needed first: one line in CloudShell, by me, for the permissions and the passwords.
    Some days after the launch: a migration that deletes the old tables of the site ([why not at once](07-services.md#after-the-launch)).
 3. **Reading of all the old ads**: in blocks of 50, 100, 200 and then all the others, each one checked by another model
    ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic`
@@ -44,8 +44,8 @@ Still open:
 
 - **End of January 2027, the Claude key expires**: create a new one and save it with `infra/save-secrets.ps1 -NewClaudeKey`
   ([how, and what happens if I forget](../infra/README.md#when-the-claude-key-expires)).
-- **About 23 February 2027, the AWS credits run out** (139.03 dollars left on 28 December 2026): decide before then whether to keep this setup (about 73 dollars a month with the three services) or a cheaper one.
-  Without a decision the site goes down. An email comes when 70 dollars are used, about 26 January ([details](03-v1-scope.md#online-decisions-27-december-2026)).
+- **About 15 February 2027, the AWS credits run out** (139.03 dollars left on 28 December 2026): decide before then whether to keep this setup (about 84 dollars a month with the three services and Kafka) or a cheaper one.
+  Without a decision the site goes down. An email comes when 70 dollars are used, about 21 January ([details](03-v1-scope.md#online-decisions-27-december-2026)).
 
 ## Done
 

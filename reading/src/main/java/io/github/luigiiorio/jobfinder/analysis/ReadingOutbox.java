@@ -1,5 +1,6 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
+import io.github.luigiiorio.jobfinder.message.KafkaServer;
 import io.github.luigiiorio.jobfinder.message.Messages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,15 +17,18 @@ class ReadingOutbox {
 
     private final ReadingRepository readingRepository;
     private final Messages messages;
+    private final KafkaServer kafkaServer;
 
-    ReadingOutbox(ReadingRepository readingRepository, Messages messages) {
+    ReadingOutbox(ReadingRepository readingRepository, Messages messages, KafkaServer kafkaServer) {
         this.readingRepository = readingRepository;
         this.messages = messages;
+        this.kafkaServer = kafkaServer;
     }
 
     /** A problem here never stops a round: what Claude said is already saved and paid. */
     void sendNew() {
         try {
+            kafkaServer.ifNew(readingRepository::markAllToSend);
             for (Long postingId : readingRepository.findToSend()) {
                 Reading reading = readingRepository.findById(postingId).orElseThrow();
                 messages.send(reading.message());

@@ -17,4 +17,10 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     @Modifying
     @Query("update Company c set c.changesSent = :change where c.id = :id")
     void markSent(Long id, int change);
+
+    /** Kafka is new: whatever was sent is to send again. */
+    @Transactional
+    @Modifying
+    @Query("update Company c set c.changesSent = 0")
+    void markAllToSend();
 }

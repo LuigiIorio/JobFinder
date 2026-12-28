@@ -15,8 +15,8 @@ esac
 
 # Without them the services would not start
 saved=$(aws ssm describe-parameters --query 'Parameters[].Name' --output text)
-for name in reading-db-password collection-db-password kafka-address kafka-key kafka-secret; do
-  grep -qw -- "/jobfinder/$name" <<< "$saved" || { echo "/jobfinder/$name is missing: run infra/save-service-keys.ps1 first" >&2; exit 1; }
+for name in reading-db-password collection-db-password kafka-password kafka-certificate; do
+  grep -qw -- "/jobfinder/$name" <<< "$saved" || { echo "/jobfinder/$name is missing: run infra/save-service-passwords.sh first" >&2; exit 1; }
 done
 
 # The version now online. GitHub changes it without telling CloudFormation: without this, an update would bring back an old one.

@@ -24,7 +24,7 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 | | Step | From here it costs |
 |---|---|---|
 | 1 | (me) CloudFormation in the AWS console: `1-access.yaml`, name `jobfinder-access`. It creates the limited user and the two roles. Then, from CloudShell, the access key of the user, saved on the PC with `aws configure --profile jobfinder` | nothing |
-| 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits, and one when a month costs more than 80 dollars | nothing |
+| 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits, and one when a month costs more than 100 dollars | nothing |
 | 3 | (me) `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1`: two random passwords and the Claude key, checked before it is saved. Later, `-NewClaudeKey` replaces the Claude key and restarts the app | nothing |
 | 4 | `aws cloudformation deploy --profile jobfinder --stack-name jobfinder-foundation --template-file infra/3-foundation.yaml --parameter-overrides DomainName=example.dev Email=me@example.com` | about 15 dollars a month |
 | 5 | (me) Confirm the email from AWS, and write the four name servers (output of step 4) in the site where the domain was bought | |
@@ -77,7 +77,7 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 | Error in the log | the app wrote an ERROR, for example a company that fails for 3 days |
 | Database almost full | less than 2 GB left out of 20 |
 | Credits | 70 dollars of them are used (70% of the first 100) |
-| Spending | one month costs more than 80 dollars, counted before the credits |
+| Spending | one month costs more than 100 dollars (80 until the launch of the three services), counted before the credits |
 
 ## When the Claude key expires
 
@@ -143,10 +143,14 @@ Ready, not launched. The order and what was checked: [docs/07-services.md](../do
 
 | File | What it does |
 |---|---|
-| [confluent.md](confluent.md), `confluent-permissions.ps1`, `save-service-keys.ps1` | The Confluent account, its permissions, its key saved on AWS |
+| `save-service-passwords.sh` | (me, from CloudShell) Makes up the passwords of the two databases and of Kafka, and the certificate of its server. It saves them without showing them |
+| `6-kafka.yaml`, `deploy-kafka.sh` | The server of Kafka. Run again, it deletes the server and makes it from zero: for a new version, a broken server or a full disk. No ad is lost |
 | `create-databases.sh` | The databases of the reading and of the collection, each with its own user |
 | `5-services.yaml`, `deploy-services.sh` | The reading and the collection. `--on` and `--off` turn on and off the clock of the collection |
 | `move-data.sh` | Once: ads and readings go from the database of the site to the other two |
 
 To sync now, without waiting for 07:00 or 19:00: in the AWS console, ECS, cluster `jobfinder`, "Run new task" with `jobfinder-collection`, and `JOBFINDER_SYNC_EVERYTHING` = `true`
 among the environment variables.
+
+The log of Kafka is in the log group `/jobfinder/kafka`. If the server does not start, its own log is in `aws ec2 get-console-output`.
+The alternative is [Confluent Cloud](confluent.md).

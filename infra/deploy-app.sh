@@ -11,8 +11,8 @@ keys=$(aws ssm describe-parameters --query 'Parameters[].Name' --output text)
 for key in google-client-id google-client-secret github-client-id github-client-secret; do
   grep -qw "/jobfinder/$key" <<< "$keys" || { echo "/jobfinder/$key is missing: run infra/save-login-keys.ps1 first" >&2; exit 1; }
 done
-for key in kafka-address kafka-key kafka-secret; do
-  grep -qw "/jobfinder/$key" <<< "$keys" || { echo "/jobfinder/$key is missing: run infra/save-service-keys.ps1 first" >&2; exit 1; }
+for key in kafka-password kafka-certificate; do
+  grep -qw "/jobfinder/$key" <<< "$keys" || { echo "/jobfinder/$key is missing: run infra/save-service-passwords.sh first" >&2; exit 1; }
 done
 
 # GitHub changes the version without telling CloudFormation, so the version now online must be passed again:

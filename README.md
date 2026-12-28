@@ -103,7 +103,8 @@ JobFinder is online in **beta**.
 
 **Coming next**
 - Automatic reading of the new ads, turned on when the old ones are read and checked. Until then I start the readings by hand, so not every new job is on the site yet
-- Marking jobs as applied or hidden, and a list of the jobs that need a review
+- Login with Google or GitHub, to keep track of the applications and hide jobs (built, not turned on yet)
+- A list of the jobs that need a review
 
 The whole plan is in the [roadmap](docs/06-roadmap.md).
 

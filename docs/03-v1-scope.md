@@ -34,7 +34,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   with a click. One ad in five is shown without Claude's answers. Why: a ready answer invites to say yes, and these ten ads tell how much
   ([how it works](04-domain-model.md#qualityjudgment-one-per-posting-and-fact)).
   Rejected: judging all 50 without Claude's answers (more honest, but twice the time) and a spreadsheet (no highlighted sentences, and typing errors).
-- No accounts. Everybody can use the app, and the filters of each visitor are saved in their browser. A password protects the commands and the service pages, which are only for me ("Online: decisions" below). Who can mark a posting as applied or hidden, and where it is saved, is decided when that step is built.
+- Login with Google or GitHub, only to save the marked jobs and the filters ("Login: decisions" below). Everybody can use the whole site without it. A password protects the commands and the service pages, which are only for me ("Online: decisions" below).
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
 - Docker: the app runs in Docker, on my PC and on AWS, from the same Dockerfile. While I write code it can also run from IntelliJ. On my PC PostgreSQL runs in Docker too, and starts automatically with the app (spring-boot-docker-compose); on AWS the database is a managed service (RDS).
 - Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
@@ -110,7 +110,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   new version) and the app on one server with a managed database (about 36 dollars: the data is safe, but the site still stops at every new version).
 - Every visitor has their own filters, saved in their browser. So do I.
   Why: like on any site. Who arrives from LinkedIn can really try the app, and nobody changes the filters of somebody else.
-  Accepted downside: the filters do not follow me from the PC to the phone. Accounts with saved filters come after v1, with the login.
+  Accepted downside: the filters do not follow me from the PC to the phone. Changed on 28 December 2026: after a login they are in the account.
   Rejected: only I can change them, with the password (a visitor could not try the main part of the app), and visitors in the browser but
   mine in the database (two ways of saving the same thing, to build and to test).
 - Region: Stockholm (eu-north-1). First choice: Frankfurt.
@@ -144,6 +144,37 @@ The smallest version that works end to end: it collects real postings, analyzes 
   A second email comes when one month costs more than 80 dollars, counted before the credits: about 59 are expected, so more means that
   something is on that should not be.
 
+## Login: decisions (28 December 2026)
+- Who is logged in is saved in PostgreSQL (Spring Session). The session has only the number of the account, read again for every page.
+  Why: if a login must be stopped, it stops at once everywhere, and one more read weighs very little. The sessions survive the updates of the site.
+  Rejected: a signed cookie (a copied one stays valid until it expires, and stopping it needs a list in the database anyway) and Redis (one more piece to run and to pay).
+- "Apply" opens the original ad for everybody, and with a login it also marks the job. The button is not called "Applied".
+  Why: nobody needs an account to apply. And we only know that somebody clicked, not that they sent the CV: so the text after the click asks
+  "Did not apply?", with "Undo".
+  Rejected: a button "Applied" to click after the application (a second click that is easy to forget), and a login before opening the ad (it stops who wants to apply).
+  Accepted downside: who opens the ad and then does not apply must click "Undo". "Original ad" opens it without marking.
+- "Hide" is always visible, and the job clicked before the login is hidden after it.
+  Why: who arrives from LinkedIn must discover it, and one click must be enough.
+  Rejected: a button only after the login (nobody would know it exists) and clicking again after the login (the first click seems broken).
+- Only the clicked ad is marked. The others of the same company with the same title stay, with a note, only after an application.
+  Why: no good job must be lost. In 20 of the 141 repeated groups the texts are really different.
+  Rejected: hiding all of them (a good job can disappear) and saying nothing (I could apply twice without knowing it).
+  Accepted downside: the list stays longer.
+- On GitHub only the main email counts, if it is verified.
+  Why: a simple rule, and the least data. Rejected: all the verified emails (two of them can lead to two different accounts).
+  Accepted downside: who has another main email on GitHub gets two accounts.
+- An account is deleted after 24 months without a visit, and the privacy page says it. There is no warning email, because the site sends none.
+  Why: data that nobody uses must not stay forever. Rejected: keeping it forever, and 12 months (too short for who comes back at the next job search).
+- One state for each job, ready for new ones such as "interview" and "rejected".
+  Rejected: two separate marks (the same job in two lists, and "Undo" would have to ask which one).
+- A marked job is saved only as the number of the ad, without a foreign key.
+  Why: later every service will have its own database. Accounts, sessions and marked jobs belong to the site, the ads do not.
+  Accepted downside: the database no longer guarantees that the ad exists. If it is gone, its mark is not shown.
+- Every action of the site needs a token written in the page (CSRF), so another site cannot save anything in the name of a user.
+  The commands behind my password stay as they were, on a separate door: a user of the site can never start one.
+- Only the cookies that the site needs, so there is no banner.
+- Without the keys of Google and GitHub the login is off: no "Hide", and "Apply" only opens the ad. The rest of the site works as before. So the code can go online before the keys.
+
 ## After v1
 - Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.
 - Ordering by preferences (R2)
@@ -151,5 +182,4 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - One card for the same job published once per country (numbers and reasons in 04-domain-model.md). In v1 there is one card for each ad.
 - Filters for agencies, freelance, on-call
 - Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. To check again in v1, when more sources are added (e.g. Personio), using the discarded titles in the logs.
-- Multiple users with login, and their filters saved in the account
-- Kafka, microservices, Kubernetes
+- Kubernetes

@@ -1,0 +1,31 @@
+package io.github.luigiiorio.jobfinder.savedjob;
+
+import java.time.Instant;
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+interface SavedJobRepository extends JpaRepository<SavedJob, Long> {
+
+    List<SavedJob> findByAccountIdOrderBySavedAtDescIdDesc(Long accountId);
+
+    /**
+     * One command, so two clicks at the same time cannot make two rows. The same state again keeps its first date, and
+     * hiding never replaces an application: its date would be lost.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            insert into saved_job (account_id, job_posting_id, status, saved_at)
+            values (:accountId, :jobPostingId, :status, :now)
+            on conflict (account_id, job_posting_id) do update
+            set status = excluded.status, saved_at = excluded.saved_at
+            where excluded.status <> 'HIDDEN' and saved_job.status <> excluded.status
+            """)
+    void mark(Long accountId, Long jobPostingId, String status, Instant now);
+
+    @Modifying
+    @Query("delete from SavedJob s where s.accountId = :accountId and s.jobPostingId = :jobPostingId")
+    void unmark(Long accountId, Long jobPostingId);
+}

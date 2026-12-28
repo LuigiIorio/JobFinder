@@ -111,27 +111,53 @@ block_number, job_posting_id, outcome (READ | FAILED | GONE, empty = still to re
 How far the blocks of old postings are ([rules](#rules), "Old postings"). The list of the postings is decided when the block starts.
 sample_hash says which text the other model reads: if the company changes the ad in the meantime, that ad is left out of the check.
 
-### FilterSettings (one per visitor, in the browser)
+### FilterSettings (one per visitor, in the browser or in the account)
 countries, cities, location_mode, min_years, max_years, years_mode, levels,
 languages, relocation_mode
 Modes: STRICT | WEAK | OFF. The level and the languages have none, because an ad always has them, stated or inferred. location_mode is never OFF, because location is the only mandatory filter.
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
 An empty value (no years, no level, no languages) means that the filter hides nothing.
-They are not in the database: each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
+Without a login each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
+After a login they are in Account.filters, as the same JSON ([rules](02-requirements.md#login-r17)).
 A browser without filters starts with the modes chosen in 02-requirements.md, and so does one with a cookie that cannot be read.
 A cookie saved when the level and the languages had a mode still has it: off means nothing chosen, the other values are ignored.
 Why: 03-v1-scope.md, "Online: decisions". The old table filter_settings (V12) is deleted by V13.
 
-### UserAction
-id, job_posting_id, type (APPLIED | HIDDEN), created_at
+### Account
+id, email, name, filters (JSON), created_at, last_seen_at
+Unique: email (lower case, always verified by Google or GitHub).
+filters is empty until they are chosen. last_seen_at is written once a day at most, so not every page writes in the database.
+
+### AccountIdentity (one per way to log in)
+id, account_id, provider (GOOGLE | GITHUB), subject
+Unique: (provider, subject). subject is the number of the person on Google or GitHub: it never changes, while the email can.
+
+### SavedJob (one per account and marked job)
+id, account_id, job_posting_id, status (APPLIED | HIDDEN), saved_at
+Unique: (account_id, job_posting_id), so a job has one state.
+job_posting_id is only a number, without a foreign key: Account, AccountIdentity, SavedJob and the sessions belong to the site, and one day the ads
+will be in the database of another service ([why](03-v1-scope.md#login-decisions-28-december-2026)). The site asks for titles and companies by number, in one place (PostingNames).
+
+### Sessions (spring_session, spring_session_attributes)
+Tables of Spring Session. A session has the number of the account and nothing else about the person.
+Before the login it lasts 10 minutes, and it has the job that waits to be marked. Who only reads the site has no session.
 
 ## Relations
 Company 1 -> many JobPosting
 JobPosting 1 -> 0..1 Analysis
 Analysis 1 -> many AnalysisOrigin
-JobPosting 1 -> many UserAction
+Account 1 -> many AccountIdentity
+Account 1 -> many SavedJob
+JobPosting 1 -> many SavedJob, only by number
 
 ## Rules
+- Who logs in: first the app looks for (provider, subject), then for the email. So a new email on Google does not lose the account, and an old
+  address given to another person does not open it.
+- What Google and GitHub say is used once: the app keeps number, email and name, and throws away the permission they gave.
+- APPLIED means that the user clicked "Apply" and did not undo it. The app cannot know if the application was sent.
+- Marking twice changes nothing and keeps the first date. Hidden never replaces Applied.
+- Deleting an account deletes identities, marked jobs, filters and sessions at once. The backups keep them until they expire (7 days at most).
+- Forgotten accounts: every night the ones not seen for 24 months are deleted (jobfinder.account.months-kept).
 - Identity: a posting is the same if company and external_id match.
 - Change: content_hash is computed from title, location and description.
   If it differs from analyzed_content_hash, analyze again.

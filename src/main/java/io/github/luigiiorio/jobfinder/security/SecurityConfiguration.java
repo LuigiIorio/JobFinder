@@ -1,10 +1,17 @@
 package io.github.luigiiorio.jobfinder.security;
 
+import java.util.List;
+
+import io.github.luigiiorio.jobfinder.login.AccountSession;
+import io.github.luigiiorio.jobfinder.login.LoginProviders;
+import io.github.luigiiorio.jobfinder.login.LoginResult;
+import io.github.luigiiorio.jobfinder.login.LoginService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,28 +23,67 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.Assert;
 
 /**
- * Visitors read every page without a login. The commands and the service pages ask for the password of the only
- * administrator. A new command is closed until somebody opens it here: forgetting it is not dangerous.
+ * Two separate doors. The site: everybody reads it without a login, and a login with Google or GitHub is needed only to save.
+ * The commands and the service pages: only the administrator, with the password.
+ * What is not listed here as a page or an action of the site is behind the second door: forgetting a new command is not
+ * dangerous, and a user of the site can never start one.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
+    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/analysis/**", "/companies/failing");
+    private static final RequestMatcher READS = request -> List.of("GET", "HEAD").contains(request.getMethod());
+    private static final RequestMatcher ACTIONS_OF_THE_SITE = paths(HttpMethod.POST,
+            "/filters", "/postings/*/mark", "/postings/*/apply", "/postings/*/unmark", "/logout", "/account/delete");
+
     @Bean
-    SecurityFilterChain security(HttpSecurity http) {
+    @Order(1)
+    SecurityFilterChain site(HttpSecurity http, AccountSession session, LoginProviders providers, LoginService login, LoginResult result) {
+        XorCsrfTokenRequestAttributeHandler csrfToken = new XorCsrfTokenRequestAttributeHandler();
+        // The token is made before the page is written: in the middle of a long page it is too late to send its cookie
+        csrfToken.setCsrfRequestAttributeName(null);
+        return http
+                .securityMatcher(request -> READS.matches(request) && !SERVICE_PAGES.matches(request)
+                        || ACTIONS_OF_THE_SITE.matches(request))
+                .authorizeHttpRequests(requests -> requests
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/my-jobs", "/account", "/account/delete").authenticated()
+                        .anyRequest().permitAll())
+                .oauth2Login(oauth2 -> oauth2
+                        .loginPage("/login")
+                        .clientRegistrationRepository(providers)
+                        .userInfoEndpoint(person -> person.oidcUserService(login::google).userService(login::gitHub))
+                        .successHandler(result)
+                        .failureHandler(result))
+                .logout(logout -> logout.logoutSuccessUrl("/"))
+                .securityContext(context -> context.securityContextRepository(session))
+                // After a login the visitor goes back to the job they clicked (PendingMark): nothing else to remember
+                .requestCache(AbstractHttpConfigurer::disable)
+                // The token of the forms is in a cookie: who only reads does not need a session in the database
+                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()).csrfTokenRequestHandler(csrfToken))
+                // A page left open too long, or a form sent by another site: nothing is saved, and the page says so
+                .exceptionHandling(refused -> refused.accessDeniedHandler((request, response, e) -> response.sendRedirect("/?expired")))
+                .build();
+    }
+
+    @Bean
+    @Order(2)
+    SecurityFilterChain commands(HttpSecurity http) {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(SecurityConfiguration::isCommandFromAnotherSite).denyAll()
-                        .requestMatchers("/analyses", "/analysis/**", "/companies/failing").authenticated()
-                        .requestMatchers(HttpMethod.GET).permitAll()
-                        .requestMatchers(HttpMethod.HEAD).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/filters").permitAll()
                         // Only on my PC: online this page does not exist
                         .requestMatchers(HttpMethod.POST, "/quality-check/judgments/*").permitAll()
-                        .anyRequest().authenticated())
+                        .anyRequest().hasRole("ADMIN"))
                 .httpBasic(Customizer.withDefaults())
                 // The password comes with every request, so no copy of the app has to remember who is logged in
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -52,6 +98,12 @@ class SecurityConfiguration {
      */
     private static boolean isCommandFromAnotherSite(HttpServletRequest request) {
         return !HttpMethod.GET.matches(request.getMethod()) && "cross-site".equals(request.getHeader("Sec-Fetch-Site"));
+    }
+
+    /** @param method null for all */
+    private static RequestMatcher paths(HttpMethod method, String... patterns) {
+        PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
+        return new OrRequestMatcher(List.of(patterns).stream().map(pattern -> (RequestMatcher) paths.matcher(method, pattern)).toList());
     }
 
     @Bean

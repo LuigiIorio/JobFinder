@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My jobs - JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <script th:src="@{/apply.js}" defer></script>
+</head>
+<body>
+<header>
+    <nav th:replace="~{top :: links('/my-jobs')}"></nav>
+    <h1>My jobs</h1>
+    <p>The jobs you marked. They are no longer in the list.</p>
+</header>
+<main class="posting">
+    <section id="applied">
+        <h2>Applied <span class="unknown" th:text="${applied.size()}">2</span></h2>
+        <p th:if="${applied.isEmpty()}" class="unknown">No jobs yet. Click "Apply" on a job: the ad opens, and the job is marked here.</p>
+        <ul class="marked" th:unless="${applied.isEmpty()}">
+            <li th:each="job : ${applied}" th:insert="~{:: job(${job}, 'Applied')}"></li>
+        </ul>
+    </section>
+    <section id="hidden">
+        <h2>Hidden <span class="unknown" th:text="${hidden.size()}">2</span></h2>
+        <p th:if="${hidden.isEmpty()}" class="unknown">No jobs yet. Click "Hide" on a job you do not want to see again.</p>
+        <ul class="marked" th:unless="${hidden.isEmpty()}">
+            <li th:each="job : ${hidden}" th:insert="~{:: job(${job}, 'Hidden')}"></li>
+        </ul>
+    </section>
+</main>
+<footer th:replace="~{top :: bottom}"></footer>
+
+<th:block th:if="${false}">
+    <th:block th:fragment="job(job, what)">
+        <div>
+            <a th:href="@{/postings/{id}(id=${job.id})}" th:text="${job.title}">Backend Developer</a>
+            <small><strong th:text="${job.company}">N26</strong> · <span th:text="${what}">Applied</span> on <span th:text="${job.markedOn}">28 Dec 2026</span>
+                <span th:if="${job.closed}" class="closed">· No longer on the company site</span></small>
+        </div>
+        <th:block th:if="${what == 'Hidden'}"><div th:replace="~{marks :: buttons(${job.id}, ${job.closed ? null : job.url}, 'MY_JOBS', null, false)}"></div></th:block>
+        <form th:replace="~{marks :: undo(${job.id}, 'MY_JOBS', null)}"></form>
+    </th:block>
+</th:block>
+</body>
+</html>

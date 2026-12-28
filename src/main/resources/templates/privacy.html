@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Privacy - JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <nav th:replace="~{top :: links('/privacy')}"></nav>
+    <h1>Privacy</h1>
+    <p>What JobFinder knows about you, in simple words</p>
+</header>
+<main class="posting">
+    <p class="done" th:if="${deleted}">Your account is deleted, with everything you saved.</p>
+
+    <section>
+        <h2>Without a login</h2>
+        <p>We save nothing about you. Your filters stay in your browser.</p>
+    </section>
+
+    <section>
+        <h2>With a login</h2>
+        <p>Google or GitHub tells us who you are. We never see your password. We save:</p>
+        <ul>
+            <li>your email, your name, and the number that Google or GitHub gives to your account, to recognize you the next time</li>
+            <li>the jobs you mark as applied or hidden, with the date</li>
+            <li>your filters</li>
+            <li>the day of your last visit</li>
+        </ul>
+        <p>Nothing else: no photo, no contacts, no code. GitHub lets us read all your emails, but we save only the main one.</p>
+    </section>
+
+    <section>
+        <h2>What we do with it</h2>
+        <p>We use it only to show you your jobs and your filters. No ads, no newsletters, and we never sell it or give it to companies.</p>
+        <p>The AI reads the job ads. It never gets anything about you.</p>
+        <p>The data is in the European Union, in Sweden, on the servers of Amazon Web Services, which runs the site for us.</p>
+    </section>
+
+    <section>
+        <h2>For how long</h2>
+        <ul>
+            <li>Until you delete your account: <strong>Account</strong>, then <strong>Delete my account</strong>. Everything goes away at once.</li>
+            <li>If you do not visit the site with your login for <span th:text="${monthsKept}">24</span> months, your account is deleted on its own. We do not send an email before.</li>
+            <li>The safety copies of the database keep deleted data for a few more days, 7 at most.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Cookies</h2>
+        <p>Only the ones the site needs to work, so there is no banner to accept. No cookies to follow you or to count visits.</p>
+        <ul>
+            <li><strong>filters</strong>: your filters, without a login</li>
+            <li><strong>SESSION</strong>: remembers that you are logged in</li>
+            <li><strong>XSRF-TOKEN</strong>: stops other sites from saving things in your name</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Your rights</h2>
+        <p>You can ask for a copy of your data, or to correct or delete it. JobFinder is made by Luigi Iorio, who is responsible for this data:
+            write to <a href="mailto:luigi.iorio.dev@gmail.com">luigi.iorio.dev@gmail.com</a>.</p>
+        <p>If something is not right, you can also complain to the data protection authority of your country.</p>
+    </section>
+</main>
+<footer th:replace="~{top :: bottom}"></footer>
+</body>
+</html>

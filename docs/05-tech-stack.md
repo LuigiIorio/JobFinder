@@ -23,6 +23,8 @@ One line per choice: what we use and why. A new technology is added only when a 
 | HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |
 | Local database | spring-boot-docker-compose | Starts PostgreSQL automatically with the app during development |
 | Security | Spring Security | A password protects the commands that spend money and the service pages. The standard in Java backends |
+| Login | Spring Security OAuth2, with Google and GitHub | No passwords to keep. The standard way in Java backends |
+| Sessions | Spring Session, in PostgreSQL | Who is logged in survives an update, and every copy of the app knows it. No Redis: nothing more to run or to pay |
 | Health check | Spring Boot Actuator | One page that says if a copy of the app is ready: the load balancer sends visitors only to the ready ones |
 | CI/CD | GitHub Actions | Tests run on every push. With green tests the new version goes online on its own |
 | Cloud | AWS, with managed services: the app in containers (ECS Fargate) behind a load balancer, the database in RDS | It does not stop during an update, and copies can be added for a peak. Reasons and costs in 03-v1-scope.md |
@@ -109,9 +111,9 @@ At this price the other 1,530 postings cost about 29 dollars.
 
 ## After v1
 
-- Kafka, microservices, Kubernetes
+- Kubernetes
 
 ## Status
 
-- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security, Spring Boot Actuator, Swagger (springdoc), Docker image of the app
+- In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security (with the login), Spring Session, Spring Boot Actuator, Swagger (springdoc), Docker image of the app
 - Online on AWS since 27 December 2026: ECS Fargate, RDS, a load balancer with https, CloudFormation, and the automatic update from GitHub Actions

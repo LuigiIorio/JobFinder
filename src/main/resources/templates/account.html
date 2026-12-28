@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account - JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <nav th:replace="~{top :: links('/account')}"></nav>
+    <h1>Account</h1>
+</header>
+<main class="posting">
+    <section>
+        <h2 th:text="${details.name}">Ada Lovelace</h2>
+        <ul class="contacts">
+            <li>Email: <span th:text="${details.email}">ada@example.com</span></li>
+            <li>Login: <span th:text="${#strings.listJoin(details.logins, ', ')}">Google, GitHub</span></li>
+        </ul>
+        <form class="mark" method="post" th:action="@{/logout}"><button class="quiet">Log out</button></form>
+    </section>
+    <section>
+        <h2>Delete my account</h2>
+        <p>It deletes your email, your name, your filters and all the jobs you marked. It happens at once, and it cannot be undone.</p>
+        <details class="confirm">
+            <summary>Delete my account</summary>
+            <form class="mark" method="post" th:action="@{/account/delete}">
+                <span>Are you sure?</span>
+                <button class="danger">Yes, delete everything</button>
+            </form>
+        </details>
+    </section>
+</main>
+<footer th:replace="~{top :: bottom}"></footer>
+</body>
+</html>

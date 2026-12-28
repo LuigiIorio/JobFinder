@@ -288,10 +288,12 @@ JobPosting 1 -> many SavedJob, only by number
   | Block | Postings | Expected | Maximum |
   |---|---|---|---|
   | 1 | 50, one at a time | cost 1.14 dollars | 1.50 dollars |
-  | 2 | 100 | about 1.15 dollars | 2 dollars |
-  | 3 | the others, about 2,700 with the ones to read again | about 31 dollars | 37.50 dollars |
+  | 2 | 100 | cost 1.12 dollars | 2 dollars |
+  | 3 | the others, 2,727 with the ones to read again | cost 28.34 dollars | 37.50 dollars |
 
-  An ad cost 0.0228 dollars in block 1 (28 December 2026). In a batch it should cost half.
+  An ad cost 0.0228 dollars in block 1 and about 0.0104 in the last one, in a batch (28 December 2026). All the blocks were read that evening: 2,867 ads, 10 failed, 30.60 dollars.
+  The 10 failed because Claude also gave the code of Kosovo (XK), which is not in the list of country codes of the app.
+  The other model checked 50 ads of each block. Real mistakes of the app: 0, 1 and 2. The three are about the place, when the location field and the text do not agree.
   There were 4 blocks: with the first one checked and half the price, the one of 200 was joined to the last one.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
@@ -307,10 +309,9 @@ JobPosting 1 -> many SavedJob, only by number
   "Changed instructions" (below) reads again all the jobs read with the older ones, not only one block.
 - Sync and analysis do not wait for each other: a posting can change while Claude is reading it. The answer is saved as the one of the old text, and the new
   text stays WAITING. The lock in the database is only for two syncs, and another one for two rounds of reading.
-- Turning it on: the automatic analysis stays off (jobfinder.analysis.automatic) until all the postings are read in blocks, after the new job boards are in
-  ([order](06-roadmap.md#v1-what-is-missing)).
-  Why: there is no reason to spend money before it is needed.
-  Until then POST /analysis reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
+- Turning it on: the automatic analysis is on since 29 December 2026 (jobfinder.analysis.automatic), after all the old postings were read in blocks and checked.
+  Why not before: there was no reason to spend money before it was needed.
+  POST /analysis still reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
 - Work mode, the text wins: the app uses the field of Lever only when Claude found nothing in the text, for the card and for the filters on the city and the work mode.
   Why: in up to 51 of the 161 Lever ads the text does not say it (27 December 2026). It costs nothing: it arrives with the same download,
   and it is not part of content_hash, so Claude does not read the ad again. It is not one of Claude's facts: the quality check does not see it.

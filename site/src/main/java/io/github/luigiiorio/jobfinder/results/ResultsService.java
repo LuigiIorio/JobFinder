@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.filter.FilterResult;
@@ -45,32 +46,34 @@ class ResultsService {
      */
     ResultsPage page(Instant now, Integer days, FilterSettings filters, Marks marks, Long justMarked) {
         MarkedJob lastClick = justMarked == null ? null : marks.of(justMarked);
-        List<AnalyzedPosting> jobs = analysisRepository.findOpenPostings().stream()
-                .filter(posting -> marks.of(posting.id()) == null || isOf(lastClick, posting))
-                .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS)
-                .filter(posting -> days == null || !posting.newSince().isBefore(now.minus(Duration.ofDays(days))))
-                .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
+        List<SameLevel> jobs = jobs().stream()
+                .map(ads -> new SameLevel(SameJob.level(ads), ads.stream()
+                        .filter(ad -> marks.of(ad.id()) == null || isOf(lastClick, ad))
+                        .filter(ad -> days == null || !ad.newSince().isBefore(now.minus(Duration.ofDays(days))))
+                        .toList()))
+                .filter(job -> !job.ads().isEmpty())
+                .sorted(Comparator.comparing((SameLevel job) -> job.ads().getFirst().newSince()).reversed())
                 .toList();
 
         List<JobGroup> cards = new ArrayList<>();
         List<List<FilterResult>> rejected = new ArrayList<>();
         boolean lastClickShown = false;
         long shown = 0;
-        for (List<AnalyzedPosting> job : SameJob.group(jobs)) {
+        for (SameLevel job : jobs) {
             List<JobCard> ads = new ArrayList<>();
             List<List<FilterResult>> rejectedAds = new ArrayList<>();
             AnalyzedPosting passed = null;
-            for (AnalyzedPosting ad : job) {
+            for (AnalyzedPosting ad : job.ads()) {
                 if (isOf(lastClick, ad)) {
                     // Whatever the filters are: after the first login they can be other ones, and the visitor looks for this job
                     lastClickShown = true;
-                    ads.add(JobCard.of(ad, freshness(ad, now), zone));
+                    ads.add(JobCard.of(ad, job.level(), freshness(ad, now), zone));
                     continue;
                 }
-                List<FilterResult> results = filters.check(ad.analysis(), ad.workMode());
+                List<FilterResult> results = filters.check(ad.analysis(), ad.workMode(), job.level());
                 if (results.stream().allMatch(FilterResult::passes)) {
                     passed = ad;
-                    ads.add(JobCard.of(ad, freshness(ad, now), zone));
+                    ads.add(JobCard.of(ad, job.level(), freshness(ad, now), zone));
                 } else {
                     rejectedAds.add(results);
                 }
@@ -89,6 +92,18 @@ class ResultsService {
                 HiddenJobs.of(rejected), lastClickShown ? lastClick : null);
     }
 
+    /** @param ads the ones to show, the newest first. The level also counts the others, so it does not change after a mark */
+    private record SameLevel(Seniority level, List<AnalyzedPosting> ads) {
+    }
+
+    /** All the open jobs, each one with all its ads, the newest first. */
+    private List<List<AnalyzedPosting>> jobs() {
+        return SameJob.group(analysisRepository.findOpenPostings().stream()
+                .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS)
+                .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
+                .toList());
+    }
+
     private static boolean isOf(MarkedJob marked, AnalyzedPosting posting) {
         return marked != null && marked.id().equals(posting.id());
     }
@@ -104,8 +119,11 @@ class ResultsService {
 
     private PostingPage postingPage(Analysis analysis, Instant now, FilterSettings filters, Marks marks) {
         AnalyzedPosting posting = AnalyzedPosting.of(analysis);
-        return new PostingPage(JobCard.of(posting, freshness(posting, now), zone), !analysis.getJobPosting().isOpen(),
-                FilterRow.of(posting, filters), analysis.getTechStack(), posting.workModeOnlyOnTheBoard(),
+        // The same level as on its card. A closed ad is not in the list any more, and keeps its own
+        Seniority level = jobs().stream().filter(ads -> ads.stream().anyMatch(ad -> ad.id().equals(posting.id()))).findFirst()
+                .map(SameJob::level).orElse(analysis.getSeniority());
+        return new PostingPage(JobCard.of(posting, level, freshness(posting, now), zone), !analysis.getJobPosting().isOpen(),
+                FilterRow.of(posting, level, filters), analysis.getTechStack(), posting.workModeOnlyOnTheBoard(),
                 SafeHtml.of(analysis.getJobPosting().getDescription()), marks.of(posting.id()), marks.similarApplication(nameOf(posting)));
     }
 

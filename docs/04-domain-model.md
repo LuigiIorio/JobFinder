@@ -312,16 +312,13 @@ JobPosting 1 -> many SavedJob, only by number
 - Posting page (R14): /postings/{id}. It shows the text of the ad after removing everything that is not plain text formatting
   (scripts, images, forms), because it is HTML written by somebody else.
 - Results page (https://jobfinderfordevs.com, localhost:8080 only in development): one card for each PASS, the newest first (what "new" means: R5 in 02-requirements.md). A fact that the ad does not say is
-  shown as "Not stated", never left out. NEEDS_REVIEW postings are only counted, until they have their own list.
-- Same job in several countries: in v1 one card for each ad, even when a company publishes the same job once per country.
-  Grouping them comes after v1. Why: every card links to the ad of its country, and there is nothing to guess.
+  not on the card, and "Not stated" on the posting page. NEEDS_REVIEW postings are not shown, until they have their own list.
+- Same job in several countries: one card, with one row for each ad (R20 in 02-requirements.md). Until 28 December 2026 every ad had its own card.
   Measured on the 1,630 open postings: 141 jobs are repeated (same company, same title), with 269 more cards than jobs.
-  Speed is not the reason: grouping all of them by company, title and text takes 9 milliseconds, because every posting is read
-  once and put in its group, never compared with all the others. The reason is that the texts are almost never identical: each
-  country has its own salary. Grouping only identical texts would remove 53 cards of 269.
-  Rejected for v1: one card for the same company and title (it mixes different jobs: 20 of the 141 groups have texts that are mostly
-  different) and one card for almost identical texts (it needs a threshold to choose and to maintain).
-  To check again after the filters: with one country chosen, most of the repeats disappear.
+  Rejected: the same company and title only. It mixes different jobs: 20 of the 141 groups have texts that are mostly different.
+  Rejected: only identical texts. They are almost never identical, because each country has its own salary: it would remove 53 cards of 269.
+  Chosen: the same company and title, and at least half of the technologies in common. Checked by hand on the 95 ads online: 70 cards, and no
+  different jobs together. The ads are put together when the page is made, so nothing is saved.
 - Freshness label (R11): it is a warning when the last sync of the company failed, or when the last scheduled one is missing
   for more than an hour (until then the sync may still be running).
 - No fake values: a required field is never filled with a placeholder

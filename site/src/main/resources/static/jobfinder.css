@@ -228,6 +228,8 @@ td small { margin-top: .15rem; }
 a.quiet { border: 1px solid; border-radius: 8px; text-decoration: none; }
 :is(a, button).quiet { min-height: 2rem; padding: .25rem .85rem; border-color: var(--control); background: none; color: var(--text); font-size: .85rem; font-weight: 500; }
 :is(a, button).quiet:hover { border-color: var(--link); color: var(--link); filter: none; }
+:is(a, button).quiet.main { border-color: var(--link); background: var(--link); color: var(--card); font-weight: 600; } /* Apply */
+:is(a, button).quiet.main:hover { filter: brightness(1.1); }
 button.danger { border-color: var(--danger); background: var(--danger); }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.4rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font-weight: 600; text-decoration: none; }
 .button:hover { border-color: var(--link); color: var(--link); }

@@ -191,7 +191,6 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.
 - Ordering by preferences (R2)
 - Tech stack on the card: the technologies of the user's preferences come first.
-- One card for the same job published once per country (numbers and reasons in 04-domain-model.md). In v1 there is one card for each ad.
 - Filters for agencies, freelance, on-call
 - Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. To check again in v1, when more sources are added (e.g. Personio), using the discarded titles in the logs.
 - Kubernetes. Kafka and the services were here too: they started earlier ([why and how](07-services.md))

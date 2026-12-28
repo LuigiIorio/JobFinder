@@ -195,6 +195,8 @@ The times of the updates and the Beta label are read from the settings, so they 
 ## The same job in many places (R20)
 - Same job: same company, same title and at least half of the technologies in common. The title alone is not enough: MongoDB has four different jobs called "Senior Software Engineer".
 - The card shows what is the same everywhere. Each row has the place, what is different there (for example "Hybrid"), the original ad, Apply and Hide.
+- The level is one for the whole job, because it is an estimate and it can change from one ad to the other: the most frequent, and the highest if two are equally frequent.
+  The filter and the page of each ad use the same one.
 - Apply and Hide are for one place only. The other places stay in the list, so no job is lost.
 - If the ads name the same places ("Spain, Portugal or Greece" in all three), the row has the place of the job board.
 - The filters look at each ad, and the card has only the places that pass. The numbers count the jobs, not the ads: a job in 8 places counts once.

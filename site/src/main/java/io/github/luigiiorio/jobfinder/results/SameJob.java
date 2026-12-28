@@ -7,8 +7,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 
 /**
@@ -38,6 +41,18 @@ final class SameJob {
             job.add(ad);
         }
         return jobs;
+    }
+
+    /**
+     * The level is an estimate of the AI, and it can change from one ad to the other. The job is the same, so it has one level:
+     * the most frequent, and the highest if two are equally frequent. Null if no ad has one.
+     */
+    static Seniority level(List<AnalyzedPosting> ads) {
+        Map<Seniority, Long> times = ads.stream().map(ad -> ad.analysis().getSeniority()).filter(Objects::nonNull)
+                .collect(Collectors.groupingBy(level -> level, Collectors.counting()));
+        return times.entrySet().stream()
+                .max(Map.Entry.<Seniority, Long>comparingByValue().thenComparing(Map.Entry.comparingByKey()))
+                .map(Map.Entry::getKey).orElse(null);
     }
 
     private static Collection<String> technologies(AnalyzedPosting ad) {

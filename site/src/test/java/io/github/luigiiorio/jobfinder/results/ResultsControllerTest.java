@@ -23,6 +23,7 @@ import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -211,6 +212,19 @@ class ResultsControllerTest {
                 .andExpect(content().string(not(containsString("You asked")))).andExpect(content().string(not(containsString("No filter"))));
     }
 
+    /** Or a job shown by the filter would say "Does not match" on its page. */
+    @Test
+    void thePageOfAPostingHasTheSameLevelAsItsCard() throws Exception {
+        MadeUpAd berlin = save(1, "Go Developer", "2026-12-01T10:00:00Z");
+        analyzed(berlin, Seniority.MID, "Go");
+        analyzed(save(2, "Go Developer", "2026-12-02T10:00:00Z"), Seniority.SENIOR, "Go");
+        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("levels", "SENIOR")).andReturn().getResponse().getCookie("filters");
+
+        mockMvc.perform(get("/").cookie(filters)).andExpect(content().string(stringContainsInOrder("2 places", "Senior", "/postings/" + berlin.id())));
+        mockMvc.perform(get("/postings/" + berlin.id()).cookie(filters)).andExpect(content().string(
+                stringContainsInOrder("Level", "Senior", "Senior", "the same job in its other places", "Matches")));
+    }
+
     /** What a visitor sees after a wrong address. MockMvc does not go there on its own. */
     @Test
     void anErrorHasAPageOfTheSite() throws Exception {
@@ -320,7 +334,11 @@ class ResultsControllerTest {
     }
 
     private void analyzed(MadeUpAd ad, String... techStack) {
-        siteCopy.receive(ad.read(new Facts(true, List.of("DE"), List.of("Berlin"), 2, null, List.of(), null, null, null,
+        analyzed(ad, null, techStack);
+    }
+
+    private void analyzed(MadeUpAd ad, Seniority level, String... techStack) {
+        siteCopy.receive(ad.read(new Facts(true, List.of("DE"), List.of("Berlin"), 2, level, List.of(), null, null, null,
                 List.of(techStack), Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "2+ years"))), NOW));
     }
 }

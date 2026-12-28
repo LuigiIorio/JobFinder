@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
@@ -27,19 +28,24 @@ import io.github.luigiiorio.jobfinder.sync.LocationFilter;
  */
 record FilterRow(String filter, String asked, String says, Origin origin, Answer answer, String outcome, boolean placesLeftOut) {
 
-    static List<FilterRow> of(AnalyzedPosting posting, FilterSettings settings) {
+    /** What the page says when the level is not the one the AI estimated for this ad. */
+    private static final Origin LEVEL_OF_THE_JOB = new Origin(Origin.Source.INFERRED, "It is the level of the same job in its other places.");
+
+    /** @param level not always the one of the ad: SameJob.level */
+    static List<FilterRow> of(AnalyzedPosting posting, Seniority level, FilterSettings settings) {
         Analysis facts = posting.analysis();
-        return settings.check(facts, posting.workMode()).stream().map(result -> of(result, facts, settings)).toList();
+        return settings.check(facts, posting.workMode(), level).stream().map(result -> of(result, facts, level, settings)).toList();
     }
 
-    private static FilterRow of(FilterResult result, Analysis facts, FilterSettings settings) {
+    private static FilterRow of(FilterResult result, Analysis facts, Seniority level, FilterSettings settings) {
         String asked = asked(result.filter(), settings);
         return switch (result.filter()) {
             case LOCATION -> new FilterRow(result.filter().label(), asked, Words.place(facts), Words.placeOrigin(facts), result.answer(),
                     foundBecauseRemote(result, facts, settings) ? "Matches: it is remote, you can do it from there" : outcome(result, asked != null),
                     Words.leavesOutPlaces(facts));
             case YEARS -> row(result, asked, Words.years(facts), facts, Fact.MIN_YEARS);
-            case LEVEL -> row(result, asked, Words.of(facts.getSeniority()), facts, Fact.SENIORITY);
+            case LEVEL -> level == facts.getSeniority() ? row(result, asked, Words.of(level), facts, Fact.SENIORITY)
+                    : new FilterRow(result.filter().label(), asked, Words.of(level), LEVEL_OF_THE_JOB, result.answer(), outcome(result, asked != null), false);
             case LANGUAGES -> row(result, asked, Words.languages(facts), facts, Fact.LANGUAGES);
             case RELOCATION -> row(result, asked, Words.relocation(facts), facts, Fact.RESIDENCE);
         };

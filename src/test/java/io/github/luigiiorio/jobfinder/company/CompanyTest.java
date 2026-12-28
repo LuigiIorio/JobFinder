@@ -22,7 +22,7 @@ class CompanyTest {
 
     @Test
     void syncedCompanyWaitsForTheNextDay() {
-        company.syncSucceeded(TODAY.plusSeconds(10));
+        company.syncSucceeded(TODAY.plusSeconds(10), 12);
 
         assertThat(company.needsSync(TODAY, 3)).isFalse();
         assertThat(company.needsSync(TOMORROW, 3)).isTrue();
@@ -33,8 +33,8 @@ class CompanyTest {
         company.syncFailed(TODAY, TODAY);
         assertThat(company.getFirstSyncedAt()).isNull();
 
-        company.syncSucceeded(TODAY);
-        company.syncSucceeded(TOMORROW);
+        company.syncSucceeded(TODAY, 12);
+        company.syncSucceeded(TOMORROW, 12);
         assertThat(company.getFirstSyncedAt()).isEqualTo(TODAY);
     }
 
@@ -64,7 +64,7 @@ class CompanyTest {
         Instant threeDaysLater = TODAY.plus(Duration.ofDays(3)).plusSeconds(60);
         assertThat(company.daysFailing(threeDaysLater)).isEqualTo(3);
 
-        company.syncSucceeded(threeDaysLater);
+        company.syncSucceeded(threeDaysLater, 12);
         assertThat(company.daysFailing(threeDaysLater)).isZero();
     }
 

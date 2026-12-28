@@ -30,6 +30,7 @@ public class Company {
     private Instant failingSince; // null while the sync works
     private Instant lastFailedAt;
     private int failedAttempts; // since the last scheduled sync time
+    private Integer openings; // on its job board at the last sync, before leaving any out. Null if never counted
 
     protected Company() {
         // for JPA
@@ -41,11 +42,13 @@ public class Company {
      * @param syncTime the most recent scheduled sync time
      */
     public boolean needsSync(Instant syncTime, int maxAttempts) {
-        boolean upToDate = lastSyncedAt != null && !lastSyncedAt.isBefore(syncTime);
+        boolean upToDate = lastSyncedAt != null && openings != null && !lastSyncedAt.isBefore(syncTime);
         return !upToDate && failedAttemptsSince(syncTime) < maxAttempts;
     }
 
-    public void syncSucceeded(Instant now) {
+    /** @param found all the openings on the job board, before leaving any out */
+    public void syncSucceeded(Instant now, int found) {
+        openings = found;
         if (firstSyncedAt == null) {
             firstSyncedAt = now;
         }
@@ -107,5 +110,9 @@ public class Company {
 
     public int getFailedAttempts() {
         return failedAttempts;
+    }
+
+    public Integer getOpenings() {
+        return openings;
     }
 }

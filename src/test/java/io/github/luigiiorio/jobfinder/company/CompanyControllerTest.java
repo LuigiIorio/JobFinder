@@ -67,7 +67,7 @@ class CompanyControllerTest {
         fail("n26", Duration.ofHours(2));
 
         Company n26 = find("n26");
-        n26.syncSucceeded(Instant.now());
+        n26.syncSucceeded(Instant.now(), 12);
         companyRepository.save(n26);
 
         mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))

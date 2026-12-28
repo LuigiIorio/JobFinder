@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.AnswerSource;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Place;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.RequiredLanguage;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Years;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -56,6 +57,50 @@ class AnswerCheckerTest {
         assertUnusable(TestAnswers.withPlace(new Place(AnswerSource.INFERRED, " ", List.of("DE"), List.of())));
         assertUnusable(TestAnswers.withYears(new Years(" ", Optional.of(2))));
         assertUnusable(TestAnswers.withYears(new Years("2+ years of experience with Java", Optional.of(80))));
+    }
+
+    @Test
+    void theProgrammingLanguagesHaveTheirYearsAndTheirSentence() {
+        Facts facts = AnswerChecker.check(TestAnswers.withProgrammingLanguages("2+ years of experience with Java",
+                new RequiredLanguage(" Java ", Optional.of(2), true)), TestAnswers.TEXT);
+
+        // One language alone is not a choice
+        assertThat(facts.programmingLanguages()).containsExactly(new ProgrammingLanguage("Java", 2, false));
+        assertThat(facts.origins()).containsEntry(Fact.PROGRAMMING_LANGUAGES,
+                new Origin(Origin.Source.STATED, "2+ years of experience with Java"));
+    }
+
+    @Test
+    void ofTwoProgrammingLanguagesOneCanBeEnough() {
+        Facts facts = AnswerChecker.check(TestAnswers.withProgrammingLanguages("experience with Java",
+                new RequiredLanguage("Java", Optional.empty(), true), new RequiredLanguage("Kotlin", Optional.of(80), true)), TestAnswers.TEXT);
+
+        assertThat(facts.programmingLanguages()).containsExactly(new ProgrammingLanguage("Java", null, true),
+                new ProgrammingLanguage("Kotlin", null, true));
+    }
+
+    @Test
+    void theSameProgrammingLanguageAlwaysHasTheSameName() {
+        Facts facts = AnswerChecker.check(TestAnswers.withProgrammingLanguages("experience with Java",
+                new RequiredLanguage("Golang", Optional.empty(), false), new RequiredLanguage("NodeJS", Optional.empty(), true),
+                new RequiredLanguage("JS", Optional.of(3), true), new RequiredLanguage("typescript", Optional.empty(), false),
+                new RequiredLanguage("COBOL", Optional.empty(), false)), TestAnswers.TEXT);
+
+        // Two names of the same language are not a choice
+        assertThat(facts.programmingLanguages()).containsExactly(new ProgrammingLanguage("Go", null, false),
+                new ProgrammingLanguage("JavaScript", 3, false), new ProgrammingLanguage("TypeScript", null, false),
+                new ProgrammingLanguage("COBOL", null, false));
+    }
+
+    /** They are only shown: a mistake here loses this fact and not the ad. */
+    @Test
+    void aMadeUpSentenceAboutProgrammingLanguagesDropsOnlyThem() {
+        Facts facts = AnswerChecker.check(TestAnswers.withProgrammingLanguages("Strong Python required",
+                new RequiredLanguage("Python", Optional.empty(), false)), TestAnswers.TEXT);
+
+        assertThat(facts.programmingLanguages()).isEmpty();
+        assertThat(facts.origins()).doesNotContainKey(Fact.PROGRAMMING_LANGUAGES);
+        assertThat(facts.minYears()).isEqualTo(2);
     }
 
     @Test

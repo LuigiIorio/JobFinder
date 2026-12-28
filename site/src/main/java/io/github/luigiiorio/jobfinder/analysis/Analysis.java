@@ -20,6 +20,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.MapKeyEnumerated;
 import jakarta.persistence.OneToOne;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** The facts Claude found in a posting. Null or an empty list means UNKNOWN: the posting does not say it. */
 @Entity
@@ -52,6 +54,8 @@ public class Analysis {
     @Enumerated(EnumType.STRING)
     private ContractType contractType;
     private List<String> techStack;
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<ProgrammingLanguage> programmingLanguages = List.of();
 
     @ElementCollection
     @CollectionTable(name = "analysis_origin", joinColumns = @JoinColumn(name = "analysis_id"))
@@ -93,13 +97,14 @@ public class Analysis {
         workMode = facts.workMode();
         contractType = facts.contractType();
         techStack = facts.techStack();
+        programmingLanguages = facts.programmingLanguages();
         origins.clear();
         origins.putAll(facts.origins());
     }
 
     public Facts facts() {
         return new Facts(isSoftwareDeveloper, countries, cities, minYears, seniority, requiredLanguages,
-                residenceRequired, workMode, contractType, techStack, Map.copyOf(origins));
+                residenceRequired, workMode, contractType, techStack, programmingLanguages, Map.copyOf(origins));
     }
 
     public JobPosting getJobPosting() {
@@ -162,5 +167,10 @@ public class Analysis {
 
     public List<String> getTechStack() {
         return techStack;
+    }
+
+    /** The ones the candidate must know. Only to show: no filter uses them. */
+    public List<ProgrammingLanguage> getProgrammingLanguages() {
+        return programmingLanguages;
     }
 }

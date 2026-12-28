@@ -13,6 +13,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.analysis.ReadingMessage;
 import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
 import io.github.luigiiorio.jobfinder.company.AtsType;
@@ -36,7 +37,7 @@ class SiteCopyTest {
     private static final Instant FOUND = Instant.parse("2026-12-10T06:00:10Z");
     private static final Instant NEXT_SYNC = Instant.parse("2026-12-10T18:00:10Z");
     private static final MadeUpAd AD = MadeUpAd.of(7, "Java Developer", FOUND);
-    private static final CompanyMessage COMPANY = new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", FOUND, NEXT_SYNC, null, null, 80);
+    private static final CompanyMessage COMPANY = new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", FOUND, NEXT_SYNC, null, null, 80, null);
 
     @Autowired
     SiteCopy siteCopy;
@@ -141,6 +142,20 @@ class SiteCopyTest {
 
         siteCopy.receive(AD.message());
         assertThatItIsShown();
+    }
+
+    @Test
+    void theProgrammingLanguagesArriveWithTheirSentence() {
+        ProgrammingLanguage java = new ProgrammingLanguage("Java", 3, true);
+        ProgrammingLanguage kotlin = new ProgrammingLanguage("Kotlin", null, true);
+        Origin sentence = new Origin(Origin.Source.STATED, "3+ years of Java, or Kotlin");
+        siteCopy.receive(AD.message());
+        siteCopy.receive(AD.read(new Facts(true, List.of("DE"), List.of("Berlin"), null, null, List.of(), null, null, null, List.of("Java"),
+                List.of(java, kotlin), Map.of(Fact.PROGRAMMING_LANGUAGES, sentence)), FOUND));
+
+        Facts saved = analyses.findToShow(AD.id()).orElseThrow().facts();
+        assertThat(saved.programmingLanguages()).containsExactly(java, kotlin);
+        assertThat(saved.origins()).containsEntry(Fact.PROGRAMMING_LANGUAGES, sentence);
     }
 
     /** An open ad does not send a message at every sync: the one of its company is enough. */

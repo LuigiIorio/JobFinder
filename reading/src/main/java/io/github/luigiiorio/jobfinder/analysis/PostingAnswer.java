@@ -19,6 +19,7 @@ public record PostingAnswer(
         YesNo residenceRequired,
         Mode workMode,
         Contract contractType,
+        ProgrammingLanguages requiredProgrammingLanguages,
         @JsonPropertyDescription("Technologies the job uses or asks for, each written exactly as in the ad")
         List<String> techStack) {
 
@@ -58,6 +59,17 @@ public record PostingAnswer(
     public record Languages(AnswerSource source, String evidence,
                             @JsonPropertyDescription("English names, such as German")
                             List<String> languages) implements Sourced {
+    }
+
+    /** No source, like the years: a required language is always written in the ad, or the list is empty. */
+    public record ProgrammingLanguages(@JsonPropertyDescription("The sentence that asks for them, copied from the ad. Empty without languages")
+                                       String sentence,
+                                       List<RequiredLanguage> languages) {
+    }
+
+    public record RequiredLanguage(@JsonPropertyDescription("Without the version, such as Java") String name,
+                                   @JsonPropertyDescription("Only if the ad asks for years of this language") Optional<Integer> minYears,
+                                   @JsonPropertyDescription("True if the ad accepts another of the listed languages in its place") boolean oneIsEnough) {
     }
 
     public record Mode(AnswerSource source, String evidence, Optional<WorkMode> value) implements Sourced {

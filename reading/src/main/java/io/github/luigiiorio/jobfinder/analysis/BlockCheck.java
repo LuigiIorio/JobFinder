@@ -24,6 +24,7 @@ public class BlockCheck {
 
     private static final PostingAnswer.Contract NO_CONTRACT =
             new PostingAnswer.Contract(PostingAnswer.AnswerSource.NOT_STATED, "", Optional.empty());
+    private static final PostingAnswer.ProgrammingLanguages NO_PROGRAMMING_LANGUAGES = new PostingAnswer.ProgrammingLanguages("", List.of());
 
     private final BlockReader blockReader;
     private final ReadingBlockPostingRepository blockPostingRepository;
@@ -156,7 +157,7 @@ public class BlockCheck {
     private PostingAnswer parse(String answer) {
         PostingAnswer read = json.readValue(answer, PostingAnswer.class);
         return new PostingAnswer(read.softwareDeveloper(), read.place(), read.minYears(), read.seniority(), read.requiredLanguages(),
-                read.residenceRequired(), read.workMode(), NO_CONTRACT, List.of());
+                read.residenceRequired(), read.workMode(), NO_CONTRACT, NO_PROGRAMMING_LANGUAGES, List.of());
     }
 
     /** Is this still the text of the ad, and the one the app read? */

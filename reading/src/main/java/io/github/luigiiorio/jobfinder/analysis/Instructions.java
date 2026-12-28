@@ -38,6 +38,7 @@ public final class Instructions {
             case RESIDENCE -> "residenceRequired";
             case WORK_MODE -> "workMode";
             case CONTRACT_TYPE -> "contractType";
+            case PROGRAMMING_LANGUAGES -> "requiredProgrammingLanguages";
         };
     }
 

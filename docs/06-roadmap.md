@@ -1,26 +1,19 @@
 # Roadmap
 
-**Where we are (28 December 2026):** the app is online in beta at [jobfinderfordevs.com](https://jobfinderfordevs.com), with three services, Kafka and about 2,080 companies.
+**Where we are:** the app is online at [jobfinderfordevs.com](https://jobfinderfordevs.com), with three services, Kafka and about 2,080 companies. It is not a beta any more.
 
 | | What |
 |---|---|
-| **Done** | Site with filters, login, Applied and Hidden · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · three services with Kafka on AWS · quality check of Claude, 50 ads out of 50 · third round on the site and shorter ad · README |
-| **In progress** | Reading of the old ads: the first 50 are read and checked by a second AI, and the command to read many together at half price is ready · The collection with less memory: it holds twice the ads, to check at the next download |
-| **Missing to close v1** | 1. Read the other old ads, about 2,800 · 2. Turn on the automatic reading of the new ones · 3. "Beta" off, and the filter "Last 24 hours" back · 4. Delete the old tables of the site, in early January 2027 · 5. My CV |
+| **Done** | Site with filters, login, Applied and Hidden · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
+| **Missing to close v1** | Delete the old tables of the site, in early January 2027 · My CV |
 | **After** | Decide on AWS before 15 February 2027, when the credits run out · v2: a filter by programming language, maybe Personio, Kubernetes to decide at the end |
 
 With the CV v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
 
 ## v1: what is missing
 
-- **1. Reading of the old ads** ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)).
-  - In blocks. The app starts one only after the one before was checked by a second AI and approved by me. If a block goes badly we stop, and I decide.
-  - The first block, 50 ads, cost 1.14 dollars. The second AI agrees on 42 of them, and it can be wrong too: the differences are on work mode and relocation.
-  - Many ads together cost half: about 33 dollars for all the others, and not about 65.
-  - With the rest of the old ads go the ones read before the last rules, with the command that reads again.
-- **2. Automatic reading** (`jobfinder.analysis.automatic`): new ads are read on their own.
-- **3. "Beta" off.** It does not go away on its own: I turn it off by hand (`jobfinder.beta=false` in the site).
-- **4. The old tables of the site** are the way back after the move to three services, so they stay some more days ([details](07-services.md#after-the-launch)).
+- **The old tables of the site** are the way back after the move to three services, so they stay some more days ([details](07-services.md#after-the-launch)).
+- **My CV.**
 
 ## v2
 
@@ -53,10 +46,10 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - Only developer jobs, only in countries where an EU citizen needs no visa.
 
 **Reading them**
-- Claude (Opus 5.6) reads an ad once and saves its facts, each one with the sentence it comes from. For now only by my command ([choice of the model](05-tech-stack.md#comparison-of-the-models-27-december-2026)).
+- Claude (Opus 5.6) reads an ad once and saves its facts, each one with the sentence it comes from ([choice of the model](05-tech-stack.md#comparison-of-the-models-27-december-2026)).
 - Quality check passed: 50 ads out of 50 without a mistake ([how, and what it does not prove](03-v1-scope.md#quality-check-the-rules-28-december-2026)).
 - 100 ads read online, and read again with the last rules (1.91 dollars).
-- Ready and off: the reading in blocks, the check with a second AI, the automatic reading.
+- The old ads read in blocks, the first one checked by a second AI. The new ones are read on their own after each download.
 
 **The site**
 - The list on the left and the ad on the right, 25 jobs at a time. One card for the same job in many places, with "Hide all" ([R14, R20, R21](02-requirements.md#user-stories)).

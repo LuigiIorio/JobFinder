@@ -15,7 +15,7 @@
 - R9 How JobFinder works: as a user I can open a page that explains the app in the simplest words possible, linked at the top of every page. See "How JobFinder works (R9)".
 - R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter (R10)".
 - R11 Freshness label: every posting shows when the app last checked that it is still on the company's job board, in days, never hours ("Checked today", "Checked 3 days ago"). It is green when the last scheduled sync of that company (07:00 or 19:00) worked, or when it was checked today anyway. It is a warning (orange) when that sync did not work and today nobody could check it. So before 07:00 "Checked yesterday" is still green: nothing is late. Why: old or closed postings are a real problem on other job sites, so freshness is a reason to use this app. "Checked", not "updated": the company did not change the posting.
-- R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The home page has a "Beta" label, and "How JobFinder works" explains it. The number of the waiting ones is not on the site.
+- R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. After a download it takes one or two hours. The number of the waiting ones is not on the site.
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old facts and a warning ("The company has changed this ad, and the AI has not read the new text yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 The ad: one block, the same next to the list and on a page of its own (/postings/...). See "The ad (R14)".
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
@@ -107,9 +107,7 @@ If the text does not say the work mode but the job board does, the ad says that 
 One page, as easy to understand as possible, with as few words as possible: short sentences, no technical words, an example instead
 of a definition. If a sentence can go without losing anything, it goes.
 It is linked at the top of every page ("How it works").
-At the top, as long as the app is in beta: a "Beta" label and one line that says it openly:
-"New jobs are collected every day, but for now they wait to be read, so you do not see them yet."
-The label is there while the automatic reading is off. With the three services it has its own setting in the site (jobfinder.beta): to change by hand when the automatic reading (jobfinder.analysis.automatic, in the reading) is turned on.
+Until the automatic reading was on, the pages had a "Beta" label and one line that explained it. The setting is still there (`jobfinder.beta` in the site): if the automatic reading is ever turned off for long, it goes back to true by hand.
 It speaks to who looks for a job, not to a technical person, and it can be read in about a minute. What it says, in this order:
 1. The three promises: "One place", "Filters that work", "No surprises".
 2. Why these filters are different, the most important part: for each filter what other sites do and what we do, with a short example. No other site is named.
@@ -119,11 +117,11 @@ It speaks to who looks for a job, not to a technical person, and it can be read 
 5. Apply and hide (R6).
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
-The times of the updates and the Beta label are read from the settings, so they cannot be wrong. The rest is text, to change by hand.
+The times of the updates are read from the settings, so they cannot be wrong. The rest is text, to change by hand.
 
 ## First look (R19)
 - The problem to say: who looks for a developer job visits too many sites, the filters do not work (ask for junior, get senior) and many ads are not clear.
-- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Contact, Log in (My jobs and Account after a login).
+- At the top "JobFinder" is small, on the left, and goes to the home page. On the right: How it works, Contact, Log in (My jobs and Account after a login).
 - The big sentence: "Spend your time applying, not scrolling." Under it: "We read developer job ads all over Europe and show you only the ones that fit you."
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
@@ -133,7 +131,7 @@ The times of the updates and the Beta label are read from the settings, so they 
 - After a login the big sentence, the line under it and the example are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
 - The only number is how many jobs I see. "updated today" is next to it only if it is true: at least 9 jobs out of 10 were checked today.
   Rejected: "12,000+ openings from 150+ tech companies". It is about the app, and the visitor looks for their jobs.
-- "Last 24 hours" is hidden while the new jobs are not read on their own, because it would always be empty.
+- "Last 24 hours" was hidden until the new jobs were read on their own, because it would always be empty.
 - At the bottom of every page: who made it and the link to the code.
 - A wrong address or an error has a page of the site, which needs neither the database nor the login.
 - A shared link has a title, a description and a picture.

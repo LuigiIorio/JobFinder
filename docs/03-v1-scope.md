@@ -21,9 +21,8 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Filters: five, with one rule for all: who chooses something sees only the jobs that say it. Location (one or more countries, or one or more cities, or all the allowed countries, R10), level, languages, work mode, relocation ([rules](02-requirements.md#filter-logic)).
 - "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (the one rule, then one line for each filter). As few words as possible. Linked at the top of every page.
 - "Contact" page (R15), online before the post on LinkedIn: my email, LinkedIn and GitHub. Linked at the top of every page.
-- Beta: the app is online with the automatic reading still off, until all the ads are read in blocks. The quality check is passed. The "How JobFinder works" page says it openly, with a "Beta" label and one line: new jobs are collected, but they wait to be read.
-  Why: the app is online early, and no money is spent before I know that the analysis is good enough.
-  What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
+- Beta, from 27 December 2026 until all the ads were read in blocks and the automatic reading was turned on. The pages said it openly.
+  Why: the app was online early, and no money was spent before I knew that the analysis was good enough.
 - Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), freshness label (R11), warning on changed postings (R13), the ad with the table of its facts (R14).
 - Quality: 50 postings, 13 judged by me and 37 by a second AI, compared with the answers of the app ([rules and result](#quality-check-the-rules-28-december-2026)). They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
   The last 20 of the 50 were chosen to cover the hard cases: a local language required (Greek, German, Spanish) or only welcome, an ad written in French,

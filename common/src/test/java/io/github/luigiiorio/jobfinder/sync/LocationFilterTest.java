@@ -30,6 +30,13 @@ class LocationFilterTest {
         assertThat(LocationFilter.matches(location, null)).isFalse();
     }
 
+    /** Sentences copied from the ads: the page hides the ones that name a place outside. */
+    @Test
+    void aWordInCapitalLettersIsNotAState() {
+        assertThat(LocationFilter.namesOutsidePlace("A degree in Computer Science, OR 2+ years of experience, OR a boot camp")).isFalse();
+        assertThat(List.of("Our office in Portland, OR", "Portland, OR 97201", "Portland, OR, or Berlin", "Work with us in the US")).allMatch(LocationFilter::namesOutsidePlace);
+    }
+
     /** A city of the filters must never be left out of a page. */
     @Test
     void noCityOfTheFiltersIsOutside() {

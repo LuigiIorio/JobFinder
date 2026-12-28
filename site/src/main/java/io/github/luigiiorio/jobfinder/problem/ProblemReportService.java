@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.Period;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,6 +52,11 @@ public class ProblemReportService {
     @Transactional(readOnly = true)
     List<ProblemReport> newestFirst() {
         return reports.findAllByOrderByReportedAtDesc();
+    }
+
+    @Scheduled(fixedDelay = 10, timeUnit = TimeUnit.MINUTES)
+    void forgetOldAddresses() {
+        limit.forgetOlderThanAnHour(Instant.now());
     }
 
     /** Every night, with the forgotten accounts. */

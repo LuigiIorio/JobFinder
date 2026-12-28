@@ -109,6 +109,8 @@ class ProblemControllerTest {
         assertThat(limit.allows("a", now)).isTrue();
         assertThat(limit.allows("a", now.plusSeconds(3599))).isFalse();
         assertThat(limit.allows("a", now.plusSeconds(3600))).isTrue();
+        limit.forgetOlderThanAnHour(now.plusSeconds(7200));
+        assertThat(limit.addresses()).isZero();
     }
 
     @Test

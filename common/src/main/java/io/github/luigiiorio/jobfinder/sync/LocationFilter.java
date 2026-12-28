@@ -88,6 +88,9 @@ public final class LocationFilter {
             "\\b(" + countryNames(false) + "|" + OUTSIDE_PLACES + "|" + US_STATES + ")(?!\\w)"
                     + "|,\\s*" + US_STATE_CODES + "\\b", FLAGS);
 
+    /** A code of a state that is a word of the sentence, written in capital letters: something else comes after it, but not a post code. */
+    private static final Pattern ENGLISH_WORD = Pattern.compile(",\\s*(OR|IN|ME|OK|HI)\\s+(?!\\d{5})(?=\\w)");
+
     private static final Pattern WORLDWIDE = Pattern.compile("\\b(worldwide|anywhere|global)\\b", FLAGS);
 
     /** One of the places is just "Remote", with no country. */
@@ -128,8 +131,8 @@ public final class LocationFilter {
 
 /** Does this text name a place where a visa is needed? It can be a city or a whole sentence. */
 public static boolean namesOutsidePlace(String text) {
-    // "Join us" is not the United States
-    return OUTSIDE.matcher(simplified(text.replaceAll("\\bus\\b", ""))).find();
+    // "Join us" is not the United States, and in "a degree, OR 2+ years" there is no Oregon
+    return OUTSIDE.matcher(simplified(ENGLISH_WORD.matcher(text.replaceAll("\\bus\\b", "")).replaceAll(" "))).find();
 }
 
 /** False also when the place is only unknown, like a small town. */

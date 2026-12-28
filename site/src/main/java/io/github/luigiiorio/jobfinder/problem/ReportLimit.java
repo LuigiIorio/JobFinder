@@ -21,13 +21,22 @@ class ReportLimit {
 
     /** Also counts it. */
     synchronized boolean allows(String address, Instant now) {
-        sent.values().forEach(times -> times.removeIf(time -> !time.isAfter(now.minus(AN_HOUR))));
-        sent.values().removeIf(Deque::isEmpty);
+        forgetOlderThanAnHour(now);
         Deque<Instant> times = sent.computeIfAbsent(address, unused -> new ArrayDeque<>());
         if (times.size() >= perHour) {
             return false;
         }
         times.add(now);
         return true;
+    }
+
+    /** Also when nobody sends anything: the privacy page says that an address is kept for about an hour. */
+    synchronized void forgetOlderThanAnHour(Instant now) {
+        sent.values().forEach(times -> times.removeIf(time -> !time.isAfter(now.minus(AN_HOUR))));
+        sent.values().removeIf(Deque::isEmpty);
+    }
+
+    synchronized int addresses() {
+        return sent.size();
     }
 }

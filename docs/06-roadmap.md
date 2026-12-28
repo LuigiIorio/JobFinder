@@ -5,7 +5,7 @@
 | | What |
 |---|---|
 | **Done** | Site with filters, login, Applied and Hidden · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · three services with Kafka on AWS · quality check of Claude, 50 ads out of 50 · third round on the site and shorter ad · README |
-| **In progress** | Reading of the old ads: the first 50 are read and checked by a second AI, and reading many together at half price is written but not online yet · The collection with less memory: written and measured, not online yet |
+| **In progress** | Reading of the old ads: the first 50 are read and checked by a second AI, and the command to read many together at half price is ready · The collection with less memory: written and measured, not online yet |
 | **Missing to close v1** | 1. Read the other old ads, about 2,800 · 2. Turn on the automatic reading of the new ones · 3. "Beta" off, and the filter "Last 24 hours" back · 4. Delete the old tables of the site, in early January 2027 · 5. My CV |
 | **After** | Decide on AWS before 15 February 2027, when the credits run out · v2: a filter by programming language, maybe Personio, Kubernetes to decide at the end |
 

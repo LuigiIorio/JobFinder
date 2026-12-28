@@ -9,7 +9,7 @@ and relocation rules buried in the text, and shows only the jobs that fit you, w
 
 ### [jobfinderfordevs.com](https://jobfinderfordevs.com) (beta)
 
-[![The results page: a short card for each job, with the level, the languages, the work mode and what the ad does not say](docs/images/results-page.png)](https://jobfinderfordevs.com)
+[![The results page: a short card for each job, with the level, the languages, the work mode and the technologies](docs/images/results-page.png)](https://jobfinderfordevs.com)
 
 ## The problem
 
@@ -103,8 +103,9 @@ JobFinder is online in **beta**.
 
 **Working today**
 - The jobs of 154 companies are updated every day at 07:00 and 19:00 (Berlin time)
-- Filters on place, years and relocation, each one strict, weak or off, on the levels you want and on the languages you speak
+- Filters on place, years and relocation, and what to do when the ad does not say it, on the levels you want and on the languages you speak
 - A page for each job that shows how it matches your filters, and why
+- One card for the same job in many places, with the link for each place
 
 **Checked**
 - 50 ads read by the AI, all without a mistake (goal: 9 out of 10). I judged 13 of them, a second AI judged 37 without seeing the answers,

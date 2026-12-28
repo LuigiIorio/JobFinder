@@ -180,8 +180,8 @@ The smallest version that works end to end: it collects real postings, analyzes 
   They are not only tech companies any more, so the site and the README can say "companies" and not "tech companies".
   Left out by hand: 88, for example recruiting agencies, companies that lend people to their clients, test pages, second pages with the same ads, and towns with the
   same name ("Berlin" in Maryland, "Regina, SK" in Canada). Accepted downside: with so many companies an agency can still be in the list. It is one line in the database to switch it off.
-- A whole round takes 8 minutes, with half a processor and 1 GB of memory as online: 112,207 ads downloaded, no company failed.
-  The alarm that watches the collection waits 3 hours. Java can use 65% of the memory and not 75% any more: with so many ads it came to 998 MB out of 1,024.
+- A whole round takes 8 minutes, with half a processor and 1 GB of memory as online: about 108,000 ads downloaded, no company failed.
+  The alarm that watches the collection waits 3 hours. Java can use 65% of the memory and not 75% any more: with so many ads it came to 998 MB out of 1,024. Now it stops at 892.
 - Few requests: 2 at the same time for each job board, 4 a second at most, and 1 a second on Lever, as its robots.txt asks.
   Why: Greenhouse blocked us with 8 at the same time, and again after about 500 requests in one minute.
 - A company that closes its page or changes system is switched off on its own after 7 days, without an email, and stays in a list ([the rule](04-domain-model.md#rules)).

@@ -352,7 +352,7 @@ JobPosting 1 -> many SavedJob, only by number
 - Sync summary: each sync logs, per company, how many postings were downloaded, and how many of them were
   saved, updated, closed, skipped (missing data), filtered (not a developer role) and outside (a visa is needed).
   The saved postings that did not change are only in the downloaded ones.
-  The last line is the total: "Sync finished: 112207 postings downloaded from 2081 companies before any filter". It is the number for
+  The last line is the total: "Sync finished: 107905 postings downloaded from 2080 companies before any filter". It is the number for
   the README and my CV. The companies that failed are not in it. The hourly retries log only the companies they
   sync again, so the number to use is the one of a line with all the companies.
 - Developer roles only: a posting whose title is not a developer job is not saved ([what is in and what is out](03-v1-scope.md#title-filter-decisions-28-december-2026)).

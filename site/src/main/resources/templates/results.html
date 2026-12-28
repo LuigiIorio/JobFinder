@@ -3,6 +3,7 @@
 <head>
     <th:block th:with="opened = ${job != null and page.open != null}"><th:block th:replace="~{head :: tags(${opened ? page.open.card.title + ' - JobFinder' : 'JobFinder - Developer jobs in Europe'}, 'We read developer job ads all over Europe and show you only the ones that fit you.')}"></th:block></th:block>
     <script th:src="@{/apply.js}" defer></script>
+    <script th:src="@{/ad.js}" defer></script>
     <script th:src="@{/filters.js}" defer></script>
     <script th:src="@{/jobs.js}" defer></script>
 </head>

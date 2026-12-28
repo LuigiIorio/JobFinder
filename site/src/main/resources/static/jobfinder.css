@@ -232,20 +232,33 @@ button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; col
 .ad > .where { font-size: 1.02rem; }
 .ad > .warning { margin: .85rem 0 0; }
 .dates { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: .25rem 0 0; color: var(--muted); font-size: .85rem; }
-.ad > .actions { margin-top: .9rem; }
-.ad > .stack { margin: 1rem 0 0; }
 .ad > .similar { width: fit-content; margin: .9rem 0 0; font-size: .9rem; }
-.facts { width: 100%; margin-top: 1.1rem; border-collapse: collapse; font-size: .95rem; }
-.facts :is(th, td) { padding: .5rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
-.facts th { width: 8.5rem; padding-right: 1rem; color: var(--muted); font-size: .9rem; font-weight: 400; }
-.facts td > span { font-weight: 600; }
-.facts td > .unknown { font-weight: 400; }
+/* Two facts in a line, one if there is no room */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(17rem, 40%), 1fr)); gap: 0 2rem; margin: 0; font-size: .95rem; }
+.facts > div { padding: .45rem 0 .5rem; border-top: 1px solid var(--line); overflow-wrap: break-word; }
+.facts dt { color: var(--muted); font-size: .82rem; }
+.facts dd { margin: 0; }
+.facts dd > span { font-weight: 600; }
+.facts dd > .unknown { font-weight: 400; }
+.facts small { font-size: .82rem; line-height: 1.4; }
 .not-stated { margin: 0; padding: .5rem 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+
+/* "Summary" and "Full ad": the visitor can close them (ad.js) */
+.part { margin-top: .9rem; }
+.part > summary { width: fit-content; padding: .2rem 0; font-weight: 700; cursor: pointer; }
+.part > summary:hover { color: var(--link); }
+.part > .facts { margin-top: .35rem; }
+.part > .stack { margin: .4rem 0 0; }
+
+/* Apply and Hide stay at the top while the ad scrolls. Not with the places open: they are a long list */
+.ad > .actions, .ad > .many:not(:has(> .places[open])) { position: sticky; z-index: 1; top: 0; margin: .5rem -1.6rem 0; padding: .4rem 1.6rem; background: var(--card); }
+.ad > .many:not(:has(> .places[open])) > .places { margin-top: 0; }
+.ad > .many:not(:has(> .places[open])) > .mark.all { top: .4rem; right: 1.6rem; }
 
 /* The places of the job. The first look is like "Apply", because it opens the buttons to apply */
 .places { margin-top: .9rem; }
 .places > summary { width: fit-content; padding: .4rem 1rem; border: 1px solid var(--link); border-radius: 8px; color: var(--link); font-size: .9rem; font-weight: 600; cursor: pointer; }
-.places:not(.facts ~ *) > summary { background: var(--link); color: var(--card); }
+.places:not(.part ~ *) > summary { background: var(--link); color: var(--card); }
 .places > summary:hover { filter: brightness(1.1); }
 .places ul { margin: .6rem 0 0; padding: 0; list-style: none; }
 .places li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; padding: .4rem 0; border-top: 1px solid var(--line); }
@@ -267,14 +280,14 @@ button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; col
 .contacts a:hover { text-decoration: underline; }
 
 /* The text of the ad is HTML written by the company: here it gets one look, whatever they used */
-.ad > .text { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); line-height: 1.65; overflow-wrap: anywhere; }
-.ad > .text :is(h1, h2, h3, h4, h5, h6) { margin: 1.5rem 0 .4rem; font-size: 1rem; line-height: 1.4; letter-spacing: 0; }
-.ad > .text :is(p, ul, ol) { margin: 0 0 .8rem; }
-.ad > .text :is(ul, ol) { padding-left: 1.25rem; }
-.ad > .text li { margin-bottom: .3rem; }
-.ad > .text li > p { margin: 0; }
-.ad > .text > * { max-width: 46rem; }
-.ad > .text > :first-child { margin-top: 0; }
+.ad .text { margin-top: .35rem; padding-top: .9rem; border-top: 1px solid var(--line); line-height: 1.65; overflow-wrap: anywhere; }
+.ad .text :is(h1, h2, h3, h4, h5, h6) { margin: 1.5rem 0 .4rem; font-size: 1rem; line-height: 1.4; letter-spacing: 0; }
+.ad .text :is(p, ul, ol) { margin: 0 0 .8rem; }
+.ad .text :is(ul, ol) { padding-left: 1.25rem; }
+.ad .text li { margin-bottom: .3rem; }
+.ad .text li > p { margin: 0; }
+.ad .text > * { max-width: 46rem; }
+.ad .text > :first-child { margin-top: 0; }
 
 /* ---------- Login and marked jobs ---------- */
 
@@ -337,6 +350,7 @@ button.danger { border-color: var(--danger); background: var(--danger); }
     .menu > div, .menu > .wide { width: 88vw; }
     .options strong { flex-basis: 100%; }
     .ad, .posting section { padding: 1.1rem 1rem; }
+    .ad > .actions, .ad > .many:not(:has(> .places[open])) { margin-inline: -1rem; padding-inline: 1rem; }
     .marked li { flex-wrap: wrap; }
     .marked li > div:first-child { flex-basis: 100%; }
     .contacts li { grid-template-columns: 5rem 1fr; }

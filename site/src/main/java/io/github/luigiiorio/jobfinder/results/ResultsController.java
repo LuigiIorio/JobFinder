@@ -1,7 +1,10 @@
 package io.github.luigiiorio.jobfinder.results;
 
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
@@ -11,7 +14,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,6 +33,12 @@ class ResultsController {
         this.resultsService = resultsService;
         this.visitorFilters = visitorFilters;
         this.marks = marks;
+    }
+
+    /** The parts of the ad that the visitor closed: "summary", "text". The browser writes them (ad.js). */
+    @ModelAttribute("closedParts")
+    Set<String> closedParts(@CookieValue(name = "closed-parts", defaultValue = "") String closed) {
+        return new HashSet<>(Arrays.asList(closed.split("\\.")));
     }
 
     /**

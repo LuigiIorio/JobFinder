@@ -140,12 +140,14 @@ The times of the updates and the Beta label are read from the settings, so they 
 
 ## The ad (R14)
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.
-- One table, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
-- What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their row, because half of the ads do not say them.
+- "Summary": the facts two by two, one in a line if there is no room, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
+- What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because half of the ads do not say them.
 - Programming language: only the ones the candidate must know, with the years if the ad asks for them ("Java, 3+ years", "Java or Kotlin"). A language that is only a plus is not there.
   Example: "Java Software Engineer" at Pure Storage asks for "a modern backend programming language (Java is preferred, Python/Go nice to have)". Java is not required, so by the rule the line says "Not stated: programming language".
   It is only shown: there is no filter on it, and no job is hidden because of it ([the rule](04-domain-model.md)).
-- Then the technologies, all of them, and the whole text of the ad.
+- Then the technologies, all of them. Then "Full ad", with the whole text.
+- "Summary" and "Full ad" can be closed. The first time they are open, then the browser remembers the choice for every ad (cookie `closed-parts`). Why: the ad was long to scroll.
+- Apply and Hide are never inside a part that closes, and they stay at the top while the ad scrolls.
 - It is not compared with my filters: the list already has only the jobs that pass. Decided on 28 December 2026, after a first idea to keep the comparison.
 - A job in many places has "Apply: choose one of 8 places", closed. Inside there is one row for each place, with its own Apply and Hide. A fact that changes from one place to the other says "Depends on the place", and is on the rows.
 - On its own page there is one ad, with its place, and the links to the other places.

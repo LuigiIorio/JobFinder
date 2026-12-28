@@ -7,7 +7,7 @@ The steps to close v1, in this order:
 |---|---|---|
 | 1 | Clean up after Kafka, and check of the collection of 19:00 | the collection went well (28 December 2026). Still to delete: the old tables of the site, in early January 2027 |
 | 2 | "Ashby": about 1,900 more companies, also on Greenhouse and Lever (about 2,080 in all), and a stricter filter on the titles | done, online since 28 December 2026 |
-| 3 | Second round on the site | done, online since 28 December 2026. A third one too: an example at the first visit, How it works, the age of the jobs, clean titles |
+| 3 | Second round on the site | done, online since 28 December 2026. A third one too: an example at the first visit, How it works, the age of the jobs, clean titles. Then a shorter ad, with "Summary" and "Full ad" that can be closed |
 | 4 | Site and Ashby online, one at a time: the site first | done, 28 December 2026 |
 | 5 | Programming language required, marked by Claude as a fact, without a filter | done, online since 28 December 2026 |
 | 6 | Top-up of the Claude credit, about 70 dollars, and reading of all the ads in 4 blocks | to do |

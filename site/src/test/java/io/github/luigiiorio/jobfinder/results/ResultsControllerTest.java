@@ -232,8 +232,24 @@ class ResultsControllerTest {
         MadeUpAd silent = save(1, "Go Developer", "2026-12-01T10:00:00Z");
         siteCopy.receive(silent.read(new Facts(true, List.of("DE"), List.of(), null, null, List.of("English"), null, null, null, List.of(), Map.of()), NOW));
 
-        mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(stringContainsInOrder(">Years</th>", "Not stated</span>",
-                ">Languages</th>", "Not stated: ", "level, programming language, work mode, relocation, contract")));
+        mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(stringContainsInOrder(">Years</dt>", "Not stated</span>",
+                ">Languages</dt>", "Not stated: ", "level, programming language, work mode, relocation, contract")));
+    }
+
+    @Test
+    void thePartsOfTheAdStayAsTheVisitorLeftThem() throws Exception {
+        MadeUpAd posting = save(1, "Go Developer", "2026-12-01T10:00:00Z");
+        analyzed(posting, Seniority.MID, "Go");
+        String summary = "data-part=\"summary\"";
+        String text = "data-part=\"text\"";
+
+        for (String page : List.of("/", "/postings/" + posting.id(), "/postings/" + posting.id() + "/panel")) {
+            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder(summary + " open=\"open\"", text + " open=\"open\"")));
+            mockMvc.perform(get(page).cookie(new Cookie("closed-parts", "text")))
+                    .andExpect(content().string(stringContainsInOrder("Apply", summary + " open=\"open\"", text + ">")));
+            mockMvc.perform(get(page).cookie(new Cookie("closed-parts", "summary.text")))
+                    .andExpect(content().string(stringContainsInOrder("Apply", summary + ">", text + ">")));
+        }
     }
 
     /** Every place is an ad: the page of one of them names the others. */
@@ -343,7 +359,7 @@ class ResultsControllerTest {
                 List.of(new ProgrammingLanguage("Java", 3, false)),
                 Map.of(Fact.PROGRAMMING_LANGUAGES, new Origin(Origin.Source.STATED, "At least 3 years of Java"))), NOW));
 
-        mockMvc.perform(get("/postings/" + ad.id())).andExpect(content().string(stringContainsInOrder(">Programming language</th>", "Java, 3+ years",
+        mockMvc.perform(get("/postings/" + ad.id())).andExpect(content().string(stringContainsInOrder(">Programming language</dt>", "Java, 3+ years",
                 "<q>At least 3 years of Java</q>", "Not stated: ", "level, languages")));
     }
 

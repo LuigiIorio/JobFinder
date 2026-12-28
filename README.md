@@ -10,6 +10,10 @@
 
 ### Live at [jobfinderfordevs.com](https://jobfinderfordevs.com)
 
+Made by Luigi Iorio, Java backend developer · [Get in touch](https://jobfinderfordevs.com/contact)
+
+Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Claude API
+
 [![The home page: the filters, the list of the jobs on the left, and the open ad on the right with its facts](docs/images/home.png)](https://jobfinderfordevs.com)
 
 ## The problem
@@ -141,8 +145,6 @@ What comes next is in the [roadmap](docs/06-roadmap.md).
 I made the product and architecture decisions: what the app does, the data model, what happens when something fails, which trade-offs to accept.
 They are in [docs](docs), each with its reasons. [Claude Code](https://claude.com/claude-code) wrote most of the code from those decisions, in small steps,
 with automated tests on every push.
-
-Made by Luigi Iorio, Java backend developer. [Get in touch](https://jobfinderfordevs.com/contact)
 
 <details>
 <summary><b>Run it on your computer</b></summary>

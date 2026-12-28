@@ -2,7 +2,8 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--
-    An ad (AdPage), the same next to the list and on a page of its own. Who puts it in a page also needs apply.js.
+    An ad (AdPage), the same next to the list and on a page of its own. Who puts it in a page also needs apply.js and ad.js.
+    closedParts: the parts the visitor keeps closed (ResultsController)
     ad: null if there is nothing to open, list: the point of the list the visitor is at (ListAddress), null on its own page,
     justMarked: the jobs marked with the last click, by the number of their ad (ResultsPage). Null if none
 -->
@@ -28,7 +29,7 @@
         <a th:if="${ad.closed or visitor.loggedIn and !ad.inManyPlaces}" th:href="${ad.card.url}" target="_blank" rel="noopener">Original ad</a>
     </p>
     <p class="warning" th:if="${ad.closed}">This job is no longer on the company site.</p>
-    <p class="warning" th:if="${ad.card.textChanged}">The company has changed this ad, and the AI has not read the new text yet. The table is about the old one.</p>
+    <p class="warning" th:if="${ad.card.textChanged}">The company has changed this ad, and the AI has not read the new text yet. The summary is about the old one.</p>
 
     <div class="actions" th:unless="${ad.inManyPlaces}">
         <p class="done" th:if="${ad.mark != null}"><span th:text="${ad.mark.status.name() == 'HIDDEN' ? 'Hidden' : 'Marked as applied'}">Marked as applied</span>
@@ -55,22 +56,23 @@
     <p class="similar" th:if="${ad.similar != null}">You applied to a <a th:href="@{/postings/{id}(id=${ad.similar.id})}">similar job</a> here
         on <span th:text="${ad.similar.markedOn}">28 Dec 2026</span></p>
 
-    <table class="facts" aria-label="What the ad says">
-        <tbody>
-        <tr th:each="fact : ${ad.facts}">
-            <th scope="row" th:text="${fact.name}">Years</th>
-            <td><span th:text="${fact.says ?: 'Not stated'}" th:classappend="${fact.says == null} ? 'unknown'">2+ years</span>
+    <details class="part" data-part="summary" th:open="${!closedParts.contains('summary')}">
+    <summary>Summary</summary>
+    <dl class="facts">
+        <div th:each="fact : ${ad.facts}">
+            <dt th:text="${fact.name}">Years</dt>
+            <dd><span th:text="${fact.says ?: 'Not stated'}" th:classappend="${fact.says == null} ? 'unknown'">2+ years</span>
                 <small th:if="${fact.quote != null}"><q th:text="${fact.quote}">2+ years of experience with Java</q></small>
-                <small th:if="${fact.note != null}" th:text="${fact.note}">Estimated by AI: leads the team.</small></td>
-        </tr>
-        </tbody>
-    </table>
+                <small th:if="${fact.note != null}" th:text="${fact.note}">Estimated by AI: leads the team.</small></dd>
+        </div>
+    </dl>
     <p class="not-stated" th:unless="${ad.notStated.isEmpty()}">Not stated: <span th:text="${#strings.listJoin(ad.notStated, ', ')}">contract, relocation</span></p>
     <p class="not-stated" th:if="${ad.placesLeftOut}">The ad also names places outside our countries: they are not shown here.</p>
 
     <ul class="stack" th:unless="${ad.techStack.isEmpty()}" aria-label="Technologies">
         <li th:each="technology : ${ad.techStack}" th:text="${technology}">Java</li>
     </ul>
+    </details>
 
     <details class="places" th:unless="${ad.otherPlaces.isEmpty()}">
         <summary>Also in <span th:text="${ad.otherPlaces.size()}">7</span> other <span th:text="${ad.otherPlaces.size() == 1 ? 'place' : 'places'}">places</span></summary>
@@ -82,7 +84,10 @@
         </ul>
     </details>
 
+    <details class="part" data-part="text" th:open="${!closedParts.contains('text')}">
+    <summary>Full ad</summary>
     <div class="text" th:utext="${ad.text}">Text of the ad, already made safe</div>
+    </details>
 </th:block>
 </body>
 </html>

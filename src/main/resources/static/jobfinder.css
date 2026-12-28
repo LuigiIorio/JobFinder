@@ -138,10 +138,10 @@ article h2 a:hover { text-decoration: underline; }
 .choices, .choices.cities p { display: flex; flex-wrap: wrap; gap: .4rem; }
 .choices { margin: .75rem 0 0; font-size: .9rem; }
 .choices.languages { margin-top: 0; }
-.more { margin-top: .75rem; }
-.more summary { width: fit-content; padding: .3rem 0; color: var(--link); font-size: .9rem; cursor: pointer; }
-.more input[type="search"] { display: block; width: 100%; max-width: 20rem; margin: .4rem 0 .75rem; }
-.more [hidden] { display: none; }
+.filters .more { margin-top: .75rem; }
+.filters .more summary { width: fit-content; padding: .3rem 0; color: var(--link); font-size: .9rem; cursor: pointer; }
+.filters .more input[type="search"] { display: block; width: 100%; max-width: 20rem; margin: .4rem 0 .75rem; }
+.filters .more [hidden] { display: none; }
 .choices.cities { display: block; max-height: 20rem; padding-right: .5rem; overflow-y: auto; }
 .choices.cities p { align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
 .choices.cities strong { flex: 0 0 8.5rem; color: var(--muted); font-weight: 500; }

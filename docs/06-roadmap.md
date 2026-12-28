@@ -6,21 +6,18 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 
 1. **Login, with Applied and Hidden**: the code is in main, with the login off ([rules](02-requirements.md#login-r17), [decisions](03-v1-scope.md#login-decisions-28-december-2026)).
    Without a login "Apply" only opens the ad. Missing: the keys of Google and GitHub (made by me), then `infra/deploy-app.sh` turns the login on.
-2. **Site review**: I look at all the pages and list what to change, then everything is changed together, before Kafka goes online. Finished on 28 December 2026.
-   Done: the languages in the filters, and what a recruiter sees in the first 10 seconds ([R19](02-requirements.md#first-look-r19)).
-   Also one card for the same job in many places ([R20](02-requirements.md#the-same-job-in-many-places-r20)).
-3. **Three services with Kafka**: the collection, the reading and the site are separate services, each one with its own database ([decisions and how it works](07-services.md)).
+2. **Three services with Kafka**: the collection, the reading and the site are separate services, each one with its own database ([decisions and how it works](07-services.md)).
    The code is ready and tried on my PC with real ads, not online. Missing: the launch, on 28 December 2026 in the afternoon, step by step ([the order on the day](07-services.md#the-order-on-the-day)).
    Needed first: the keys of the login (point 1), the update of `1-access.yaml` and the Confluent account, all made by me.
    Some days after the launch: a migration that deletes the old tables of the site ([why not at once](07-services.md#after-the-launch)).
-4. **Reading of all the old ads**: in blocks of 50, 100, 200 and then all the others, each one checked by another model
+3. **Reading of all the old ads**: in blocks of 50, 100, 200 and then all the others, each one checked by another model
    ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic`
    goes on, new jobs are read on their own, and the "Beta" label goes away. The code is ready, online and off.
    Why not now: it costs about 29 dollars, and jobs close every day. It starts when the site is about to be really used, only by my command.
    Needed first: a top-up of the Claude credit.
-5. **New sites**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
+4. **New sites**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
    To decide first: which ones, looking at how many companies and how many developer jobs each one adds.
-6. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
+5. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
    ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
 
 Not in this order yet: the separate "needs review" list ([R8](02-requirements.md#user-stories)).
@@ -68,6 +65,8 @@ Still open:
 - **Filters**: place, years and relocation, each strict, weak or off, the levels you want and the languages you speak, with the reason of each match ([filter logic](02-requirements.md#filter-logic)).
 - **How JobFinder works**: one page explains the app in the simplest words, with a "Beta" label ([R9](02-requirements.md#how-jobfinder-works-r9)).
 - **Online (beta)**: [jobfinderfordevs.com](https://jobfinderfordevs.com) runs on AWS, and every push with green tests updates it without stopping it ([decisions](03-v1-scope.md#online-decisions-27-december-2026), [setup](../infra/README.md)).
+- **Site review**: who opens the site understands in 10 seconds what it does ([R19](02-requirements.md#first-look-r19)), and the same job in many places
+  is one card with one level ([R20](02-requirements.md#the-same-job-in-many-places-r20), [decisions](03-v1-scope.md#site-review-decisions-28-december-2026)).
 - **Contact**: a page with my email, LinkedIn and GitHub ([R15](02-requirements.md#user-stories)).
 - **README**: rewritten for recruiters and developers, with a real ad and a picture of the site ([README](../README.md)).
 - **New look**: the same clean style on every page, on computer and phone, light and dark ([tech stack](05-tech-stack.md#v1)).

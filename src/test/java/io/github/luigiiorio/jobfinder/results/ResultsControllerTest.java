@@ -117,6 +117,17 @@ class ResultsControllerTest {
     }
 
     @Test
+    void theOtherLanguagesAreInAMenuUnlessTheyAreChosen() throws Exception {
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Languages I speak",
+                ">English<", ">German<", ">French<", ">Spanish<", ">Italian<", ">Dutch<", "More languages", ">Polish<", ">Swedish<")));
+
+        Cookie polish = mockMvc.perform(post("/filters").with(csrf()).param("languages", "English", "Polish")).andReturn().getResponse().getCookie("filters");
+        String page = mockMvc.perform(get("/").cookie(polish)).andExpect(content().string(stringContainsInOrder(">Dutch<", ">Polish<", "More languages", ">Swedish<")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(page).containsOnlyOnce("value=\"Polish\"");
+    }
+
+    @Test
     void eachBrowserKeepsItsOwnFilters() throws Exception {
         analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
 

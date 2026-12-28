@@ -99,6 +99,8 @@ Years and level are two separate facts:
 ### Languages: who sees what
 - I only choose the languages I speak, and I see the ads for which they are enough. No language chosen: the filter is off.
   Why no mode: an ad always has a language, stated or inferred, so strict and weak gave the same result. Off is the same as choosing none.
+- In sight there are only English, German, French, Spanish, Italian and Dutch. The others are in the menu "More languages", with a search.
+  A chosen language is always in sight. Why: 27 languages in a row are hard to read, and most people need only the first ones.
 - An ad that asks for German and English is hidden to who speaks only English: all the languages are needed.
 - An ad that accepts one or the other ("English or German") is shown to who speaks one of them.
   The choice is read in the sentence copied from the ad, when it names the languages in English. Otherwise all of them are needed.

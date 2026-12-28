@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.util.UriComponentsBuilder;
 
 /** Marks a job as applied or hidden, takes the mark away, and shows the marked ones. */
 @Controller
@@ -30,11 +29,11 @@ class MarkController {
     enum From {
         LIST, POSTING, MY_JOBS;
 
-        /** @param days the period chosen in the list, null for all */
-        private String addressAfter(Long postingId, Integer days, boolean marked) {
+        /** @param days the period chosen in the list, null for all. page: which page of the list */
+        private String addressAfter(Long postingId, Integer days, Integer page, boolean marked) {
             return switch (this) {
                 // Back to the same point of the list: there is the job again, or one line that says it was marked
-                case LIST -> UriComponentsBuilder.fromPath("/").queryParamIfPresent("days", Optional.ofNullable(days))
+                case LIST -> ListAddress.of(days, page)
                         .queryParamIfPresent("marked", Optional.ofNullable(marked ? postingId : null)).fragment("job-" + postingId).toUriString();
                 case POSTING -> "/postings/" + postingId;
                 case MY_JOBS -> "/my-jobs";
@@ -53,9 +52,10 @@ class MarkController {
     /** Without a login the job waits: it is marked as soon as the visitor is logged in. */
     @PostMapping("/postings/{id}/mark")
     String mark(@PathVariable Long id, @RequestParam SavedJobStatus status, @RequestParam From from,
-                @RequestParam(required = false) Integer days, @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request) {
+                @RequestParam(required = false) Integer days, @RequestParam(required = false) Integer page,
+                @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request) {
         PostingName posting = marks.name(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        String next = from.addressAfter(id, days, true);
+        String next = from.addressAfter(id, days, page, true);
         if (account == null) {
             new PendingMark(id, status, posting.title(), next).keep(request);
             return "redirect:/login";
@@ -79,12 +79,12 @@ class MarkController {
 
     @PostMapping("/postings/{id}/unmark")
     String unmark(@PathVariable Long id, @RequestParam From from, @RequestParam(required = false) Integer days,
-                  @AuthenticationPrincipal LoggedInAccount account) {
+                  @RequestParam(required = false) Integer page, @AuthenticationPrincipal LoggedInAccount account) {
         if (account == null) {
             return "redirect:/login"; // the login ended while the page was open
         }
         savedJobs.unmark(account.id(), id);
-        return "redirect:" + from.addressAfter(id, days, false);
+        return "redirect:" + from.addressAfter(id, days, page, false);
     }
 
     @GetMapping("/my-jobs")

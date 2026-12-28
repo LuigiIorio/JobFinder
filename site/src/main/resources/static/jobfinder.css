@@ -98,9 +98,13 @@ dl:has(.unknown) > div:not(:has(.unknown)) { margin-right: 1rem; }
 /* ---------- Results page ---------- */
 
 .scanned { margin: 0; color: var(--muted); font-size: .9rem; }
-.counts { margin: .15rem 0 1rem; color: var(--muted); }
+.counts { margin: .15rem 0 0; color: var(--muted); }
 .counts strong { color: var(--text); font-size: 1.15rem; }
+.login-hint { margin: .15rem 0 0; color: var(--muted); font-size: .85rem; }
+main > :is(.counts, .login-hint):not(:has(+ .login-hint)) { margin-bottom: 1rem; }
 
+/* The cards look at the width of the list, not of the screen: the list can also be a column */
+.list { container: list / inline-size; scroll-margin-top: 1rem; }
 article { margin-bottom: .75rem; padding: 1.15rem 1.35rem 1rem; }
 article:hover { border-color: color-mix(in srgb, var(--link) 45%, var(--line)); }
 article h2 a { text-decoration: none; }
@@ -119,6 +123,14 @@ article h2 a:hover { text-decoration: underline; }
 .hidden-jobs ul { margin: 0; padding-left: 1.25rem; }
 .hidden-jobs strong { color: var(--text); }
 .empty { padding: 2.5rem 1rem; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
+
+/* The pages of the list */
+.pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; margin-top: 1.25rem; font-size: .9rem; }
+.pages ul { display: contents; list-style: none; }
+.pages a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: .25rem .75rem; border: 1px solid var(--control); border-radius: 8px; color: var(--text); font-weight: 500; text-decoration: none; }
+.pages a:hover { border-color: var(--link); color: var(--link); }
+.pages a[aria-current] { border-color: var(--link); background: var(--link); color: var(--card); }
+.pages span { color: var(--muted); }
 
 /* Filters: one block for each filter, choices big enough for a finger */
 .filters { margin-bottom: 1rem; }
@@ -226,17 +238,24 @@ td small { margin-top: .15rem; }
 /* A button that does not shout: there are two on every card */
 .quiet { display: inline-flex; align-items: center; }
 a.quiet { border: 1px solid; border-radius: 8px; text-decoration: none; }
-:is(a, button).quiet { min-height: 2rem; padding: .25rem .85rem; border-color: var(--control); background: none; color: var(--text); font-size: .85rem; font-weight: 500; }
-:is(a, button).quiet:hover { border-color: var(--link); color: var(--link); filter: none; }
-:is(a, button).quiet.main { border-color: var(--link); background: var(--link); color: var(--card); font-weight: 600; } /* Apply */
-:is(a, button).quiet.main:hover { filter: brightness(1.1); }
+:is(a, button, summary).quiet { min-height: 2rem; padding: .25rem .85rem; border-color: var(--control); background: none; color: var(--text); font-size: .85rem; font-weight: 500; }
+:is(a, button, summary).quiet:hover { border-color: var(--link); color: var(--link); filter: none; }
+:is(a, button, summary).quiet.main { border-color: var(--link); background: var(--link); color: var(--card); font-weight: 600; } /* Apply */
+:is(a, button, summary).quiet.main:hover { filter: brightness(1.1); }
 button.danger { border-color: var(--danger); background: var(--danger); }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.4rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font-weight: 600; text-decoration: none; }
 .button:hover { border-color: var(--link); color: var(--link); }
 .logins { display: flex; flex-wrap: wrap; gap: .75rem; }
 
 .mark { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.mark > small { flex-basis: 100%; margin: 0; }
+.posting > .actions > small { flex-basis: 100%; margin: 0; }
+
+/* "Hide" without a login: the reason opens under the buttons, over what is below */
+.mark:has(> .needs-login) { position: relative; }
+.needs-login > summary { list-style: none; border: 1px solid var(--control); border-radius: 8px; cursor: pointer; }
+.needs-login > summary::-webkit-details-marker { display: none; }
+.needs-login > form { position: absolute; z-index: 1; top: calc(100% + .4rem); left: 0; width: 19rem; max-width: 80vw; padding: .85rem 1rem 1rem; border: 1px solid var(--control); border-radius: 10px; background: var(--card); box-shadow: 0 6px 20px rgb(0 0 0 / .25); }
+.needs-login > form p { margin: 0 0 .7rem; font-size: .85rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .actions p { margin: 0; font-size: .9rem; }
 article > .actions { margin-top: .85rem; }
@@ -271,8 +290,8 @@ article, .just-marked, .places li { scroll-margin-top: 30vh; }
 .confirm summary::-webkit-details-marker { display: none; }
 .confirm form { margin-top: .85rem; }
 
-/* ---------- Computer: dates and link in a column on the right, so the cards are shorter ---------- */
-@media (min-width: 40.01rem) {
+/* ---------- Wide list: dates and link in a column on the right, so the cards are shorter ---------- */
+@container list (min-width: 36rem) {
     article { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5rem; }
     article > .warning { grid-row: 1; grid-column: 1 / -1; } /* only when there is one */
     article > h2 { grid-row: 2; }
@@ -284,6 +303,21 @@ article, .just-marked, .places li { scroll-margin-top: 30vh; }
     article > footer { grid-row: 2 / span 5; grid-column: 2; flex-flow: column; align-items: flex-end; gap: .3rem; }
     article > footer a { margin-top: auto; }
     article > .stack, article:not(:has(> .stack)) > dl { margin-bottom: 0; }
+    .places .needs-login > form { right: 0; left: auto; }
+}
+
+/* ---------- Narrow list: the phone, or a column ---------- */
+@container list (max-width: 35.99rem) {
+    article { padding: .95rem 1rem .8rem; }
+    article h2 { font-size: 1.05rem; }
+    .places small { display: block; }
+    dl { gap: .2rem 1.25rem; margin: .7rem 0; }
+    dl::before { margin-top: 0; }
+    .stack { margin-bottom: .7rem; }
+    article > footer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding-top: .35rem; border-top: 1px solid var(--line); }
+    article > footer a { grid-row: 1; grid-column: 2; padding: .35rem 0; }
+    .period { display: flex; }
+    .period a { flex: 1; padding: .55rem .3rem; text-align: center; }
 }
 
 /* ---------- Phone ---------- */
@@ -293,20 +327,14 @@ article, .just-marked, .places li { scroll-margin-top: 30vh; }
     .top { gap: 0 1.1rem; margin-bottom: 1rem; }
     .top .last { margin-left: 0; }
     h1 { font-size: 1.6rem; }
-    article { padding: .95rem 1rem .8rem; }
-    .places small { display: block; }
-    article h2 { font-size: 1.05rem; }
     .posting section { padding: 1.1rem 1rem; }
 
     dl { gap: .2rem 1.25rem; margin: .7rem 0; }
     dl::before { margin-top: 0; }
     dl:has(.unknown) > div:not(:has(.unknown)) { margin-right: .25rem; }
     .stack { margin-bottom: .7rem; }
-    :is(article, .posting section) > footer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding-top: .35rem; border-top: 1px solid var(--line); }
-    :is(article, section) > footer a { grid-row: 1; grid-column: 2; padding: .35rem 0; }
-
-    .period { display: flex; }
-    .period a { flex: 1; padding: .55rem .3rem; text-align: center; }
+    .posting section > footer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding-top: .35rem; border-top: 1px solid var(--line); }
+    .posting section > footer a { grid-row: 1; grid-column: 2; padding: .35rem 0; }
 
     .filters > summary { position: relative; flex-wrap: wrap; padding: .9rem 2.5rem .9rem 1rem; }
     .filters > summary::after { position: absolute; top: 1.35rem; right: 1.1rem; }
@@ -317,7 +345,7 @@ article, .just-marked, .places li { scroll-margin-top: 30vh; }
     .mode select { display: block; width: 100%; margin-top: .3rem; }
     select, input:is([type="number"], [type="search"]) { min-height: 2.75rem; font-size: 1rem; } /* under 16px the iPhone zooms in on its own */
     button:not(.quiet) { flex: 1 0 100%; min-height: 2.9rem; }
-    :is(a, button).quiet { min-height: 2.5rem; }
+    :is(a, button, summary).quiet { min-height: 2.5rem; }
     .button { flex: 1 0 100%; }
     .marked li { flex-wrap: wrap; }
     .marked li > div:first-child { flex-basis: 100%; }

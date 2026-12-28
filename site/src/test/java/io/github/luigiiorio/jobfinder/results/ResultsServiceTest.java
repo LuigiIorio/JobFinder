@@ -127,7 +127,7 @@ class ResultsServiceTest {
                 posting(facts(null, "IT"), AnalysisStatus.DONE), // unknown role
                 posting(facts(true, "IT"), AnalysisStatus.FAILED)); // the new text could not be analyzed
 
-        ResultsPage page = service.page(NOW, null, filters, Marks.NONE, null);
+        ResultsPage page = service.page(NOW, null, 1, filters, Marks.NONE, null);
 
         assertThat(page.cards()).extracting(job -> job.card().place()).containsExactly("Italy");
     }
@@ -147,7 +147,7 @@ class ResultsServiceTest {
                 posting(asks(8, null, "English"), AnalysisStatus.DONE), // rejected by the years anyway
                 posting(asks(null, null, "Polish"), AnalysisStatus.DONE)); // rejected by the languages anyway
 
-        ResultsPage page = service.page(NOW, null, filters, Marks.NONE, null);
+        ResultsPage page = service.page(NOW, null, 1, filters, Marks.NONE, null);
 
         assertThat(page.cards()).hasSize(2);
         assertThat(page.beforeFilters()).isEqualTo(7);
@@ -176,7 +176,7 @@ class ResultsServiceTest {
         assertThat(onlyCard(posting(silent, AnalysisStatus.DONE, WorkMode.REMOTE)).workMode()).isEqualTo("Remote");
         postings(posting(silent, AnalysisStatus.DONE), posting(silent, AnalysisStatus.DONE, WorkMode.ONSITE),
                 posting(hybrid, AnalysisStatus.DONE, WorkMode.REMOTE));
-        assertThat(service.page(NOW, null, filters, Marks.NONE, null).cards()).isEmpty();
+        assertThat(service.page(NOW, null, 1, filters, Marks.NONE, null).cards()).isEmpty();
     }
 
     private String locationOutcome(String city) {
@@ -220,7 +220,7 @@ class ResultsServiceTest {
     }
 
     private List<String> titles(Integer days) {
-        return service.page(NOW, days, filters, Marks.NONE, null).cards().stream().map(job -> job.card().title()).toList();
+        return service.page(NOW, days, 1, filters, Marks.NONE, null).cards().stream().map(job -> job.card().title()).toList();
     }
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
@@ -254,12 +254,12 @@ class ResultsServiceTest {
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
                 "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
-        return service.page(now, null, filters, Marks.NONE, null).cards().getFirst().card().freshness();
+        return service.page(now, null, 1, filters, Marks.NONE, null).cards().getFirst().card().freshness();
     }
 
     private JobCard onlyCard(AnalyzedPosting posting) {
         postings(posting);
-        List<JobGroup> cards = service.page(NOW, null, filters, Marks.NONE, null).cards();
+        List<JobGroup> cards = service.page(NOW, null, 1, filters, Marks.NONE, null).cards();
         assertThat(cards).hasSize(1);
         return cards.getFirst().card();
     }

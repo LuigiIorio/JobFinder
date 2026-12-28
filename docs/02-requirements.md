@@ -8,7 +8,7 @@
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
 - R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back in the list. An ad has three states and no others: available, Applied, Hidden. Marking needs a login, applying does not: see "Applied and hidden (R6)".
-- R7 Original link: every posting links to the original ad on the company's careers site. If that link does not open the ad, it goes to the page of the ad on the job board
+- R7 Original link: every posting links to the original ad on the company's careers site. Without a login the link is "Apply", with a login there is "Original ad" too (R6). If that link does not open the ad, it goes to the page of the ad on the job board
   (Squarepoint Capital, Form3 and Upsun, found on 28 December 2026 by checking all the 154 companies).
 - R8 Needs review: a posting that the app cannot judge is not shown: its place or its role is not clear, or its analysis failed 3 times. The separate list for these postings is **not planned** (28 December 2026).
   Accepted downside: a good job among them is not on the site. In the trial it was 1 posting out of 100, with no place at all.
@@ -18,11 +18,12 @@
 - R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The home page has a "Beta" label, and "How JobFinder works" explains it. The number of the waiting ones is not on the site.
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old verdict and a warning ("The text of this ad has changed, and the new one is not analyzed yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 Posting page: when I click a posting, the first thing I see is a table with one row per filter: what I asked for, what the posting says, and where that comes from (see "Where a fact comes from"). So I understand at once why the posting matched. If the posting does not say it and the filter is weak, the row says so. The text of the ad comes after the table. The list keeps only the short card (R3), without sentences or explanations.
-  It will change in v2: one table of the facts, the same for everybody, with the text under it ([roadmap](06-roadmap.md#v2)).
+  This page and the home page are being redesigned ([roadmap](06-roadmap.md#v1-what-is-missing)). Decided so far: one table of the facts, the same for everybody, with the text under it. The comparison with my filters stays.
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
   It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
 - R19 First look: who opens the site understands in 10 seconds what it does and that it is real. See "First look (R19)".
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, with a row for each place. See "The same job in many places (R20)".
+- R21 List in pages: the jobs are shown 25 at a time, the newest first. If I open a job and go back, I find the same page, the same filters and the same point. See "The list (R21)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The posting page says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
@@ -205,6 +206,16 @@ The times of the updates and the Beta label are read from the settings, so they 
 - The filters look at each ad, and the card has only the places that pass. The numbers count the jobs, not the ads: a job in 8 places counts once.
 - My jobs and the page of a job are still about one ad.
 
+## The list (R21)
+- 25 jobs in a page. The number at the top still counts all of them.
+- The page is in the address (`/?days=7&page=3`), and nothing about it is kept by the site. So "back" returns to the same point, and a link can be shared.
+  Rejected: a button "Show more" that adds jobs to the same page. After going back the list would start again from the first 25.
+- A page that does not exist any more opens the last one. New filters start again from the first page.
+- After Apply, Hide or Undo the list opens at the page that has that job.
+- Why it was needed: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online, and 13 on my PC. With 25 it takes 0.4 and 0.1.
+  Part of it was a check that Spring made on every link of the page, now off (`spring.web.resources.chain.enabled`).
+- The list looks at its own width, not at the screen, so it can also be a column next to the open ad.
+
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.
 - The same verified email on Google and GitHub is the same account. On GitHub only the main email counts, and only if it is verified.
@@ -219,9 +230,10 @@ The times of the updates and the Beta label are read from the settings, so they 
 ## Applied and hidden (R6)
 - "Apply" opens the original ad in a new tab. Nobody needs a login for it.
   - With a login the same click also marks the job as applied. In the list one line stays in its place: "Marked as applied. Did not apply?" with "Undo".
-  - Without a login it saves nothing, and a small line says "Log in to keep track of your applications". Today it is on every ad, in v2 it will be shown once ([roadmap](06-roadmap.md#v2)).
-- "Original ad" opens the ad without marking it.
-- "Hide" needs a login. Who clicks it without one goes to the login, then finds the job already hidden and the list where it was.
+  - Without a login it saves nothing. "Log in to keep track of your applications" is written once, at the top of the list and of the page of a job.
+- "Original ad" opens the ad without marking it. It is there only with a login: without one it would do the same as "Apply". Exception: a closed job has no "Apply", so there it stays for everybody.
+- "Hide" needs a login. Who clicks it without one reads why next to the button, and can log in from there. After the login the job is already hidden, and the list is where it was.
+  Why: before, the click opened the login page at once, without a reason.
 - A marked job leaves the list. The line with "Undo" stays until the next page.
 - "My jobs" has the two lists, Applied and Hidden, with the closed jobs too, and "Undo" on each one. The hidden jobs that are still open have "Apply" too.
 - One state for each job, and no others will come ("interview" or "rejected"): the app helps to find the jobs, it does not follow the applications. Applied takes the place of Hidden. An applied job has no "Apply" and no "Hide", only "Undo": hiding it would lose the date of the application.

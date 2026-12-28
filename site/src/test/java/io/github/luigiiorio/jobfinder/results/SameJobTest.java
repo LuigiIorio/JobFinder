@@ -148,7 +148,7 @@ class SameJobTest {
     }
 
     private ResultsPage page(Marks marks, Long justMarked) {
-        return service.page(NOW, null, filters, marks, justMarked);
+        return service.page(NOW, null, 1, filters, marks, justMarked);
     }
 
     private static Marks marks(Long id, SavedJobStatus status) {

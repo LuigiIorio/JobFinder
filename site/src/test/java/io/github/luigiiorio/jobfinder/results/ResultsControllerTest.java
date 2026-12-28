@@ -197,7 +197,7 @@ class ResultsControllerTest {
                         "Level", "Not stated", "No filter",
                         "Languages", "English", "Not stated",
                         "The ad does not say the languages: shown anyway",
-                        "A7", "Original ad", "<p>Good <b>job</b></p>")))
+                        "A7", "<p>Good <b>job</b></p>")))
                 .andExpect(content().string(not(containsString("alert(1)"))))
                 .andExpect(content().string(not(containsString("<img"))));
         mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.id() + "\"")));

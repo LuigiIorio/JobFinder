@@ -27,6 +27,7 @@ class ResultsService {
 
     /** A sync takes a few minutes: until then its companies are not late. */
     private static final Duration TIME_TO_SYNC = Duration.ofHours(1);
+    private static final int JOBS_IN_A_PAGE = 25;
 
     private final AnalysisRepository analysisRepository;
     private final SyncSchedule syncSchedule;
@@ -40,11 +41,14 @@ class ResultsService {
     }
 
     /**
+     * One page of the list. The page after the last one is the last one: the jobs can be fewer than a moment ago.
+     *
      * @param days       only the jobs that are new in the last days, null for all
+     * @param number     which page, from 1. With justMarked the page is the one that has that job
      * @param marks      the marked jobs are left out: they are on their own page
      * @param justMarked the job marked with the last click, null if none
      */
-    ResultsPage page(Instant now, Integer days, FilterSettings filters, Marks marks, Long justMarked) {
+    ResultsPage page(Instant now, Integer days, int number, FilterSettings filters, Marks marks, Long justMarked) {
         MarkedJob lastClick = justMarked == null ? null : marks.of(justMarked);
         List<SameLevel> jobs = jobs().stream()
                 .map(ads -> new SameLevel(SameJob.level(ads), ads.stream()
@@ -55,31 +59,31 @@ class ResultsService {
                 .sorted(Comparator.comparing((SameLevel job) -> job.ads().getFirst().newSince()).reversed())
                 .toList();
 
-        List<JobGroup> cards = new ArrayList<>();
+        List<ToShow> passing = new ArrayList<>();
         List<List<FilterResult>> rejected = new ArrayList<>();
-        boolean lastClickShown = false;
+        int pageOfLastClick = 0;
         long shown = 0;
         for (SameLevel job : jobs) {
-            List<JobCard> ads = new ArrayList<>();
+            List<AnalyzedPosting> ads = new ArrayList<>();
             List<List<FilterResult>> rejectedAds = new ArrayList<>();
             AnalyzedPosting passed = null;
             for (AnalyzedPosting ad : job.ads()) {
                 if (isOf(lastClick, ad)) {
                     // Whatever the filters are: after the first login they can be other ones, and the visitor looks for this job
-                    lastClickShown = true;
-                    ads.add(JobCard.of(ad, job.level(), freshness(ad, now), zone));
+                    pageOfLastClick = passing.size() / JOBS_IN_A_PAGE + 1;
+                    ads.add(ad);
                     continue;
                 }
                 List<FilterResult> results = filters.check(ad.analysis(), ad.workMode(), job.level());
                 if (results.stream().allMatch(FilterResult::passes)) {
                     passed = ad;
-                    ads.add(JobCard.of(ad, job.level(), freshness(ad, now), zone));
+                    ads.add(ad);
                 } else {
                     rejectedAds.add(results);
                 }
             }
             if (!ads.isEmpty()) {
-                cards.add(JobGroup.of(ads, passed == null ? null : marks.similarApplication(nameOf(passed))));
+                passing.add(new ToShow(job.level(), ads, passed == null ? null : marks.similarApplication(nameOf(passed))));
             }
             if (passed != null) {
                 shown++;
@@ -88,8 +92,20 @@ class ResultsService {
             }
         }
 
-        return new ResultsPage(days, filters, FilterRow.inUse(filters), cards, shown, shown + rejected.size(),
-                HiddenJobs.of(rejected), lastClickShown ? lastClick : null);
+        int pages = Math.max(1, Math.ceilDiv(passing.size(), JOBS_IN_A_PAGE));
+        // After the first login the filters can be other ones, and the job just marked can be in another page
+        int page = pageOfLastClick > 0 ? pageOfLastClick : Math.clamp(number, 1, pages);
+        List<JobGroup> cards = passing.stream().skip((page - 1L) * JOBS_IN_A_PAGE).limit(JOBS_IN_A_PAGE).map(job -> card(job, now)).toList();
+        return new ResultsPage(days, filters, FilterRow.inUse(filters), cards, page, pages, shown, shown + rejected.size(),
+                HiddenJobs.of(rejected), pageOfLastClick > 0 ? lastClick : null);
+    }
+
+    private JobGroup card(ToShow job, Instant now) {
+        return JobGroup.of(job.ads().stream().map(ad -> JobCard.of(ad, job.level(), freshness(ad, now), zone)).toList(), job.similar());
+    }
+
+    /** A job that is in the list, before it becomes a card: only the ones of the open page do. */
+    private record ToShow(Seniority level, List<AnalyzedPosting> ads, MarkedJob similar) {
     }
 
     /** @param ads the ones to show, the newest first. The level also counts the others, so it does not change after a mark */

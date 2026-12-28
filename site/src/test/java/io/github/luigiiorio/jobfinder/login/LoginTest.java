@@ -137,14 +137,14 @@ class LoginTest {
     @Test
     void theJobHiddenBeforeTheLoginIsMarkedAfterIt() throws Exception {
         Long id = job("1", "Java Developer");
-        MvcResult click = mockMvc.perform(post("/postings/{id}/mark", id).param("status", "HIDDEN").param("from", "LIST").param("days", "7").with(tokenOfThePage()))
+        MvcResult click = mockMvc.perform(post("/postings/{id}/mark", id).param("status", "HIDDEN").param("from", "LIST").param("days", "7").param("page", "3").with(tokenOfThePage()))
                 .andExpect(redirectedUrl("/login")).andReturn();
         mockMvc.perform(get("/login").cookie(session(click)))
                 .andExpect(content().string(stringContainsInOrder("Java Developer", "hidden", "Continue with", "Google", "GitHub")));
 
         MvcResult start = mockMvc.perform(get("/oauth2/authorization/github").cookie(session(click))).andReturn();
         MvcResult done = mockMvc.perform(back("github", FakeProviders.ANNA, start, session(click)))
-                .andExpect(redirectedUrl("/?days=7&marked=" + id + "#job-" + id)).andReturn();
+                .andExpect(redirectedUrl("/?days=7&page=3&marked=" + id + "#job-" + id)).andReturn();
 
         assertThat(session(done).getValue()).isNotEqualTo(session(click).getValue()); // nobody can prepare a session for me
         assertThat(database.sql("select status from saved_job where job_posting_id = ?").param(id).query(String.class).single()).isEqualTo("HIDDEN");
@@ -156,9 +156,13 @@ class LoginTest {
     @Test
     void withoutALoginApplyIsOnlyALinkToTheAd() throws Exception {
         Long id = job("1", "Java Developer");
+        job("2", "Go Developer");
         for (String page : List.of("/", "/postings/" + id)) {
-            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>", ">Hide</button>",
-                    "Log in</a> to keep track of your applications"))).andExpect(content().string(not(containsString("data-ad"))));
+            String html = mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>",
+                            ">Hide</summary>", "To hide a job you need to log in", ">Log in and hide it</button>")))
+                    .andExpect(content().string(not(containsString("data-ad")))).andExpect(content().string(not(containsString("Original ad"))))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(html).containsOnlyOnce("Log in</a> to keep track of your applications");
         }
 
         // The login ended while the page was open: the ad opens anyway
@@ -171,7 +175,7 @@ class LoginTest {
     void withALoginApplyOpensTheAdAndMarksTheJob() throws Exception {
         Long id = job("1", "Java Developer");
         Cookie anna = login("google", FakeProviders.ANNA);
-        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("data-ad=\"https://example.com/1\"",
+        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("Original ad", "data-ad=\"https://example.com/1\"",
                 "formaction=\"/postings/" + id + "/apply\"", ">Apply</button>"))).andExpect(content().string(not(containsString("to keep track"))));
 
         mockMvc.perform(post("/postings/{id}/apply", id).cookie(anna).with(tokenOfThePage())).andExpect(status().isSeeOther())

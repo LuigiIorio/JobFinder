@@ -37,16 +37,18 @@ class ResultsController {
 
     /**
      * @param days        show only the jobs that are new in the last days
+     * @param number      which page of the list, from 1
      * @param filterError there if the filters just sent could not be saved
      * @param expired     there if what was just sent was refused, because the page was too old
      * @param marked      the job marked with the last click
      * @param account     null without a login
      */
     @GetMapping("/")
-    String results(@RequestParam(required = false) Integer days, @RequestParam(required = false) String filterError,
-                   @RequestParam(required = false) String expired, @RequestParam(required = false) Long marked,
+    String results(@RequestParam(required = false) Integer days, @RequestParam(name = "page", defaultValue = "1") int number,
+                   @RequestParam(required = false) String filterError, @RequestParam(required = false) String expired,
+                   @RequestParam(required = false) Long marked,
                    @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
-        model.addAttribute("page", resultsService.page(Instant.now(), days, visitorFilters.of(account, request), marks.of(account), marked));
+        model.addAttribute("page", resultsService.page(Instant.now(), days, number, visitorFilters.of(account, request), marks.of(account), marked));
         model.addAttribute("scanned", scanLine.inWords());
         model.addAttribute("beta", beta);
         model.addAttribute("choices", FilterChoices.all());

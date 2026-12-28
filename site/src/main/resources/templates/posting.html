@@ -21,8 +21,9 @@
         <p class="done" th:if="${page.mark != null}"><span th:text="${page.mark.status.name() == 'HIDDEN' ? 'Hidden' : 'Marked as applied'}">Marked as applied</span>
             on <span th:text="${page.mark.markedOn}">28 Dec 2026</span><span th:if="${page.mark.status.name() != 'HIDDEN'}">. Did not apply?</span></p>
         <th:block th:if="${page.similar != null}"><p th:replace="~{marks :: similar(${page.similar})}"></p></th:block>
-        <th:block th:if="${page.mark == null or page.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${page.card.id}, ${page.closed ? null : page.card.url}, 'POSTING', null, ${page.mark == null}, true)}"></div></th:block>
+        <th:block th:if="${page.mark == null or page.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${page.card.id}, ${page.closed ? null : page.card.url}, 'POSTING', null, ${page.mark == null})}"></div></th:block>
         <th:block th:if="${page.mark != null}"><form th:replace="~{marks :: undo(${page.card.id}, 'POSTING', null)}"></form></th:block>
+        <small th:if="${page.mark == null and !page.closed and !visitor.loggedIn and visitor.loginPossible}"><a th:href="@{/login}">Log in</a> to keep track of your applications</small>
     </div>
 
     <section>
@@ -52,14 +53,14 @@
     <section>
         <h2>Other facts</h2>
         <dl>
-            <div th:replace="~{results :: fact('Work mode', ${page.card.workMode})}"></div>
-            <div th:replace="~{results :: fact('Contract', ${page.card.contract})}"></div>
+            <div th:replace="~{list :: fact('Work mode', ${page.card.workMode})}"></div>
+            <div th:replace="~{list :: fact('Contract', ${page.card.contract})}"></div>
         </dl>
         <p th:if="${page.workModeOnlyOnTheBoard}"><small>The text of the ad does not say the work mode: it comes from the form the company filled in on its job board.</small></p>
         <ul class="stack" th:unless="${page.techStack.isEmpty()}" aria-label="Tech stack">
             <li th:each="technology : ${page.techStack}" th:text="${technology}">Java</li>
         </ul>
-        <footer th:replace="~{results :: facts-footer(${page.card}, false)}"></footer>
+        <footer th:replace="~{list :: facts-footer(${page.card}, ${visitor.loggedIn or page.closed})}"></footer>
     </section>
 
     <section class="ad">

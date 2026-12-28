@@ -35,7 +35,7 @@
             <small><strong th:text="${job.company}">N26</strong> · <span th:text="${what}">Applied</span> on <span th:text="${job.markedOn}">28 Dec 2026</span>
                 <span th:if="${job.closed}" class="closed">· No longer on the company site</span></small>
         </div>
-        <th:block th:if="${what == 'Hidden'}"><div th:replace="~{marks :: buttons(${job.id}, ${job.closed ? null : job.url}, 'MY_JOBS', null, false, true)}"></div></th:block>
+        <th:block th:if="${what == 'Hidden'}"><div th:replace="~{marks :: buttons(${job.id}, ${job.closed ? null : job.url}, 'MY_JOBS', null, false)}"></div></th:block>
         <form th:replace="~{marks :: undo(${job.id}, 'MY_JOBS', null)}"></form>
     </th:block>
 </th:block>

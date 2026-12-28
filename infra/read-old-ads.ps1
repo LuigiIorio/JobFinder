@@ -1,4 +1,4 @@
-# Reads the old ads in blocks (50, 100, 200, then all the others) and checks every block with another model. I run it myself.
+# Reads the old ads in blocks (50, 100, then all the others) and checks every block with another model. I run it myself.
 #   read-old-ads.ps1                    how far the blocks are, and what they cost. It changes nothing
 #   read-old-ads.ps1 -Start             reads the next block, or goes on with the one that stopped. IT SPENDS REAL MONEY
 #   read-old-ads.ps1 -Again             reads again the ads read with older instructions. IT SPENDS REAL MONEY
@@ -17,8 +17,9 @@ $where = if ($Local) { 'local' } else { 'live' }
 if ($Local) {
     $password = 'local'
 } else {
-    # Never written on the screen or in a file. The user of the scripts cannot read it on AWS: how to find it is in infra/README.md
-    $typed = Read-Host 'Password of the live site' -AsSecureString
+    # Never written on the screen. I can keep it on my PC, encrypted by Windows: only my user can read it. How to find it and save it: infra/README.md
+    $saved = Join-Path $env:USERPROFILE '.jobfinder-admin'
+    $typed = if (Test-Path $saved) { [IO.File]::ReadAllText($saved).Trim() | ConvertTo-SecureString } else { Read-Host 'Password of the live site' -AsSecureString }
     $password = (New-Object Net.NetworkCredential('', $typed)).Password.Trim()
     if (-not $password) { throw 'No password: nothing was done' }
 }
@@ -53,7 +54,7 @@ function Invoke-App([string]$Method, [string]$Path, [string]$Body) {
 }
 
 $next = @{
-    NOT_STARTED = 'not started'; READING = 'reading (after a restart of the app: -Start goes on from there)'; STOPPED = 'stopped, -Start goes on from there'
+    NOT_STARTED = 'not started'; READING = 'reading, it goes on by itself'; STOPPED = 'stopped, -Start goes on from there'
     TO_CHECK = 'read, to check: -Prepare, then -Compare'; TO_APPROVE = 'checked, to approve: -Approve'; APPROVED = 'approved'
 }
 
@@ -61,6 +62,7 @@ function Show-Block($Block) {
     $size = if ($Block.state -eq 'NOT_STARTED') { "$($Block.ads) ads" } else { "$($Block.read) ads read of $($Block.ads), $($Block.failed) failed, $($Block.gone) closed" }
     Write-Host ("Block {0}: {1}. {2}" -f $Block.number, $next[$Block.state], $size)
     Write-Host ("         spent {0:0.00} dollars, about {1:0.00} expected, never more than {2:0.00}" -f $Block.dollars, $Block.expectedDollars, $Block.maxDollars)
+    if ($Block.inABatch) { Write-Host "         $($Block.inABatch) ads are at Claude now" }
     if ($Block.stopped) { Write-Host "         why it stopped: $($Block.stopped)" -ForegroundColor Yellow }
 }
 
@@ -86,12 +88,12 @@ if ($Start) {
     if ($block) { Show-Block $block }
     if (-not (Confirm-Spending)) { return }
     Show-Block (Invoke-App POST '/analysis/blocks' '')
-    Write-Host 'It is reading: about 4 seconds for each ad. Run this script without parameters to see how far it is.'
+    Write-Host 'The ads go to Claude together. The answers usually arrive within an hour, in 24 hours at most. Run this script without parameters to see how far it is.'
 } elseif ($Again) {
     Show-Again (Invoke-App GET '/analysis/blocks/again')
     if (-not (Confirm-Spending)) { return }
     Show-Again (Invoke-App POST '/analysis/blocks/again' '')
-    Write-Host 'It is reading. Run this script without parameters to see how far it is.'
+    Write-Host 'The ads went to Claude together. The answers usually arrive within an hour, in 24 hours at most. Run this script without parameters to see how far it is.'
 } elseif ($Prepare) {
     $sample = Invoke-App POST "/analysis/blocks/$Prepare/sample" ''
     $folder = Get-Folder $Prepare

@@ -57,6 +57,20 @@
 						<workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>
 					</configuration>
 				</plugin>
+				<!-- A test that waits for ever fails, and says where it was waiting. The slowest one takes a minute and a half -->
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-surefire-plugin</artifactId>
+					<configuration>
+						<forkedProcessTimeoutInSeconds>600</forkedProcessTimeoutInSeconds>
+						<properties>
+							<configurationParameters>
+								junit.jupiter.execution.timeout.default = 4 m
+								junit.jupiter.execution.timeout.threaddump.enabled = true
+							</configurationParameters>
+						</properties>
+					</configuration>
+				</plugin>
 			</plugins>
 		</pluginManagement>
 	</build>

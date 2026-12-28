@@ -17,7 +17,7 @@ class ReadingBlockPosting {
     private Integer blockNumber;
     private Long jobPostingId;
     @Enumerated(EnumType.STRING)
-    private Allowance.Outcome outcome;
+    private Outcome outcome;
     private String sampleHash;
 
     protected ReadingBlockPosting() {
@@ -29,7 +29,7 @@ class ReadingBlockPosting {
         this.jobPostingId = jobPostingId;
     }
 
-    void tried(Allowance.Outcome outcome) {
+    void tried(Outcome outcome) {
         this.outcome = outcome;
     }
 
@@ -42,7 +42,7 @@ class ReadingBlockPosting {
     }
 
     /** Null: still to read. */
-    Allowance.Outcome getOutcome() {
+    Outcome getOutcome() {
         return outcome;
     }
 

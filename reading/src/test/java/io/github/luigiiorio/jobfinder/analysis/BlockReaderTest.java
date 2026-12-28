@@ -4,9 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -21,7 +19,8 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
@@ -44,14 +43,12 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** The blocks of old postings on a real PostgreSQL, with fake answers of Claude: small blocks of 2, 3 and all the others. */
 @SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.blocks.sizes=2,3,all",
-        "jobfinder.analysis.blocks.max-dollars=1,0.12,1", "jobfinder.analysis.blocks.sample=2"})
+        "jobfinder.analysis.blocks.max-dollars=1,0.05,1", "jobfinder.analysis.batch.check-every=1h", "jobfinder.analysis.blocks.sample=2"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class BlockReaderTest {
 
     private static final Instant NOW = Instant.parse("2026-12-28T06:00:10Z");
-    /** Read by Opus it costs 0.0222 dollars. */
-    private static final TokenUsage USAGE = new TokenUsage(3000, 0, 1000, 500);
     private static final String GOOD_ANSWER = """
             {"softwareDeveloper": {"source": "STATED", "evidence": "Backend Developer", "value": true},
              "place": {"source": "STATED", "evidence": "Berlin, Germany", "countries": ["DE"], "cities": ["Berlin"]},
@@ -66,6 +63,12 @@ class BlockReaderTest {
 
     @Autowired
     RoundLock roundLock;
+
+    @Autowired
+    AnalysisService analysisService;
+
+    @Autowired
+    ReadAgain readAgain;
 
     @Autowired
     ReadingBlockRepository blockRepository;
@@ -94,9 +97,24 @@ class BlockReaderTest {
     @MockitoBean
     ClaudeClient claudeClient;
 
+    @Autowired
+    ReadingBatchRepository batchRepository;
+
+    @Autowired
+    ReadingBatchPostingRepository batchPostingRepository;
+
+    private MadeUpBatches claude;
+
+    @BeforeEach
+    void claudeAnswers() {
+        claude = new MadeUpBatches(claudeClient);
+    }
+
     @BeforeEach
     @AfterEach
     void emptyDatabase() {
+        batchPostingRepository.deleteAll();
+        batchRepository.deleteAll();
         blockPostingRepository.deleteAll();
         blockRepository.deleteAll();
         readingRepository.deleteAll();
@@ -109,7 +127,7 @@ class BlockReaderTest {
 
         assertThat(blockReader.blocks()).extracting(Block::ads).containsExactly(2, 3, 2);
         assertThat(blockReader.blocks()).extracting(Block::expectedDollars)
-                .containsExactly(new BigDecimal("0.05"), new BigDecimal("0.07"), new BigDecimal("0.05"));
+                .containsExactly(new BigDecimal("0.02"), new BigDecimal("0.03"), new BigDecimal("0.02"));
         assertThat(blockReader.blocks()).extracting(Block::state).containsOnly(Block.State.NOT_STARTED);
         verifyNoInteractions(claudeClient);
     }
@@ -118,14 +136,13 @@ class BlockReaderTest {
     @Test
     void aBlockReadsItsAdsAndLeavesTheDailyLimitAlone() {
         save(4);
-        claudeSays(TestAnswers.good());
 
         Block block = readNextBlock();
 
         assertThat(block.number()).isEqualTo(1);
         assertThat(block.state()).isEqualTo(Block.State.TO_CHECK);
         assertThat(block.read()).isEqualTo(2);
-        assertThat(block.dollars()).isEqualByComparingTo("0.0444");
+        assertThat(block.dollars()).isEqualByComparingTo("0.0222");
         assertThat(analysisDayRepository.count()).isZero();
         assertThat(waiting()).isEqualTo(2);
     }
@@ -133,13 +150,12 @@ class BlockReaderTest {
     @Test
     void theNextBlockWaitsForTheCheckAndForMyApproval() throws Exception {
         save(4);
-        claudeSays(TestAnswers.good());
         assertThatThrownBy(() -> blockReader.approve(1)).isInstanceOf(BlockRefused.class);
         readNextBlock();
 
         assertThatThrownBy(() -> blockReader.start()).isInstanceOf(BlockRefused.class).hasMessageContaining("check it and approve it");
         assertThatThrownBy(() -> blockReader.approve(1)).isInstanceOf(BlockRefused.class).hasMessageContaining("not compared yet");
-        verify(claudeClient, times(2)).read(any(), any());
+        assertThat(claude.adsSent()).isEqualTo(2);
 
         compare(1, answers(1, GOOD_ANSWER)).andExpect(jsonPath("$.complete").value(true));
         assertThatThrownBy(() -> blockReader.start()).isInstanceOf(BlockRefused.class);
@@ -147,49 +163,222 @@ class BlockReaderTest {
         assertThat(readNextBlock().number()).isEqualTo(2);
     }
 
-    /** Expensive ads, 0.08 dollars each: after the first one, the second could go over 0.12. */
+    /** Every ad counts 0.02 dollars until it is read, and the maximum here is 0.05: first two leave, then there is no room for the third. */
     @Test
-    void itStopsBeforeTheMaximumAndGoesOnOnlyWithAHigherOne() throws Exception {
+    void whatLeavesNeverCostsMoreThanTheMaximum() throws Exception {
         save(8);
-        claudeSays(TestAnswers.good());
         finish(1);
-        when(claudeClient.read(any(), any())).thenReturn(new ClaudeClient.Answer(TestAnswers.good(), null, new TokenUsage(20000, 0, 0, 0)));
+        claude.answers = text -> new ClaudeClient.Answer(TestAnswers.good(), null, new TokenUsage(9000, 0, 0, 0)); // 0.018 dollars each
 
         Block block = readNextBlock();
 
         assertThat(block.state()).isEqualTo(Block.State.STOPPED);
-        assertThat(block.stopped()).isEqualTo("the next reading could go over 0.12 dollars");
-        assertThat(block.dollars()).isEqualByComparingTo("0.08").isLessThan(block.maxDollars());
-        assertThat(readNextBlock().dollars()).isEqualByComparingTo("0.08");
-        verify(claudeClient, times(3)).read(any(), any());
+        assertThat(block.stopped()).isEqualTo("the other 1 ads could go over 0.05 dollars");
+        assertThat(block.read()).isEqualTo(2);
+        assertThat(block.dollars()).isEqualByComparingTo("0.036").isLessThan(block.maxDollars());
+        assertThat(readNextBlock().dollars()).isEqualByComparingTo("0.036"); // the same command does not help
+        assertThat(claude.adsSent()).isEqualTo(4);
+    }
+
+    /** Cheaper than they can be: the room left is enough for the third one, which leaves in a second batch. */
+    @Test
+    void whenTheAnswersCostLessTheOthersLeaveByThemselves() throws Exception {
+        save(5);
+        finish(1);
+
+        Block block = readNextBlock();
+
+        assertThat(block.state()).isEqualTo(Block.State.TO_CHECK);
+        assertThat(block.read()).isEqualTo(3);
+        assertThat(claude.got).extracting(Map::size).containsExactly(2, 2, 1);
     }
 
     @Test
-    void afterAStopTheSameCommandGoesOnWithoutPayingTwice() {
+    void whileTheBatchIsOutNothingElseStarts() throws Exception {
         save(2);
-        when(claudeClient.read(any(), any())).thenReturn(new ClaudeClient.Answer(TestAnswers.good(), null, USAGE))
-                .thenThrow(new ClaudeUnavailableException(new RuntimeException("no credit")));
+        claude.ready = false;
+        blockReader.start();
+        awaitSent(1);
 
-        Block stopped = readNextBlock();
-        assertThat(stopped.state()).isEqualTo(Block.State.STOPPED);
-        assertThat(stopped.stopped()).isEqualTo("Claude did not answer about 1 ads");
-        assertThat(stopped.toRead()).isEqualTo(1);
+        blockReader.check();
 
-        reset(claudeClient);
-        claudeSays(TestAnswers.good());
-        Block finished = readNextBlock();
+        Block block = blockReader.blocks().getFirst();
+        assertThat(block.state()).isEqualTo(Block.State.READING);
+        assertThat(block.inABatch()).isEqualTo(2);
+        assertThat(block.toRead()).isEqualTo(2);
+        mockMvc.perform(post("/analysis/blocks").with(httpBasic("admin", "local"))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.problem").value("Claude is already reading: wait for the end"));
+        assertThat(analysisService.analyzeWaiting(10).stopped()).startsWith("a batch is out");
+        assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class);
+        assertThat(claude.adsSent()).isEqualTo(2);
 
-        assertThat(finished.number()).isEqualTo(1);
-        assertThat(finished.state()).isEqualTo(Block.State.TO_CHECK);
-        assertThat(finished.dollars()).isEqualByComparingTo("0.0444");
-        verify(claudeClient, times(1)).read(any(), any());
+        claude.ready = true;
+        assertThat(waitForTheEnd().read()).isEqualTo(2);
+        assertThat(claude.adsSent()).isEqualTo(2);
     }
 
-    /** Written by hand as a restart leaves it: started, no reason for the stop, and one ad already read but not written down. */
+    /** The reading stops while it saves the answers: the ones already saved are not counted twice, and no batch leaves again. */
+    @Test
+    void afterARestartWhileSavingTheSameBatchIsCollected() {
+        save(2);
+        AtomicInteger asked = new AtomicInteger();
+        claude.answers = text -> {
+            if (asked.incrementAndGet() == 2) {
+                throw new IllegalStateException("the reading was turned off");
+            }
+            return new ClaudeClient.Answer(TestAnswers.good(), null, MadeUpBatches.USAGE);
+        };
+        blockReader.start();
+        awaitSent(1);
+        blockReader.check();
+        assertThat(blockReader.blocks().getFirst().read()).isEqualTo(1);
+        assertThat(blockReader.blocks().getFirst().inABatch()).isEqualTo(1);
+
+        Block block = waitForTheEnd(); // no command: after a restart it goes on by itself
+
+        assertThat(block.state()).isEqualTo(Block.State.TO_CHECK);
+        assertThat(block.read()).isEqualTo(2);
+        assertThat(block.dollars()).isEqualByComparingTo("0.0222");
+        assertThat(claude.got).hasSize(1);
+    }
+
+    /** The batch left, and we stopped before writing down its number. */
+    @Test
+    void aBatchWhoseNumberWasLostIsFoundAndNotPaidTwice() {
+        save(2);
+        claude.lost = new ClaudeUnavailableException(new RuntimeException("timeout"), true, true);
+        blockReader.start();
+        awaitSent(1);
+        assertThat(batchRepository.findByFinishedAtIsNull().orElseThrow().getClaudeId()).isNull();
+
+        Block block = waitForTheEnd();
+
+        assertThat(block.read()).isEqualTo(2);
+        assertThat(block.dollars()).isEqualByComparingTo("0.0222");
+        assertThat(claude.got).hasSize(1);
+    }
+
+    /** Written by hand: a batch of 12 minutes ago that Claude never got. */
+    @Test
+    void aBatchThatNeverArrivedLeavesAgain() {
+        save(2);
+        ReadingBlock block = blockRepository.saveAndFlush(new ReadingBlock(1, BigDecimal.ONE, NOW));
+        ReadingBatch lost = batchRepository.saveAndFlush(new ReadingBatch(ReadingBatch.Purpose.BLOCK, block.getNumber(), Instant.now().minusSeconds(720)));
+        readingRepository.findAll().forEach(posting -> {
+            blockPostingRepository.save(new ReadingBlockPosting(1, posting.getPostingId()));
+            batchPostingRepository.save(new ReadingBatchPosting(lost.getId(), posting));
+        });
+
+        blockReader.check();
+
+        assertThat(claude.got).hasSize(1);
+        assertThat(waitForTheEnd().read()).isEqualTo(2);
+        assertThat(claude.got).hasSize(1);
+    }
+
+    @Test
+    void untilWeKnowIfItArrivedNothingLeaves() {
+        save(2);
+        claude.lost = new ClaudeUnavailableException(new RuntimeException("timeout"), true, true);
+        blockReader.start();
+        awaitSent(1);
+        when(claudeClient.findBatch(any(), anyInt(), any())).thenReturn(Optional.empty());
+
+        blockReader.check();
+        blockReader.check();
+
+        assertThat(claude.got).hasSize(1);
+        assertThat(batchRepository.existsByFinishedAtIsNull()).isTrue();
+    }
+
+    @Test
+    void anAdThatExpiredGoesInTheNextBatch() {
+        save(2);
+        AtomicInteger asked = new AtomicInteger();
+        claude.answers = text -> asked.incrementAndGet() == 1 ? null : new ClaudeClient.Answer(TestAnswers.good(), null, MadeUpBatches.USAGE);
+
+        Block block = readNextBlock();
+
+        assertThat(block.read()).isEqualTo(2);
+        assertThat(block.dollars()).isEqualByComparingTo("0.0222"); // the expired one was not paid
+        assertThat(claude.got).extracting(Map::size).containsExactly(2, 1);
+    }
+
+    @Test
+    void ifClaudeReadsNothingItStopsAndDoesNotTryForEver() {
+        save(2);
+        claude.answers = text -> null;
+
+        Block block = readNextBlock();
+
+        assertThat(block.state()).isEqualTo(Block.State.STOPPED);
+        assertThat(block.stopped()).isEqualTo("Claude read none of the 2 ads of the batch");
+        assertThat(block.dollars()).isZero();
+        assertThat(claude.got).hasSize(1);
+
+        claude.answers = text -> new ClaudeClient.Answer(TestAnswers.good(), null, MadeUpBatches.USAGE);
+        assertThat(readNextBlock().state()).isEqualTo(Block.State.TO_CHECK);
+    }
+
+    @Test
+    void withoutCreditItStopsAndSaysWhy() {
+        save(2);
+        claude.refused = new ClaudeUnavailableException(new RuntimeException("credit too low"));
+
+        Block block = readNextBlock();
+
+        assertThat(block.stopped()).isEqualTo("Claude refused the ads: credit too low");
+        assertThat(block.toRead()).isEqualTo(2);
+        assertThat(batchRepository.existsByFinishedAtIsNull()).isFalse();
+    }
+
+    /** Claude is busy: the check of a minute later sends the same ads. */
+    @Test
+    void whenClaudeIsBusyItTriesAgainByItself() {
+        save(2);
+        when(claudeClient.prepareBatch(any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("busy"), false, true))
+                .thenReturn(TokenUsage.NONE);
+
+        Block block = readNextBlock();
+
+        assertThat(block.read()).isEqualTo(2);
+        assertThat(claude.got).hasSize(1);
+    }
+
+    @Test
+    void theSameTextLeavesOnlyOnce() {
+        for (int i = 1; i <= 2; i++) {
+            readingList.receive(MadeUpAd.of(i, "Backend Developer", TestAnswers.AD, NOW));
+        }
+
+        Block block = readNextBlock();
+
+        assertThat(block.read()).isEqualTo(2);
+        assertThat(claude.adsSent()).isEqualTo(1);
+        assertThat(block.dollars()).isEqualByComparingTo("0.0111");
+    }
+
+    @Test
+    void anAdThatChangesWhileClaudeReadsIsReadAgain() {
+        save(2);
+        claude.ready = false;
+        blockReader.start();
+        awaitSent(1);
+        readingList.receive(MadeUpAd.of(1, "Backend Developer", TestAnswers.AD + "<p>All new</p>", NOW));
+        claude.ready = true;
+
+        Block block = waitForTheEnd();
+
+        assertThat(block.read()).isEqualTo(2);
+        assertThat(claude.got).extracting(Map::size).containsExactly(2, 1);
+        assertThat(claude.got.getLast().values()).allSatisfy(text -> assertThat(text.description()).contains("All new"));
+        assertThat(readingRepository.findById(1L).orElseThrow().isReadAsItIsNow()).isTrue();
+    }
+
+    /** Written by hand as a restart leaves it: started, and one ad already read but not written down. */
     @Test
     void afterARestartInTheMiddleItGoesOnFromThere() {
         save(2);
-        claudeSays(TestAnswers.good());
         ReadingBlock block = new ReadingBlock(1, BigDecimal.ONE, NOW);
         blockRepository.save(block);
         List<Reading> postings = readingRepository.findAll();
@@ -199,50 +388,54 @@ class BlockReaderTest {
         readingRepository.save(read);
         assertThat(blockReader.blocks().getFirst().state()).isEqualTo(Block.State.READING);
 
-        assertThat(readNextBlock().read()).isEqualTo(2);
+        assertThat(waitForTheEnd().read()).isEqualTo(2);
 
-        verify(claudeClient, times(1)).read(any(), any());
+        assertThat(claude.adsSent()).isEqualTo(1);
     }
 
+    /** Three answers with a made-up sentence: every one is paid, then the app gives up on that ad. */
     @Test
-    void anAdWithAnUnusableAnswerIsPaidAndGoesToTheNextBlock() throws Exception {
+    void anUnusableAnswerIsPaidAndTheAdIsTriedAgain() throws Exception {
         save(2);
-        when(claudeClient.read(any(), any())).thenReturn(new ClaudeClient.Answer(TestAnswers.withMadeUpSentence(), null, USAGE),
-                new ClaudeClient.Answer(TestAnswers.good(), null, USAGE));
+        claude.answers = text -> new ClaudeClient.Answer(text.description().contains("Job 1") ? TestAnswers.withMadeUpSentence() : TestAnswers.good(),
+                null, MadeUpBatches.USAGE);
 
         Block block = readNextBlock();
 
         assertThat(block.failed()).isEqualTo(1);
         assertThat(block.state()).isEqualTo(Block.State.TO_CHECK);
+        assertThat(claude.got).extracting(Map::size).containsExactly(2, 1, 1);
         assertThat(block.dollars()).isEqualByComparingTo("0.0444");
-        assertThat(blockReader.blocks().get(1).ads()).isEqualTo(1);
+        assertThat(readingRepository.findById(1L).orElseThrow().getStatus()).isEqualTo(AnalysisStatus.FAILED);
         sample(1).andExpect(jsonPath("$.ads.length()").value(1));
     }
 
+    /** The last block also takes the ads read with older instructions. If the new answer cannot be used, the old facts stay. */
     @Test
-    void twoCommandsTogetherStartOnlyOneBlock() throws Exception {
-        save(2);
-        CountDownLatch claudeIsThinking = new CountDownLatch(1);
-        when(claudeClient.read(any(), any())).thenAnswer(call -> {
-            claudeIsThinking.await();
-            return new ClaudeClient.Answer(TestAnswers.good(), null, USAGE);
-        });
-        try {
-            assertThat(blockReader.start().state()).isEqualTo(Block.State.READING);
-
-            mockMvc.perform(post("/analysis/blocks").with(httpBasic("admin", "local"))).andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.problem").value("Claude is already reading: wait for the end"));
-        } finally {
-            claudeIsThinking.countDown();
+    void theLastBlockReadsAgainTheOldReadings() throws Exception {
+        save(6);
+        for (long id : new long[] {1, 2}) {
+            Reading old = readingRepository.findById(id).orElseThrow();
+            old.done(old.getContentHash(), AnswerChecker.check(TestAnswers.good(), JobText.of(old)), "claude-opus-5-6", "older", NOW);
+            readingRepository.save(old);
         }
-        waitForTheEnd();
-        verify(claudeClient, times(2)).read(any(), any());
+        finish(1);
+        finish(2);
+        claude.answers = text -> new ClaudeClient.Answer(text.description().contains("Job 1") ? TestAnswers.withMadeUpSentence() : TestAnswers.good(),
+                null, MadeUpBatches.USAGE);
+
+        Block block = readNextBlock();
+
+        assertThat(block.ads()).isEqualTo(2);
+        assertThat(block.read()).isEqualTo(1);
+        assertThat(block.failed()).isEqualTo(1);
+        assertThat(readingRepository.findReadWithOtherInstructions(Instructions.HASH)).containsExactly(1L);
+        assertThat(readingRepository.findById(1L).orElseThrow().getStatus()).isEqualTo(AnalysisStatus.DONE);
     }
 
     @Test
     void theAutomaticReadingWaitsForTheLastBlock() throws Exception {
         save(6);
-        claudeSays(TestAnswers.good());
         AutomaticReading settingOn = new AutomaticReading(true, blockReader);
         for (int number = 1; number <= 3; number++) {
             assertThat(settingOn.isOn()).isFalse();
@@ -259,7 +452,6 @@ class BlockReaderTest {
     @Test
     void theSampleHasTheTextAndTheRulesButNotTheAnswers() throws Exception {
         save(5);
-        claudeSays(TestAnswers.good());
         finish(1);
         readNextBlock();
 
@@ -279,7 +471,6 @@ class BlockReaderTest {
     @Test
     void theReportShowsOnlyTheAdsWithDifferentAnswers() throws Exception {
         save(2);
-        claudeSays(TestAnswers.good());
         readNextBlock();
         Map<Long, String> answers = answers(1, GOOD_ANSWER);
         Long different = answers.keySet().iterator().next();
@@ -297,7 +488,6 @@ class BlockReaderTest {
     @Test
     void withAMissingOrInventedAnswerTheCheckIsNotFinished() throws Exception {
         save(2);
-        claudeSays(TestAnswers.good());
         readNextBlock();
         Map<Long, String> answers = answers(1, GOOD_ANSWER);
         List<Long> ids = List.copyOf(answers.keySet());
@@ -316,7 +506,6 @@ class BlockReaderTest {
     @Test
     void theModelOfTheAppCannotCheckItself() throws Exception {
         save(2);
-        claudeSays(TestAnswers.good());
         readNextBlock();
 
         compare(1, answers(1, GOOD_ANSWER), "claude-opus-5-6").andExpect(status().isConflict());
@@ -326,7 +515,6 @@ class BlockReaderTest {
     @Test
     void anAdThatChangedInTheMeantimeIsLeftOut() throws Exception {
         save(2);
-        claudeSays(TestAnswers.good());
         readNextBlock();
         Map<Long, String> answers = answers(1, GOOD_ANSWER);
         readingList.receive(MadeUpAd.of(answers.keySet().iterator().next(), "Backend Developer", "<p>All new</p>", NOW));
@@ -356,14 +544,23 @@ class BlockReaderTest {
     }
 
     private Block readNextBlock() {
+        int before = claude.got.size();
         blockReader.start();
+        await().atMost(Duration.ofSeconds(20)).until(() -> claude.got.size() > before || blockReader.blocks().stream().anyMatch(block -> block.stopped() != null)
+                || roundLock.tryRun(() -> true).orElse(false));
         return waitForTheEnd();
     }
 
-    /** The end of the reading is when somebody else could start one. */
+    private void awaitSent(int batches) {
+        await().atMost(Duration.ofSeconds(20)).until(() -> claude.got.size() == batches && roundLock.tryRun(() -> true).orElse(false));
+    }
+
+    /** The checks that in the real app come every minute. */
     private Block waitForTheEnd() {
-        await().atMost(Duration.ofSeconds(20)).until(() -> blockReader.blocks().stream().noneMatch(block -> block.state() == Block.State.READING));
-        await().atMost(Duration.ofSeconds(20)).until(() -> roundLock.tryRun(() -> true).orElse(false));
+        await().atMost(Duration.ofSeconds(20)).until(() -> {
+            blockReader.check();
+            return blockReader.blocks().stream().noneMatch(block -> block.state() == Block.State.READING);
+        });
         return blockReader.blocks().stream().filter(block -> block.state() != Block.State.APPROVED && block.state() != Block.State.NOT_STARTED)
                 .findFirst().orElseThrow();
     }
@@ -396,10 +593,6 @@ class BlockReaderTest {
 
     private static String report(ResultActions result) throws Exception {
         return new JsonMapper().readTree(result.andReturn().getResponse().getContentAsString()).path("report").asString();
-    }
-
-    private void claudeSays(PostingAnswer facts) {
-        when(claudeClient.read(any(), any())).thenReturn(new ClaudeClient.Answer(facts, null, USAGE));
     }
 
     private long waiting() {

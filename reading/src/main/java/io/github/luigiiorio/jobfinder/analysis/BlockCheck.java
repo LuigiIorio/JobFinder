@@ -97,7 +97,7 @@ public class BlockCheck {
             if (chosen == sampleSize) {
                 return;
             }
-            if (posting.getOutcome() == Allowance.Outcome.READ) {
+            if (posting.getOutcome() == Outcome.READ) {
                 Reading ad = readingRepository.findById(posting.getJobPostingId()).orElseThrow();
                 if (hasFactsAbout(ad, ad.getContentHash())) {
                     posting.inTheSample(ad.getContentHash());

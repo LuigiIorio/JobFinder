@@ -19,7 +19,7 @@ flowchart LR
 | Service | What it does | Its tables |
 |---|---|---|
 | Collection | Downloads the ads, drops the ones that are not for us, notices what is new, changed or closed. Then it turns itself off | company, job_posting |
-| Reading | Keeps its own list of the ads to read, has Claude read them, respects the limits | reading, analysis_day, reading_block, reading_block_posting, and the ones of the quality check |
+| Reading | Keeps its own list of the ads to read, has Claude read them, respects the limits | reading, analysis_day, reading_block, reading_block_posting, reading_batch, reading_batch_posting, and the ones of the quality check |
 | Site | Shows the ads with the filters, and keeps accounts and marked jobs | its own copy of company and job_posting, analysis, reading_status, account, saved_job |
 
 In the code each one is a module of Maven (`collection`, `reading`, `site`), and `common` has what they share, first of all the messages.
@@ -46,8 +46,9 @@ The rule behind all of them: spend little, and between two valid solutions take 
   Rejected: a container on Fargate (19.50 dollars, and it empties at every restart) and MSK, the Kafka of AWS (71 dollars, and it needs the paid plan of AWS).
 - **If the reading stops while Claude is answering, the ad is read again on its own**, as today.
   Why: the simplest, and no ad waits for me. Accepted downside: that one ad can be paid twice, about 2 cents each time.
-  Rejected: leaving it to me (never paid twice, but it waits) and sending the ads to Claude in groups (half the price, and the answers can be
-  collected after a failure, but they can take up to 24 hours and the reading must be rewritten).
+  Rejected: leaving it to me (never paid twice, but it waits).
+  Changed on 28 December 2026, for the ads that nobody is waiting for: they go to Claude in batches ([rules](04-domain-model.md#rules)). Half the price, and after a restart
+  the reading collects the answers already paid. It was left out before because the reading had to be rewritten and the answers can take 24 hours: with 2,700 ads to read, 30 dollars less are worth it.
 - **Online as soon as it is ready.** Why: it must be there before the post on LinkedIn.
   Accepted downside: the AWS credits end some days earlier. Rejected: only on my PC (I could not say "in production") and after the decision of February on AWS (later).
 
@@ -67,7 +68,7 @@ The rule behind all of them: spend little, and between two valid solutions take 
 - **The order of the messages does not matter for the site.** Ads and answers are on different topics, so an answer can arrive before its ad, or before the new text of the ad.
   The site keeps what it cannot show yet (`reading_status`) and joins it when the rest arrives. The result is the same in any order, and also if everything arrives twice.
 - **An open ad sends no message at every sync.** It would be 1,600 messages twice a day to say "still there". The company says when its last good sync was, and that holds for all its open ads.
-- **When it reads.** The reading looks at its list every hour, 10 minutes past. It does not know when a sync ends.
+- **When it reads.** The reading sends the new ads to Claude 40 minutes after each download. It does not know when a sync ends.
 - **If Kafka is lost with its disk, nothing is lost.** Every Kafka has an id. The collection and the reading keep in their database the id of the one that got their messages. When another one
   answers, it is empty: they create the topics and send everything again, at their next check, within an hour. The databases are the truth, Kafka only carries.
   Why: so the disk needs no copies, and "delete the server and make it again" solves every problem. Accepted downside: some thousands of messages that the site already knows, twice.

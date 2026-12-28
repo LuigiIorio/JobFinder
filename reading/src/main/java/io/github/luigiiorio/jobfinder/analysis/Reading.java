@@ -98,6 +98,11 @@ public class Reading {
         results++;
     }
 
+    /** Open, and with a text that nobody read with these instructions: a new one, or one read with older instructions. */
+    boolean isToRead(String instructionsOfToday) {
+        return open && (status == AnalysisStatus.WAITING || status == AnalysisStatus.DONE && !instructionsOfToday.equals(instructionsHash));
+    }
+
     ReadingMessage message() {
         return new ReadingMessage(postingId, contentHash, status, readHash, facts, model, instructionsHash, readAt);
     }

@@ -37,8 +37,11 @@ class ReadingBlock {
         stopped = null;
     }
 
-    void paid(BigDecimal dollars) {
+    void spent(BigDecimal dollars) {
         this.dollars = this.dollars.add(dollars);
+    }
+
+    void answered() {
         paidAnswers++;
     }
 

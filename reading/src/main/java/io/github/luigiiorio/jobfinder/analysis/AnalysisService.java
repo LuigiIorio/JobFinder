@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-import io.github.luigiiorio.jobfinder.analysis.Allowance.Outcome;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
@@ -27,6 +26,7 @@ public class AnalysisService {
     static final int MAX_FAILURES_IN_A_ROW = 5;
 
     private final ReadingRepository readingRepository;
+    private final ReadingBatchRepository batchRepository;
     private final ReadingOutbox readingOutbox;
     private final ClaudeClient claudeClient;
     private final DailyLimit dailyLimit;
@@ -34,11 +34,12 @@ public class AnalysisService {
     private final RoundLock roundLock;
     private final ClaudeModel model;
 
-    public AnalysisService(ReadingRepository readingRepository, ReadingOutbox readingOutbox,
+    AnalysisService(ReadingRepository readingRepository, ReadingBatchRepository batchRepository, ReadingOutbox readingOutbox,
                            ClaudeClient claudeClient, DailyLimit dailyLimit,
                            TransactionTemplate transactionTemplate, RoundLock roundLock,
                            @Value("${jobfinder.analysis.model}") String model) {
         this.readingRepository = readingRepository;
+        this.batchRepository = batchRepository;
         this.readingOutbox = readingOutbox;
         this.claudeClient = claudeClient;
         this.dailyLimit = dailyLimit;
@@ -62,7 +63,9 @@ public class AnalysisService {
      * @param clearTitles   read only the postings whose title is surely a developer job
      */
     public AnalysisSummary analyzeWaiting(int limit, int limitOfTheDay, boolean clearTitles) {
-        return roundLock.tryRun(() -> read(toRead(limit, clearTitles), upTo(limitOfTheDay)))
+        return roundLock.tryRun(() -> batchRepository.existsByFinishedAtIsNull()
+                        ? new Round().summary("a batch is out: the same postings could be paid twice")
+                        : read(toRead(limit, clearTitles), limitOfTheDay))
                 .orElseGet(() -> {
                     log.info("Analysis: a round is already running, nothing started");
                     return new Round().summary("another round is already running");
@@ -77,45 +80,16 @@ public class AnalysisService {
                 .toList();
     }
 
-    private Allowance upTo(int limitOfTheDay) {
-        return new Allowance() {
-            @Override
-            public String reached() {
-                if (dailyLimit.left(Instant.now(), limitOfTheDay) > 0) {
-                    return null;
-                }
-                String reached = "daily limit of " + limitOfTheDay + " reached";
-                log.warn("Analysis: {}, {} postings keep waiting until tomorrow", reached,
-                        readingRepository.findWaiting().size());
-                return reached;
-            }
-
-            @Override
-            public void paid(TokenUsage usage) {
-                dailyLimit.countPaidAnswer(Instant.now());
-            }
-        };
-    }
-
-    /** Reads these waiting postings, until the allowance ends. Whoever calls it has the lock of the paid rounds. */
-    AnalysisSummary read(List<Long> postingIds, Allowance allowance) {
-        return read(postingIds, AnalysisStatus.WAITING, allowance);
-    }
-
-    /** The same for postings already read, because the instructions changed. If the new answer cannot be used, the old facts stay. */
-    AnalysisSummary readAgain(List<Long> postingIds, Allowance allowance) {
-        return read(postingIds, AnalysisStatus.DONE, allowance);
-    }
-
-    private AnalysisSummary read(List<Long> postingIds, AnalysisStatus toRead, Allowance allowance) {
+    private AnalysisSummary read(List<Long> postingIds, int limitOfTheDay) {
         Round round = new Round();
         String stopped = null;
         for (Long id : postingIds) {
-            stopped = allowance.reached();
-            if (stopped != null) {
+            if (dailyLimit.left(Instant.now(), limitOfTheDay) == 0) {
+                stopped = "daily limit of " + limitOfTheDay + " reached";
+                log.warn("Analysis: {}, {} postings keep waiting until tomorrow", stopped, readingRepository.findWaiting().size());
                 break;
             }
-            allowance.tried(id, analyze(id, toRead, round, allowance));
+            analyze(id, round);
             readingOutbox.sendNew();
             if (round.failuresInARow >= MAX_FAILURES_IN_A_ROW) {
                 stopped = MAX_FAILURES_IN_A_ROW + " failures in a row";
@@ -130,16 +104,15 @@ public class AnalysisService {
         return summary;
     }
 
-    private Outcome analyze(Long id, AnalysisStatus toRead, Round round, Allowance allowance) {
+    private void analyze(Long id, Round round) {
         // The text of now: if a new one arrives while Claude reads, the answer is saved as the one of this text
         Reading reading = readingRepository.findById(id).orElseThrow();
-        if (!reading.isOpen() || reading.getStatus() != toRead) {
-            // It was closed while this round was running, or it was read just before the app was stopped
-            return reading.isOpen() && reading.getStatus() == AnalysisStatus.DONE ? Outcome.READ : Outcome.GONE;
+        if (!reading.isOpen() || reading.getStatus() != AnalysisStatus.WAITING) {
+            return; // it was closed while this round was running
         }
         if (reuseFacts(reading)) {
             round.reused();
-            return Outcome.READ;
+            return;
         }
         JobText text = JobText.of(reading);
         ClaudeClient.Answer answer;
@@ -149,9 +122,9 @@ public class AnalysisService {
         } catch (ClaudeUnavailableException e) {
             log.warn("Analysis of posting {}: Claude did not answer, the attempt does not count: {}", id, e.getMessage());
             round.noAnswer();
-            return Outcome.NO_ANSWER;
+            return;
         }
-        allowance.paid(answer.usage());
+        dailyLimit.countPaidAnswer(Instant.now());
         round.tokens = round.tokens.plus(answer.usage());
 
         String problem = answer.problem();
@@ -159,7 +132,7 @@ public class AnalysisService {
             try {
                 saveFacts(reading, AnswerChecker.check(answer.facts(), text));
                 round.analyzed();
-                return Outcome.READ;
+                return;
             } catch (UnusableAnswerException e) {
                 problem = e.getMessage();
             } catch (RuntimeException e) {
@@ -167,15 +140,12 @@ public class AnalysisService {
             }
         }
         log.warn("Analysis of posting {} failed: {}", id, problem);
-        if (toRead == AnalysisStatus.WAITING) {
-            saveFailure(reading, problem);
-        }
+        saveFailure(reading, problem);
         round.failed();
-        return Outcome.FAILED;
     }
 
     /** If this model has already read exactly the same text with the instructions of today, its facts are copied: nothing to pay. */
-    private boolean reuseFacts(Reading reading) {
+    boolean reuseFacts(Reading reading) {
         Optional<Reading> same = readingRepository.findFirstByReadHashAndModelAndInstructionsHashOrderByReadAtDesc(
                 reading.getContentHash(), model.id, Instructions.HASH);
         same.ifPresent(alreadyRead -> saveFacts(reading, alreadyRead.getFacts()));
@@ -185,6 +155,10 @@ public class AnalysisService {
     /** @param reading as it was when Claude read it: in the meantime a new text can have arrived */
     private void saveFacts(Reading reading, Facts facts) {
         change(reading, now -> now.done(reading.getContentHash(), facts, model.id, Instructions.HASH, Instant.now()));
+        logIfOutside(reading, facts);
+    }
+
+    static void logIfOutside(Reading reading, Facts facts) {
         if (AllowedCountries.isOutside(facts.countries())) {
             // The location filter let it in: its place can be added to the ones to drop
             log.info("Analysis: outside the allowed countries {}: location \"{}\", {} ({})", facts.countries(),

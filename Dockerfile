@@ -4,7 +4,7 @@
 # Splits the jar: the libraries change rarely, so an update uploads only our code
 FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jre AS split
 WORKDIR /split
-COPY target/jobfinder-*.jar app.jar
+COPY site/target/jobfinder-site-*.jar app.jar
 RUN java -Djarmode=tools -jar app.jar extract --layers --destination layers
 
 FROM eclipse-temurin:25-jre

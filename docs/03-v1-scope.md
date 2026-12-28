@@ -182,6 +182,9 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - The openings on each job board are counted at every sync and saved with the company.
   Why: until now the number was only in the log, and the site must not show a number written by hand.
 - The filters say what happens to the jobs, instead of strict, weak and off. Why: nobody should need the guide to try a filter.
+- One card for the same job in many places ([R20](02-requirements.md#the-same-job-in-many-places-r20)). Why: 95 cards were 70 different jobs, and one of them was there eight times.
+  The ads are put together only when the page is made. Nothing changes in the database, so a mark is always for one ad.
+  Rejected: company and title only, because it would hide different jobs behind one title. Rejected: one mark for all the places, because who says no to Dublin can say yes to Madrid.
 
 ## After v1
 - Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.

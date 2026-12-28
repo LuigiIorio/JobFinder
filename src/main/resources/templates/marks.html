@@ -3,10 +3,11 @@
 <body>
 <!--
     What a visitor can do with a job. ad: the address of the original ad, null if the job is closed.
+    hint: false where the line about the login is written once for many buttons.
     from: the page the buttons are in (MarkController.From), days: the period chosen in the list, null for all.
     With a login Apply opens the ad and marks the job (apply.js). Without one it is only a link: nobody needs an account to apply
 -->
-<div class="mark" th:fragment="buttons(id, ad, from, days, canHide)">
+<div class="mark" th:fragment="buttons(id, ad, from, days, canHide, hint)">
     <a class="quiet" th:if="${ad != null and !visitor.loggedIn}" th:href="${ad}" target="_blank" rel="noopener">Apply</a>
     <form class="mark" method="post" th:if="${visitor.loggedIn or (visitor.loginPossible and canHide)}" th:action="@{/postings/{id}/mark(id=${id})}">
         <input type="hidden" name="from" th:value="${from}">
@@ -15,7 +16,7 @@
                 th:formaction="@{/postings/{id}/apply(id=${id})}" formtarget="_blank" title="Opens the ad, and marks the job as applied">Apply</button>
         <button class="quiet" name="status" value="HIDDEN" th:if="${canHide}" title="Not interesting: it never comes back in the list">Hide</button>
     </form>
-    <small th:if="${ad != null and !visitor.loggedIn and visitor.loginPossible}"><a th:href="@{/login}">Log in</a> to keep track of your applications</small>
+    <th:block th:if="${ad != null and hint}"><small th:fragment="login-hint" th:if="${!visitor.loggedIn and visitor.loginPossible}"><a th:href="@{/login}">Log in</a> to keep track of your applications</small></th:block>
 </div>
 
 <form class="mark" method="post" th:fragment="undo(id, from, days)" th:action="@{/postings/{id}/unmark(id=${id})}">

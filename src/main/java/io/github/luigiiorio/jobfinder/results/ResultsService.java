@@ -5,9 +5,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
@@ -54,35 +52,48 @@ class ResultsService {
                 .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
                 .toList();
 
-        List<JobCard> cards = new ArrayList<>();
+        List<JobGroup> cards = new ArrayList<>();
         List<List<FilterResult>> rejected = new ArrayList<>();
-        Map<Long, MarkedJob> similar = new HashMap<>();
         boolean lastClickShown = false;
-        for (AnalyzedPosting job : jobs) {
-            if (isOf(lastClick, job)) {
-                // Whatever the filters are: after the first login they can be other ones, and the visitor looks for this job
-                lastClickShown = true;
-                cards.add(JobCard.of(job, freshness(job, now), zone));
-                continue;
+        long shown = 0;
+        for (List<AnalyzedPosting> job : SameJob.group(jobs)) {
+            List<JobCard> ads = new ArrayList<>();
+            List<List<FilterResult>> rejectedAds = new ArrayList<>();
+            AnalyzedPosting passed = null;
+            for (AnalyzedPosting ad : job) {
+                if (isOf(lastClick, ad)) {
+                    // Whatever the filters are: after the first login they can be other ones, and the visitor looks for this job
+                    lastClickShown = true;
+                    ads.add(JobCard.of(ad, freshness(ad, now), zone));
+                    continue;
+                }
+                List<FilterResult> results = filters.check(ad.analysis(), ad.workMode());
+                if (results.stream().allMatch(FilterResult::passes)) {
+                    passed = ad;
+                    ads.add(JobCard.of(ad, freshness(ad, now), zone));
+                } else {
+                    rejectedAds.add(results);
+                }
             }
-            List<FilterResult> results = filters.check(job.analysis(), job.workMode());
-            if (results.stream().allMatch(FilterResult::passes)) {
-                cards.add(JobCard.of(job, freshness(job, now), zone));
-                similar.put(job.id(), marks.similarApplication(nameOf(job)));
-            } else {
-                rejected.add(results);
+            if (!ads.isEmpty()) {
+                cards.add(JobGroup.of(ads, passed == null ? null : marks.similarApplication(nameOf(passed))));
+            }
+            if (passed != null) {
+                shown++;
+            } else if (!rejectedAds.isEmpty()) {
+                rejected.add(HiddenJobs.closest(rejectedAds));
             }
         }
 
-        return new ResultsPage(days, filters, FilterRow.inUse(filters), cards, jobs.size() - (lastClickShown ? 1 : 0),
-                HiddenJobs.of(rejected), similar, lastClickShown ? lastClick : null);
+        return new ResultsPage(days, filters, FilterRow.inUse(filters), cards, shown, shown + rejected.size(),
+                HiddenJobs.of(rejected), lastClickShown ? lastClick : null);
     }
 
     private static boolean isOf(MarkedJob marked, AnalyzedPosting posting) {
         return marked != null && marked.id().equals(posting.id());
     }
 
-    private static PostingName nameOf(AnalyzedPosting posting) {
+    static PostingName nameOf(AnalyzedPosting posting) {
         return new PostingName(posting.id(), posting.title(), posting.company(), posting.url(), null);
     }
 

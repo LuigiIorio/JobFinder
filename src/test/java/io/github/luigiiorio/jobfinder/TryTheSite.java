@@ -52,13 +52,19 @@ public class TryTheSite {
                 List<Company> all = companies.findAll();
                 all.forEach(company -> company.syncSucceeded(Instant.now(), 80)); // made up too: the trial downloads nothing
                 companies.saveAll(all);
+                String[][] places = {{"DE", "Berlin"}, {"ES", "Madrid"}, {"NL", "Amsterdam"}, {"IT", "Milan"}, {"IE", "Dublin"}};
+                if (postings.count() == 24) {
+                    // Added later: a job with one ad in each place
+                    for (int i = 0; i < places.length; i++) {
+                        save(postings, analyses, all.get(6), "Senior Software Engineer, Search", places[i], 24 + i);
+                    }
+                }
                 if (postings.count() > 0) {
                     return;
                 }
                 List<Company> some = companies.findAll().stream().limit(6).toList();
                 String[] titles = {"Backend Developer (Java)", "Senior Platform Engineer", "Junior Software Engineer", "Full Stack Developer",
                         "Kotlin Developer", "Software Engineer, Payments"};
-                String[][] places = {{"DE", "Berlin"}, {"ES", "Madrid"}, {"NL", "Amsterdam"}, {"IT", "Milan"}, {"IE", "Dublin"}};
                 for (int i = 0; i < 24; i++) {
                     // The same title in the same company more than once: the same job in several countries
                     save(postings, analyses, some.get(i % 6), titles[i / 2 % 6], places[i % 5], i);

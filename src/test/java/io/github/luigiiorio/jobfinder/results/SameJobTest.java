@@ -1,0 +1,144 @@
+package io.github.luigiiorio.jobfinder.results;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
+import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
+import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.company.Company;
+import io.github.luigiiorio.jobfinder.filter.FilterMode;
+import io.github.luigiiorio.jobfinder.filter.FilterName;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings;
+import io.github.luigiiorio.jobfinder.savedjob.SavedJobStatus;
+import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.posting.PostingContent;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
+import io.github.luigiiorio.jobfinder.results.JobGroup.Place;
+import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
+import io.github.luigiiorio.jobfinder.results.PostingNames.PostingName;
+import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** One card for the same job in many places. */
+class SameJobTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-10T12:00:00Z");
+
+    private final AnalysisRepository repository = mock(AnalysisRepository.class);
+    private final SyncSchedule schedule = mock(SyncSchedule.class);
+    private final ResultsService service = new ResultsService(repository, schedule, "Europe/Rome");
+    private final FilterSettings filters = new FilterSettings();
+
+    @BeforeEach
+    void allChecked() {
+        when(schedule.lastSyncTime(NOW.minusSeconds(3600))).thenReturn(NOW.minusSeconds(7200));
+    }
+
+    @Test
+    void theSameJobInManyPlacesIsOneCardWithOneRowForEachAd() {
+        ads(ad(1, "Go Developer", "ES", 3, "Go", "Kafka"), ad(2, "Other Developer", "IT", 3, "Go"), ad(3, " go developer ", "DE", 3, "Kafka", "Go", "Docker"));
+
+        ResultsPage page = page(Marks.NONE, null);
+
+        assertThat(page.shown()).isEqualTo(2);
+        assertThat(page.beforeFilters()).isEqualTo(2);
+        JobGroup job = page.cards().getFirst();
+        assertThat(job.places()).extracting(Place::name).containsExactly("Germany", "Spain");
+        assertThat(job.places()).extracting(place -> place.ad().url()).containsExactly("https://example.com/3", "https://example.com/1");
+        assertThat(job.card().years()).isEqualTo("3+ years");
+        assertThat(job.card().techStack()).containsExactly("Kafka", "Go", "Docker"); // the longest list
+        assertThat(page.cards().getLast().isInManyPlaces()).isFalse();
+    }
+
+    /** MongoDB has four different jobs called "Senior Software Engineer". */
+    @Test
+    void theSameTitleWithOtherTechnologiesIsAnotherJob() {
+        ads(ad(1, "Go Developer", "IE", 3, "MongoDB", "Java"), ad(2, "Go Developer", "DE", 3, "MongoDB", "C++", "Rust"),
+                ad(3, "Go Developer", "PL", 3));
+
+        assertThat(page(Marks.NONE, null).cards()).hasSize(3).noneMatch(JobGroup::isInManyPlaces);
+    }
+
+    @Test
+    void aFactThatIsNotTheSameEverywhereIsOnTheRows() {
+        ads(ad(1, "Go Developer", "ES", 3, "Go"), ad(2, "Go Developer", "IT", 5, "Go"), ad(3, "Go Developer", "DE", null, "Go"));
+
+        JobGroup job = page(Marks.NONE, null).cards().getFirst();
+
+        assertThat(job.card().years()).isNull();
+        assertThat(job.card().workMode()).isEqualTo("Remote");
+        assertThat(job.places()).extracting(Place::differences)
+                .containsExactly(List.of(), List.of("5+ years of experience"), List.of("3+ years of experience"));
+    }
+
+    /** Elastic writes "Spain, Portugal or Greece" in all the three ads. */
+    @Test
+    void ifTheAdsNameTheSamePlacesTheJobBoardSaysWhichOneIsIt() {
+        ads(ad(1, "Go Developer", "ES", 3, "Go"), ad(2, "Go Developer", "ES", 3, "Go"));
+
+        assertThat(page(Marks.NONE, null).cards().getFirst().places()).extracting(Place::name).containsExactly("Board 1", "Board 2");
+    }
+
+    @Test
+    void theFiltersChooseThePlacesAndAJobIsCountedOnce() {
+        filters.filterYears(null, 3, FilterMode.STRICT);
+        ads(ad(1, "Go Developer", "ES", 3, "Go"), ad(2, "Go Developer", "IT", 8, "Go"), // only Spain is shown
+                ad(3, "C Developer", "ES", 8, "C"), ad(4, "C Developer", "IT", null, "C"), ad(5, "C Developer", "DE", null, "C")); // hidden, once
+
+        ResultsPage page = page(Marks.NONE, null);
+
+        assertThat(page.shown()).isEqualTo(1);
+        assertThat(page.beforeFilters()).isEqualTo(2);
+        assertThat(page.cards().getFirst().places()).extracting(Place::name).containsExactly("Spain");
+        assertThat(page.hidden()).isEqualTo(new HiddenJobs(1, Map.of(FilterName.YEARS, 1L)));
+    }
+
+    /** A mark is for one place: the other places stay, so no job is lost. */
+    @Test
+    void aMarkIsOnlyForItsPlace() {
+        ads(ad(1, "Go Developer", "ES", 3, "Go"), ad(2, "Go Developer", "IT", 3, "Go"), ad(3, "Go Developer", "DE", 3, "Go"));
+        Marks hidden = marks(1L, SavedJobStatus.HIDDEN);
+
+        // Just after the click its row is still there, to undo
+        ResultsPage page = page(hidden, 1L);
+        assertThat(page.justMarked().id()).isEqualTo(1L);
+        assertThat(page.shown()).isEqualTo(1);
+        assertThat(page.cards().getFirst().places()).extracting(Place::name).containsExactly("Germany", "Italy", "Spain");
+
+        assertThat(page(hidden, null).cards().getFirst().places()).extracting(Place::name).containsExactly("Germany", "Italy");
+        assertThat(page(hidden, null).cards().getFirst().similar()).isNull();
+        assertThat(page(marks(1L, SavedJobStatus.APPLIED), null).cards().getFirst().similar().id()).isEqualTo(1L);
+    }
+
+    private ResultsPage page(Marks marks, Long justMarked) {
+        return service.page(NOW, null, filters, marks, justMarked);
+    }
+
+    private static Marks marks(Long id, SavedJobStatus status) {
+        String url = "https://example.com/" + id;
+        return new Marks(List.of(new MarkedJob(id, status, "Go Developer", "N26", url, false, "10 Dec 2026")),
+                Map.of(id, new PostingName(id, "Go Developer", "N26", url, null)));
+    }
+
+    private void ads(AnalyzedPosting... ads) {
+        when(repository.findOpenPostings()).thenReturn(List.of(ads));
+    }
+
+    private static AnalyzedPosting ad(long id, String title, String country, Integer years, String... technologies) {
+        Analysis analysis = new Analysis(new JobPosting(mock(Company.class), "" + id,
+                new PostingContent(title, "Board " + id, "<p>Text</p>", "https://example.com/" + id, NOW, null), NOW));
+        analysis.update(new Facts(true, List.of(country), List.of(), years, null, List.of(), null, WorkMode.REMOTE, null,
+                List.of(technologies), Map.of()), "claude-opus-5-6", NOW);
+        return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, title, "https://example.com/" + id, NOW, NOW, NOW, "N26", NOW, NOW,
+                null, null, "Board " + id);
+    }
+}

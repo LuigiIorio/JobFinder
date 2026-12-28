@@ -19,6 +19,7 @@
 - R14 Posting page: when I click a posting, the first thing I see is a table with one row per filter: what I asked for, what the posting says, and where that comes from (see "Where a fact comes from"). So I understand at once why the posting matched. If the posting does not say it and the filter is weak, the row says so. The text of the ad comes after the table. The list keeps only the short card (R3), without sentences or explanations.
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
 - R19 First look: who opens the site understands in 10 seconds what it does and that it is real. See "First look (R19)".
+- R20 One card for each job: many companies publish one ad for each place. The same job is one card, with a row for each place. See "The same job in many places (R20)".
   It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The posting page says that other places were left out, without naming them, and hides the quoted sentences that name them.
@@ -190,6 +191,14 @@ The times of the updates and the Beta label are read from the settings, so they 
 - At the bottom of every page: who made it and the link to the code.
 - A wrong address or an error has a page of the site, which needs neither the database nor the login.
 - A shared link has a title, a description and a picture.
+
+## The same job in many places (R20)
+- Same job: same company, same title and at least half of the technologies in common. The title alone is not enough: MongoDB has four different jobs called "Senior Software Engineer".
+- The card shows what is the same everywhere. Each row has the place, what is different there (for example "Hybrid"), the original ad, Apply and Hide.
+- Apply and Hide are for one place only. The other places stay in the list, so no job is lost.
+- If the ads name the same places ("Spain, Portugal or Greece" in all three), the row has the place of the job board.
+- The filters look at each ad, and the card has only the places that pass. The numbers count the jobs, not the ads: a job in 8 places counts once.
+- My jobs and the page of a job are still about one ad.
 
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.

@@ -238,13 +238,22 @@ button.danger { border-color: var(--danger); background: var(--danger); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .actions p { margin: 0; font-size: .9rem; }
 article > .actions { margin-top: .85rem; }
+article > .actions:not(:has(*)) { display: none; }
+.places { margin: .85rem 0 0; padding: 0; list-style: none; }
+.places li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; padding: .45rem 0; border-top: 1px solid var(--line); }
+.places p { flex: 1 1 12rem; margin: 0; }
+.places p a { margin-right: .4rem; font-weight: 600; text-decoration: none; }
+.places p a:hover, .places .original:hover { text-decoration: underline; }
+.places small { display: inline; margin: 0; }
+.places .late { color: var(--warn); }
+.places .original { font-size: .85rem; font-weight: 500; text-decoration: none; }
 .posting > .actions { margin-bottom: .75rem; }
 .similar { padding: .3rem .75rem; border-radius: 8px; background: var(--warn-back); color: var(--warn); }
 .similar a { color: inherit; }
 .done { color: var(--good); font-weight: 600; }
 
 /* The job just marked: one line where its card was. The page opens there, with some of the list still visible above */
-article, .just-marked { scroll-margin-top: 30vh; }
+article, .just-marked, .places li { scroll-margin-top: 30vh; }
 .just-marked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; padding: .6rem 1.35rem; border: 1px dashed var(--control); border-radius: 12px; color: var(--muted); font-size: .9rem; }
 .just-marked p { margin: 0; }
 .just-marked strong { color: var(--text); font-weight: 600; }
@@ -268,7 +277,8 @@ article, .just-marked { scroll-margin-top: 30vh; }
     article > .where { grid-row: 3; }
     article > dl { grid-row: 4; }
     article > .stack { grid-row: 5; }
-    article > .actions { grid-row: 6; }
+    article > .places { grid-row: 6; grid-column: 1 / -1; }
+    article > .actions { grid-row: 7; }
     article > footer { grid-row: 2 / span 5; grid-column: 2; flex-flow: column; align-items: flex-end; gap: .3rem; }
     article > footer a { margin-top: auto; }
     article > .stack, article:not(:has(> .stack)) > dl { margin-bottom: 0; }
@@ -282,6 +292,7 @@ article, .just-marked { scroll-margin-top: 30vh; }
     .top .last { margin-left: 0; }
     h1 { font-size: 1.6rem; }
     article { padding: .95rem 1rem .8rem; }
+    .places small { display: block; }
     article h2 { font-size: 1.05rem; }
     .posting section { padding: 1.1rem 1rem; }
 

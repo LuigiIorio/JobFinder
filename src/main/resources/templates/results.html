@@ -45,13 +45,13 @@
     <p class="empty" th:if="${page.beforeFilters == 0 and page.days != null}">No new job in this period, among the analyzed ones.</p>
     <p class="empty" th:if="${page.shown == 0 and page.beforeFilters > 0}">No job matches your filters.</p>
 
-    <th:block th:each="card : ${page.cards}">
-    <div class="just-marked" th:if="${page.justMarked != null and card.id == page.justMarked.id}" th:id="|job-${card.id}|">
+    <th:block th:each="job : ${page.cards}" th:with="card = ${job.card}, onlyMarked = ${!job.inManyPlaces and page.justMarked != null and job.card.id == page.justMarked.id}">
+    <div class="just-marked" th:if="${onlyMarked}" th:id="|job-${card.id}|">
         <p><strong th:text="${card.title}">Backend Developer</strong> · <span th:text="${card.company}">N26</span>:
             <span th:text="${page.justMarked.status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Marked as applied. Did not apply?</span></p>
         <form th:replace="~{marks :: undo(${card.id}, 'LIST', ${page.days})}"></form>
     </div>
-    <article th:unless="${page.justMarked != null and card.id == page.justMarked.id}" th:id="|job-${card.id}|">
+    <article th:unless="${onlyMarked}" th:id="${job.inManyPlaces ? null : 'job-' + card.id}">
         <p class="warning" th:if="${card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
             Check the original ad.</p>
         <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:text="${card.title}">Backend Developer</a></h2>
@@ -69,16 +69,22 @@
             <li class="more" th:if="${card.moreTechnologies > 0}" th:text="|+${card.moreTechnologies}|"
                 th:title="|${card.moreTechnologies} more in the ad|">+3</li>
         </ul>
-        <footer th:fragment="facts-footer(card)">
-            <span class="fresh" th:classappend="${card.freshness.late} ? 'late'" th:text="${card.freshness.text}"
-                  th:title="${card.freshness.late} ? 'The last check of this company did not work: the job may be closed' : 'The job is still on the company site'">Checked today</span>
-            <span>Published <span th:text="${card.published}">10 Dec 2026</span></span>
-            <span th:if="${card.found != null}">Found <span th:text="${card.found}">11 Dec 2026</span></span>
-            <a th:href="${card.url}" target="_blank" rel="noopener">Original ad</a>
-        </footer>
+        <footer th:replace="~{:: facts-footer(${card}, ${job.inManyPlaces})}"></footer>
+        <ul class="places" th:if="${job.inManyPlaces}" aria-label="Places">
+            <li th:each="place : ${job.places}" th:id="|job-${place.ad.id}|" th:with="ad = ${place.ad}, marked = ${page.justMarked != null and place.ad.id == page.justMarked.id}">
+                <p><a th:href="@{/postings/{id}(id=${ad.id})}" th:text="${place.name}">Berlin (Germany)</a>
+                    <small th:if="${marked}" th:text="${page.justMarked.status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Hidden.</small>
+                    <small th:if="${!marked and !place.differences.isEmpty()}" th:text="${#strings.listJoin(place.differences, ' · ')}">Hybrid</small>
+                    <small class="late" th:if="${ad.textChanged}">The text has changed: check the original ad</small></p>
+                <a class="original" th:unless="${marked}" th:href="${ad.url}" target="_blank" rel="noopener">Original ad</a>
+                <th:block th:unless="${marked}"><div th:replace="~{marks :: buttons(${ad.id}, ${ad.url}, 'LIST', ${page.days}, true, false)}"></div></th:block>
+                <th:block th:if="${marked}"><form th:replace="~{marks :: undo(${ad.id}, 'LIST', ${page.days})}"></form></th:block>
+            </li>
+        </ul>
         <div class="actions">
-            <th:block th:if="${page.similar[card.id] != null}"><p th:replace="~{marks :: similar(${page.similar[card.id]})}"></p></th:block>
-            <div th:replace="~{marks :: buttons(${card.id}, ${card.url}, 'LIST', ${page.days}, true)}"></div>
+            <th:block th:if="${job.similar != null}"><p th:replace="~{marks :: similar(${job.similar})}"></p></th:block>
+            <th:block th:unless="${job.inManyPlaces}"><div th:replace="~{marks :: buttons(${card.id}, ${card.url}, 'LIST', ${page.days}, true, true)}"></div></th:block>
+            <th:block th:if="${job.inManyPlaces}"><small th:replace="~{marks :: login-hint}"></small></th:block>
         </div>
     </article>
     </th:block>
@@ -86,6 +92,13 @@
 <footer th:replace="~{top :: bottom}"></footer>
 
 <th:block th:if="${false}">
+        <footer th:fragment="facts-footer(card, many)">
+            <span class="fresh" th:classappend="${card.freshness.late} ? 'late'" th:text="${card.freshness.text}"
+                  th:title="${card.freshness.late} ? 'The last check of this company did not work: the job may be closed' : 'The job is still on the company site'">Checked today</span>
+            <span th:if="${card.published != null}">Published <span th:text="${card.published}">10 Dec 2026</span></span>
+            <span th:if="${card.found != null}">Found <span th:text="${card.found}">11 Dec 2026</span></span>
+            <a th:unless="${many}" th:href="${card.url}" target="_blank" rel="noopener">Original ad</a>
+        </footer>
     <div th:fragment="fact(name, value)">
         <dt th:text="${name}">Experience</dt>
         <dd th:if="${value != null}" th:text="${value}">2+ years</dd>

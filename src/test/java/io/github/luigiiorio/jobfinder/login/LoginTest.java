@@ -214,6 +214,23 @@ class LoginTest {
         mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(containsString("Java Developer")));
     }
 
+    /** One card, and every place has its own buttons. */
+    @Test
+    void aMarkOnACardWithManyPlacesIsOnlyForOnePlace() throws Exception {
+        Long first = job("1", "Java Developer");
+        Long second = job("2", "Java Developer");
+        Cookie anna = login("google", FakeProviders.ANNA);
+        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>", "2 places", "Original ad", "Hide", "Original ad", "Hide")));
+
+        mark(first, "HIDDEN", anna);
+
+        String after = mockMvc.perform(get("/").param("marked", "" + first).cookie(anna)).andReturn().getResponse().getContentAsString();
+        assertThat(after).contains("<strong>1</strong>", "id=\"job-" + first + "\"", "id=\"job-" + second + "\"", "Hidden.", "Undo", "/postings/" + second + "/mark");
+        assertThat(after).doesNotContain("/postings/" + first + "/mark");
+        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(containsString("/postings/" + second + "/mark")))
+                .andExpect(content().string(not(containsString("/postings/" + first + "/")))).andExpect(content().string(not(containsString("places"))));
+    }
+
     @Test
     void aJobWithTheSameTitleStaysWithANoteOnlyAfterAnApplication() throws Exception {
         Long berlin = job("1", "Java Developer");

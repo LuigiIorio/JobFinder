@@ -14,11 +14,12 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
  *
  * @param found       when the app found it, null if it was already there when its company was added
  * @param textChanged the facts are about an older text, and the new one is not analyzed yet
+ * @param boardLocation the place in the words of the job board, that can be very long
  * @param techStack   only the first technologies of the ad
  * @param moreTechnologies how many others the ad has
  */
 record JobCard(Long id, String title, String company, String url, String published, String found, Freshness freshness,
-               boolean textChanged, String place, String years, String level, String languages, String workMode,
+               boolean textChanged, String place, String boardLocation, String years, String level, String languages, String workMode,
                String relocation, String contract, List<String> techStack, int moreTechnologies) {
 
     private static final int MAX_TECHNOLOGIES = 6;
@@ -33,6 +34,7 @@ record JobCard(Long id, String title, String company, String url, String publish
                 freshness,
                 posting.status() == AnalysisStatus.WAITING,
                 Words.place(facts),
+                posting.boardLocation(),
                 Words.years(facts),
                 Words.of(facts.getSeniority()),
                 Words.languages(facts),

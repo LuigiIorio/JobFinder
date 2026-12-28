@@ -11,10 +11,11 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
  * A posting with its facts, without the text of the ad, which is long.
  *
  * @param boardWorkMode what the company chose in the form of its job board, null if there is nothing
+ * @param boardLocation the place in the words of the job board
  */
 public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
                               Instant firstSeenAt, Instant lastSeenAt, String company, Instant companyFirstSyncedAt,
-                              Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode) {
+                              Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation) {
 
     public static AnalyzedPosting of(Analysis analysis) {
         JobPosting posting = analysis.getJobPosting();
@@ -22,7 +23,7 @@ public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status,
         return new AnalyzedPosting(posting.getId(), analysis, posting.getAnalysisStatus(), posting.getTitle(), posting.getUrl(),
                 posting.getPublishedAt(), posting.getFirstSeenAt(), posting.getLastSeenAt(), company.getName(),
                 company.getFirstSyncedAt(), company.getLastSyncedAt(), company.getFailingSince(),
-                posting.getBoardWorkMode());
+                posting.getBoardWorkMode(), posting.getLocation());
     }
 
     /** The text of the ad wins. The field of the job board counts only when the text does not say it. */

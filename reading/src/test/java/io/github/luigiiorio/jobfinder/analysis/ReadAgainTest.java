@@ -2,19 +2,13 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -35,14 +29,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Reading again after a change of the instructions, on a real PostgreSQL, with fake answers of Claude. */
-@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.again.max-dollars=0.12"})
+@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.again.max-dollars=0.05",
+        "jobfinder.analysis.batch.check-every=1h"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class ReadAgainTest {
 
     private static final Instant NOW = Instant.parse("2026-12-28T06:00:10Z");
-    /** Read by Opus it costs 0.0222 dollars. */
-    private static final TokenUsage USAGE = new TokenUsage(3000, 0, 1000, 500);
 
     @Autowired
     ReadAgain readAgain;
@@ -71,9 +64,27 @@ class ReadAgainTest {
     @MockitoBean
     ClaudeClient claudeClient;
 
+    @Autowired
+    BlockReader blockReader;
+
+    @Autowired
+    ReadingBatchRepository batchRepository;
+
+    @Autowired
+    ReadingBatchPostingRepository batchPostingRepository;
+
+    private MadeUpBatches claude;
+
+    @BeforeEach
+    void claudeAnswers() {
+        claude = new MadeUpBatches(claudeClient);
+    }
+
     @BeforeEach
     @AfterEach
     void emptyDatabase() {
+        batchPostingRepository.deleteAll();
+        batchRepository.deleteAll();
         readingRepository.deleteAll();
         analysisDayRepository.deleteAll();
     }
@@ -87,14 +98,13 @@ class ReadAgainTest {
         read(4, null);
         readingList.receive(MadeUpAd.closed(posting(4)));
         readingList.receive(posting(5)); // waiting
-        claudeSays(TestAnswers.good(), USAGE);
 
         assertThat(readAgain.status().toRead()).isEqualTo(2);
         AnalysisSummary summary = readToTheEnd();
 
         assertThat(summary.analyzed()).isEqualTo(2);
-        assertThat(summary.dollars()).isEqualByComparingTo("0.0444");
-        verify(claudeClient, times(2)).read(any(), any());
+        assertThat(summary.dollars()).isEqualByComparingTo("0.0222");
+        assertThat(claude.adsSent()).isEqualTo(2);
         assertThat(readAgain.status().toRead()).isZero();
         assertThat(analysisDayRepository.count()).isZero();
         assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class).hasMessageContaining("No ad to read again");
@@ -103,7 +113,7 @@ class ReadAgainTest {
     @Test
     void anAnswerThatCannotBeUsedLeavesTheOldFacts() {
         read(1, null);
-        claudeSays(TestAnswers.withMadeUpSentence(), USAGE);
+        claude.answers = text -> new ClaudeClient.Answer(TestAnswers.withMadeUpSentence(), null, MadeUpBatches.USAGE);
 
         assertThat(readToTheEnd().failed()).isEqualTo(1);
 
@@ -112,18 +122,27 @@ class ReadAgainTest {
         assertThat(readAgain.status().toRead()).isEqualTo(1);
     }
 
-    /** Expensive ads, 0.08 dollars each: after the first one, the second could go over 0.12. */
+    /** Every ad counts 0.02 dollars, and the maximum here is 0.05: two leave, the third one with the next command. */
     @Test
-    void itStopsBeforeTheMaximumAndTheSameCommandGoesOn() {
+    void itSendsOnlyWhatTheMaximumIsEnoughForAndTheSameCommandGoesOn() {
         read(1, null);
         read(2, null);
-        claudeSays(TestAnswers.good(), new TokenUsage(20000, 0, 0, 0));
+        read(3, null);
 
-        assertThat(readToTheEnd().stopped()).isEqualTo("the next reading could go over 0.12 dollars");
+        assertThat(readToTheEnd().analyzed()).isEqualTo(2);
         assertThat(readAgain.status().toRead()).isEqualTo(1);
 
-        assertThat(readToTheEnd().stopped()).isNull();
-        verify(claudeClient, times(2)).read(any(), any());
+        assertThat(readToTheEnd().analyzed()).isEqualTo(1);
+        assertThat(claude.adsSent()).isEqualTo(3);
+    }
+
+    @Test
+    void ifClaudeRefusesTheCommandSaysIt() {
+        read(1, null);
+        claude.refused = new ClaudeUnavailableException(new RuntimeException("credit too low"));
+
+        assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class).hasMessage("Claude did not take the ads: credit too low");
+        assertThat(readAgain.status().running()).isFalse();
     }
 
     @Test
@@ -145,19 +164,15 @@ class ReadAgainTest {
         mockMvc.perform(get("/analysis/blocks/again")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/analysis/blocks/again")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/analysis/blocks/again").with(httpBasic("admin", "local"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.toRead").value(1)).andExpect(jsonPath("$.maxDollars").value(0.12));
+                .andExpect(jsonPath("$.toRead").value(1)).andExpect(jsonPath("$.maxDollars").value(0.05));
         verifyNoInteractions(claudeClient);
     }
 
     private AnalysisSummary readToTheEnd() {
-        readAgain.start();
-        await().atMost(Duration.ofSeconds(20)).until(() -> !readAgain.status().running());
-        await().atMost(Duration.ofSeconds(20)).until(() -> roundLock.tryRun(() -> true).orElse(false));
+        assertThat(readAgain.start().running()).isTrue();
+        blockReader.check();
+        assertThat(readAgain.status().running()).isFalse();
         return readAgain.status().last();
-    }
-
-    private void claudeSays(PostingAnswer facts, TokenUsage usage) {
-        when(claudeClient.read(any(), any())).thenReturn(new ClaudeClient.Answer(facts, null, usage));
     }
 
     /** An ad already read, with this version of the instructions. */

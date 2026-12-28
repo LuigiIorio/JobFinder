@@ -14,7 +14,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -24,15 +24,33 @@ jobs:
           java-version: '25'
           cache: maven
 
-      # Docker is already installed on GitHub's Ubuntu machines, so Testcontainers can start PostgreSQL and Kafka
+      # Docker is already installed on GitHub's Ubuntu machines, so Testcontainers can start PostgreSQL and Kafka.
+      # The images are downloaded here: if the download gets stuck we see it, and it is tried again
+      - name: Download PostgreSQL and Kafka
+        timeout-minutes: 7
+        run: |
+          for image in $(grep -rhoE '"(postgres|apache/kafka):[0-9.]+"' --include=*.java common/src/test | tr -d '"' | sort -u); do
+            timeout 120 docker pull -q "$image" || timeout 120 docker pull -q "$image" || timeout 120 docker pull -q "$image"
+          done
+
+      # They take about 4 minutes. After 9 something is stuck: we write down where every program is waiting, then the tests are stopped
       - name: Run tests
-        run: ./mvnw -B -T 1C verify
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          (sleep 540; for pid in $(pgrep java); do echo "== $pid"; timeout 20 "$JAVA_HOME/bin/jstack" "$pid"; done > stuck.txt 2>&1) &
+          ./mvnw -B -T 1C verify | tee tests.log
 
       # Without it the reason is only in the log, 12,000 lines long
       - name: Say which tests failed
         if: failure()
         run: |
           grep -hA 3 -E '<<< (FAILURE|ERROR)!' */target/surefire-reports/*.txt | head -40 | cut -c1-400 > failed.txt || true
+          if [ -s stuck.txt ]; then
+            { echo 'Started and never finished:'
+              grep -oE 'Running io\.[A-Za-z0-9_.]+' tests.log | sed 's/Running //' | sort -u | while read -r test; do grep -q "Tests run:.* in $test" tests.log || echo "$test"; done
+              grep -A 25 '^"main"' stuck.txt | grep -E '^"main"|jobfinder|testcontainers|docker|kafka|postgres' | head -30 | cut -c1-200; } >> failed.txt
+          fi
           echo "::error title=Failed tests::$(sed -e 's/%/%25/g' -e 's/$/%0A/' failed.txt | tr -d '\r\n')"
 
   deploy:

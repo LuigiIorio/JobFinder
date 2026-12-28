@@ -139,11 +139,17 @@ posting_id is only a number, not a link: the posting is in another database ([wh
 read_hash says which text the facts are about: different from content_hash, the new text is still to read. results and results_sent say if there is something to send to the site.
 Why the text is copied: the reading cannot look into the database of the collection. Accepted downside: the same text is saved twice.
 
-### ReadingBlock (one per block of old postings, at most 4) and ReadingBlockPosting (one per posting of a block)
+### ReadingBlock (one per block of old postings, at most 3) and ReadingBlockPosting (one per posting of a block)
 number, started_at, max_dollars, dollars, paid_answers, stopped, finished_at, checked_at, approved_at
 block_number, job_posting_id, outcome (READ | FAILED | GONE, empty = still to read), sample_hash
 How far the blocks of old postings are ([rules](#rules), "Old postings"). The list of the postings is decided when the block starts.
 sample_hash says which text the other model reads: if the company changes the ad in the meantime, that ad is left out of the check.
+
+### ReadingBatch (one per group of ads sent to Claude together) and ReadingBatchPosting (one per ad of a batch)
+claude_id, purpose (BLOCK | AGAIN | NEW), block_number, started_at, finished_at, problem, dollars, tokens
+batch_id, posting_id, content_hash, outcome (READ | FAILED | CHANGED | NO_ANSWER, empty = still to save)
+What Claude is reading now, and what each batch cost ([rules](#rules), "Batches"). claude_id is the number that Claude gives: with it the answers can be collected after a restart.
+Why in the database: a batch is paid when Claude reads it, not when we collect it. Without this row a restart would send, and pay, the same ads again.
 
 ### FilterSettings (one per visitor, in the browser or in the account)
 where, countries, cities, levels, languages, work_modes, relocation
@@ -234,18 +240,33 @@ JobPosting 1 -> many SavedJob, only by number
   special copy that does the syncs (two kinds of copies to run and to pay).
 - Sync and analysis are two separate processes: the sync does its job even when Claude is down,
   and a failed analysis never counts as a failure of the company.
-- When the analysis runs: only for new postings, once the old ones are read. Every hour, 10 minutes past, it looks at its own list (Reading) and reads
-  the open postings that need it (never analyzed, or content changed). It does not know the syncs: the postings arrive as messages ([how](07-services.md#how-it-works)).
-  Until 28 December 2026 it started right after a sync and shared its lock, because both worked on the same rows. Now each has its own table.
-  Accepted downside: a new posting can wait some minutes more.
-  Rejected: analyzing during the sync (it mixes two processes, and a Claude outage would block new postings), and an analysis at a fixed time of the day
-  (it would miss the postings of a company synced later by a retry).
-- Analysis retries, per posting: at most 3 attempts, one per hourly check. Then the app stops trying until the
+- When the analysis runs: only for new postings, once the old ones are read and the setting is on. 40 minutes after each download it sends, in one batch, the open postings
+  that need it (never analyzed, or content changed). It does not know the downloads, only their times: the postings arrive as messages ([how](07-services.md#how-it-works)).
+  Accepted downside: a new posting is on the site one or two hours after the download, not some minutes after.
+  Rejected: analyzing during the sync (it mixes two processes, and a Claude outage would block new postings), and reading them one at a time every hour (twice the price).
+- Batches: Claude reads many ads together at half price, and gives the answers back later: usually within an hour, in 24 hours at most.
+  The blocks, the ads to read again and the new ads go this way. POST /analysis and the quality check still read one ad at a time.
+  One batch at a time, and while it is out nothing else is read, so no ad can be paid twice.
+  Before it leaves, the batch is written in the database. Every minute the reading asks if the answers are ready, and each one passes the same checks as an ad read alone.
+  The facts, the cost and the end of an ad are saved together.
+
+  | What happens | What the reading does |
+  |---|---|
+  | It restarts while a batch is out, or while it saves the answers | It goes on with the same batch, from the first answer not saved |
+  | It stops after sending, before it knows the number of the batch | It looks for it at Claude, by time and size. If after 10 minutes it is not there, it never left: the ads go in a new one |
+  | An ad expired, or Claude broke on it | It was not paid. It goes in the next batch |
+  | The answer cannot be used | It counts as an attempt, like for an ad read alone |
+  | The text of the ad changed in the meantime | The answer is thrown away (and paid), the new text goes in the next batch |
+  | Two ads have the same text | Only one leaves, the other one copies its facts |
+
+  The instructions are the same for all the ads, so Claude keeps them for one hour and we pay them almost nothing after the first time. A small request leaves them there before the batch.
+  Accepted downside: the answers are not immediate. Nobody waits for them.
+- Analysis retries, per posting: at most 3 attempts, one per batch. Then the app stops trying until the
   content changes, because the same text would almost always fail again and every attempt costs money.
   The verdict of that posting is NEEDS_REVIEW, and it is not shown. The reason is in the table of the reading (`Reading.error`).
   If Claude does not answer (down, no credit, no key), it does not count as an attempt: the posting did nothing wrong.
   The rule is simple: no answer does not count and costs nothing, an answer that cannot be used counts and is paid.
-- Analysis circuit breaker: after 5 failures in a row the analysis stops, and starts again at the next hourly check.
+- Analysis circuit breaker: after 5 failures in a row the reading by hand stops. A block stops if more than 10% of the answers of a batch cannot be used, or if Claude reads none.
   In a row, not in total: 5 failures spread over 1,630 postings are normal, 5 in a row mean a general problem.
 - Daily limit: Claude reads at most 50 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis, the
   automatic analysis and the comparison of the models together (not the blocks of old postings). When the limit is reached the round stops, the other postings stay WAITING for the next day,
@@ -258,25 +279,25 @@ JobPosting 1 -> many SavedJob, only by number
   Only on my PC: online the parameter is not accepted, and the limit changes only in the settings. Why: the command is on the internet,
   so even with the password it must not be able to spend more than one day of limit.
   The blocks of old postings do not count here: they have limits of their own (next rule).
-- Old postings: they are read in 4 blocks of 50, 100, 200, and then all the others (jobfinder.analysis.blocks). A block starts only by my command,
+- Old postings: they are read in 3 blocks of 50, 100, and then all the others together with the ones to read again (jobfinder.analysis.blocks). A block starts only by my command,
   after the previous one was read, checked and approved. Until the last one is approved, the automatic analysis reads nothing, even if it is on.
   Why: a mistake in the instructions is found after 50 postings, not after 1,500.
-  Limits of a block: a fixed list of postings, each one tried once, and a maximum in dollars. It stops before the maximum, not after.
+  Limits of a block: a fixed list of postings, and a maximum in dollars. Before it is read, each ad counts as 0.02 dollars: a batch leaves only with the ads there is room for,
+  so the maximum is never passed. When the answers are back and cost less, the others leave in a second batch. If the ads of a batch cost more than 0.02 dollars each, the block stops.
 
   | Block | Postings | Expected | Maximum |
   |---|---|---|---|
-  | 1 | 50 | about 1.15 dollars | 1.50 dollars |
-  | 2 | 100 | about 2.30 dollars | 3 dollars |
-  | 3 | 200 | about 4.60 dollars | 6 dollars |
-  | 4 | the others, about 2,500 with the companies of 28 December 2026 | about 58 dollars | 80 dollars |
+  | 1 | 50, one at a time | cost 1.14 dollars | 1.50 dollars |
+  | 2 | 100 | about 1.15 dollars | 2 dollars |
+  | 3 | the others, about 2,700 with the ones to read again | about 31 dollars | 37.50 dollars |
 
-  An ad costs about 0.023 dollars: 20 ads read on 28 December 2026 with the programming languages cost 0.456 dollars.
+  An ad cost 0.0228 dollars in block 1 (28 December 2026). In a batch it should cost half.
+  There were 4 blocks: with the first one checked and half the price, the one of 200 was joined to the last one.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
   Accepted downside: before, whoever found the password online could spend one day of limit at most. Now they could also start the next block.
   They cannot go beyond the maximum of a block without an approval, and the credit on the Claude account is always the last limit.
-  If a block stops halfway (maximum reached, no credit, a restart of the app), the same command goes on from there and pays nothing twice.
-  Only an answer that arrives in the very moment of a restart can be paid again. A posting whose answer cannot be used goes to the next block.
+  If a block stops halfway (maximum reached, no credit), the same command goes on from there and pays nothing twice. After a restart it goes on by itself.
 - Check of a block: another model reads up to 50 postings of the block, chosen at random, without the answers of the app, and with the same rules.
   It is a session of Claude Code that reads files and writes files, so it costs nothing on the API. The app refuses the check of its own model.
   Then the app compares the answers, with the same facts as the quality check, and the report shows only the postings where the two do not agree,
@@ -300,9 +321,9 @@ JobPosting 1 -> many SavedJob, only by number
   content_hash includes the place, so it does not help with the same job in several countries: today it saves 2 readings of 1,630.
 - Changed instructions: each analysis remembers which version of the instructions it was read with (instructions_hash, empty = older than 28 December 2026).
   When they change, one command reads again the open postings read with older ones. Nothing starts on its own, because it costs money.
-  Until the new answer is good, the site shows the old one. One command stops before 2.60 dollars, and the next one goes on with what is left.
+  Until the new answer is good, the site shows the old one. One command sends one batch, with the ads that 2.60 dollars are surely enough for, and the next one goes on with what is left.
   Like the blocks, it does not count for the daily limit.
-  Rejected: putting them back among the waiting ones (they would disappear behind the daily limit, and an answer that cannot be used would lose good facts).
+  Rejected: putting them back among the waiting ones (they would disappear until the new answer, and an answer that cannot be used would lose good facts).
 - Trial (27 December 2026): one round by hand on 100 postings (about 1.70 dollars), to build the results page and the filters on real data.
   They are the newest ones with a clear developer title (clearTitles=true), in the allowed countries. Why the stricter titles: the
   title filter of the sync was wide on purpose until 28 December 2026, and only 37 of the 100 newest postings are clearly developer jobs.

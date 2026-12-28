@@ -5,57 +5,60 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
-import io.github.luigiiorio.jobfinder.analysis.Allowance.Outcome;
 import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.Assert;
 
 /**
- * Reads the old postings in blocks: 50, 100, 200, then all the others. A block starts only by command, and only after the
- * previous one was read, checked by another model and approved. It does not count for the daily limit, because it has two
- * limits of its own: a fixed list of postings, each one tried once, and a maximum in dollars.
+ * Reads the old postings in blocks: 50, 100, then all the others together with the ones read with older instructions. A block
+ * starts only by command, and only after the previous one was read, checked by another model and approved. It does not count for
+ * the daily limit, because it has two limits of its own: a fixed list of postings, and a maximum in dollars.
+ * Its postings leave in batches, one after the other until the list is over. After a restart it goes on by itself.
  */
 @Service
 public class BlockReader {
 
     private static final Logger log = LoggerFactory.getLogger(BlockReader.class);
 
-    /** What one posting cost in the last trial on real ones (28 December 2026). */
-    static final BigDecimal A_READING = new BigDecimal("0.023");
+    /** What one posting should cost in a batch: half of what the 50 of the first block cost, read one at a time (28 December 2026). */
+    static final BigDecimal A_READING = new BigDecimal("0.0115");
     private static final String ALL = "all";
 
     private final ReadingBlockRepository blockRepository;
     private final ReadingBlockPostingRepository blockPostingRepository;
+    private final ReadingBatchRepository batchRepository;
+    private final ReadingBatchPostingRepository batchPostingRepository;
     private final ReadingRepository readingRepository;
-    private final AnalysisService analysisService;
+    private final BatchReader batchReader;
     private final RoundLock roundLock;
     private final TransactionTemplate transactionTemplate;
-    private final ClaudeModel model;
     private final List<String> sizes;
     private final List<BigDecimal> maxDollars;
 
     BlockReader(ReadingBlockRepository blockRepository, ReadingBlockPostingRepository blockPostingRepository,
-                ReadingRepository readingRepository, AnalysisService analysisService, RoundLock roundLock,
-                TransactionTemplate transactionTemplate, @Value("${jobfinder.analysis.model}") String model,
+                ReadingBatchRepository batchRepository, ReadingBatchPostingRepository batchPostingRepository,
+                ReadingRepository readingRepository, BatchReader batchReader, RoundLock roundLock,
+                TransactionTemplate transactionTemplate,
                 @Value("${jobfinder.analysis.blocks.sizes}") List<String> sizes,
                 @Value("${jobfinder.analysis.blocks.max-dollars}") List<BigDecimal> maxDollars) {
         Assert.isTrue(!sizes.isEmpty() && sizes.size() == maxDollars.size() && sizes.getLast().equals(ALL),
                 "jobfinder.analysis.blocks: every block needs a size and a maximum in dollars, and the last one reads \"all\"");
         this.blockRepository = blockRepository;
         this.blockPostingRepository = blockPostingRepository;
+        this.batchRepository = batchRepository;
+        this.batchPostingRepository = batchPostingRepository;
         this.readingRepository = readingRepository;
-        this.analysisService = analysisService;
+        this.batchReader = batchReader;
         this.roundLock = roundLock;
         this.transactionTemplate = transactionTemplate;
-        this.model = ClaudeModel.withId(model);
         this.sizes = sizes;
         this.maxDollars = maxDollars;
     }
@@ -76,33 +79,39 @@ public class BlockReader {
         return blockRepository.countByApprovedAtIsNotNull() >= sizes.size();
     }
 
-    /**
-     * Starts the next block, or goes on with the one that stopped in the middle, without paying twice.
-     * It answers as soon as the block is running: reading takes from some minutes to more than one hour.
-     */
+    /** Starts the next block, or goes on with the one that stopped in the middle, without paying twice. It answers at once. */
     public Block start() {
-        CompletableFuture<Block> started = new CompletableFuture<>();
-        Thread.ofVirtual().name("block").start(() -> {
-            try {
-                boolean mine = roundLock.tryRun(() -> {
-                    int number = open();
-                    started.complete(block(number));
-                    read(number);
-                    return true;
-                }).orElse(false);
-                if (!mine) {
-                    started.completeExceptionally(new BlockRefused("Claude is already reading: wait for the end"));
-                }
-            } catch (RuntimeException e) {
-                if (!started.completeExceptionally(e)) {
-                    log.error("Block: it broke off, the same command goes on from there", e);
-                }
+        int number = roundLock.tryRun(() -> {
+            if (batchReader.isOut()) {
+                throw alreadyReading();
             }
-        });
+            return open();
+        }).orElseThrow(BlockReader::alreadyReading);
+        Thread.ofVirtual().name("block").start(this::check);
+        return block(number);
+    }
+
+    static BlockRefused alreadyReading() {
+        return new BlockRefused("Claude is already reading: wait for the end");
+    }
+
+    /**
+     * Collects the answers of the batch that is out, whatever it is for, and then sends the next postings of the block that is
+     * being read. It comes back every minute: this is also how everything goes on after a restart.
+     */
+    @Scheduled(initialDelayString = "${jobfinder.analysis.batch.check-every}", fixedDelayString = "${jobfinder.analysis.batch.check-every}")
+    void check() {
         try {
-            return started.join();
-        } catch (CompletionException e) {
-            throw e.getCause() instanceof RuntimeException cause ? cause : e;
+            roundLock.tryRun(() -> {
+                if (batchReader.collect()) {
+                    blockRepository.findFirstByFinishedAtIsNullAndStoppedIsNullOrderByNumber().ifPresent(this::goOn);
+                }
+                return true;
+            });
+        } catch (ClaudeUnavailableException e) {
+            log.warn("Batch: Claude does not answer, the next check tries again: {}", e.getMessage());
+        } catch (RuntimeException e) {
+            log.error("Batch: the check broke off, the next one tries again", e);
         }
     }
 
@@ -138,7 +147,7 @@ public class BlockReader {
         ReadingBlock block = blockRepository.findById(number).orElse(null);
         if (block == null) {
             int ads = toRead(number, taken).size();
-            return new Block(number, Block.State.NOT_STARTED, ads, ads, 0, 0, 0, expected(ads), BigDecimal.ZERO, max, null);
+            return new Block(number, Block.State.NOT_STARTED, ads, ads, 0, 0, 0, expected(ads), BigDecimal.ZERO, max, 0, null);
         }
         List<ReadingBlockPosting> postings = blockPostingRepository.findByBlockNumberOrderById(number);
         int toRead = count(postings, null);
@@ -147,14 +156,14 @@ public class BlockReader {
                 : block.isFinished() ? Block.State.TO_CHECK
                 : block.getStopped() != null ? Block.State.STOPPED : Block.State.READING;
         return new Block(number, state, postings.size(), toRead, count(postings, Outcome.READ), count(postings, Outcome.FAILED),
-                count(postings, Outcome.GONE), expected(postings.size()), block.getDollars(), block.getMaxDollars(), block.getStopped());
+                count(postings, Outcome.GONE), expected(postings.size()), block.getDollars(), block.getMaxDollars(), inABatch(number), block.getStopped());
     }
 
     /** The number of the block to read now. Called with the lock, so two commands cannot open the same block. */
     private int open() {
         int number = (int) blockRepository.countByApprovedAtIsNotNull() + 1;
         if (number > sizes.size()) {
-            throw new BlockRefused("All the old ads are read: the new ones are read every hour");
+            throw new BlockRefused("All the old ads are read: the new ones are read after each download, when the automatic reading is on");
         }
         BigDecimal max = maxDollars.get(number - 1);
         transactionTemplate.executeWithoutResult(status -> {
@@ -175,32 +184,51 @@ public class BlockReader {
         return number;
     }
 
-    /** The newest postings first, like in the other rounds. */
+    /** The newest postings first. The last block also reads again the ones read with older instructions. */
     private List<Long> toRead(int number, int taken) {
         String size = sizes.get(number - 1);
-        return readingRepository.findWaiting().stream().map(WaitingPosting::id).skip(taken)
-                .limit(size.equals(ALL) ? Long.MAX_VALUE : Long.parseLong(size)).toList();
+        Stream<Long> waiting = readingRepository.findWaiting().stream().map(WaitingPosting::id).skip(taken);
+        return size.equals(ALL) ? Stream.concat(waiting, readingRepository.findReadWithOtherInstructions(Instructions.HASH).stream()).toList()
+                : waiting.limit(Long.parseLong(size)).toList();
     }
 
-    private void read(int number) {
-        List<Long> ids = blockPostingRepository.findByBlockNumberOrderById(number).stream()
-                .filter(posting -> posting.getOutcome() == null).map(ReadingBlockPosting::getJobPostingId).toList();
-        String stopped;
+    private void goOn(ReadingBlock block) {
+        int number = block.getNumber();
+        int room = batchReader.roomFor(block.getMaxDollars().subtract(block.getDollars()));
+        int sent;
         try {
-            stopped = analysisService.read(ids, new BlockAllowance(number)).stopped();
-        } catch (RuntimeException e) {
-            change(number, block -> block.stopped("it broke off: " + e.getMessage()));
-            throw e;
+            sent = batchReader.send(toRead(number), ReadingBatch.Purpose.BLOCK, number, room);
+        } catch (ClaudeUnavailableException e) {
+            if (e.canWorkLater()) {
+                throw e;
+            }
+            change(number, now -> now.stopped("Claude refused the ads: " + e.getMessage()));
+            log.error("Block {}: stopped, Claude refused the ads", number, e);
+            return;
         }
-        int left = count(blockPostingRepository.findByBlockNumberOrderById(number), null);
-        change(number, block -> {
+        if (sent > 0) {
+            return;
+        }
+        int left = toRead(number).size();
+        change(number, now -> {
             if (left == 0) {
-                block.finished(Instant.now());
+                now.finished(Instant.now());
             } else {
-                block.stopped(stopped != null ? stopped : "Claude did not answer about " + left + " ads");
+                now.stopped("the other " + left + " ads could go over " + now.getMaxDollars().stripTrailingZeros().toPlainString() + " dollars");
             }
         });
         log.info("Block finished for now: {}", block(number));
+    }
+
+    private List<Long> toRead(int number) {
+        return blockPostingRepository.findByBlockNumberOrderById(number).stream()
+                .filter(posting -> posting.getOutcome() == null).map(ReadingBlockPosting::getJobPostingId).toList();
+    }
+
+    /** How many postings of this block are at Claude now. */
+    private int inABatch(int number) {
+        return batchRepository.findByFinishedAtIsNull().filter(batch -> Integer.valueOf(number).equals(batch.getBlockNumber()))
+                .map(batch -> batchPostingRepository.countByBatchIdAndOutcomeIsNull(batch.getId())).orElse(0);
     }
 
     private void change(int number, Consumer<ReadingBlock> change) {
@@ -214,36 +242,5 @@ public class BlockReader {
 
     static BigDecimal expected(int ads) {
         return A_READING.multiply(BigDecimal.valueOf(ads)).setScale(2, RoundingMode.HALF_UP);
-    }
-
-    /** Everything is written down at once: after a restart the block knows what it has already read and spent. */
-    private class BlockAllowance implements Allowance {
-
-        private final int number;
-
-        BlockAllowance(int number) {
-            this.number = number;
-        }
-
-        @Override
-        public String reached() {
-            ReadingBlock block = blockRepository.findById(number).orElseThrow();
-            return block.getDollars().add(QualityReader.AN_EXPENSIVE_READING).compareTo(block.getMaxDollars()) <= 0 ? null
-                    : "the next reading could go over " + block.getMaxDollars().stripTrailingZeros().toPlainString() + " dollars";
-        }
-
-        @Override
-        public void paid(TokenUsage usage) {
-            change(number, block -> block.paid(costOf(usage, model)));
-        }
-
-        @Override
-        public void tried(Long postingId, Outcome outcome) {
-            if (outcome == Outcome.NO_ANSWER) {
-                return; // still to read
-            }
-            transactionTemplate.executeWithoutResult(status ->
-                    blockPostingRepository.findByBlockNumberAndJobPostingId(number, postingId).tried(outcome));
-        }
     }
 }

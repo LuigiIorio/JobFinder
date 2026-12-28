@@ -107,7 +107,7 @@ an answer the app writes an ERROR, and the ERROR sends me an email.
 
 ## Reading the old ads
 
-The ads collected before the automatic reading are read in 4 blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
+The ads collected before the automatic reading are read in 3 blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
 With `-Local` it works on the reading on my PC.
 
 On the live site it asks for the password, which does not appear while typing. The AWS user of the scripts cannot read it, on purpose:
@@ -117,17 +117,23 @@ I read it in CloudShell, the terminal inside the AWS site, where I am the owner 
 aws ssm get-parameter --region eu-north-1 --name /jobfinder/admin-password --with-decryption --query Parameter.Value --output text
 ```
 
+To type it only once, I save it on my PC, encrypted by Windows: only my user on this PC can open it, and the script finds it there.
+
+```powershell
+Read-Host 'Password of the live site' -AsSecureString | ConvertFrom-SecureString | Set-Content "$env:USERPROFILE\.jobfinder-admin"
+```
+
 | Step | Command | Cost |
 |---|---|---|
 | How far it is | `powershell -ExecutionPolicy Bypass -File infra\read-old-ads.ps1` | nothing |
-| The instructions changed: read again the ads already read | the same with `-Again` | about 0.02 dollars each, up to 2.60 dollars. It asks for a yes |
+| The instructions changed: read again the ads already read | the same with `-Again` | about 0.0115 dollars each, up to 2.60 dollars. It asks for a yes |
 | 1. Read the next block | the same with `-Start` | the block, up to its maximum. It asks for a yes |
 | 2. Prepare the check of block 1 | `-Prepare 1`: writes the ads in the folder `blocks`, without the answers of the app | nothing |
 | 3. The other model answers | a new session of Claude Code with another model (Sonnet): `Read ...\TASK.md and do what it says`. Or Claude Code starts 3 helpers with that model, each on a third of the ads: they work only in that folder, and never see the answers of the app | the Claude Code plan |
 | 4. Compare | `-Compare 1`: writes `report.md`, only with the ads where the two do not agree. I read those ads and decide who is right | nothing |
 | 5. The block went well | `-Approve 1`: now the next one can start | nothing |
 
-Do not push while a block is being read, or while ads are read again: the update restarts the reading, and the block stops until the next command.
+The ads go to Claude in batches: the answers usually arrive within an hour, in 24 hours at most. An update can go online in the meantime: the reading restarts and goes on with the same batch.
 
 To read again the ads already read, without copying the password, one line in CloudShell is enough:
 
@@ -135,7 +141,7 @@ To read again the ads already read, without copying the password, one line in Cl
 P=$(aws ssm get-parameter --region eu-north-1 --name /jobfinder/admin-password --with-decryption --query Parameter.Value --output text); curl -sS -u "admin:$P" -X POST https://jobfinderfordevs.com/analysis/blocks/again
 ```
 
-The answer says how many ads and the maximum in dollars. The end is in the log of the reading (`/jobfinder/reading`): `Analysis finished with ...`, with the cost.
+The answer says how many ads and the maximum in dollars. The end is in the log of the reading (`/jobfinder/reading`): `Batch ... finished`, with the cost.
 
 ## Three services and Kafka
 

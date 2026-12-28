@@ -76,7 +76,7 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 | Site down | for 3 minutes no copy of the app has answered |
 | Error in the log | the app wrote an ERROR, for example a company that fails for 3 days |
 | Database almost full | less than 2 GB left out of 20 |
-| Credits | 70% of them are used |
+| Credits | 70 dollars of them are used (70% of the first 100) |
 | Spending | one month costs more than 80 dollars, counted before the credits |
 
 ## When the Claude key expires

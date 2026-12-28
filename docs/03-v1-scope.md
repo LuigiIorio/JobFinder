@@ -139,10 +139,11 @@ The smallest version that works end to end: it collects real postings, analyzes 
   It is deleted at the end of the beta, and it can be created again in 2-3 minutes. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
   Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
-- Free plan and credits: 100 dollars at the start, up to 200 in total. At 59 dollars a month they last about 7 weeks, or about 3 months and a half.
+- Free plan and credits: 100 dollars at the start, up to 200 in total. On 28 December 2026 there are 139.03 dollars left. With the three services, at about 73 dollars a month,
+  they last about 8 weeks, until about 23 February 2027.
   When they finish, or after 6 months, AWS closes the account and the site goes down, unless the account has moved to the paid plan before.
-  So an email comes at 70% of the credits: with 100 dollars, about 2 weeks before the end. What to do then is in the roadmap, under "Deadlines".
-  A second email comes when one month costs more than 80 dollars, counted before the credits: about 59 are expected, so more means that
+  So an email comes when 70 dollars are used, about 26 January: it was set on the first 100 dollars, and it stays so, because it leaves 4 weeks to decide. What to do then is in the roadmap, under "Deadlines".
+  A second email comes when one month costs more than 80 dollars, counted before the credits: about 59 are expected, 73 with the three services, so more means that
   something is on that should not be.
 
 ## Login: decisions (28 December 2026)

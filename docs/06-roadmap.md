@@ -44,8 +44,8 @@ Still open:
 
 - **End of January 2027, the Claude key expires**: create a new one and save it with `infra/save-secrets.ps1 -NewClaudeKey`
   ([how, and what happens if I forget](../infra/README.md#when-the-claude-key-expires)).
-- **Middle of February 2027, the AWS credits run out**: decide before then whether to keep this setup (about 59 dollars a month) or a cheaper one.
-  Without a decision the site goes down. An email comes at 70%, about 1 February ([details](03-v1-scope.md#online-decisions-27-december-2026)).
+- **About 23 February 2027, the AWS credits run out** (139.03 dollars left on 28 December 2026): decide before then whether to keep this setup (about 73 dollars a month with the three services) or a cheaper one.
+  Without a decision the site goes down. An email comes when 70 dollars are used, about 26 January ([details](03-v1-scope.md#online-decisions-27-december-2026)).
 
 ## Done
 

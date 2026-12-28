@@ -3,18 +3,19 @@
 <body>
 <!-- The filters of the results page. filters: the saved ones, inUse: the same in words, choices: what can be chosen -->
 <details class="filters" th:fragment="form(filters, inUse, choices)" th:open="${filterError}">
-    <summary>Filters <span th:text="${#strings.listJoin(inUse, ' · ')}">Berlin (strict) · At most 3 years (weak) · English</span></summary>
+    <summary>Filters <span th:text="${#strings.listJoin(inUse, ' · ')}">Berlin · At most 3 years, or not stated · English</span></summary>
     <form method="post" th:action="@{/filters}">
         <fieldset>
             <legend>Location</legend>
             <p class="options">
                 <label><input type="radio" name="where" value="EVERYWHERE"
-                              th:checked="${filters.countries.isEmpty() and filters.cities.isEmpty()}"> All the allowed countries</label>
+                              th:checked="${filters.countries.isEmpty() and filters.cities.isEmpty()}"> All countries</label>
                 <label><input type="radio" name="where" value="COUNTRIES" id="where-countries"
                               th:checked="${!filters.countries.isEmpty()}"> Some countries</label>
                 <label><input type="radio" name="where" value="CITIES" id="where-cities"
                               th:checked="${!filters.cities.isEmpty()}"> Some cities</label>
             </p>
+            <small class="everywhere">The EU, Norway, Iceland, Liechtenstein and Switzerland: where an EU citizen needs no visa.</small>
             <div class="choices countries">
                 <label th:each="country : ${choices.countries}"><input type="checkbox" name="countries" th:value="${country.code}"
                        th:checked="${filters.countries.contains(country.code)}"> <span th:text="${country.name}">Germany</span></label>
@@ -27,10 +28,10 @@
                 </p>
             </div>
             <p class="mode cities">
-                <label>Not remote, and the ad names only the country
+                <label>Jobs in an office, when the ad names the country but not the city
                     <select name="locationMode">
-                        <option value="STRICT" th:selected="${filters.locationMode.name() == 'STRICT'}">Strict: hide them</option>
-                        <option value="WEAK" th:selected="${filters.locationMode.name() == 'WEAK'}">Weak: show them</option>
+                        <option value="STRICT" th:selected="${filters.locationMode.name() == 'STRICT'}">Hide them</option>
+                        <option value="WEAK" th:selected="${filters.locationMode.name() == 'WEAK'}">Show them anyway</option>
                     </select></label>
                 <small>Remote jobs you can do from the country of the city are always shown.</small>
             </p>
@@ -41,7 +42,7 @@
             <p class="options">
                 <label>From <input type="number" name="minYears" min="0" max="30" th:value="${filters.minYears}"></label>
                 <label>to <input type="number" name="maxYears" min="0" max="30" th:value="${filters.maxYears}"></label>
-                <label class="mode">Mode <th:block th:replace="~{:: mode('yearsMode', ${filters.yearsMode})}"></th:block></label>
+                <label class="mode">If the ad doesn't say it <th:block th:replace="~{:: mode('yearsMode', ${filters.yearsMode})}"></th:block></label>
             </p>
         </fieldset>
 
@@ -91,9 +92,9 @@
        th:checked="${filters.languages.contains(language)}"> <span th:text="${language}">English</span></label>
 
 <select th:fragment="mode(name, value)" th:name="${name}">
-    <option value="STRICT" th:selected="${value.name() == 'STRICT'}">Strict: the ad must say it</option>
-    <option value="WEAK" th:selected="${value.name() == 'WEAK'}">Weak: show the ads that do not say it</option>
-    <option value="OFF" th:selected="${value.name() == 'OFF'}">Off</option>
+    <option value="STRICT" th:selected="${value.name() == 'STRICT'}">Hide jobs that don't say it</option>
+    <option value="WEAK" th:selected="${value.name() == 'WEAK'}">Show also jobs that don't say it</option>
+    <option value="OFF" th:selected="${value.name() == 'OFF'}">Don't filter</option>
 </select>
 </body>
 </html>

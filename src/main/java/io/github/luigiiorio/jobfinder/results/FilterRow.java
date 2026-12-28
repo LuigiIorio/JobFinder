@@ -2,7 +2,6 @@ package io.github.luigiiorio.jobfinder.results;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -50,7 +49,7 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
         return result.answer() == Answer.YES && !settings.getCities().isEmpty() && !settings.namesOneOfMyCities(facts);
     }
 
-    /** All the filters in use, in words: "Berlin (strict)", "At most 3 years (weak)", "English". */
+    /** All the filters in use, in words: "Berlin", "At most 3 years, or not stated", "English". */
     static List<String> inUse(FilterSettings settings) {
         return Arrays.stream(FilterName.values()).map(filter -> asked(filter, settings)).filter(Objects::nonNull).toList();
     }
@@ -62,7 +61,7 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
             case YEARS -> years(settings);
             case LEVEL -> levels(settings);
             case LANGUAGES -> languages(settings);
-            case RELOCATION -> withMode("Relocation possible", settings.getRelocationMode());
+            case RELOCATION -> withMode("Relocation possible", settings.getRelocationMode(), ", or not stated");
         };
     }
 
@@ -80,8 +79,8 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
             case NO -> "Does not match";
             case UNKNOWN -> notSaid + switch (result.filter()) {
                 case LEVEL, LANGUAGES -> ": shown anyway";
-                case LOCATION, YEARS, RELOCATION -> result.passes() ? ": shown, because the filter is weak"
-                        : ": hidden, because the filter is strict";
+                case LOCATION, YEARS, RELOCATION -> result.passes() ? ": shown anyway"
+                        : ": hidden, as you chose";
             };
             case NOT_USED -> result.filter() == FilterName.LEVEL && asked ? "Not used: the ad says the years" : "No filter";
         };
@@ -89,9 +88,9 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
 
     private static String location(FilterSettings settings) {
         if (!settings.getCities().isEmpty()) {
-            return withMode(String.join(", ", settings.getCities()), settings.getLocationMode());
+            return withMode(String.join(", ", settings.getCities()), settings.getLocationMode(), ", or only the country");
         }
-        return settings.getCountries().isEmpty() ? "All the allowed countries" : Words.countries(settings.getCountries());
+        return settings.getCountries().isEmpty() ? "All countries" : Words.countries(settings.getCountries());
     }
 
     private static String years(FilterSettings settings) {
@@ -101,7 +100,7 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
             return null;
         }
         String range = min == null ? "At most " + max : max == null ? "At least " + min : min + " to " + max;
-        return withMode(range + " years", settings.getYearsMode());
+        return withMode(range + " years", settings.getYearsMode(), ", or not stated");
     }
 
     private static String levels(FilterSettings settings) {
@@ -113,7 +112,12 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
         return settings.getLanguages().isEmpty() ? null : String.join(", ", settings.getLanguages());
     }
 
-    private static String withMode(String value, FilterMode mode) {
-        return mode == FilterMode.OFF ? null : value + " (" + mode.name().toLowerCase(Locale.ROOT) + ")";
+    /** @param orSilent what weak mode shows too */
+    private static String withMode(String value, FilterMode mode, String orSilent) {
+        return switch (mode) {
+            case STRICT -> value;
+            case WEAK -> value + orSilent;
+            case OFF -> null;
+        };
     }
 }

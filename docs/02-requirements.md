@@ -14,10 +14,11 @@
 - R9 How JobFinder works: as a user I can open a page that explains the app in the simplest words possible, linked at the top of every page. See "How JobFinder works (R9)".
 - R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter (R10)".
 - R11 Freshness label: every posting shows when the app last checked that it is still on the company's job board, in days, never hours ("Checked today", "Checked 3 days ago"). It is green when the last scheduled sync of that company (07:00 or 19:00) worked, and a warning when it did not. So before 07:00 "Checked yesterday" is still green: nothing is late. Why: old or closed postings are a real problem on other job sites, so freshness is a reason to use this app. "Checked", not "updated": the company did not change the posting.
-- R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The page says how many are waiting (e.g. "23 postings waiting for analysis").
+- R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The home page has a "Beta" label, and "How JobFinder works" explains it. The number of the waiting ones is not on the site.
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old verdict and a warning ("The text of this ad has changed, and the new one is not analyzed yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 Posting page: when I click a posting, the first thing I see is a table with one row per filter: what I asked for, what the posting says, and where that comes from (see "Where a fact comes from"). So I understand at once why the posting matched. If the posting does not say it and the filter is weak, the row says so. The text of the ad comes after the table. The list keeps only the short card (R3), without sentences or explanations.
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
+- R19 First look: who opens the site understands in 10 seconds what it does and that it is real. See "First look (R19)".
   It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The posting page says that other places were left out, without naming them, and hides the quoted sentences that name them.
@@ -43,6 +44,8 @@ The work mode still counts in one case: when I choose a city, the location filte
 
 ### Filter modes
 Location, years and relocation have three modes. For the level and the languages I only choose what I want ("Years and level" and "Languages: who sees what").
+On the pages the modes have other words, because nobody knows what "weak" means: strict is "Hide jobs that don't say it", weak is "Show also jobs that don't say it",
+off is "Don't filter". The filters in use say "At most 3 years" (strict) or "At most 3 years, or not stated" (weak). Here and in the code the short names stay.
 
 | Mode   | YES  | NO       | UNKNOWN                               |
 |--------|------|----------|---------------------------------------|
@@ -127,7 +130,7 @@ The filters are saved in the browser of the visitor, or in the account after a l
   Why: 47 of the 97 postings name no city, and 40 of them are remote. A filter that looks only for the name of the city would lose
   almost all the remote jobs (Madrid: 1 job instead of 17).
   Rejected: always showing the ads with only the country (the office may be far away) and moving them to "needs review" (one more list to check).
-- Location is the only mandatory filter, so it has no off mode: "all the allowed countries" is the widest choice.
+- Location is the only mandatory filter, so it has no off mode: "All countries" is the widest choice, with the countries named under it.
 - One posting can list several cities: one of mine is enough.
 - The same city can have different names (e.g. Munich / München): the analysis saves the English name, so the filter compares only that.
 - The cities I can choose are a fixed list in the code, with their country: the app must know that Madrid is in Spain to find the remote jobs.
@@ -158,9 +161,9 @@ The line and the table:
 
 An ad that matches your filters is shown. An ad that says the opposite is hidden. For location, years and relocation you also choose what happens to the ads that do not say it.
 
-| Filter | Example | Strict | Weak | Off |
+| Filter | Example | Hide jobs that don't say it (strict) | Show also jobs that don't say it (weak) | Don't filter (off) |
 |---|---|---|---|---|
-| Location | You choose Madrid. The ad says only "Spain", in an office | Hidden: it could be Barcelona | Shown: it could be Madrid | Never off: choose "All the allowed countries" |
+| Location | You choose Madrid. The ad says only "Spain", in an office | Hidden: it could be Barcelona | Shown: it could be Madrid | Choose "All countries" |
 | Years | You choose at most 3. The ad does not say the years | Hidden: it could ask for 8 | Shown: it could ask for 2 | Shown, even if the ad asks for 8 |
 | Relocation | You would move there. The ad does not say if you can | Hidden: it could want somebody who already lives there | Shown: it could be fine | Shown, even if the ad wants somebody who already lives there |
 
@@ -175,6 +178,18 @@ for the ads that do not say the years.
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
 The times of the updates and the Beta label are read from the settings, so they cannot be wrong. The rest is text, to change by hand.
+
+## First look (R19)
+- Under the title: "AI reads every job ad in full, so you only see the ones that really match you."
+- Then how much the app works: "12,000+ openings from 150+ tech companies, scanned twice a day". The numbers come from the last sync of each company,
+  rounded down, so they never say more than the truth. Before the first sync there is no line.
+- Then how many jobs are shown, and "Beta". Not how many wait to be read: who does not know the app reads it as unfinished work.
+- The cards show only what the ad says. "Not stated" is on the page of the job, where the visitor looks for the details.
+- The page of a job compares the ad with the filters only if there are filters. Without them it has two columns: the fact, and the sentence of the ad that says it.
+- "Last 24 hours" is hidden while the new jobs are not read on their own, because it would always be empty.
+- At the bottom of every page: who made it and the link to the code.
+- A wrong address or an error has a page of the site, which needs neither the database nor the login.
+- A shared link has a title, a description and a picture.
 
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.

@@ -63,7 +63,7 @@ class ResultsServiceTest {
         // A small town: with only allowed countries it is surely there, otherwise it could be anywhere
         assertThat(place(List.of("DE"), "Parsdorf")).isEqualTo("Parsdorf (Germany)");
         assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Germany");
-        assertThat(place(List.of("GB"), "London")).isEqualTo("outside the allowed countries");
+        assertThat(place(List.of("GB"), "London")).isEqualTo("outside the countries of JobFinder");
     }
 
     @Test
@@ -117,7 +117,7 @@ class ResultsServiceTest {
     }
 
     @Test
-    void showsOnlyDeveloperJobsInTheAllowedCountriesAndCountsTheUnclearOnes() {
+    void showsOnlyDeveloperJobsInTheAllowedCountries() {
         postings(
                 posting(facts(true, "GB", "IT"), AnalysisStatus.DONE),
                 posting(facts(false, "IT"), AnalysisStatus.DONE), // not a developer
@@ -126,14 +126,10 @@ class ResultsServiceTest {
                 posting(facts(true), AnalysisStatus.DONE), // unknown place
                 posting(facts(null, "IT"), AnalysisStatus.DONE), // unknown role
                 posting(facts(true, "IT"), AnalysisStatus.FAILED)); // the new text could not be analyzed
-        when(repository.countNeverAnalyzed(AnalysisStatus.WAITING)).thenReturn(23L);
-        when(repository.countNeverAnalyzed(AnalysisStatus.FAILED)).thenReturn(2L);
 
         ResultsPage page = service.page(NOW, null, filters, Marks.NONE, null);
 
         assertThat(page.cards()).extracting(JobCard::place).containsExactly("Italy");
-        assertThat(page.waiting()).isEqualTo(23);
-        assertThat(page.needsReview()).isEqualTo(3 + 2);
     }
 
     /** Only the jobs that weak mode would give back are counted. */

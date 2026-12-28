@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.results;
 import java.time.Instant;
 
 import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
+import io.github.luigiiorio.jobfinder.analysis.AutomaticReading;
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
 import io.github.luigiiorio.jobfinder.filter.VisitorFilters;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,11 +23,16 @@ class ResultsController {
     private final ResultsService resultsService;
     private final VisitorFilters visitorFilters;
     private final MarksService marks;
+    private final ScanLine scanLine;
+    private final AutomaticReading automaticReading;
 
-    ResultsController(ResultsService resultsService, VisitorFilters visitorFilters, MarksService marks) {
+    ResultsController(ResultsService resultsService, VisitorFilters visitorFilters, MarksService marks,
+                      ScanLine scanLine, AutomaticReading automaticReading) {
         this.resultsService = resultsService;
         this.visitorFilters = visitorFilters;
         this.marks = marks;
+        this.scanLine = scanLine;
+        this.automaticReading = automaticReading;
     }
 
     /**
@@ -41,6 +47,8 @@ class ResultsController {
                    @RequestParam(required = false) String expired, @RequestParam(required = false) Long marked,
                    @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
         model.addAttribute("page", resultsService.page(Instant.now(), days, visitorFilters.of(account, request), marks.of(account), marked));
+        model.addAttribute("scanned", scanLine.inWords());
+        model.addAttribute("beta", !automaticReading.isOn());
         model.addAttribute("choices", FilterChoices.all());
         model.addAttribute("filterError", filterError != null);
         model.addAttribute("expired", expired != null);

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!-- Every error of the site. Nothing here needs the database or the login: they could be what is not working -->
+<head>
+    <th:block th:replace="~{head :: tags(${status == 404 ? 'Page not found - JobFinder' : 'Something went wrong - JobFinder'}, 'Developer jobs in Europe.')}"></th:block>
+    <meta name="robots" content="noindex">
+</head>
+<body>
+<header>
+    <nav class="top" aria-label="Pages">
+        <a th:href="@{/}">Jobs</a>
+        <a th:href="@{/how-jobfinder-works}">How JobFinder works</a>
+        <a th:href="@{/contact}">Contact</a>
+    </nav>
+    <h1 th:text="${status == 404 ? 'This page does not exist' : status < 500 ? 'This page cannot be opened' : 'Something went wrong'}">This page does not exist</h1>
+</header>
+<main class="posting">
+    <section>
+        <p th:if="${status == 404}">The address may be wrong, or the job is not here any more.</p>
+        <p th:if="${status != 404 and status < 500}">The address has something that JobFinder does not understand.</p>
+        <p th:if="${status >= 500}">It is our fault, not yours. Please try again in a few minutes.</p>
+        <p><a class="button" th:href="@{/}">See all the jobs</a></p>
+    </section>
+</main>
+<footer th:replace="~{top :: bottom}"></footer>
+</body>
+</html>

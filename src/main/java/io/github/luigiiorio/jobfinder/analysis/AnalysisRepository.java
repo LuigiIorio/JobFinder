@@ -52,12 +52,4 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
             where p.id = :postingId
             """)
     Optional<Analysis> findToShow(Long postingId);
-
-    /** Open postings with this status and no facts at all, not even about an older text. */
-    @Query("""
-            select count(p) from JobPosting p
-            where p.closedAt is null and p.analysisStatus = :status
-              and not exists (select 1 from Analysis a where a.jobPosting = p)
-            """)
-    long countNeverAnalyzed(AnalysisStatus status);
 }

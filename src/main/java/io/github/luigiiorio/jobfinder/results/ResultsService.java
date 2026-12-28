@@ -9,14 +9,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.filter.FilterResult;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
-import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.SafeHtml;
 import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
 import io.github.luigiiorio.jobfinder.results.PostingNames.PostingName;
@@ -49,10 +47,9 @@ class ResultsService {
      */
     ResultsPage page(Instant now, Integer days, FilterSettings filters, Marks marks, Long justMarked) {
         MarkedJob lastClick = justMarked == null ? null : marks.of(justMarked);
-        Map<Verdict, List<AnalyzedPosting>> postings = analysisRepository.findOpenPostings().stream()
+        List<AnalyzedPosting> jobs = analysisRepository.findOpenPostings().stream()
                 .filter(posting -> marks.of(posting.id()) == null || isOf(lastClick, posting))
-                .collect(Collectors.groupingBy(posting -> Verdict.of(posting.analysis(), posting.status())));
-        List<AnalyzedPosting> jobs = postings.getOrDefault(Verdict.PASS, List.of()).stream()
+                .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS)
                 .filter(posting -> days == null || !posting.newSince().isBefore(now.minus(Duration.ofDays(days))))
                 .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
                 .toList();
@@ -77,11 +74,8 @@ class ResultsService {
             }
         }
 
-        long needsReview = postings.getOrDefault(Verdict.NEEDS_REVIEW, List.of()).stream()
-                .filter(posting -> !isOf(lastClick, posting)).count() + analysisRepository.countNeverAnalyzed(AnalysisStatus.FAILED);
         return new ResultsPage(days, filters, FilterRow.inUse(filters), cards, jobs.size() - (lastClickShown ? 1 : 0),
-                HiddenJobs.of(rejected), analysisRepository.countNeverAnalyzed(AnalysisStatus.WAITING), needsReview,
-                similar, lastClickShown ? lastClick : null);
+                HiddenJobs.of(rejected), similar, lastClickShown ? lastClick : null);
     }
 
     private static boolean isOf(MarkedJob marked, AnalyzedPosting posting) {

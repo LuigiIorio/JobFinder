@@ -49,6 +49,9 @@ public class TryTheSite {
         @Bean
         ApplicationRunner madeUpAds(CompanyRepository companies, JobPostingRepository postings, AnalysisRepository analyses) {
             return arguments -> {
+                List<Company> all = companies.findAll();
+                all.forEach(company -> company.syncSucceeded(Instant.now(), 80)); // made up too: the trial downloads nothing
+                companies.saveAll(all);
                 if (postings.count() > 0) {
                     return;
                 }

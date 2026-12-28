@@ -51,6 +51,7 @@ body {
 body > header { padding: 0 max(1rem, calc((100% - var(--width)) / 2 + 1rem)) 1.5rem; background: var(--card); border-bottom: 1px solid var(--line); }
 body > header p { margin: .35rem 0 0; color: var(--muted); font-size: 1.05rem; }
 body > header p strong { color: var(--text); font-weight: 600; }
+body > header .lead { max-width: 40rem; color: var(--text); font-size: 1.2rem; line-height: 1.4; }
 main { max-width: var(--width); margin: 0 auto; padding: 1.25rem 1rem 3rem; }
 h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
 h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; letter-spacing: -.005em; overflow-wrap: anywhere; }
@@ -96,8 +97,9 @@ dl:has(.unknown) > div:not(:has(.unknown)) { margin-right: 1rem; }
 
 /* ---------- Results page ---------- */
 
-.counts { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0 0 1rem; padding: 0; color: var(--muted); font-size: .9rem; list-style: none; }
-.counts strong { color: var(--text); }
+.scanned { margin: 0; color: var(--muted); font-size: .9rem; }
+.counts { margin: .15rem 0 1rem; color: var(--muted); }
+.counts strong { color: var(--text); font-size: 1.15rem; }
 
 article { margin-bottom: .75rem; padding: 1.15rem 1.35rem 1rem; }
 article:hover { border-color: color-mix(in srgb, var(--link) 45%, var(--line)); }
@@ -145,7 +147,8 @@ article h2 a:hover { text-decoration: underline; }
 .choices.cities strong { flex: 0 0 8.5rem; color: var(--muted); font-weight: 500; }
 /* Only the list of the chosen kind of place is visible: countries and cities are never mixed */
 form:not(:has(#where-countries:checked)) .countries,
-form:not(:has(#where-cities:checked)) .cities { display: none; }
+form:not(:has(#where-cities:checked)) .cities,
+form:is(:has(#where-countries:checked), :has(#where-cities:checked)) .everywhere { display: none; }
 
 /* The box is hidden, the whole label is the button. It can still be reached and seen with the keyboard */
 label:has(> [type="checkbox"], > [type="radio"]) { position: relative; display: inline-flex; align-items: center; min-height: 2.25rem; padding: .3rem .85rem; border: 1px solid var(--control); border-radius: 999px; background: var(--card); font-size: .9rem; cursor: pointer; }
@@ -175,7 +178,9 @@ button:hover { filter: brightness(1.1); }
 .posting section > footer { align-items: center; padding-top: .75rem; border-top: 1px solid var(--line); }
 .posting section > footer a { margin-left: auto; }
 .posting > .warning { padding: .75rem 1.1rem; border-radius: 10px; }
-.beta strong { margin-right: .35rem; padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 999px; font-size: .8rem; }
+.beta strong { margin-right: .35rem; }
+:is(.beta strong, .badge) { padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 999px; font-size: .8rem; }
+.badge { margin-left: .35rem; color: var(--warn); font-weight: 600; text-decoration: none; }
 
 table { width: 100%; border-collapse: collapse; font-size: .95rem; }
 th, td { padding: .7rem 1.25rem .7rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
@@ -189,6 +194,8 @@ td small { margin-top: .15rem; }
 .matches thead th:nth-child(1) { width: 14%; }
 .matches thead th:nth-child(2) { width: 22%; }
 .matches thead th:nth-child(4) { width: 24%; }
+.matches.facts tbody tr:first-child > * { padding-top: 0; border-top: 0; }
+.matches.facts tbody th { width: 18%; }
 .answer-yes { color: var(--good); font-weight: 600; }
 .answer-no { color: var(--warn); font-weight: 600; }
 .answer-not_used { color: var(--muted); }
@@ -213,7 +220,7 @@ td small { margin-top: .15rem; }
 /* ---------- Login and marked jobs ---------- */
 
 .top .last { margin-left: auto; }
-.bottom { max-width: var(--width); margin: 0 auto; padding: 0 1rem 2rem; font-size: .85rem; }
+.bottom { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; max-width: var(--width); margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .85rem; }
 .bottom a { color: var(--muted); }
 
 /* A button that does not shout: there are two on every card */
@@ -313,6 +320,8 @@ article, .just-marked { scroll-margin-top: 30vh; }
     /* Name of the filter and result on the first line. A long result goes on its own line */
     .matches tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; }
     .matches tbody :is(th, td) { padding: 0; }
+    .matches.facts tr { gap: .1rem 1rem; }
+    .matches.facts :is(th, td) { flex-basis: 100%; width: auto; }
     .matches td[data-label] { flex-basis: 100%; order: 1; }
     .matches td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .75rem; }
 

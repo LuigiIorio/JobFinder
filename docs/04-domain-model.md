@@ -3,8 +3,9 @@
 ## Entities
 
 ### Company
-id, name, ats_type (GREENHOUSE | LEVER), board_slug,
+id, name, ats_type (GREENHOUSE | LEVER), board_slug, openings
 first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts
+openings: how many the job board had at the last sync, before leaving any out. Empty if never counted, and then the company is synced again.
 The last five are the memory of the sync. first_synced_at tells which postings were already there when the company was added (R5). failing_since is empty while the sync works.
 Unique: (ats_type, board_slug)
 The company list lives only in the database. It is inserted by Flyway

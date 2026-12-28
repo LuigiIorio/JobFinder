@@ -1,10 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My jobs - JobFinder</title>
-    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <th:block th:replace="~{head :: tags('My jobs - JobFinder', 'The jobs you marked.')}"></th:block>
     <script th:src="@{/apply.js}" defer></script>
 </head>
 <body>

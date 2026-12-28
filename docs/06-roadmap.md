@@ -7,7 +7,8 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 1. **Login, with Applied and Hidden**: the code is in main, with the login off ([rules](02-requirements.md#login-r17), [decisions](03-v1-scope.md#login-decisions-28-december-2026)).
    Without a login "Apply" only opens the ad. Missing: the keys of Google and GitHub (made by me), then `infra/deploy-app.sh` turns the login on.
 2. **Site review**: I look at all the pages and list what to change, then everything is changed together, before Kafka goes online.
-   Done: the languages in the filters, with six in sight and the others in a menu with a search.
+   Done: the languages in the filters, and what a recruiter sees in the first 10 seconds ([R19](02-requirements.md#first-look-r19)).
+   Still to do: one card for the same job in several places, then my own list.
 3. **Kafka and microservices**: the collection and the reading of the ads become separate services, each one with its own database. The site keeps accounts,
    sessions and marked jobs.
 4. **Reading of all the old ads**: in blocks of 50, 100, 200 and then all the others, each one checked by another model

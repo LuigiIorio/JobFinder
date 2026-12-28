@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tries the Confluent key, inside the Kafka container that save-service-keys.ps1 starts: creates the two topics of the app,
+# Tries the Confluent key, inside the Kafka container that save-service-keys.ps1 starts: creates the three topics of the app,
 # then writes a message in a third one and reads it back. If a permission is missing it stops here, not when the app is online.
 # The address, the key and the secret arrive on the standard input, one per line: this way they are not in any command.
 set -eu
@@ -28,7 +28,7 @@ try() {
 }
 
 # The same settings as KafkaConfiguration
-for topic in jobfinder.postings jobfinder.readings jobfinder.check; do
+for topic in jobfinder.companies jobfinder.postings jobfinder.readings jobfinder.check; do
   try "topic $topic" $bin/kafka-topics.sh --bootstrap-server "$address" --command-config /tmp/client.properties \
     --create --if-not-exists --topic "$topic" --partitions 1 --config cleanup.policy=compact
 done

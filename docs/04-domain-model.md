@@ -212,8 +212,8 @@ JobPosting 1 -> many UserAction
   Then the app compares the answers, with the same facts as the quality check, and the report shows only the postings where the two do not agree,
   with both answers and the sentence of the ad. I decide who is right. The level is only for information.
   The app checks the sentences of the other model too: if one is not in the ad, or an answer is missing, the check is not finished and the block cannot be approved.
-  Not decided yet: how to read a block again if it goes badly. For now everything stops there. An ad with the same text would get a copy of its old facts,
-  so reading it again needs a change first.
+  Not decided yet: how to read a block again if it goes badly. For now everything stops there. When the instructions change, the command of
+  "Changed instructions" (below) reads again all the jobs read with the older ones, not only one block.
 - How sync and analysis take turns: they share one lock, the one in the database. The sync takes it for all the companies, the analysis for one
   posting at a time, so a sync waits for one posting at most. The analysis starts from a "sync finished" event:
   the sync does not know the analysis exists. It runs on its own thread, so a long round never delays a sync.

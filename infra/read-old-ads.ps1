@@ -7,7 +7,7 @@
 #   read-old-ads.ps1 -Approve 1         block 1 went well: the next one can start
 # -Yes: do not ask before spending. It works on the live site. With -Local it works on the app on my PC.
 param([switch]$Start, [switch]$Again, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
-      [string]$LocalAddress = 'http://localhost:8080', [string]$AwsProfile = 'jobfinder', [string]$Region = 'eu-north-1')
+      [string]$LocalAddress = 'http://localhost:8080')
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding($false)
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -17,9 +17,10 @@ $where = if ($Local) { 'local' } else { 'live' }
 if ($Local) {
     $password = 'local'
 } else {
-    # Never written on the screen or in a file
-    $password = aws ssm get-parameter --profile $AwsProfile --region $Region --name /jobfinder/admin-password --with-decryption --query Parameter.Value --output text
-    if ($LASTEXITCODE -ne 0) { throw 'AWS did not give the password: nothing was done' }
+    # Never written on the screen or in a file. The user of the scripts cannot read it on AWS: how to find it is in infra/README.md
+    $typed = Read-Host 'Password of the live site' -AsSecureString
+    $password = (New-Object Net.NetworkCredential('', $typed)).Password.Trim()
+    if (-not $password) { throw 'No password: nothing was done' }
 }
 $login = 'Basic ' + [Convert]::ToBase64String($utf8.GetBytes("admin:$password"))
 

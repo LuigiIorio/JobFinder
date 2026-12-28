@@ -4,18 +4,37 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 
 ## Next
 
-1. **Automatic reading on**: new jobs are read on their own, the old ones are read too, and the "Beta" label goes away.
-   The code is ready and off. The old jobs are read in blocks of 50, 100, 200 and then all the others, each one checked by another model
-   ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic` goes on.
-   Needed first: a top-up of the Claude credit, about 29 dollars for all the blocks.
+1. **Login**: accounts for the users. To design from zero in a new chat. Until now the decision was "no accounts", with the filters saved in the browser
+   ([scope](03-v1-scope.md#in-v1)): the new decision replaces it there, in the requirements and in the domain model.
 2. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
-   ([R6 and R8](02-requirements.md#user-stories)). To decide first: who can mark a job, and where it is saved.
+   ([R6 and R8](02-requirements.md#user-stories)). It comes after the login, which decides who can mark a job and where it is saved.
 3. **More sources**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
    To decide first: which ones, looking at how many companies and how many developer jobs each one adds.
-4. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
+4. **Automatic reading on**: the old jobs are read in blocks of 50, 100, 200 and then all the others, each one checked by another model
+   ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic`
+   goes on, new jobs are read on their own, and the "Beta" label goes away. The code is ready, online and off.
+   Why not now: it costs about 29 dollars, and jobs close every day. It starts when the site is about to be really used, only by my command.
+   Needed first: a top-up of the Claude credit.
+5. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
    ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
 
-Why this order: a visitor must find a live site, with new jobs every day. Marking jobs is useful mostly to me, so it comes after.
+## Where we are (28 December 2026)
+
+Done today:
+- The quality check is passed: 50 ads out of 50 ([result and limits](03-v1-scope.md#the-result-28-december-2026-passed)).
+- Online: only allowed places on the cards, 3 original links corrected, no strict/weak/off on level and languages, one language is enough when the ad says "or".
+- Two new rules for Claude: the language of the ad when it asks for none, and "live in Europe" is not a residence requirement.
+- Online but off: the reading of the old jobs in blocks, its check with another model, and the command that reads again the jobs read with older rules.
+- The 100 open jobs already read online were read again with the new rules: 1.91 dollars, no failed answer. 72 of the 97 jobs on the site now have a language, before
+  it was "not stated". I checked the doubtful changes on the text: they follow the rules. The level is only an estimate, and it changed on 5 jobs.
+
+Still open:
+- Block 1 is not started. No block has ever been read: its commands were tried only by the automated tests, with fake answers of Claude.
+  Since the last change `infra/read-old-ads.ps1` asks for the password of the live site: not tried on the live site yet.
+- To decide before block 1: what happens if a block goes badly. The choices: read the whole block again, go on with corrected instructions, or read again only the wrong ads.
+  The command that reads again takes all the jobs read with older instructions, not one block.
+- The level had 2 differences out of 50 with the second AI, on "2+ years" (junior or mid). I accepted junior.
+- The old way to read a filter cookie that still has the strict/weak/off of level and languages can be deleted in 2028 (`FilterCookie`).
 
 ## Deadlines
 

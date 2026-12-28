@@ -1,6 +1,11 @@
 package io.github.luigiiorio.jobfinder.sync;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.posting.Outbox;
 import org.slf4j.Logger;
@@ -36,7 +41,18 @@ class Collection implements ApplicationRunner {
     public void run(ApplicationArguments arguments) {
         List<CompanySyncResult> synced = everything ? syncService.syncAll() : syncService.syncDue();
         outbox.sendChanged();
+        logMemory(Path.of("/proc/self/status"));
         // An alarm counts this line (infra/5-services.yaml): if it does not come for 3 hours, the collection is not working
         log.info("Collection finished: {} companies synced", synced.size());
+    }
+
+    /** The most memory it needed, out of the 1,024 MB it has online: AWS does not write it for a service that turns itself off. */
+    static void logMemory(Path status) {
+        try (Stream<String> lines = Files.lines(status)) {
+            lines.filter(line -> line.matches("VmHWM:\\s*\\d+ kB")).map(line -> Long.parseLong(line.replaceAll("\\D", "")))
+                    .forEach(kilobytes -> log.info("Memory: {} MB at most", kilobytes / 1024));
+        } catch (IOException | UncheckedIOException e) {
+            log.debug("This system does not say how much memory was used"); // Windows
+        }
     }
 }

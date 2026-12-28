@@ -3,11 +3,13 @@ package io.github.luigiiorio.jobfinder.filter;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -35,11 +37,24 @@ public class FilterCookie {
         }
         try {
             String json = new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
-            return jsonMapper.readValue(json, FilterForm.class).toSettings();
+            FilterSettings filters = jsonMapper.readValue(json, FilterForm.class).toSettings();
+            JsonNode saved = jsonMapper.readTree(json);
+            if (wasOff(saved, "levelMode")) {
+                filters.filterLevels(List.of());
+            }
+            if (wasOff(saved, "languagesMode")) {
+                filters.filterLanguages(List.of());
+            }
+            return filters;
         } catch (RuntimeException e) {
             log.info("Filters of a visitor not readable, starting without: {}", e.toString());
             return new FilterSettings();
         }
+    }
+
+    /** Level and languages had a mode until the end of 2026, and a browser keeps its filters for a year: in 2028 this can go. */
+    private static boolean wasOff(JsonNode saved, String mode) {
+        return saved.path(mode).asString("").equals("OFF");
     }
 
     /** @param secure true if the site is on https: then the browser never sends the cookie without encryption */

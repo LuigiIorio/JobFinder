@@ -17,7 +17,9 @@ import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.filter.FilterResult.Answer;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -100,18 +102,30 @@ class FilterSettingsTest {
     @Test
     void withAFilterOnTheYearsTheLevelCountsOnlyForTheAdsThatDoNotSayThem() {
         filters.filterYears(null, 3, WEAK);
-        filters.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID), WEAK);
+        filters.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID));
 
         assertThat(check(experience(2, Seniority.SENIOR))).allMatch(FilterResult::passes);
         assertThat(result(FilterName.LEVEL, experience(2, Seniority.SENIOR)).answer()).isEqualTo(NOT_USED);
         assertThat(result(FilterName.LEVEL, experience(null, Seniority.SENIOR)).answer()).isEqualTo(NO);
         assertThat(result(FilterName.LEVEL, experience(null, Seniority.MID)).answer()).isEqualTo(YES);
+    }
+
+    @Test
+    void anAdWithoutALevelIsShown() {
+        filters.filterLevels(List.of(Seniority.JUNIOR));
+
         assertThat(result(FilterName.LEVEL, experience(null, null)).answer()).isEqualTo(UNKNOWN);
+        assertThat(result(FilterName.LEVEL, experience(null, null)).passes()).isTrue();
+    }
+
+    @Test
+    void withNoLevelChosenTheFilterIsOff() {
+        assertThat(result(FilterName.LEVEL, experience(null, Seniority.SENIOR)).answer()).isEqualTo(NOT_USED);
     }
 
     @Test
     void withoutAFilterOnTheYearsTheLevelCountsForAllTheAds() {
-        filters.filterLevels(List.of(Seniority.JUNIOR), WEAK);
+        filters.filterLevels(List.of(Seniority.JUNIOR));
         assertThat(result(FilterName.LEVEL, experience(8, Seniority.SENIOR)).answer()).isEqualTo(NO); // no years chosen
 
         filters.filterYears(null, 3, OFF);
@@ -121,14 +135,59 @@ class FilterSettingsTest {
 
     @Test
     void theUserMustSpeakAllTheLanguagesOfTheAd() {
-        filters.filterLanguages(List.of("English", "Italian"), WEAK);
+        filters.filterLanguages(List.of("English", "Italian"));
 
         assertThat(result(FilterName.LANGUAGES, languages("English")).answer()).isEqualTo(YES);
         assertThat(result(FilterName.LANGUAGES, languages("English", "Polish")).answer()).isEqualTo(NO);
-        assertThat(result(FilterName.LANGUAGES, languages()).passes()).isTrue();
+    }
 
-        filters.filterLanguages(List.of("English"), STRICT);
-        assertThat(result(FilterName.LANGUAGES, languages()).hiddenBecauseNotStated()).isTrue();
+    @Test
+    void withNoLanguagesChosenTheFilterIsOff() {
+        assertThat(result(FilterName.LANGUAGES, languages("Polish")).answer()).isEqualTo(NOT_USED);
+        assertThat(result(FilterName.LANGUAGES, languages("Polish")).passes()).isTrue();
+    }
+
+    @Test
+    void anAdWithoutALanguageIsShown() {
+        filters.filterLanguages(List.of("English"));
+
+        assertThat(result(FilterName.LANGUAGES, languages()).answer()).isEqualTo(UNKNOWN);
+        assertThat(result(FilterName.LANGUAGES, languages()).passes()).isTrue();
+    }
+
+    @Test
+    void anAdThatAlsoAsksForGermanIsHiddenToWhoSpeaksOnlyEnglish() {
+        filters.filterLanguages(List.of("English"));
+        assertThat(result(FilterName.LANGUAGES, languages("German", "English")).passes()).isFalse();
+    }
+
+    @Test
+    void whereTheAdGivesAChoiceOneLanguageIsEnough() {
+        Analysis choice = says(Origin.Source.STATED, "Fluent in English or German", "English", "German");
+        Analysis both = says(Origin.Source.STATED, "Polish, and English or German", "Polish", "English", "German");
+        filters.filterLanguages(List.of("English"));
+        assertThat(result(FilterName.LANGUAGES, choice).answer()).isEqualTo(YES);
+        assertThat(result(FilterName.LANGUAGES, both).answer()).isEqualTo(NO);
+
+        filters.filterLanguages(List.of("Polish", "German"));
+        assertThat(result(FilterName.LANGUAGES, both).answer()).isEqualTo(YES);
+        filters.filterLanguages(List.of("Polish"));
+        assertThat(result(FilterName.LANGUAGES, choice).answer()).isEqualTo(NO);
+        assertThat(result(FilterName.LANGUAGES, both).answer()).isEqualTo(NO);
+    }
+
+    @Test
+    void anInferredLanguageCountsLikeAStatedOne() {
+        filters.filterLanguages(List.of("English"));
+
+        assertThat(result(FilterName.LANGUAGES, says(Origin.Source.INFERRED, "The ad is written in English.", "English")).passes()).isTrue();
+    }
+
+    private static Analysis says(Origin.Source source, String evidence, String... languages) {
+        Analysis analysis = new Analysis(mock(JobPosting.class));
+        analysis.update(new Facts(true, List.of("DE"), List.of(), null, null, List.of(languages), null, null, null, List.of(),
+                Map.of(Fact.LANGUAGES, new Origin(source, evidence))), "claude-opus-5-6", Instant.EPOCH);
+        return analysis;
     }
 
     @Test

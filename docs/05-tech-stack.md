@@ -78,7 +78,7 @@ They agree on 264 facts out of 270 (9 facts per posting, the tech stack is not c
 - The years are the same in all the 30 postings, and they match the text of the ads.
 - The tech stack differs in 10 postings. Sonnet lists more names (CI/CD, REST, Slack). It is only shown on the card.
 - A "B2B contract" (common in Poland) is read as FREELANCE by both.
-- Limits of this test: the errors were judged by Claude, not by me. My verdicts come in the Quality check step.
+- Limits of this test: the errors were judged by Claude, not by me. The quality check came later ([result](03-v1-scope.md#the-result-28-december-2026-passed)).
 
 ### Decision: Opus 5.6
 

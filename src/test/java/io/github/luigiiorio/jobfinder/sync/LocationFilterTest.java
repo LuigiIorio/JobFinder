@@ -2,6 +2,10 @@ package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
+import io.github.luigiiorio.jobfinder.filter.Cities;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -24,6 +28,12 @@ class LocationFilterTest {
             "Singapore", "Belgrade, Serbia", "Kyiv, Ukraine", "Istanbul, Turkey", "Home Based - APAC"})
     void placesWhereAVisaIsNeededAreDropped(String location) {
         assertThat(LocationFilter.matches(location, null)).isFalse();
+    }
+
+    /** A city of the filters must never be left out of a page. */
+    @Test
+    void noCityOfTheFiltersIsOutside() {
+        assertThat(Cities.all().values().stream().flatMap(List::stream)).noneMatch(LocationFilter::namesOutsidePlace).allMatch(Cities::contains);
     }
 
     @ParameterizedTest

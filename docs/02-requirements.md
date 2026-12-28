@@ -1,14 +1,15 @@
 # Requirements (v1)
 
 ## User stories
-- R1 Filters: as a user I set filters (location, years of experience from a minimum to a maximum, level, languages, relocation/residence). Each filter has a mode (strict, weak, off) that decides which postings I see: see "Filter logic". Filters for agencies, freelance and on-call come after v1 (03-v1-scope.md).
+- R1 Filters: as a user I set filters (location, years of experience from a minimum to a maximum, level, languages, relocation/residence). Location, years and relocation have a mode (strict, weak, off) that decides which postings I see: see "Filter logic". Filters for agencies, freelance and on-call come after v1 (03-v1-scope.md).
 - R2 Preferences: as a user I set preferences (tech stack, e.g. Java; hybrid/remote; product company). They never hide postings, they only affect the order. How the order works is to be defined.
 - R3 Quick summary: for every posting I see a short card with years required, languages, tech stack, work mode, relocation/residence, contract type, and the verdict with its reason.
   Tech stack on the card: the first 6 technologies, in the order in which they appear in the ad, plus "+N" if there are more. The posting page (R14) shows all of them.
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
 - R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back.
-- R7 Original link: every posting links to the original ad on the company's careers site.
+- R7 Original link: every posting links to the original ad on the company's careers site. If that link does not open the ad, it goes to the page of the ad on the job board
+  (Squarepoint Capital, Form3 and Upsun, found on 28 December 2026 by checking all the 154 companies).
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list. If the analysis cannot tell where the job can be done, the posting always goes here. A posting whose analysis failed 3 times goes here too, so it does not disappear. Each posting says why it is here: which information is missing, or that the analysis failed.
 - R9 How JobFinder works: as a user I can open a page that explains the app in the simplest words possible, linked at the top of every page. See "How JobFinder works (R9)".
 - R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter (R10)".
@@ -18,6 +19,10 @@
 - R14 Posting page: when I click a posting, the first thing I see is a table with one row per filter: what I asked for, what the posting says, and where that comes from (see "Where a fact comes from"). So I understand at once why the posting matched. If the posting does not say it and the filter is weak, the row says so. The text of the ad comes after the table. The list keeps only the short card (R3), without sentences or explanations.
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
   It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
+- R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
+  An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The posting page says that other places were left out, without naming them, and hides the quoted sentences that name them.
+  The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
+  A town that the app does not know, in an ad that is also for other countries, is left out too: its country is shown anyway.
 
 ## Filter logic
 Every fact extracted from a posting has three states:
@@ -35,7 +40,7 @@ The work mode still counts in one case: when I choose a city, the location filte
 - Not stated: UNKNOWN, with no sentence and no explanation.
 
 ### Filter modes
-Every filter has three modes:
+Location, years and relocation have three modes. For the level and the languages I only choose what I want ("Years and level" and "Languages: who sees what").
 
 | Mode   | YES  | NO       | UNKNOWN                               |
 |--------|------|----------|---------------------------------------|
@@ -49,6 +54,9 @@ Years and level are two separate facts:
 - Level (junior, mid, senior): always inferred by Claude from responsibilities, years and title together, and shown with its explanation. "Lead the team" or "design the architecture" means senior even without a number. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
 
 ### Years and level (decided)
+- For the level I only choose junior, mid and senior, and I see the ads with one of them. No level chosen: the filter is off.
+  Why no mode: Claude always estimates the level (100 ads out of 100 so far), so strict and weak gave the same result.
+  In the rare case where the level is missing, the ad is shown.
 - The level is a filter (e.g. junior and mid). When I also filter by years, it counts only for the ads that do not say the years:
   if the years are there, they decide.
   Example: an ad that asks for "2+ years" but is read as SENIOR passes with "max 3 years".
@@ -65,7 +73,7 @@ Years and level are two separate facts:
   and as a mid developer I will use the minimum too, to leave out the roles that are too junior.
 
 ### What strict does when the ad does not say it (decided)
-- The posting is hidden, and the page says how many are hidden and for which filter ("71 do not say the languages").
+- The posting is hidden, and the page says how many are hidden and for which filter ("51 do not say the years of experience").
   Why: I never lose postings without knowing it, and "needs review" stays only for what the app cannot judge.
   Rejected: moving them to "needs review" (with one strict filter it would get 51 postings, and it would mix "the ad does not say it"
   with "the app cannot tell") and hiding them without a word.
@@ -83,16 +91,26 @@ Years and level are two separate facts:
   Why: a company that wants another language usually writes it, and with the filter on strict the ads where English is enough disappeared (71 of 97).
   Rejected: "an ad written in English does not ask for English", the rule until then. It is true to the letter, but it hid good ads.
   Accepted downside: an ad in English that forgets to say that it wants German passes for who speaks only English.
-- What follows: after an ad is read with this rule its languages are never "not stated", so strict and weak do the same thing.
+- What follows: after an ad is read with this rule it always has a language, stated or inferred, so the filter needs no mode.
   The ads read before keep their old answer until they are read again.
 
+### Languages: who sees what
+- I only choose the languages I speak, and I see the ads for which they are enough. No language chosen: the filter is off.
+  Why no mode: an ad always has a language, stated or inferred, so strict and weak gave the same result. Off is the same as choosing none.
+- An ad that asks for German and English is hidden to who speaks only English: all the languages are needed.
+- An ad that accepts one or the other ("English or German") is shown to who speaks one of them.
+  The choice is read in the sentence copied from the ad, when it names the languages in English. Otherwise all of them are needed.
+- An inferred language counts like a stated one.
+- In the rare case where the language is not stated, the ad is shown.
+
 ### Modes at the start
-Location strict, years weak, level weak, languages weak, relocation off. A filter without a value (no years, no level, no languages)
+Location strict, years weak, relocation off. A filter without a value (no years, no level, no languages)
 hides nothing. Relocation has no value to choose, so it is off until I turn it on: it depends on where I live.
 
 Rejected postings are not shown at all: the app never shows a posting to say "this is not for you because...". The reason of a verdict (R3) is for the postings I do see.
 
-Every filter starts with a default mode set by the app, and the user can switch each filter to any of the three modes (location has no off).
+Every filter with a mode starts with the one set by the app, and the user can switch it to any of the three (location has no off).
+Filters saved when the level and the languages had a mode still have it. If it was off the filter stays off, otherwise it is ignored.
 The filters of each visitor are saved in their browser (why in 03-v1-scope.md).
 
 ## Location filter (R10)
@@ -129,27 +147,26 @@ What it says, in this order:
 3. What the AI does: it reads each ad once and takes out the facts (years, level, languages, place...). Stated, inferred and not stated.
 4. What the AI can get wrong, said openly: the level is an estimate, and the same ad can be read as mid or as senior; an ad that contradicts
    itself can be misread. So every fact that has its own filter shows where it comes from, and the original ad is one click away.
-5. How the filters work: one line, then a table with one row for each filter. For strict, weak and off it says what happens to the ad
+5. How the filters work: one line, then a table with one row for each filter that has a mode, then the level and the languages in a few points. For strict, weak and off it says what happens to the ad
    and why, with a real example. The rules of each filter that are on the page today become part of the table, or go.
 
 The line and the table:
 
-For each filter, an ad that matches is shown. An ad that says the opposite is hidden, unless the filter is off. The table is about the ads that do not say it.
+An ad that matches your filters is shown. An ad that says the opposite is hidden. For location, years and relocation you also choose what happens to the ads that do not say it.
 
 | Filter | Example | Strict | Weak | Off |
 |---|---|---|---|---|
 | Location | You choose Madrid. The ad says only "Spain", in an office | Hidden: it could be Barcelona | Shown: it could be Madrid | Never off: choose "All the allowed countries" |
 | Years | You choose at most 3. The ad does not say the years | Hidden: it could ask for 8 | Shown: it could ask for 2 | Shown, even if the ad asks for 8 |
-| Level | You choose junior. The AI always estimates the level | No difference: shown if the estimate is junior, hidden if it is mid or senior | The same as strict (one cell on the page) | Shown, even if it is senior |
-| Languages | You speak English. The ad does not ask for a language | No difference: the AI takes the language of the ad. Shown if it is written in English, hidden if it is written in German | The same as strict (one cell on the page) | Shown, even if the ad asks for German |
 | Relocation | You would move there. The ad does not say if you can | Hidden: it could want somebody who already lives there | Shown: it could be fine | Shown, even if the ad wants somebody who already lives there |
 
-Why the level and the languages are different: the AI always gives an answer, so they are never "not said", and strict and weak do the same thing. What counts is only
-whether the filter is on or off.
-The only exception is an ad with no clue at all, for which the AI may give no level: strict hides it and weak shows it. It never happened in the
-100 postings of the trial, so the page does not talk about it.
+The points on the level and the languages: choose none to see all the jobs; choose junior and you see the jobs that the AI estimates as junior;
+choose the languages you speak and you see the jobs for which they are enough; "English and German" needs both, "English or German"
+only one; if the ad does not ask for a language, the AI takes the one it is written in.
 
-Two notes under the table: with Madrid you also see the remote jobs you can do from Spain, and if you choose the years too, the level counts only
+An ad with no level or no language at all is shown. It is so rare that the page does not talk about it.
+
+Two more notes: with Madrid you also see the remote jobs you can do from Spain, and if you choose the years too, the level counts only
 for the ads that do not say the years.
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.

@@ -1,7 +1,11 @@
 package io.github.luigiiorio.jobfinder.filter;
 
-/** What one filter says about one posting. */
-public record FilterResult(FilterName filter, FilterMode mode, Answer answer) {
+/**
+ * What one filter says about one posting.
+ *
+ * @param strict true if a posting that does not say it must be hidden
+ */
+public record FilterResult(FilterName filter, Answer answer, boolean strict) {
 
     public enum Answer {
         YES, NO,
@@ -17,6 +21,6 @@ public record FilterResult(FilterName filter, FilterMode mode, Answer answer) {
 
     /** The posting would come back with this filter in weak mode, if no other filter hides it. */
     public boolean hiddenBecauseNotStated() {
-        return answer == Answer.UNKNOWN && mode == FilterMode.STRICT;
+        return answer == Answer.UNKNOWN && strict;
     }
 }

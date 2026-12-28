@@ -31,6 +31,7 @@
                 <td data-label="You asked" th:text="${row.asked ?: '—'}" th:classappend="${row.asked == null} ? 'unknown'">At most 3 years</td>
                 <td data-label="The ad says">
                     <span th:text="${row.says ?: 'Not stated'}" th:classappend="${row.says == null} ? 'unknown'">2+ years</span>
+                    <small th:if="${row.placesLeftOut}">The ad also names places where a visa is needed: they are left out here.</small>
                     <small th:if="${row.origin != null and row.origin.source.name() == 'STATED'}">Stated:
                         <q th:text="${row.origin.evidence}">2+ years of experience with Java</q></small>
                     <small th:if="${row.origin != null and row.origin.source.name() == 'INFERRED'}">Inferred, it can be wrong:

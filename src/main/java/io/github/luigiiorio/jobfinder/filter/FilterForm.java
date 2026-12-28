@@ -15,8 +15,7 @@ import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
  */
 record FilterForm(Where where, List<String> countries, List<String> cities, FilterMode locationMode,
                   Integer minYears, Integer maxYears, FilterMode yearsMode,
-                  List<Seniority> levels, FilterMode levelMode,
-                  List<String> languages, FilterMode languagesMode, FilterMode relocationMode) {
+                  List<Seniority> levels, List<String> languages, FilterMode relocationMode) {
 
     private static final Set<String> CITIES = Cities.all().values().stream().flatMap(List::stream)
             .collect(Collectors.toUnmodifiableSet());
@@ -45,8 +44,8 @@ record FilterForm(Where where, List<String> countries, List<String> cities, Filt
             case CITIES -> settings.searchCities(cities, or(locationMode, settings.getLocationMode()));
         }
         settings.filterYears(minYears, maxYears, or(yearsMode, settings.getYearsMode()));
-        settings.filterLevels(levels, or(levelMode, settings.getLevelMode()));
-        settings.filterLanguages(languages, or(languagesMode, settings.getLanguagesMode()));
+        settings.filterLevels(levels);
+        settings.filterLanguages(languages);
         settings.filterRelocation(or(relocationMode, settings.getRelocationMode()));
         return settings;
     }

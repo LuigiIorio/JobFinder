@@ -3,7 +3,7 @@
 <body>
 <!-- The filters of the results page. filters: the saved ones, inUse: the same in words, choices: what can be chosen -->
 <details class="filters" th:fragment="form(filters, inUse, choices)" th:open="${filterError}">
-    <summary>Filters <span th:text="${#strings.listJoin(inUse, ' · ')}">Berlin (strict) · At most 3 years (weak)</span></summary>
+    <summary>Filters <span th:text="${#strings.listJoin(inUse, ' · ')}">Berlin (strict) · At most 3 years (weak) · English</span></summary>
     <form method="post" th:action="@{/filters}">
         <fieldset>
             <legend>Location</legend>
@@ -51,9 +51,8 @@
                 <label th:each="level : ${T(io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority).values()}">
                     <input type="checkbox" name="levels" th:value="${level.name()}" th:checked="${filters.levels.contains(level)}">
                     <span th:text="${#strings.capitalize(#strings.toLowerCase(level.name()))}">Junior</span></label>
-                <label class="mode">Mode <th:block th:replace="~{:: mode('levelMode', ${filters.levelMode})}"></th:block></label>
             </p>
-            <small>If you also filter by years, it is used only for the ads that do not say them.</small>
+            <small>Choose none to see them all. If you also filter by years, it is used only for the ads that do not say them.</small>
         </fieldset>
 
         <fieldset>
@@ -62,8 +61,7 @@
                 <label th:each="language : ${choices.languages}"><input type="checkbox" name="languages" th:value="${language}"
                        th:checked="${filters.languages.contains(language)}"> <span th:text="${language}">English</span></label>
             </div>
-            <p class="options"><label class="mode">Mode
-                <th:block th:replace="~{:: mode('languagesMode', ${filters.languagesMode})}"></th:block></label></p>
+            <small>You see the jobs for which these languages are enough. Choose none to see them all.</small>
         </fieldset>
 
         <fieldset>

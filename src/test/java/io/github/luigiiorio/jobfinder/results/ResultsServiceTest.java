@@ -13,7 +13,9 @@ import io.github.luigiiorio.jobfinder.analysis.Analysis.ContractType;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterMode;
 import io.github.luigiiorio.jobfinder.filter.FilterName;
@@ -51,6 +53,56 @@ class ResultsServiceTest {
                 "English, French", "Hybrid", "Possible", "Fixed term", List.of("Java"), 0));
     }
 
+    /** An ad with London, Montreal, Singapore and Warsaw: only Warsaw is for who needs no visa. */
+    @Test
+    void onlyTheAllowedPlacesAreShown() {
+        assertThat(place(List.of("GB", "CA", "SG", "PL"), "London", "Montreal", "Singapore", "Warsaw")).isEqualTo("Warsaw (Poland)");
+        assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands, anywhere in the EU)");
+        assertThat(place(List.of("US", "EU"), "New York City")).isEqualTo("anywhere in the EU");
+        assertThat(place(List.of("DE"), "Berlin", "London")).isEqualTo("Berlin (Germany)");
+        // A small town: with only allowed countries it is surely there, otherwise it could be anywhere
+        assertThat(place(List.of("DE"), "Parsdorf")).isEqualTo("Parsdorf (Germany)");
+        assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Germany");
+        assertThat(place(List.of("GB"), "London")).isEqualTo("outside the allowed countries");
+    }
+
+    @Test
+    void aSentenceThatNamesAnotherPlaceIsNotShown() {
+        assertThat(location("Warsaw, Poland", "GB", "PL")).satisfies(row -> {
+            assertThat(row.origin().evidence()).isEqualTo("Warsaw, Poland");
+            assertThat(row.placesLeftOut()).isTrue();
+        });
+        assertThat(location("London, Montreal, Singapore, Warsaw", "GB", "CA", "SG", "PL")).satisfies(row -> {
+            assertThat(row.says()).isEqualTo("Poland");
+            assertThat(row.origin()).isNull();
+            assertThat(row.placesLeftOut()).isTrue();
+        });
+        assertThat(location("Join us in Warsaw", "PL")).satisfies(row -> {
+            assertThat(row.origin().evidence()).isEqualTo("Join us in Warsaw");
+            assertThat(row.placesLeftOut()).isFalse();
+        });
+    }
+
+    @Test
+    void theOtherSentencesDoNotNameOutsidePlacesEither() {
+        FilterRow relocation = FilterRow.of(posting(new Facts(true, List.of("PL", "GB"), List.of(), null, null, List.of(), null, null, null, List.of(),
+                Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland"))), AnalysisStatus.DONE), filters)
+                .getLast();
+
+        assertThat(relocation.filter()).isEqualTo("Relocation");
+        assertThat(relocation.origin()).isNull();
+        assertThat(relocation.placesLeftOut()).isTrue();
+    }
+
+    private static String place(List<String> countries, String... cities) {
+        return Words.place(analysis(new Facts(true, countries, List.of(cities), null, null, List.of(), null, null, null, List.of(), Map.of())));
+    }
+
+    private FilterRow location(String sentence, String... countries) {
+        return FilterRow.of(posting(new Facts(true, List.of(countries), List.of(), null, null, List.of(), null, null, null, List.of(),
+                Map.of(Fact.PLACE, new Origin(Origin.Source.STATED, sentence))), AnalysisStatus.DONE), filters).getFirst();
+    }
+
     @Test
     void whatTheAdDoesNotSayStaysEmpty() {
         JobCard card = onlyCard(posting(facts(true, "EU"), AnalysisStatus.DONE));
@@ -79,7 +131,7 @@ class ResultsServiceTest {
 
         ResultsPage page = service.page(NOW, null, filters);
 
-        assertThat(page.cards()).extracting(JobCard::place).containsExactly("United Kingdom, Italy");
+        assertThat(page.cards()).extracting(JobCard::place).containsExactly("Italy");
         assertThat(page.waiting()).isEqualTo(23);
         assertThat(page.needsReview()).isEqualTo(3 + 2);
     }
@@ -88,20 +140,22 @@ class ResultsServiceTest {
     @Test
     void countsTheJobsHiddenOnlyBecauseTheAdDoesNotSaySomething() {
         filters.filterYears(null, 3, FilterMode.STRICT);
-        filters.filterLanguages(List.of("English"), FilterMode.STRICT);
+        filters.filterRelocation(FilterMode.STRICT);
+        filters.filterLanguages(List.of("English"));
         postings(
-                posting(asks(2, "English"), AnalysisStatus.DONE), // shown
-                posting(asks(null, "English"), AnalysisStatus.DONE), // no years
-                posting(asks(3), AnalysisStatus.DONE), // no languages
-                posting(asks(null), AnalysisStatus.DONE), // neither: once in the total
-                posting(asks(8), AnalysisStatus.DONE), // rejected by the years anyway
-                posting(asks(null, "Polish"), AnalysisStatus.DONE)); // rejected by the languages anyway
+                posting(asks(2, false, "English"), AnalysisStatus.DONE), // shown
+                posting(asks(2, false), AnalysisStatus.DONE), // no languages: shown, this filter has no strict mode
+                posting(asks(null, false, "English"), AnalysisStatus.DONE), // no years
+                posting(asks(3, null, "English"), AnalysisStatus.DONE), // no relocation
+                posting(asks(null, null, "English"), AnalysisStatus.DONE), // neither: once in the total
+                posting(asks(8, null, "English"), AnalysisStatus.DONE), // rejected by the years anyway
+                posting(asks(null, null, "Polish"), AnalysisStatus.DONE)); // rejected by the languages anyway
 
         ResultsPage page = service.page(NOW, null, filters);
 
-        assertThat(page.cards()).hasSize(1);
-        assertThat(page.beforeFilters()).isEqualTo(6);
-        assertThat(page.hidden()).isEqualTo(new HiddenJobs(3, Map.of(FilterName.YEARS, 2L, FilterName.LANGUAGES, 2L)));
+        assertThat(page.cards()).hasSize(2);
+        assertThat(page.beforeFilters()).isEqualTo(7);
+        assertThat(page.hidden()).isEqualTo(new HiddenJobs(3, Map.of(FilterName.YEARS, 2L, FilterName.RELOCATION, 2L)));
     }
 
     @Test
@@ -134,8 +188,8 @@ class ResultsServiceTest {
                 null, List.of(), Map.of()), AnalysisStatus.DONE), filters).getFirst().outcome();
     }
 
-    private static Facts asks(Integer years, String... languages) {
-        return new Facts(true, List.of("IT"), List.of(), years, null, List.of(languages), null, null, null, List.of(), Map.of());
+    private static Facts asks(Integer years, Boolean residence, String... languages) {
+        return new Facts(true, List.of("IT"), List.of(), years, null, List.of(languages), residence, null, null, List.of(), Map.of());
     }
 
     /** New means found recently by the app: a company can reuse an ad with a very old date. */

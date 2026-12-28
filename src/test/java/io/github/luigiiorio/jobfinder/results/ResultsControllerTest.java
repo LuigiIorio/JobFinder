@@ -110,18 +110,31 @@ class ResultsControllerTest {
 
         Cookie mine = mockMvc.perform(post("/filters").param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
                         .param("locationMode", "WEAK").param("minYears", "").param("maxYears", "3").param("yearsMode", "STRICT")
-                        .param("levels", "JUNIOR", "MID").param("levelMode", "WEAK")
-                        .param("languages", "English").param("languagesMode", "STRICT").param("relocationMode", "OFF"))
+                        .param("levels", "JUNIOR", "MID").param("languages", "English").param("relocationMode", "STRICT"))
                 .andExpect(redirectedUrl("/"))
                 .andExpect(cookie().httpOnly("filters", true)).andExpect(cookie().secure("filters", false))
                 .andReturn().getResponse().getCookie("filters");
         assertThat(mine.getMaxAge()).isEqualTo(365 * 24 * 3600);
 
         mockMvc.perform(get("/").cookie(mine)).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "of", "1", "match your filters",
-                "Berlin (weak) · At most 3 years (strict) · Junior, Mid (weak) · English (strict)", "hidden by your strict filters", "<strong>1</strong>", "not say", "the languages", "No job matches your filters")));
+                "Berlin (weak) · At most 3 years (strict) · Junior, Mid · English · Relocation possible (strict)", "hidden by your strict filters", "<strong>1</strong>", "not say", "if you can move there for the job", "No job matches your filters")));
         // Another visitor, with another browser: nothing of mine
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
                 "All the allowed countries", "Berlin Developer")));
+    }
+
+@Test
+    void anOldLinkWithAModeForLevelAndLanguagesStillWorks() throws Exception {
+        analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // no level, no languages
+
+        Cookie filters = mockMvc.perform(post("/filters").param("levels", "JUNIOR").param("levelMode", "OFF")
+                        .param("languages", "English").param("languagesMode", "STRICT"))
+                .andExpect(redirectedUrl("/")).andReturn().getResponse().getCookie("filters");
+        mockMvc.perform(get("/").param("levelMode", "STRICT").param("languagesMode", "OFF").cookie(filters))
+                .andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("All the allowed countries · Junior · English<", "Berlin Developer")))
+                .andExpect(content().string(not(containsString("levelMode"))))
+                .andExpect(content().string(not(containsString("languagesMode"))));
     }
 
     @Test
@@ -132,8 +145,7 @@ class ResultsControllerTest {
     @Test
     void doesNotSaveAnImpossibleRangeOfYears() throws Exception {
         mockMvc.perform(post("/filters").param("where", "EVERYWHERE").param("locationMode", "STRICT")
-                        .param("minYears", "5").param("maxYears", "3").param("yearsMode", "WEAK").param("levelMode", "WEAK")
-                        .param("languagesMode", "WEAK").param("relocationMode", "OFF"))
+                        .param("minYears", "5").param("maxYears", "3").param("yearsMode", "WEAK").param("relocationMode", "OFF"))
                 .andExpect(redirectedUrl("/?filterError")).andExpect(cookie().doesNotExist("filters"));
 
         mockMvc.perform(get("/").param("filterError", ""))
@@ -155,8 +167,8 @@ class ResultsControllerTest {
                         "Location", "All the allowed countries", "Berlin (Germany)", "No filter",
                         "Experience", "At most 3 years (weak)", "2+ years", "Stated:", "Matches",
                         "Level", "Not stated", "No filter",
-                        "Languages", "English (weak)", "Not stated",
-                        "The ad does not say the languages: shown, because the filter is weak",
+                        "Languages", "English", "Not stated",
+                        "The ad does not say the languages: shown anyway",
                         "A7", "Original ad", "<p>Good <b>job</b></p>")))
                 .andExpect(content().string(not(containsString("alert(1)"))))
                 .andExpect(content().string(not(containsString("<img"))));
@@ -195,7 +207,7 @@ class ResultsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("Beta", "they wait to be read", "07:00 and 19:00",
                         "Stated", "Inferred", "Not stated", "id=\"filters\"",
-                        "Location", "Years", "Level", "Languages", "Relocation")));
+                        "Location", "Years", "Relocation", "Level:", "Languages:")));
     }
 
     @Test

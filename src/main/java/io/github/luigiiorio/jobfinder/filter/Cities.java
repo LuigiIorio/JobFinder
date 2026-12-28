@@ -30,6 +30,11 @@ public final class Cities {
                 .map(Map.Entry::getKey).findFirst().orElse(null);
     }
 
+    /** Is it one of the cities the user can choose? */
+    public static boolean contains(String city) {
+        return BY_COUNTRY.values().stream().flatMap(List::stream).anyMatch(known -> same(known, city));
+    }
+
     /** Kraków and Krakow are the same city. */
     public static boolean same(String city, String other) {
         return plain(city).equals(plain(other));

@@ -15,6 +15,7 @@ import io.github.luigiiorio.jobfinder.filter.FilterName;
 import io.github.luigiiorio.jobfinder.filter.FilterResult;
 import io.github.luigiiorio.jobfinder.filter.FilterResult.Answer;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
+import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 
 /**
  * One line of the table on the posting page: what the user asked, what the ad says and where that comes from.
@@ -23,8 +24,9 @@ import io.github.luigiiorio.jobfinder.filter.FilterSettings;
  * @param says    null if the ad does not say it
  * @param origin  where the fact comes from, null if the ad does not say it
  * @param outcome how the two match, in words
+ * @param placesLeftOut the ad names places where a visa is needed, and they are not shown
  */
-record FilterRow(String filter, String asked, String says, Origin origin, Answer answer, String outcome) {
+record FilterRow(String filter, String asked, String says, Origin origin, Answer answer, String outcome, boolean placesLeftOut) {
 
     static List<FilterRow> of(AnalyzedPosting posting, FilterSettings settings) {
         Analysis facts = posting.analysis();
@@ -34,10 +36,9 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
     private static FilterRow of(FilterResult result, Analysis facts, FilterSettings settings) {
         String asked = asked(result.filter(), settings);
         return switch (result.filter()) {
-            case LOCATION -> foundBecauseRemote(result, facts, settings)
-                    ? new FilterRow(result.filter().label(), asked, Words.place(facts), facts.facts().origins().get(Fact.PLACE),
-                            result.answer(), "Matches: it is remote, you can do it from there")
-                    : row(result, asked, Words.place(facts), facts, Fact.PLACE);
+            case LOCATION -> new FilterRow(result.filter().label(), asked, Words.place(facts), Words.placeOrigin(facts), result.answer(),
+                    foundBecauseRemote(result, facts, settings) ? "Matches: it is remote, you can do it from there" : outcome(result, asked != null),
+                    Words.leavesOutPlaces(facts));
             case YEARS -> row(result, asked, Words.years(facts), facts, Fact.MIN_YEARS);
             case LEVEL -> row(result, asked, Words.of(facts.getSeniority()), facts, Fact.SENIORITY);
             case LANGUAGES -> row(result, asked, Words.languages(facts), facts, Fact.LANGUAGES);
@@ -49,7 +50,7 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
         return result.answer() == Answer.YES && !settings.getCities().isEmpty() && !settings.namesOneOfMyCities(facts);
     }
 
-    /** All the filters in use, in words: "Berlin (strict)", "At most 3 years (weak)". */
+    /** All the filters in use, in words: "Berlin (strict)", "At most 3 years (weak)", "English". */
     static List<String> inUse(FilterSettings settings) {
         return Arrays.stream(FilterName.values()).map(filter -> asked(filter, settings)).filter(Objects::nonNull).toList();
     }
@@ -66,8 +67,10 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
     }
 
     private static FilterRow row(FilterResult result, String asked, String says, Analysis facts, Fact fact) {
-        return new FilterRow(result.filter().label(), asked, says, facts.facts().origins().get(fact), result.answer(),
-                outcome(result, asked != null));
+        Origin origin = facts.facts().origins().get(fact);
+        boolean namesOutsidePlace = origin != null && LocationFilter.namesOutsidePlace(origin.evidence());
+        return new FilterRow(result.filter().label(), asked, says, namesOutsidePlace ? null : origin, result.answer(),
+                outcome(result, asked != null), namesOutsidePlace);
     }
 
     private static String outcome(FilterResult result, boolean asked) {
@@ -75,8 +78,11 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
         return switch (result.answer()) {
             case YES -> "Matches";
             case NO -> "Does not match";
-            case UNKNOWN -> notSaid + (result.passes() ? ": shown, because the filter is weak"
-                    : ": hidden, because the filter is strict");
+            case UNKNOWN -> notSaid + switch (result.filter()) {
+                case LEVEL, LANGUAGES -> ": shown anyway";
+                case LOCATION, YEARS, RELOCATION -> result.passes() ? ": shown, because the filter is weak"
+                        : ": hidden, because the filter is strict";
+            };
             case NOT_USED -> result.filter() == FilterName.LEVEL && asked ? "Not used: the ad says the years" : "No filter";
         };
     }
@@ -99,13 +105,12 @@ record FilterRow(String filter, String asked, String says, Origin origin, Answer
     }
 
     private static String levels(FilterSettings settings) {
-        return settings.getLevels().isEmpty() ? null : withMode(
-                settings.getLevels().stream().map(Words::of).collect(Collectors.joining(", ")), settings.getLevelMode());
+        return settings.getLevels().isEmpty() ? null
+                : settings.getLevels().stream().map(Words::of).collect(Collectors.joining(", "));
     }
 
     private static String languages(FilterSettings settings) {
-        return settings.getLanguages().isEmpty() ? null
-                : withMode(String.join(", ", settings.getLanguages()), settings.getLanguagesMode());
+        return settings.getLanguages().isEmpty() ? null : String.join(", ", settings.getLanguages());
     }
 
     private static String withMode(String value, FilterMode mode) {

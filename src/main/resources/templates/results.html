@@ -32,7 +32,7 @@
         <ul>
             <li th:each="missing : ${page.hidden.byFilter}"><strong th:text="${missing.value}">71</strong>
                 <span th:text="${missing.value == 1 ? 'does' : 'do'}">do</span> not say
-                <span th:text="${missing.key.missing()}">the languages</span></li>
+                <span th:text="${missing.key.missing()}">the years of experience</span></li>
         </ul>
         <p th:if="${page.hidden.byFilter.size() > 1}">A job can miss more than one thing. A filter in weak mode does not hide them.</p>
         <p th:if="${page.hidden.byFilter.size() == 1}">Set this filter to weak to show them.</p>

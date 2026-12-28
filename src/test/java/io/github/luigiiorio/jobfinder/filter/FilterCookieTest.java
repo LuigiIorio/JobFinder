@@ -21,7 +21,7 @@ class FilterCookieTest {
     void theFiltersComeBackAsTheyWere() {
         FilterSettings filters = cookie.read(cookie.write(new FilterForm(Where.CITIES, List.of("IT"),
                 List.of("Berlin", "Düsseldorf", "Atlantis"), FilterMode.WEAK, 1, 3, FilterMode.STRICT,
-                List.of(Seniority.JUNIOR, Seniority.MID), FilterMode.OFF, List.of("English", "Klingon"), FilterMode.STRICT,
+                List.of(Seniority.JUNIOR, Seniority.MID), List.of("English", "Klingon"),
                 FilterMode.WEAK), true).getValue());
 
         assertThat(filters).usingRecursiveComparison().isEqualTo(settings(List.of("Berlin", "Düsseldorf")));
@@ -31,8 +31,8 @@ class FilterCookieTest {
         FilterSettings settings = new FilterSettings();
         settings.searchCities(cities, FilterMode.WEAK);
         settings.filterYears(1, 3, FilterMode.STRICT);
-        settings.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID), FilterMode.OFF);
-        settings.filterLanguages(List.of("English"), FilterMode.STRICT);
+        settings.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID));
+        settings.filterLanguages(List.of("English"));
         settings.filterRelocation(FilterMode.WEAK);
         return settings;
     }
@@ -48,12 +48,37 @@ class FilterCookieTest {
                 assertThat(cookie.read(value)).usingRecursiveComparison().isEqualTo(new FilterSettings()));
     }
 
+    /** The level and the languages had a mode until the end of 2026, and a browser keeps its filters for a year. */
+    @Test
+    void theFiltersSavedWithAModeForLevelAndLanguagesStillWork() {
+        assertThat(saved("OFF", "WEAK")).satisfies(filters -> {
+            assertThat(filters.getLevels()).isEmpty();
+            assertThat(filters.getLanguages()).containsExactly("English");
+        });
+        assertThat(saved("STRICT", "OFF")).satisfies(filters -> {
+            assertThat(filters.getLevels()).containsExactly(Seniority.JUNIOR);
+            assertThat(filters.getLanguages()).isEmpty();
+            // The other filters stay as they were
+            assertThat(filters.getCities()).containsExactly("Berlin");
+            assertThat(filters.getMaxYears()).isEqualTo(3);
+            assertThat(filters.getYearsMode()).isEqualTo(FilterMode.STRICT);
+        });
+        assertThat(saved("WEAK", "STRICT").getLanguages()).containsExactly("English");
+    }
+
+    private FilterSettings saved(String levelMode, String languagesMode) {
+        return cookie.read(encoded("""
+                {"where":"CITIES","countries":[],"cities":["Berlin"],"locationMode":"STRICT","minYears":null,"maxYears":3,"yearsMode":"STRICT",
+                "levels":["JUNIOR"],"levelMode":"%s","languages":["English"],"languagesMode":"%s","relocationMode":"OFF"}"""
+                .formatted(levelMode, languagesMode)));
+    }
+
     /** Browsers refuse a cookie bigger than 4096 bytes, and the filters would be lost without a word. */
     @Test
     void evenWithEveryChoiceTickedTheBrowserAcceptsIt() {
         List<String> everyCity = Cities.all().values().stream().flatMap(List::stream).toList();
         FilterForm everything = new FilterForm(Where.CITIES, null, everyCity, FilterMode.STRICT, 0, 30, FilterMode.STRICT,
-                List.of(Seniority.values()), FilterMode.STRICT, FilterChoices.LANGUAGES, FilterMode.STRICT, FilterMode.STRICT);
+                List.of(Seniority.values()), FilterChoices.LANGUAGES, FilterMode.STRICT);
 
         assertThat(cookie.write(everything, true).toString()).hasSizeLessThan(4096);
     }

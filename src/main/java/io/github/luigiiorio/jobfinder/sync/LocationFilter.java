@@ -12,7 +12,7 @@ import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
  * A posting is dropped only if its location is clearly outside. When in doubt ("Remote", "EMEA", an unknown
  * town) it passes, because the analysis checks the full text later.
  */
-final class LocationFilter {
+public final class LocationFilter {
 
     private static final int FLAGS =
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
@@ -104,8 +104,7 @@ final class LocationFilter {
      *                so it decides only when there is one place and the text does not tell where it is.
      */
     static boolean matches(String location, String country) {
-        String text = AMERICAN_NAMESAKE.matcher(location).replaceAll("USA");
-        text = NORTHERN_IRELAND.matcher(text).replaceAll("UK");
+        String text = simplified(location);
         if (ALLOWED.matcher(text).find() || WORLDWIDE.matcher(text).find()) {
             return true;
         }
@@ -116,7 +115,22 @@ final class LocationFilter {
                 || AllowedCountries.CODES.contains(country.toUpperCase(Locale.ROOT));
     }
 
-    /** English names of all the countries in the world, allowed or not. Java already knows them. */
+/** Does this text name a place where a visa is needed? It can be a city or a whole sentence. */
+public static boolean namesOutsidePlace(String text) {
+    // "Join us" is not the United States
+    return OUTSIDE.matcher(simplified(text.replaceAll("\\bus\\b", ""))).find();
+}
+
+/** False also when the place is only unknown, like a small town. */
+public static boolean isSurelyAllowed(String place) {
+    return ALLOWED.matcher(simplified(place)).find() && !namesOutsidePlace(place);
+}
+
+private static String simplified(String location) {
+    return NORTHERN_IRELAND.matcher(AMERICAN_NAMESAKE.matcher(location).replaceAll("USA")).replaceAll("UK");
+}
+
+/** English names of all the countries in the world, allowed or not. Java already knows them. */
     private static String countryNames(boolean allowed) {
         return Arrays.stream(Locale.getISOCountries())
                 .filter(code -> AllowedCountries.CODES.contains(code) == allowed)

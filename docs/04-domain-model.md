@@ -28,6 +28,7 @@ because the requirements are often in the lists. If a posting has several places
 ### Analysis (one per JobPosting)
 id, job_posting_id, analyzed_content_hash, analyzed_at, model, is_software_developer,
 countries, cities, min_years, seniority (JUNIOR | MID | SENIOR), required_languages,
+alternative_languages (the ones in required_languages of which one is enough),
 residence_required, work_mode (REMOTE | HYBRID | ONSITE),
 contract_type (PERMANENT | FIXED_TERM | FREELANCE | INTERNSHIP), tech_stack
 An empty value or an empty list means UNKNOWN.
@@ -105,13 +106,14 @@ How many answers of Claude were paid on that day, good or unusable. It is the me
 Why in the database: a restart of the app must not give 50 more analyses.
 
 ### FilterSettings (one per visitor, in the browser)
-countries, cities, location_mode, min_years, max_years, years_mode, levels, level_mode,
-languages, languages_mode, relocation_mode
-Modes: STRICT | WEAK | OFF. location_mode is never OFF, because location is the only mandatory filter.
+countries, cities, location_mode, min_years, max_years, years_mode, levels,
+languages, relocation_mode
+Modes: STRICT | WEAK | OFF. The level and the languages have none, because an ad always has them, stated or inferred. location_mode is never OFF, because location is the only mandatory filter.
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
 An empty value (no years, no level, no languages) means that the filter hides nothing.
 They are not in the database: each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
 A browser without filters starts with the modes chosen in 02-requirements.md, and so does one with a cookie that cannot be read.
+A cookie saved when the level and the languages had a mode still has it: off means nothing chosen, the other values are ignored.
 Why: 03-v1-scope.md, "Online: decisions". The old table filter_settings (V12) is deleted by V13.
 
 ### UserAction

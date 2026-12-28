@@ -52,6 +52,7 @@ public class Analysis {
     @Enumerated(EnumType.STRING)
     private Seniority seniority;
     private List<String> requiredLanguages;
+    private List<String> alternativeLanguages;
     private Boolean residenceRequired;
     @Enumerated(EnumType.STRING)
     private WorkMode workMode;
@@ -84,6 +85,7 @@ public class Analysis {
         minYears = facts.minYears();
         seniority = facts.seniority();
         requiredLanguages = facts.requiredLanguages();
+        alternativeLanguages = AlternativeLanguages.of(requiredLanguages, facts.origins().get(Fact.LANGUAGES));
         residenceRequired = facts.residenceRequired();
         workMode = facts.workMode();
         contractType = facts.contractType();
@@ -135,6 +137,11 @@ public class Analysis {
 
     public List<String> getRequiredLanguages() {
         return requiredLanguages;
+    }
+
+    /** The required languages of which one is enough. Empty: all of them are needed. */
+    public List<String> getAlternativeLanguages() {
+        return alternativeLanguages;
     }
 
     public Boolean getResidenceRequired() {

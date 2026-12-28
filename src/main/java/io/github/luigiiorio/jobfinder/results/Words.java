@@ -6,7 +6,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
+import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 
 /** The facts of a posting in words. Null means that the ad does not say it. */
 final class Words {
@@ -14,11 +18,43 @@ final class Words {
     private Words() {
     }
 
-    /** "Paris, Berlin (France, Germany)" */
+    /** "Paris, Berlin (France, Germany)". Only the allowed places: from "London, Warsaw" it says "Warsaw (Poland)". */
     static String place(Analysis facts) {
-        String cities = String.join(", ", facts.getCities());
-        return Stream.of(cities, countries(facts.getCountries())).filter(text -> !text.isEmpty())
+        if (AllowedCountries.isOutside(facts.getCountries())) {
+            return "outside the allowed countries";
+        }
+        String cities = String.join(", ", shownCities(facts));
+        String countries = countries(facts.getCountries().stream().filter(AllowedCountries::isAllowed).toList());
+        return Stream.of(cities, countries).filter(text -> !text.isEmpty())
                 .reduce((first, second) -> first + " (" + second + ")").orElse(null);
+    }
+
+    /** Where the place comes from. Null if the sentence of the ad names a place that is not shown. */
+    static Origin placeOrigin(Analysis facts) {
+        Origin origin = facts.facts().origins().get(Fact.PLACE);
+        if (origin == null || LocationFilter.namesOutsidePlace(origin.evidence())) {
+            return null;
+        }
+        List<String> shown = shownCities(facts);
+        return facts.getCities().stream().anyMatch(city -> !shown.contains(city) && origin.evidence().contains(city)) ? null : origin;
+    }
+
+    /** True if something about the place is not shown, because a visa is needed there. */
+    static boolean leavesOutPlaces(Analysis facts) {
+        return !AllowedCountries.isOutside(facts.getCountries())
+                && (!facts.getCountries().stream().allMatch(AllowedCountries::isAllowed)
+                || shownCities(facts).size() < facts.getCities().size()
+                || facts.facts().origins().get(Fact.PLACE) != null && placeOrigin(facts) == null);
+    }
+
+    /**
+     * Claude gives the cities without their country. If one of the countries is not allowed, a city that we do not know could be
+     * there: it is left out, and its country is shown anyway.
+     */
+    private static List<String> shownCities(Analysis facts) {
+        boolean allAllowed = facts.getCountries().stream().allMatch(AllowedCountries::isAllowed);
+        return facts.getCities().stream().filter(city -> !LocationFilter.namesOutsidePlace(city)
+                && (allAllowed || Cities.contains(city) || LocationFilter.isSurelyAllowed(city))).toList();
     }
 
     static String countries(List<String> codes) {
@@ -30,7 +66,10 @@ final class Words {
     }
 
     static String languages(Analysis facts) {
-        return facts.getRequiredLanguages().isEmpty() ? null : String.join(", ", facts.getRequiredLanguages());
+        List<String> choice = facts.getAlternativeLanguages();
+        String needed = String.join(", ", facts.getRequiredLanguages().stream().filter(language -> !choice.contains(language)).toList());
+        return Stream.of(needed, String.join(" or ", choice)).filter(text -> !text.isEmpty())
+                .reduce((first, second) -> first + ", and " + second).orElse(null);
     }
 
     static String relocation(Analysis facts) {

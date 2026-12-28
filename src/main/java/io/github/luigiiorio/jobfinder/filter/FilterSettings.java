@@ -26,10 +26,7 @@ public class FilterSettings {
     private FilterMode yearsMode = FilterMode.WEAK;
 
     private List<Seniority> levels = List.of();
-    private FilterMode levelMode = FilterMode.WEAK;
-
     private List<String> languages = List.of();
-    private FilterMode languagesMode = FilterMode.WEAK;
 
     private FilterMode relocationMode = FilterMode.OFF;
 
@@ -63,15 +60,14 @@ public class FilterSettings {
         yearsMode = mode;
     }
 
-    public void filterLevels(List<Seniority> wanted, FilterMode mode) {
+    /** @param wanted empty: the filter is off */
+    public void filterLevels(List<Seniority> wanted) {
         levels = List.copyOf(wanted);
-        levelMode = mode;
     }
 
-    /** @param spoken the languages the user speaks */
-    public void filterLanguages(List<String> spoken, FilterMode mode) {
+    /** @param spoken the languages the user speaks. Empty: the filter is off */
+    public void filterLanguages(List<String> spoken) {
         languages = List.copyOf(spoken);
-        languagesMode = mode;
     }
 
     public void filterRelocation(FilterMode mode) {
@@ -85,23 +81,20 @@ public class FilterSettings {
      */
     public List<FilterResult> check(Analysis facts, WorkMode workMode) {
         List<FilterResult> results = new ArrayList<>();
-        results.add(new FilterResult(FilterName.LOCATION, locationMode, location(facts, workMode)));
+        results.add(new FilterResult(FilterName.LOCATION, location(facts, workMode), locationMode == FilterMode.STRICT));
         boolean yearsChosen = minYears != null || maxYears != null;
         results.add(result(FilterName.YEARS, yearsMode, yearsChosen, () -> years(facts.getMinYears())));
         // The years are a fact, the level is an estimate: when the years already judge the ad, the level does not count
         boolean judgedByYears = yearsChosen && yearsMode != FilterMode.OFF && facts.getMinYears() != null;
-        results.add(result(FilterName.LEVEL, levelMode, !levels.isEmpty() && !judgedByYears,
-                () -> facts.getSeniority() == null ? Answer.UNKNOWN : answer(levels.contains(facts.getSeniority()))));
-        results.add(result(FilterName.LANGUAGES, languagesMode, !languages.isEmpty(),
-                () -> facts.getRequiredLanguages().isEmpty() ? Answer.UNKNOWN
-                        : answer(languages.containsAll(facts.getRequiredLanguages()))));
+        results.add(new FilterResult(FilterName.LEVEL, judgedByYears ? Answer.NOT_USED : level(facts.getSeniority()), false));
+        results.add(new FilterResult(FilterName.LANGUAGES, languages(facts), false));
         results.add(result(FilterName.RELOCATION, relocationMode, true,
                 () -> facts.getResidenceRequired() == null ? Answer.UNKNOWN : answer(!facts.getResidenceRequired())));
         return results;
     }
 
     private static FilterResult result(FilterName filter, FilterMode mode, boolean used, Supplier<Answer> answer) {
-        return new FilterResult(filter, mode, used && mode != FilterMode.OFF ? answer.get() : Answer.NOT_USED);
+        return new FilterResult(filter, used && mode != FilterMode.OFF ? answer.get() : Answer.NOT_USED, mode == FilterMode.STRICT);
     }
 
     private Answer location(Analysis facts, WorkMode workMode) {
@@ -126,6 +119,26 @@ public class FilterSettings {
     /** False for a remote job found only because it can be done living in one of the cities. */
     public boolean namesOneOfMyCities(Analysis facts) {
         return facts.getCities().stream().anyMatch(city -> cities.stream().anyMatch(wanted -> Cities.same(wanted, city)));
+    }
+
+    /** All the languages of the ad are needed, but only one where the ad gives a choice. */
+    private Answer languages(Analysis facts) {
+        if (languages.isEmpty()) {
+            return Answer.NOT_USED;
+        }
+        if (facts.getRequiredLanguages().isEmpty()) {
+            return Answer.UNKNOWN;
+        }
+        List<String> choice = facts.getAlternativeLanguages();
+        return answer(facts.getRequiredLanguages().stream().allMatch(language -> languages.contains(language) || choice.contains(language))
+                && (choice.isEmpty() || choice.stream().anyMatch(languages::contains)));
+    }
+
+    private Answer level(Seniority estimated) {
+        if (levels.isEmpty()) {
+            return Answer.NOT_USED;
+        }
+        return estimated == null ? Answer.UNKNOWN : answer(levels.contains(estimated));
     }
 
     private Answer years(Integer asked) {
@@ -167,16 +180,8 @@ public class FilterSettings {
         return levels;
     }
 
-    public FilterMode getLevelMode() {
-        return levelMode;
-    }
-
     public List<String> getLanguages() {
         return languages;
-    }
-
-    public FilterMode getLanguagesMode() {
-        return languagesMode;
     }
 
     public FilterMode getRelocationMode() {

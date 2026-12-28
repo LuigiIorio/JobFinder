@@ -84,3 +84,19 @@ an answer the app writes an ERROR, and the ERROR sends me an email.
 - To stop paying for the app and keep the data: `aws cloudformation delete-stack --profile jobfinder --stack-name jobfinder-app`.
   The database stays on, and `deploy-app.sh` brings the app back.
 - To remove everything: first turn off the deletion protection of the database, then delete `jobfinder-foundation`. AWS keeps a last copy of the data.
+
+## Reading the old ads
+
+The ads collected before the automatic reading are read in 4 blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
+With `-Local` it works on the app on my PC.
+
+| Step | Command | Cost |
+|---|---|---|
+| How far it is | `powershell -ExecutionPolicy Bypass -File infra\read-old-ads.ps1` | nothing |
+| 1. Read the next block | the same with `-Start` | the block, up to its maximum. It asks for a yes |
+| 2. Prepare the check of block 1 | `-Prepare 1`: writes the ads in the folder `blocks`, without the answers of the app | nothing |
+| 3. The other model answers | a new session of Claude Code with another model: `Read ...\TASK.md and do what it says` | the Claude Code plan |
+| 4. Compare | `-Compare 1`: writes `report.md`, only with the ads where the two do not agree | nothing |
+| 5. The block went well | `-Approve 1`: now the next one can start | nothing |
+
+Do not push while a block is being read: the update restarts the app, and the block stops until the next `-Start`.

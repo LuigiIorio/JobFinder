@@ -30,6 +30,10 @@ public final class AllowedCountries {
     /** True if the job can be done only in other countries. No countries means that the place is unknown, not outside. */
     public static boolean isOutside(List<String> countries) {
         return !countries.isEmpty()
-                && countries.stream().noneMatch(country -> country.equals(ANYWHERE) || CODES.contains(country));
+                && countries.stream().noneMatch(AllowedCountries::isAllowed);
+    }
+
+    public static boolean isAllowed(String country) {
+        return country.equals(ANYWHERE) || CODES.contains(country);
     }
 }

@@ -49,8 +49,8 @@
 
     <section id="filters">
         <h2>How the filters work</h2>
-        <p>For each filter, an ad that matches is shown. An ad that says the opposite is hidden, unless the filter is off.</p>
-        <p>The table is about the ads that <strong>do not say it</strong>.</p>
+        <p>An ad that matches your filters is shown. An ad that says the opposite is hidden.</p>
+        <p>For location, years and relocation you also choose what happens to the ads that <strong>do not say it</strong>:</p>
         <table class="modes">
             <thead>
             <tr><th>Filter</th><th>Example</th><th>Strict</th><th>Weak</th><th>Off</th></tr>
@@ -71,20 +71,6 @@
                 <td data-mode="Off"><b class="answer-yes">Shown</b>, even if the ad asks for 8</td>
             </tr>
             <tr>
-                <th scope="row">Level</th>
-                <td>You choose junior. The AI always estimates the level</td>
-                <td data-mode="Strict or weak" colspan="2">No difference: <b class="answer-yes">shown</b> if the estimate is junior,
-                    <b class="answer-no">hidden</b> if it is mid or senior</td>
-                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if it is senior</td>
-            </tr>
-            <tr>
-                <th scope="row">Languages</th>
-                <td>You speak English. The ad does not ask for a language</td>
-                <td data-mode="Strict or weak" colspan="2">No difference: the AI takes the language of the ad. <b class="answer-yes">Shown</b> if it is
-                    written in English, <b class="answer-no">hidden</b> if it is written in German</td>
-                <td data-mode="Off"><b class="answer-yes">Shown</b>, even if the ad asks for German</td>
-            </tr>
-            <tr>
                 <th scope="row">Relocation</th>
                 <td>You would move there. The ad does not say if you can</td>
                 <td data-mode="Strict"><b class="answer-no">Hidden</b>: it could want somebody who already lives there</td>
@@ -93,6 +79,14 @@
             </tr>
             </tbody>
         </table>
+        <p>For the <strong>level</strong> and the <strong>languages</strong> you only choose. Choose none to see all the jobs.</p>
+        <ul>
+            <li>Level: choose junior, and you see the jobs that the AI estimates as junior.</li>
+            <li>Languages: choose the ones you speak, and you see the jobs for which they are enough.</li>
+            <li>"English and German": you need both. "English or German": one is enough.</li>
+            <li>If the ad does not ask for a language, the AI takes the one it is written in.</li>
+        </ul>
+        <p>Good to know:</p>
         <ul>
             <li>Your filters are saved only in your browser.</li>
             <li>With Madrid you also see the remote jobs you can do from Spain.</li>

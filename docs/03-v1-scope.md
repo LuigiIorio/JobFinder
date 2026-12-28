@@ -18,14 +18,14 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: the model is Opus 5.6, chosen after comparing it with Sonnet 5.6 and Haiku 5.5 (why in 05-tech-stack.md), and the 50-posting check says whether it is good enough. It is a setting (jobfinder.analysis.model).
 - Spending limit: Claude reads at most 50 postings a day for now (configurable), counting the ones started by hand and the automatic ones together. The others wait for the next day (rules in 04-domain-model.md).
 - When the money is spent: the automatic analysis stays off until the quality check, also when the app is online in beta. During the development Claude reads only one trial of 100 postings, to have real data for the results page and the filters. The old postings are read when the app is ready to be really used.
-- Filters: location (one or more countries, or one or more cities, or all the allowed countries, R10), years of experience (from a minimum to a maximum), level (with a filter on the years, only for the ads that do not say them), languages, relocation, each with strict / weak / off (rules in 02-requirements.md). The first version of the page that explains them is built together with them.
-- "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (a table with an example for each filter). As few words as possible. Linked at the top of every page.
+- Filters: location (one or more countries, or one or more cities, or all the allowed countries, R10), years of experience (from a minimum to a maximum), relocation, each with strict / weak / off, plus level (with a filter on the years, only for the ads that do not say them) and languages, without a mode (rules in 02-requirements.md). The first version of the page that explains them is built together with them.
+- "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (a table with an example for each filter that has a mode, and a few points on the level and the languages). As few words as possible. Linked at the top of every page.
 - "Contact" page (R15), online before the post on LinkedIn: my email, LinkedIn and GitHub. Linked at the top of every page.
 - Beta: the app goes online with the automatic reading still off, until the quality check. The "How JobFinder works" page says it openly, with a "Beta" label and one line: new jobs are collected, but they wait to be read.
   Why: the app is online early, and no money is spent before I know that the analysis is good enough.
   What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
 - Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), number of postings waiting for analysis (R12), warning on changed postings (R13), posting page with the table of my filters (R14).
-- Quality: 50 postings judged by me; an automated test compares my answers with Claude's ([rules](#quality-check-the-rules-28-december-2026)). They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
+- Quality: 50 postings, 13 judged by me and 37 by a second AI, compared with the answers of the app ([rules and result](#quality-check-the-rules-28-december-2026)). They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
   The last 20 of the 50 were chosen to cover the hard cases: a local language required (Greek, German, Spanish) or only welcome, an ad written in French,
   remote jobs, a work permit or a residence required, and titles that say one level while the years say another.
   Three of them break the rules above, because no ad with a clear title asks for a local language in the companies not used yet: Sword Health and
@@ -47,19 +47,38 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Rejected: counting only if the ad is shown or hidden in the same way in two searches ("anywhere" and "only Berlin"), or only in the first one.
   Many mistakes would not count. The report still says how often it happens, only as information.
 - The level is not in the score, because it is an estimate. The report says apart how often it is the same.
-- Two rounds: first the 25 ads with an odd number, then the 25 with an even one. Claude reads the odd ones, I judge them, we look at the mistakes together
-  and correct the instructions. Only then Claude reads the even ones, and I judge them. An ambiguous ad is decided case by case.
-  What follows: the instructions are corrected on the ads of round 1, so round 2 is the honest result. With 25 ads, 9 out of 10 means at least 23.
+- Who judges: **13 ads are judged by me** (the odd numbers from 1 to 25; 3 of them without seeing the answers of the app), **37 by a second AI**, Sonnet 5.6.
+  It is not the model of the app (Opus 5.6), and it read the same text with the same rules, without seeing the answers of the app.
+  Where the two did not agree, Claude Code read the ad again and brought me the sentence that decides. I decided the doubtful cases.
+  Why: judging 50 ads takes hours, and I am needed where the two do not agree.
+  Accepted downside: two AIs can make the same mistake, and Claude Code is the same model as the app. So those 37 are a weaker proof than my 13.
+  Rejected: the first plan, two rounds of 25 ads all judged by me, with the instructions corrected in between.
 - Home or office: if the ad lets me choose freely it is REMOTE. If even one day in the office is mandatory it is HYBRID.
   An ad that only says "hybrid" is HYBRID. If the ad does not say it, or is vague, the answer is "Not stated".
   Why: who lives in another city could do the job, and must not miss it.
 - Languages: if the ad does not ask for any language, the answer is the language it is written in, English included ([the rule and why](02-requirements.md#languages-what-the-data-says)).
-  Decided during round 1, after 5 ads: my answers on those 5 already followed it, and Claude read the 25 odd ads again.
+  Decided after I had judged 5 ads: my answers on those 5 already followed it, and Claude read the ads again.
+- Must already live there: if the job can be done from several countries, or from all of Europe, and the ad only asks to live in Europe, the answer is No.
+  Why: no precise country is asked, and who uses the app can live anywhere in Europe. Decided on an ad that the app had read once as Yes and once as No.
 - Claude and I follow the same rules, word for word: the page takes them from the instructions for Claude, so they can never be different.
   Before, the page had its own shorter version, and some rules were missing there.
 - The report lists every wrong answer: what I said, what Claude said and the sentence of the ad. The ads judged without seeing Claude are apart.
 - The test runs only when asked, on my PC, where my answers are. It only reads: it changes nothing and never calls Claude.
-  `./mvnw test -Dtest=QualityCheckTest -Dquality.check=true -Dquality.round=1` writes `target/quality-check-round-1.md`.
+  `./mvnw test -Dtest=QualityCheckTest -Dquality.check=true` writes `target/quality-check.md`. It knows only the ads judged by me.
+
+### The result (28 December 2026): passed
+
+| Judged by | Ads | All 7 facts right | Same level (not in the score) |
+|---|---|---|---|
+| Me | 13 | 13 | 13 |
+| A second AI, with the disagreements checked | 37 | 37 | 35 |
+| **Total** | **50** | **50** (goal: 45) | 48 |
+
+- The app and the second AI did not agree on 2 ads. Guardsquare, minimum years: the ad says "Ideally 2 to 3 years", which is only a preference, so the app is right.
+  refurbed, must already live there: "open to candidates based in Europe" was not clear in the rules. I decided that the answer is No, as the app said, and now the rules say it.
+- The level is different in 2 ads that ask for "2+ years": junior for the app, mid for the second AI. I agree with the app.
+- What this does not prove: 50 ads out of 50 does not mean that the app never makes mistakes. The ads are few, 47 were judged by somebody who had seen
+  the answers of the app or by an AI, and the new sentence on where one must live was added at the end. So the old ads are read in blocks, and each block is checked.
 
 ## Online: decisions (27 December 2026)
 - Commands and service pages are behind a password, with Spring Security: `POST /sync`, `POST /analysis`, `POST /analysis/comparison`,

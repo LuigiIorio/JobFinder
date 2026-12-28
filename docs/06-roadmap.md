@@ -4,17 +4,14 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 
 ## Next
 
-1. **Quality check**: I judge 50 postings, and an automated test checks that at least 9 out of 10 are read without a mistake.
-   The test is ready ([rules](03-v1-scope.md#quality-check-the-rules-28-december-2026)). What is left: I judge round 1 (the 25 odd ads), we look at the
-   mistakes, the instructions for Claude are corrected, Claude reads the 25 even ads, I judge them (round 2).
-2. **Automatic reading on**: new jobs are read on their own, the old ones are read too, and the "Beta" label goes away.
+1. **Automatic reading on**: new jobs are read on their own, the old ones are read too, and the "Beta" label goes away.
    Needed first: a top-up of the Claude credit ([what the old jobs cost](05-tech-stack.md#trial-on-real-postings-27-december-2026)).
    To decide first: how to share the 50 readings of a day between old and new jobs ([rules](04-domain-model.md#rules)).
-3. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
+2. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
    ([R6 and R8](02-requirements.md#user-stories)). To decide first: who can mark a job, and where it is saved.
-4. **More sources**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
+3. **More sources**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
    To decide first: which ones, looking at how many companies and how many developer jobs each one adds.
-5. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
+4. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
    ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
 
 Why this order: a visitor must find a live site, with new jobs every day. Marking jobs is useful mostly to me, so it comes after.
@@ -41,7 +38,7 @@ Why this order: a visitor must find a live site, with new jobs every day. Markin
 - **Analysis**: Claude reads a posting once and saves its facts, started by hand for now ([rules](04-domain-model.md#rules)).
 - **Choice of the model**: Opus 5.6, after comparing three models and a trial on 100 postings ([results](05-tech-stack.md#comparison-of-the-models-27-december-2026)).
 - **Results page**: a short card for each job, with the original ad, a freshness label and "new only" ([R3 to R13](02-requirements.md#user-stories)).
-- **Filters**: place, years, level, languages and relocation, each strict, weak or off, with the reason of each match ([filter logic](02-requirements.md#filter-logic)).
+- **Filters**: place, years and relocation, each strict, weak or off, the levels you want and the languages you speak, with the reason of each match ([filter logic](02-requirements.md#filter-logic)).
 - **How JobFinder works**: one page explains the app in the simplest words, with a "Beta" label ([R9](02-requirements.md#how-jobfinder-works-r9)).
 - **Online (beta)**: [jobfinderfordevs.com](https://jobfinderfordevs.com) runs on AWS, and every push with green tests updates it without stopping it ([decisions](03-v1-scope.md#online-decisions-27-december-2026), [setup](../infra/README.md)).
 - **Contact**: a page with my email, LinkedIn and GitHub ([R15](02-requirements.md#user-stories)).
@@ -49,4 +46,7 @@ Why this order: a visitor must find a live site, with new jobs every day. Markin
 - **New look**: the same clean style on every page, on computer and phone, light and dark ([tech stack](05-tech-stack.md#v1)).
 - **API docs**: the REST API documented with Swagger, on a [public page](https://jobfinderfordevs.com/swagger-ui.html) ([tech stack](05-tech-stack.md#v1)).
 - **Work mode from Lever**: when the ad does not say if the job is remote, hybrid or in the office, the app uses the field of the job board ([rule](04-domain-model.md#rules)).
+- **Only allowed places on the site**: an ad for London and Warsaw says only Warsaw ([R16](02-requirements.md#user-stories)).
+- **Working links**: for 3 companies the original link opened a list of jobs or an error, now it opens the ad ([R7](02-requirements.md#user-stories)).
+- **Quality check**: passed, 50 ads out of 50 read without a mistake: 13 judged by me, 37 by a second AI ([how, and what it does not prove](03-v1-scope.md#quality-check-the-rules-28-december-2026)).
 - **Size of a sync**: the log ends with how many postings were downloaded and from how many companies, before any filter ([rule](04-domain-model.md#rules)).

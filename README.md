@@ -94,12 +94,15 @@ JobFinder is online in **beta**.
 
 **Working today**
 - The jobs of 154 companies are updated every day at 07:00 and 19:00 (Berlin time)
-- Filters on place, years, level, languages and relocation, each one strict, weak or off
+- Filters on place, years and relocation, each one strict, weak or off, on the levels you want and on the languages you speak
 - A page for each job that shows how it matches your filters, and why
 
+**Checked**
+- 50 ads read by the AI, all without a mistake (goal: 9 out of 10). I judged 13 of them, a second AI judged 37 without seeing the answers,
+  and I decided the doubtful cases ([how, and what it does not prove](docs/03-v1-scope.md#quality-check-the-rules-28-december-2026))
+
 **Coming next**
-- Quality check: I judge 50 ads by hand, and an automated test checks that the AI reads at least 9 out of 10 without a single mistake
-- Automatic reading of the new ads, turned on after the quality check. Until then I start the readings by hand, so not every new job is on the site yet
+- Automatic reading of the new ads, turned on when the old ones are read and checked. Until then I start the readings by hand, so not every new job is on the site yet
 - Marking jobs as applied or hidden, and a list of the jobs that need a review
 
 The whole plan is in the [roadmap](docs/06-roadmap.md).

@@ -169,8 +169,8 @@ record QualityComparison(int postings, List<Ad> ads) {
     private static FilterSettings juniorOrMid() {
         FilterSettings filters = new FilterSettings();
         filters.filterYears(null, 3, FilterMode.WEAK);
-        filters.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID), FilterMode.WEAK);
-        filters.filterLanguages(List.of("English", "Italian"), FilterMode.WEAK);
+        filters.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID));
+        filters.filterLanguages(List.of("English", "Italian"));
         filters.filterRelocation(FilterMode.WEAK);
         return filters;
     }

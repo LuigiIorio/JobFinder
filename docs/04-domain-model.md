@@ -264,10 +264,12 @@ JobPosting 1 -> many SavedJob, only by number
 
   | Block | Postings | Expected | Maximum |
   |---|---|---|---|
-  | 1 | 50 | about 0.95 dollars | 1.30 dollars |
-  | 2 | 100 | about 1.90 dollars | 2.60 dollars |
-  | 3 | 200 | about 3.80 dollars | 5.20 dollars |
-  | 4 | the others, about 1,160 (28 December 2026) | about 22 dollars | 30 dollars |
+  | 1 | 50 | about 1.15 dollars | 1.50 dollars |
+  | 2 | 100 | about 2.30 dollars | 3 dollars |
+  | 3 | 200 | about 4.60 dollars | 6 dollars |
+  | 4 | the others, about 2,700 with the companies of 28 December 2026 | about 62 dollars | 80 dollars |
+
+  An ad costs about 0.023 dollars: 20 ads read on 28 December 2026 with the programming languages cost 0.456 dollars.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
   Accepted downside: before, whoever found the password online could spend one day of limit at most. Now they could also start the next block.
@@ -350,7 +352,7 @@ JobPosting 1 -> many SavedJob, only by number
 - Sync summary: each sync logs, per company, how many postings were downloaded, and how many of them were
   saved, updated, closed, skipped (missing data), filtered (not a developer role) and outside (a visa is needed).
   The saved postings that did not change are only in the downloaded ones.
-  The last line is the total: "Sync finished: 12921 postings downloaded from 154 companies before any filter". It is the number for
+  The last line is the total: "Sync finished: 112207 postings downloaded from 2081 companies before any filter". It is the number for
   the README and my CV. The companies that failed are not in it. The hourly retries log only the companies they
   sync again, so the number to use is the one of a line with all the companies.
 - Developer roles only: a posting whose title is not a developer job is not saved ([what is in and what is out](03-v1-scope.md#title-filter-decisions-28-december-2026)).

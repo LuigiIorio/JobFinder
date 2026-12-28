@@ -57,7 +57,7 @@ class DeveloperTitleFilterTest {
             "Software Support Engineer", "Customer Engineer", "Forward Deployed Engineer", "Forward Deployed Engineer - Back-End / Full-Stack focus",
             "Solutions Engineer", "Sales Engineer", "Pre-Sales Engineer", "Solutions Architect", "Java Consultant",
             "Software Test Engineer", "Software Development Engineer in Test", "Senior Software Engineer in Test - Firmware & Systems",
-            "Software Engineer, QA", "Cloud Engineer", "Backend QA Engineer", "Recipe Developer (all genders)", "Senior BI Developer"
+            "Software Engineer, QA", "Container Vessel - Chief Engineer", "Principal Engineer HV OHL", "Cloud Engineer", "Backend QA Engineer", "Recipe Developer (all genders)", "Senior BI Developer"
     })
     void keepsOtherTechnicalJobsOut(String title) {
         assertThat(DeveloperTitleFilter.matches(title)).isFalse();

@@ -53,7 +53,7 @@ public final class LocationFilter {
             "toronto", "vancouver", "montreal", "montréal", "ontario", "ottawa", "calgary", "quebec", "québec",
             "brasil", "s[ãa]o paulo", "rio de janeiro", "porto alegre", "mexico city", "bogot[áa]", "medell[íi]n", "buenos aires",
             "santiago(?! de compostela)", "lima", "montevideo",
-            "bangalore", "bengaluru", "hyderabad", "mumbai", "pune", "gurgaon", "gurugram", "delhi", "noida", "chennai",
+            "bangalore", "bengaluru", "hyderabad", "mumbai", "pune", "gurgaon", "gurugram", "delhi", "noida", "chennai", "jaipur",
             "tokyo", "osaka", "shanghai", "beijing", "shenzhen", "hong kong", "taipei", "korea", "seoul", "bangkok",
             "hanoi", "ho chi minh city", "jakarta", "kuala lumpur", "manila", "sydney", "melbourne", "brisbane",
             "auckland",

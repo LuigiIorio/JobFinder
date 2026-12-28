@@ -1313,7 +1313,6 @@ INSERT INTO company (name, ats_type, board_slug) VALUES
     ('ProBio', 'GREENHOUSE', 'probio'),
     ('Profound', 'ASHBY', 'profound'),
     ('project44', 'GREENHOUSE', 'project44'),
-    ('Prolific Academic', 'GREENHOUSE', 'prolificacademicltd'),
     ('Propellerhead', 'LEVER', 'propellerhead'),
     ('Prophet', 'GREENHOUSE', 'prophet'),
     ('Prophet Application', 'GREENHOUSE', 'directapplication'),

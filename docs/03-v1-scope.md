@@ -4,7 +4,7 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse, Lever (also its European server) and Ashby, with about @@ALL@@ companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
+- Sources: Greenhouse, Lever (also its European server) and Ashby, with about 2,080 companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
   The same job found on two job boards is one card.
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
@@ -167,7 +167,21 @@ The smallest version that works end to end: it collects real postings, analyzes 
   choice is written in `infra/companies.csv`, so nobody has to look at them again.
 - A company with two job boards (Helsing, Lovable and Deliveroo are on Greenhouse and on Ashby) is one company on the site, and the same job is one card.
   Why keep both: some jobs are only on one of them.
-@@RESULT@@
+- The result: 1,927 more companies, out of about 11,800 addresses. With the first ones they are 2,081:
+
+  | | Companies | Ads for a developer in our countries |
+  |---|---|---|
+  | Greenhouse | 1,005 | 1,473 |
+  | Ashby | 747 | 1,189 |
+  | Lever | 279 | 322 |
+  | Lever, European server | 49 | 72 |
+  | Together | 2,080 on, and ResearchGate off | 3,056, of 831 companies: 489 in Germany, 301 in Spain |
+
+  They are not only tech companies any more, so the site and the README can say "companies" and not "tech companies".
+  Left out by hand: 88, for example recruiting agencies, companies that lend people to their clients, test pages, second pages with the same ads, and towns with the
+  same name ("Berlin" in Maryland, "Regina, SK" in Canada). Accepted downside: with so many companies an agency can still be in the list. It is one line in the database to switch it off.
+- A whole round takes 8 minutes, with half a processor and 1 GB of memory as online: 112,207 ads downloaded, no company failed.
+  The alarm that watches the collection waits 3 hours. Java can use 65% of the memory and not 75% any more: with so many ads it came to 998 MB out of 1,024.
 - Few requests: 2 at the same time for each job board, 4 a second at most, and 1 a second on Lever, as its robots.txt asks.
   Why: Greenhouse blocked us with 8 at the same time, and again after about 500 requests in one minute.
 - A company that closes its page or changes system is switched off on its own after 7 days, without an email, and stays in a list ([the rule](04-domain-model.md#rules)).
@@ -181,7 +195,9 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Out: mechanical, electronics, hardware, manufacturing, robotics, networks, support and customers, sales, consulting, test, data, machine learning, DevOps, SRE, platform,
   security, managers.
 - If a title has both, the job counts and not the team: "Backend Engineer, Data Platform" stays, "Data Engineer" does not.
-@@FILTER@@
+- Tried on 28 December 2026 on all the 35,000 real titles in our countries: the old filter let 8,500 of them pass, the new one 3,060. Some doubtful ones:
+  out "AI Engineer", "Forward Deployed Engineer", "Data Engineer (Python & Cloud)", "Backend QA Engineer", "Engineering Manager - Backend", "Software Support Engineer";
+  in "Software/Data Engineer", "Backend & Platform Engineer", "Full Stack AI Engineer", "Member of Technical Staff", "Salesforce Developer", "Founding Engineer".
 - The ads already read stay on the site. The ones not read yet that do not pass any more leave the reading queue.
 - Accepted downside: some developer jobs with an unusual title are lost ("AI Engineer", "Integration Engineer", "Application Engineer"). Rejected: keeping the wide filter, because about two readings
   out of three would be paid for nothing.

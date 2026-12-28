@@ -210,6 +210,7 @@ JobPosting 1 -> many SavedJob, only by number
   Tried with two copies on the same database: only one did the sync, and when it was killed halfway the other one finished the work.
   Accepted downside: if only the connection breaks while the sync is running, another copy can start before the first has finished.
   Nothing is saved twice, because a posting is unique for company and external_id: the save of that company fails and is tried again.
+  Another one: the lock keeps one database connection busy for the whole sync.
   Rejected: a "sync running" flag in a table (if the copy dies, the flag stays on and the syncs stop until somebody notices) and one
   special copy that does the syncs (two kinds of copies to run and to pay).
 - Sync and analysis are two separate processes: the sync does its job even when Claude is down,

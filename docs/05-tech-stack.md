@@ -31,6 +31,13 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Cloud | AWS, with managed services: the app in containers (ECS Fargate) behind a load balancer, the database in RDS, and Kafka on a small server (EC2) | It does not stop during an update, and copies can be added for a peak. Reasons and costs in 03-v1-scope.md |
 | Setup of the cloud | CloudFormation | Everything on AWS is written in files (infra/), so it can be created again in the same way. Why not Terraform: 03-v1-scope.md |
 
+## The AI extracts facts, plain Java decides
+
+- Claude reads an ad once and gives back its facts. It never knows the filters, and it never says if a job is for somebody.
+- Every filter is ordinary Java: fast, free and covered by tests. So a visitor can change the filters as many times as they want, and it costs nothing
+  ([how they work](02-requirements.md#filter-logic)).
+- Accepted downside: to extract a new fact, every open ad must be read and paid for again.
+
 ## Comparison of the models (27 December 2026)
 
 ### First round: three models, 20 newest postings

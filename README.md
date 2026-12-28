@@ -94,11 +94,6 @@ One round, on 28 December 2026 (rounded numbers):
 
 *Trade-off:* a developer job with an unusual title can be lost.
 
-**The AI extracts facts, plain Java decides.**
-Every filter is ordinary code: fast, free and covered by tests. One rule for all: if you choose something, you see only the jobs that say it.
-The page tells you how many others don't say it, and one click adds them.
-*Trade-off:* to extract a new fact, every open ad must be read and paid for again.
-
 **Every quoted sentence is checked against the ad.**
 The app searches each quote in the text. If the AI made up one that a filter uses, the whole answer is rejected and the ad is read again, at most 3 times:
 an invented requirement would hide a good job, and nobody would notice.
@@ -114,21 +109,12 @@ At most 50 paid readings a day, even after a restart or with more copies of the 
 So a bug cannot become a surprise bill.
 *Trade-off:* when many new ads arrive together, some wait for the next day.
 
-**Gentle with the job boards.**
-At most 4 requests a second for each one, and 1 where they ask for it. A whole round still takes about 8 minutes.
-*Trade-off:* it could be faster, but Greenhouse blocked us when we tried.
-
-**One lock in PostgreSQL for all the copies of a service.**
-Only one collection may run at a time. If a copy dies halfway, its connection closes and the lock frees itself. A "running" flag in a table would stay on
-until somebody noticed.
-*Trade-off:* the lock keeps one database connection busy the whole time.
-
-**Infrastructure as code, updates without downtime.**
+**Updates without stopping the site.**
 The AWS setup is written in CloudFormation, and every push with green tests goes online on its own. The new version of the site starts next to the old one,
 opens its own pages to warm up, and only then gets the visitors. In two real updates, with one request a second, the site answered 1,076 times out of 1,076.
 *Trade-off:* everything together costs about 84 dollars a month, about four times as much as a single server.
 
-The full reasoning, with the options I rejected and their prices: [scope, companies and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),
+The other decisions, with the options I rejected and their prices: [scope, companies and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),
 [tech choices](docs/05-tech-stack.md), [services and Kafka](docs/07-services.md), [AWS setup](infra/README.md).
 
 ## Stack
@@ -147,9 +133,7 @@ There is also a public [REST API](https://jobfinderfordevs.com/swagger-ui.html).
 
 ## Status
 
-JobFinder has been in production since 27 December 2026. It is still called **beta** for one reason: the AI has not read all the ads yet.
-The site shows only the ones it has read. I start the readings in blocks, and each block is checked before the next one starts. Then the new ads will be read on their own.
-
+In production since 27 December 2026. It is still called **beta** because the AI has not read all the ads yet, and the site shows only the ones it has read.
 What comes next is in the [roadmap](docs/06-roadmap.md).
 
 ## Built with an AI agent

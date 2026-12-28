@@ -28,6 +28,13 @@ jobs:
       - name: Run tests
         run: ./mvnw -B -T 1C verify
 
+      # Without it the reason is only in the log, 12,000 lines long
+      - name: Say which tests failed
+        if: failure()
+        run: |
+          grep -hA 3 -E '<<< (FAILURE|ERROR)!' */target/surefire-reports/*.txt | head -40 | cut -c1-400 > failed.txt || true
+          echo "::error title=Failed tests::$(sed -e 's/%/%25/g' -e 's/$/%0A/' failed.txt | tr -d '\r\n')"
+
   deploy:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE != ''

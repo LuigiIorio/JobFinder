@@ -109,7 +109,7 @@ class BlockReaderTest {
 
         assertThat(blockReader.blocks()).extracting(Block::ads).containsExactly(2, 3, 2);
         assertThat(blockReader.blocks()).extracting(Block::expectedDollars)
-                .containsExactly(new BigDecimal("0.04"), new BigDecimal("0.06"), new BigDecimal("0.04"));
+                .containsExactly(new BigDecimal("0.05"), new BigDecimal("0.07"), new BigDecimal("0.05"));
         assertThat(blockReader.blocks()).extracting(Block::state).containsOnly(Block.State.NOT_STARTED);
         verifyNoInteractions(claudeClient);
     }
@@ -403,7 +403,7 @@ class BlockReaderTest {
     }
 
     private long waiting() {
-        return readingRepository.countByOpenTrueAndStatus(AnalysisStatus.WAITING);
+        return readingRepository.findWaiting().size();
     }
 
     private void save(int postings) {

@@ -3,7 +3,7 @@ package io.github.luigiiorio.jobfinder.analysis;
 import java.util.regex.Pattern;
 
 /**
- * Stricter than the title filter of the sync, which is wide on purpose: only titles that are surely developer jobs.
+ * Stricter than the title filter of the sync, which lets generic titles in: only titles that are surely developer jobs.
  * It chooses which postings to read first when we pay for a few of them, it never drops a posting.
  */
 final class ClearDeveloperTitle {

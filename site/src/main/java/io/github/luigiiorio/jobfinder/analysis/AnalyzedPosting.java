@@ -10,18 +10,19 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
 /**
  * A posting with its facts, without the text of the ad, which is long.
  *
+ * @param companyId     a company that uses two job boards has two numbers and one name
  * @param boardWorkMode what the company chose in the form of its job board, null if there is nothing
  * @param boardLocation the place in the words of the job board
  */
 public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
-                              Instant firstSeenAt, Instant lastSeenAt, String company, Instant companyFirstSyncedAt,
+                              Instant firstSeenAt, Instant lastSeenAt, Long companyId, String company, Instant companyFirstSyncedAt,
                               Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation) {
 
     public static AnalyzedPosting of(Analysis analysis) {
         JobPosting posting = analysis.getJobPosting();
         Company company = posting.getCompany();
         return new AnalyzedPosting(posting.getId(), analysis, posting.getAnalysisStatus(), posting.getTitle(), posting.getUrl(),
-                posting.getPublishedAt(), posting.getFirstSeenAt(), posting.getLastSeenAt(), company.getName(),
+                posting.getPublishedAt(), posting.getFirstSeenAt(), posting.getLastSeenAt(), company.getId(), company.getName(),
                 company.getFirstSyncedAt(), company.getLastSyncedAt(), company.getFailingSince(),
                 posting.getBoardWorkMode(), posting.getLocation());
     }

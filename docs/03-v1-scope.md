@@ -4,11 +4,8 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse and Lever today, with a list of 154 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
-- New job boards, besides Greenhouse and Lever: the next step ([roadmap](06-roadmap.md#v1-what-is-missing)). The research is done, the choice is still open. One of the choices is the separate EU server of Lever (api.eu.lever.co),
-  with at least Prima, TomTom, XM, Siteimprove and Silverfin: the app reads only the main server for now.
-  The same job found on two job boards will be one card.
-- How many companies: 154. At least a few hundred is a goal of v2.
+- Sources: Greenhouse, Lever (also its European server) and Ashby, with about 2,080 companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
+  The same job found on two job boards is one card.
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
   the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
@@ -16,7 +13,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why 19:00: 87% of the postings are out by then (934 open postings of the last 90 days), so in the evening I can already apply to the ones of the day. Why also 07:00: it adds the ones published in the late evening.
   Rejected: only one sync a day, at 06:00, as it was at first (an ad of the day would wait for the next morning).
   Rejected: a sync every hour. The app would see a change within 1 hour instead of 12 at most, but the benefit is too small for v1, with 12 times more requests to the job boards.
-- Roles: software developer only. A cheap title filter (keywords, no LLM) removes non-developer roles during the sync, before saving: they never enter the database. The analysis then checks the role again on the full text.
+- Roles: software developer only. A cheap title filter (keywords, no LLM) removes the other roles during the sync, before saving: they never enter the database. Since 28 December 2026 it is strict ([why](#title-filter-decisions-28-december-2026)). The analysis then checks the role again on the full text.
 - Places: allowed countries only (R4). A cheap location filter (names of countries and cities, no LLM) removes the postings that are clearly elsewhere during the sync, before saving, so we never pay to analyze them. When in doubt the posting is saved and the analysis decides on the full text.
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: the model is Opus 5.6, chosen after comparing it with Sonnet 5.6 and Haiku 5.5 (why in 05-tech-stack.md), and the 50-posting check says whether it is good enough. It is a setting (jobfinder.analysis.model).
 - Spending limit: Claude reads at most 50 postings a day for now (configurable), counting the ones started by hand and the automatic ones together. The others wait for the next day. The old postings are read in 4 blocks with a maximum in dollars each, outside this limit (rules in 04-domain-model.md).
@@ -92,7 +89,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is what
   Java backends use, so I want to learn it.
   Online the command cannot raise the limit of 50 postings a day: it changes only in the settings (the blocks of old postings have their own maximum, 04-domain-model.md). So even somebody who finds the password
-  can spend about 1 dollar a day at most (0.019 dollars per posting).
+  can spend about 1 dollar a day at most (0.023 dollars per posting).
   Rejected: removing the commands online (no new jobs until the quality check, while the 100 already read close one by one) and a private
   connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
 - The posting page shows the whole text of the ad to everybody, as today, with the table of its facts above it (R14).
@@ -151,6 +148,61 @@ The smallest version that works end to end: it collects real postings, analyzes 
   A second email comes when one month costs more than 100 dollars, counted before the credits: about 84 are expected, so more means that
   something is on that should not be.
 
+## Job boards and companies: decisions (28 December 2026)
+- Three systems: Ashby is new, and there are many more companies on Greenhouse and Lever. Personio maybe later.
+  Why Ashby: of 99 companies checked one by one, 18 use it, more than any other system that can be connected.
+  Rejected: Workable (one file for everybody, with many agencies, and about one download a day) and Teamtailor (few ads for me, and its conditions are not clear).
+  Rejected: Recruitee (it closes the free access on 10 February 2027) and SmartRecruiters (its robots.txt allows only LinkedIn).
+- Which companies: a rule, not a number. All the companies on these systems that have at least one ad today, of any kind, in the allowed countries, and that hire for
+  themselves. Left out: recruiting agencies, test pages, and the second page of the same company with the same ads.
+  Why "of any kind": a company that hires a salesperson in Berlin today can look for a developer tomorrow, and an ad that is not for a developer costs nothing.
+  Why not only European or only tech companies: what counts is where the job is, and the title filter does the rest.
+  Rejected: a list chosen by hand. The first 154 were chosen like that: it takes days, and it forgets the companies that nobody thought of.
+- How the list is made: a command that I run again once a month (`infra/find-companies.ps1`). The addresses come from two public lists,
+  the [EU ATS Company Directory](https://github.com/currymatician/eu-ats-company-directory) and the
+  [ATS Company Directory of LastRound AI](https://datahub.io/lastroundai-hiring-data/lastroundai-hiring-data/ats-directory) (both CC BY 4.0), and from
+  [Common Crawl](https://commoncrawl.org), the public index of the web. The command downloads the ads of each one and applies the rule. Every list alone misses many companies:
+  the first one did not have GetYourGuide, n8n or Parloa.
+  Only the doubtful companies are checked by hand (a name like an agency, ads "for our client", the same name twice, a place that is not clear), and the
+  choice is written in `infra/companies.csv`, so nobody has to look at them again.
+- A company with two job boards (Helsing, Lovable and Deliveroo are on Greenhouse and on Ashby) is one company on the site, and the same job is one card.
+  Why keep both: some jobs are only on one of them.
+- The result: 1,927 more companies, out of about 11,800 addresses. With the first ones they are 2,081:
+
+  | | Companies | Ads for a developer in our countries |
+  |---|---|---|
+  | Greenhouse | 1,006 | 1,473 |
+  | Ashby | 746 | 1,009 |
+  | Lever | 279 | 322 |
+  | Lever, European server | 49 | 72 |
+  | Together | 2,080 on, and ResearchGate off | 2,876, of 830 companies: 466 in Germany, 279 in Spain |
+
+  Two choices of mine: BJAK is out, because it repeats the same jobs in every country (180 ads). FreeNow is in, also if today it has no ads.
+  They are not only tech companies any more, so the site and the README can say "companies" and not "tech companies".
+  Left out by hand: 89, for example recruiting agencies, companies that lend people to their clients, test pages, second pages with the same ads, and towns with the
+  same name ("Berlin" in Maryland, "Regina, SK" in Canada). Accepted downside: with so many companies an agency can still be in the list. It is one line in the database to switch it off.
+- A whole round takes 8 minutes, with half a processor and 1 GB of memory as online: about 108,000 ads downloaded, no company failed.
+  The alarm that watches the collection waits 3 hours. Java can use 65% of the memory and not 75% any more: with so many ads it came to 998 MB out of 1,024. Now it stops at 892.
+- Few requests: 2 at the same time for each job board, 4 a second at most, and 1 a second on Lever, as its robots.txt asks.
+  Why: Greenhouse blocked us with 8 at the same time, and again after about 500 requests in one minute.
+- A company that closes its page or changes system is switched off on its own after 7 days, without an email, and stays in a list ([the rule](04-domain-model.md#rules)).
+  Why: with so many companies some leave every week, and an email a day for each one hides the real problems.
+  ResearchGate was the first one: its page on Lever is gone.
+
+## Title filter: decisions (28 December 2026)
+- Until now every title with "engineer" passed, and only one ad out of three was really for a developer. The others cost money for nothing, because Claude reads them all.
+- In: software, backend, frontend, full stack, mobile, web, product engineer, developer, programmer, who names a programming language, and the generic titles ("Engineer II",
+  "Founding Engineer") if nothing says that it is another job.
+- Out: mechanical, electronics, hardware, manufacturing, robotics, networks, support and customers, sales, consulting, test, data, machine learning, DevOps, SRE, platform,
+  security, managers.
+- If a title has both, the job counts and not the team: "Backend Engineer, Data Platform" stays, "Data Engineer" does not.
+- Tried on 28 December 2026 on all the 35,000 real titles in our countries: the old filter let 8,500 of them pass, the new one 3,060. Some doubtful ones:
+  out "AI Engineer", "Forward Deployed Engineer", "Data Engineer (Python & Cloud)", "Backend QA Engineer", "Engineering Manager - Backend", "Software Support Engineer";
+  in "Software/Data Engineer", "Backend & Platform Engineer", "Full Stack AI Engineer", "Member of Technical Staff", "Salesforce Developer", "Founding Engineer".
+- The ads already read stay on the site. The ones not read yet that do not pass any more leave the reading queue.
+- Accepted downside: some developer jobs with an unusual title are lost ("AI Engineer", "Integration Engineer", "Application Engineer"). Rejected: keeping the wide filter, because about two readings
+  out of three would be paid for nothing.
+
 ## Login: decisions (28 December 2026)
 - Who is logged in is saved in PostgreSQL (Spring Session). The session has only the number of the account, read again for every page.
   Why: if a login must be stopped, it stops at once everywhere, and one more read weighs very little. The sessions survive the updates of the site.
@@ -201,4 +253,4 @@ The smallest version that works end to end: it collects real postings, analyzes 
 What comes in v2, and what is not planned: [roadmap](06-roadmap.md#v2).
 
 - Not planned: an email with the new ads, the "needs review" list (R8), the order by preferences (R2), the filters for agencies, freelance and on-call.
-- Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. To check again when the new job boards are added (e.g. Personio), using the discarded titles in the logs.
+- Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. "Java Entwickler" and "Softwareentwickler" pass, because of "Java" and "Software".

@@ -16,6 +16,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
@@ -76,6 +77,23 @@ class SameJobTest {
         assertThat(job.card().workMode()).isEqualTo("Remote");
         assertThat(job.places()).extracting(Place::differences)
                 .containsExactly(List.of(), List.of("5+ years of experience"), List.of("3+ years of experience"));
+    }
+
+    @Test
+    void aProgrammingLanguageThatDependsOnThePlaceIsOnTheRows() {
+        ads(requires(ad(1, "Go Developer", "ES", 3, "Go"), "Go"), requires(ad(2, "Go Developer", "DE", 3, "Go"), "Rust"), ad(3, "Go Developer", "IT", 3, "Go"));
+
+        ResultsPage page = page(Marks.NONE, null);
+
+        assertThat(page.cards().getFirst().card().programmingLanguages()).isNull();
+        assertThat(page.cards().getFirst().places()).extracting(Place::differences).containsExactly(List.of("Rust"), List.of(), List.of("Go"));
+    }
+
+    private static AnalyzedPosting requires(AnalyzedPosting ad, String language) {
+        Facts facts = ad.analysis().facts();
+        ad.analysis().update(new Facts(true, facts.countries(), facts.cities(), facts.minYears(), null, List.of(), null, facts.workMode(), null,
+                facts.techStack(), List.of(new ProgrammingLanguage(language, null, false)), Map.of()), "claude-opus-5-6", NOW);
+        return ad;
     }
 
     /** The level is an estimate: the most frequent one is for all the places, and the highest one if they are equal. */
@@ -168,6 +186,33 @@ class SameJobTest {
         return new FilterSettings(null, null, null, List.of(levels), null, null, null);
     }
 
+    /** While a company moves from one job board to the other, the same ads are on both. */
+    @Test
+    void aJobOnTwoJobBoardsIsThereOnce() {
+        ads(onAnotherBoard(ad(4, "Go Developer", "ES", 3, "Go")), ad(1, "Go Developer", "ES", 3, "Go"),
+                onAnotherBoard(ad(5, "Go Developer", "IT", 3, "Go")));
+
+        ResultsPage page = page(Marks.NONE, null);
+
+        assertThat(page.shown()).isEqualTo(1);
+        // The first one found, and the place that is only on the other job board
+        assertThat(page.cards().getFirst().places()).extracting(place -> place.ad().id()).containsExactly(5L, 1L);
+        assertThat(page.cards().getFirst().places()).extracting(Place::name).containsExactly("Italy", "Spain");
+    }
+
+    @Test
+    void aHiddenJobDoesNotComeBackFromTheOtherJobBoard() {
+        ads(ad(1, "Go Developer", "ES", 3, "Go"), onAnotherBoard(ad(4, "Go Developer", "ES", 3, "Go")));
+
+        assertThat(page(marks(1L, SavedJobStatus.HIDDEN), null).cards()).isEmpty();
+        assertThat(page(marks(4L, SavedJobStatus.HIDDEN), null).cards()).isEmpty();
+    }
+
+    private static AnalyzedPosting onAnotherBoard(AnalyzedPosting p) {
+        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), p.title(), p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), 2L,
+                p.company(), p.companyFirstSyncedAt(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
+    }
+
     private ResultsPage page(Marks marks, Long justMarked) {
         return service.page(NOW, new ListAddress(null, null, false), filters, marks, null, justMarked == null ? List.of() : List.of(justMarked));
     }
@@ -193,7 +238,7 @@ class SameJobTest {
         Analysis analysis = new Analysis(MadeUpAd.of(id, title, NOW).posting(mock(Company.class)));
         analysis.update(new Facts(true, List.of(country), List.of(), years, null, List.of(), null, WorkMode.REMOTE, null,
                 List.of(technologies), Map.of()), "claude-opus-5-6", NOW);
-        return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, title, "https://example.com/" + id, NOW, NOW, NOW, "N26", NOW, NOW,
+        return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, title, "https://example.com/" + id, NOW, NOW, NOW, 1L, "N26", NOW, NOW,
                 null, null, "Board " + id);
     }
 }

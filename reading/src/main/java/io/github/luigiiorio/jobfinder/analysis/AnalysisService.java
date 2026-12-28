@@ -86,7 +86,7 @@ public class AnalysisService {
                 }
                 String reached = "daily limit of " + limitOfTheDay + " reached";
                 log.warn("Analysis: {}, {} postings keep waiting until tomorrow", reached,
-                        readingRepository.countByOpenTrueAndStatus(AnalysisStatus.WAITING));
+                        readingRepository.findWaiting().size());
                 return reached;
             }
 

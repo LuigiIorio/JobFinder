@@ -7,7 +7,7 @@ Why, in one line: to keep the services apart, so each one can be updated, stoppe
 
 ```mermaid
 flowchart LR
-    J[Greenhouse, Lever] --> C[Collection]
+    J[Greenhouse, Lever, Ashby] --> C[Collection]
     C -->|ads| K[[Kafka]]
     K -->|ads| R[Reading]
     R <--> A[Claude]

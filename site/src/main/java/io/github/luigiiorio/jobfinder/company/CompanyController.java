@@ -22,7 +22,8 @@ public class CompanyController {
 
     @GetMapping("/companies/failing")
     @Operation(summary = "List the companies whose sync is failing", description = """
-            The companies whose last sync failed, the one broken for the longest time first. Empty if all is well.""")
+            The companies whose last sync failed, the one broken for the longest time first. Empty if all is well.
+            After 7 days without its job board a company is switched off: it stays in this list, with the date.""")
     @SecurityRequirement(name = ApiDocs.PASSWORD)
     public List<FailingCompany> failing() {
         Instant now = Instant.now();

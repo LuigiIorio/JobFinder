@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,6 +20,7 @@ import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 final class AnswerChecker {
 
     private static final Set<String> COUNTRIES = Set.of(Locale.getISOCountries());
+    private static final int MOST_YEARS = 30;
 
     private final JobText text;
     private final Map<Fact, Origin> origins = new EnumMap<>(Fact.class);
@@ -49,7 +51,36 @@ final class AnswerChecker {
                 // In the order of the ad, because the card shows only the first ones
                 clean(answer.techStack()).stream().filter(text::contains)
                         .sorted(Comparator.comparingInt(text::positionOf)).toList(),
+                programmingLanguages(answer.requiredProgrammingLanguages()),
                 origins);
+    }
+
+    /**
+     * They are only shown, so a mistake here must not lose the ad: if the sentence is not in the ad this fact is unknown,
+     * and the others stay.
+     */
+    private List<ProgrammingLanguage> programmingLanguages(PostingAnswer.ProgrammingLanguages answer) {
+        List<PostingAnswer.RequiredLanguage> named = answer.languages().stream().filter(language -> !language.name().isBlank()).toList();
+        if (named.isEmpty() || !text.contains(answer.sentence())) {
+            return List.of();
+        }
+        origins.put(Fact.PROGRAMMING_LANGUAGES, new Origin(Origin.Source.STATED, answer.sentence().strip()));
+        Map<String, ProgrammingLanguage> byName = new LinkedHashMap<>();
+        for (PostingAnswer.RequiredLanguage language : named) {
+            String name = LanguageName.of(language.name());
+            Integer years = language.minYears().filter(number -> number > 0 && number <= MOST_YEARS).orElse(null);
+            byName.merge(name, new ProgrammingLanguage(name, years, language.oneIsEnough()), AnswerChecker::together);
+        }
+        // One language alone is not a choice
+        boolean choice = byName.values().stream().filter(ProgrammingLanguage::oneIsEnough).count() > 1;
+        return byName.values().stream()
+                .map(language -> new ProgrammingLanguage(language.name(), language.minYears(), choice && language.oneIsEnough())).toList();
+    }
+
+    /** The same language with two names, such as JavaScript and Node.js. If one of the two is needed, the language is needed. */
+    private static ProgrammingLanguage together(ProgrammingLanguage first, ProgrammingLanguage second) {
+        return new ProgrammingLanguage(first.name(), first.minYears() == null ? second.minYears() : first.minYears(),
+                first.oneIsEnough() && second.oneIsEnough());
     }
 
     private <T> T value(Fact fact, Sourced answer, Optional<T> value) {
@@ -95,7 +126,7 @@ final class AnswerChecker {
     }
 
     private static Integer years(Integer years) {
-        if (years != null && (years < 0 || years > 30)) {
+        if (years != null && (years < 0 || years > MOST_YEARS)) {
             throw new UnusableAnswerException(Fact.MIN_YEARS + ": not a possible number of years: " + years);
         }
         return years;

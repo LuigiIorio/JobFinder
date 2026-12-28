@@ -19,8 +19,8 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
  * @param boardLocation the place in the words of the job board, that can be very long
  */
 record JobCard(Long id, String title, String company, String url, String published, Freshness freshness,
-               boolean textChanged, String place, String boardLocation, String years, String level, String languages, String workMode,
-               String relocation, String contract) {
+               boolean textChanged, String place, String boardLocation, String years, String level, String programmingLanguages, String languages,
+               String workMode, String relocation, String contract) {
 
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
@@ -35,6 +35,7 @@ record JobCard(Long id, String title, String company, String url, String publish
                 posting.boardLocation(),
                 Words.years(facts),
                 Words.of(level),
+                Words.programmingLanguages(facts.getProgrammingLanguages()),
                 Words.languages(facts),
                 Words.workMode(posting.workMode()),
                 Words.relocation(facts),

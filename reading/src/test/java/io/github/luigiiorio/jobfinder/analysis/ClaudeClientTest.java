@@ -26,6 +26,8 @@ class ClaudeClientTest {
              "residenceRequired": {"source": "NOT_STATED", "evidence": ""},
              "workMode": {"source": "NOT_STATED", "evidence": ""},
              "contractType": {"source": "NOT_STATED", "evidence": ""},
+             "requiredProgrammingLanguages": {"sentence": "2+ years of experience with Java",
+                 "languages": [{"name": "Java", "minYears": 2, "oneIsEnough": false}]},
              "techStack": ["Java"]}""";
 
     private HttpServer server;
@@ -58,6 +60,7 @@ class ClaudeClientTest {
         assertThat(facts.minYears()).isEqualTo(2);
         assertThat(facts.seniority()).isEqualTo(Seniority.JUNIOR);
         assertThat(facts.workMode()).isNull();
+        assertThat(facts.programmingLanguages()).containsExactly(new ProgrammingLanguage("Java", 2, false));
     }
 
     @Test

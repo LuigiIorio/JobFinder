@@ -4,12 +4,13 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 
+import io.github.luigiiorio.jobfinder.company.AtsType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.HtmlUtils;
 
 @Component
-public class GreenhouseClient {
+public class GreenhouseClient implements JobBoard {
 
     /**
      * On the site of these companies the link of a job does not open the job: a list of all the jobs, or a page that does not
@@ -27,7 +28,12 @@ public class GreenhouseClient {
         this.restClient = builder.baseUrl("https://boards-api.greenhouse.io/v1/boards").build();
     }
 
-    /** Downloads all open postings of one board. Throws an exception if the board cannot be read. */
+    @Override
+    public AtsType type() {
+        return AtsType.GREENHOUSE;
+    }
+
+    @Override
     public List<FetchedPosting> fetchPostings(String board) {
         Response response = restClient.get()
                 .uri("/{board}/jobs?content=true", board)

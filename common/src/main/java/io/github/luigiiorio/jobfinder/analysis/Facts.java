@@ -19,9 +19,25 @@ public record Facts(
         @Schema(example = "HYBRID") WorkMode workMode,
         @Schema(example = "PERMANENT") ContractType contractType,
         @Schema(example = "[\"Java\", \"Spring Boot\", \"PostgreSQL\"]") List<String> techStack,
+        @Schema(description = "The ones the candidate must know, not the ones that are only a plus",
+                example = "[{\"name\": \"Java\", \"minYears\": 2, \"oneIsEnough\": false}]")
+        List<ProgrammingLanguage> programmingLanguages,
         @Schema(description = "Where each fact comes from: the sentence of the ad, or the explanation of Claude", example = """
                 {"PLACE": {"source": "STATED", "evidence": "Berlin, Germany"},
                  "MIN_YEARS": {"source": "STATED", "evidence": "2+ years of experience with Java"},
                  "SENIORITY": {"source": "INFERRED", "evidence": "Asks for 2 years and for autonomy on a service."}}""")
         Map<Fact, Origin> origins) {
+
+    /** The facts saved before 28 December 2026 do not have the programming languages. */
+    public Facts {
+        programmingLanguages = programmingLanguages == null ? List.of() : programmingLanguages;
+    }
+
+    /** Without the programming languages. */
+    public Facts(Boolean softwareDeveloper, List<String> countries, List<String> cities, Integer minYears, Seniority seniority,
+                 List<String> requiredLanguages, Boolean residenceRequired, WorkMode workMode, ContractType contractType,
+                 List<String> techStack, Map<Fact, Origin> origins) {
+        this(softwareDeveloper, countries, cities, minYears, seniority, requiredLanguages, residenceRequired, workMode, contractType,
+                techStack, List.of(), origins);
+    }
 }

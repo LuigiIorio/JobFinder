@@ -101,12 +101,13 @@ class OutboxTest {
     /** The site shows when an ad was checked, so it hears about every sync. */
     @Test
     void aCompanyGoesAfterEverySync() {
-        Company company = companyRepository.findAll().getFirst();
+        Company company = companyRepository.findAll().getFirst(); // any of them: the database gives them in no fixed order
+        String name = company.getName();
         company.syncSucceeded(NOW, 12);
         companyRepository.save(company);
         outbox.sendChanged();
         outbox.sendChanged();
-        verify(messages).send(argThat((CompanyMessage message) -> message.name().equals("N26") && message.lastSyncedAt().equals(NOW)
+        verify(messages).send(argThat((CompanyMessage message) -> message.name().equals(name) && message.lastSyncedAt().equals(NOW)
                 && message.failingSince() == null));
         clearInvocations(messages);
 

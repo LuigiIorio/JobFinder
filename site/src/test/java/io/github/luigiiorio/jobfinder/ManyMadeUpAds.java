@@ -63,7 +63,7 @@ class ManyMadeUpAds {
     /** @param jobs how many cards the list will have. One in ten is in many places, so the ads are more */
     void save(int jobs) {
         for (int i = 0; i < COMPANIES.size(); i++) {
-            site.receive(new CompanyMessage((long) i + 1, COMPANIES.get(i), AtsType.GREENHOUSE, "company-" + i, Instant.EPOCH, Instant.now(), null, null, 420));
+            site.receive(new CompanyMessage((long) i + 1, COMPANIES.get(i), AtsType.GREENHOUSE, "company-" + i, Instant.EPOCH, Instant.now(), null, null, 420, null));
         }
         Set<String> used = new HashSet<>();
         for (int job = 0; job < jobs; job++) {

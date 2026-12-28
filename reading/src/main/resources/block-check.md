@@ -29,7 +29,7 @@ At the end write the exact id of your model, and nothing else, in `answers/model
 ```
 
 Without a value: `null`, or an empty list, and an empty `evidence`, `sentence` or `explanation`.
-The rules below also talk about `contractType` and `techStack`: leave them out, they are not compared.
+The rules below also talk about `contractType`, `requiredProgrammingLanguages` and `techStack`: leave them out, they are not compared.
 
 ## The rules
 

@@ -2,12 +2,14 @@ package io.github.luigiiorio.jobfinder.results;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -71,6 +73,21 @@ final class Words {
         String needed = String.join(", ", facts.getRequiredLanguages().stream().filter(language -> !choice.contains(language)).toList());
         return Stream.of(needed, String.join(" or ", choice)).filter(text -> !text.isEmpty())
                 .reduce((first, second) -> first + ", and " + second).orElse(null);
+    }
+
+    /** "Java, 3+ years", "Java or Kotlin", "Python (3+ years), and Go or Rust". Null if the ad requires none. */
+    static String programmingLanguages(List<ProgrammingLanguage> languages) {
+        if (languages.size() == 1 && languages.getFirst().minYears() != null) {
+            return languages.getFirst().name() + ", " + languages.getFirst().minYears() + "+ years";
+        }
+        return Stream.of(inWords(languages, language -> !language.oneIsEnough(), ", "), inWords(languages, ProgrammingLanguage::oneIsEnough, " or "))
+                .filter(text -> !text.isEmpty()).reduce((all, oneOf) -> all + ", and " + oneOf).orElse(null);
+    }
+
+    private static String inWords(List<ProgrammingLanguage> languages, Predicate<ProgrammingLanguage> which, String between) {
+        return languages.stream().filter(which)
+                .map(language -> language.minYears() == null ? language.name() : language.name() + " (" + language.minYears() + "+ years)")
+                .collect(Collectors.joining(between));
     }
 
     static String relocation(Analysis facts) {

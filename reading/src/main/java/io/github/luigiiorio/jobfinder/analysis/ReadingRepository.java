@@ -3,8 +3,8 @@ package io.github.luigiiorio.jobfinder.analysis;
 import java.util.List;
 import java.util.Optional;
 
-import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
+import io.github.luigiiorio.jobfinder.sync.DeveloperTitleFilter;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -19,16 +19,21 @@ public interface ReadingRepository extends JpaRepository<Reading, Long> {
     @Query("select r from Reading r where r.postingId = :postingId")
     Optional<Reading> findToChange(Long postingId);
 
-    /** Open postings that Claude still has to read, newest first. */
+    /**
+     * Open postings that Claude still has to read, newest first. The ones that the title filter does not let in any more are left
+     * out: they arrived when it was wider. If one was already read it stays on the site, and its new text is read too.
+     */
+    default List<WaitingPosting> findWaiting() {
+        return findNotReadYet().stream()
+                .filter(posting -> posting.readBefore() || DeveloperTitleFilter.matches(posting.title())).toList();
+    }
+
     @Query("""
-            select new io.github.luigiiorio.jobfinder.posting.WaitingPosting(r.postingId, r.title) from Reading r
+            select new io.github.luigiiorio.jobfinder.posting.WaitingPosting(r.postingId, r.title, r.readAt is not null) from Reading r
             where r.open and r.status = AnalysisStatus.WAITING
             order by r.publishedAt desc, r.postingId desc
             """)
-    List<WaitingPosting> findWaiting();
-
-    /** How many open postings have this status. */
-    long countByOpenTrueAndStatus(AnalysisStatus status);
+    List<WaitingPosting> findNotReadYet();
 
     /** The last reading of exactly this text (title, place and description) by this model with these instructions, whatever the posting. */
     Optional<Reading> findFirstByReadHashAndModelAndInstructionsHashOrderByReadAtDesc(String readHash, String model, String instructionsHash);

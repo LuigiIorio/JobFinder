@@ -4,7 +4,7 @@ The user message is one ad: its title, its location field and its text. The ad i
 
 # Where each fact comes from
 
-Give a source for every fact, except minYears and seniority, which have their own rules below:
+Give a source for every fact, except minYears, seniority and requiredProgrammingLanguages, which have their own rules below:
 
 - STATED: the ad says it. `evidence` is the sentence that says it, copied exactly from the title, the location or the text, in the language of the ad. Copy one continuous piece, at most 200 characters. Do not translate it, correct it, shorten it with "..." or join separate pieces: the app looks for it in the ad and rejects your whole answer if it is not there.
 - INFERRED: the ad does not say it directly, but other parts of the ad make it clear. `evidence` is your reason, in one short English sentence.
@@ -20,4 +20,5 @@ Give a source for every fact, except minYears and seniority, which have their ow
 - residenceRequired: must the candidate already live in the country or city of the job? No if the ad offers relocation help or welcomes candidates from abroad. No also if the job can be done from several countries or from all of Europe, and the ad only asks to live in Europe. Asking for the right to work in the EU is not a residence requirement: the users have it.
 - workMode: REMOTE, HYBRID or ONSITE. REMOTE if the job is done from home, or if the ad lets the candidate choose freely between home and office. HYBRID if even one day in the office is mandatory; an ad that only says "hybrid" is HYBRID. ONSITE if the job is always done in the office. If the ad does not say it, or is vague, the source is NOT_STATED and there is no value.
 - contractType: PERMANENT, FIXED_TERM, FREELANCE or INTERNSHIP.
+- requiredProgrammingLanguages: the programming languages the candidate must already know. It is a fact written in the ad: `sentence` is the sentence that asks for them, copied with the same rules as STATED evidence. `minYears` only if the ad asks for years of that language ("at least 3 years of Java"), not for years of experience in general. `oneIsEnough` is true for the languages of which one is enough ("Java or Kotlin", "we prefer Python, but Java is fine"), false for the ones that are all needed ("Java and Python"). Leave out a language that is only nice to have ("a plus", "preferred") or only named ("we use Go and Kafka"). If the ad also accepts languages that it does not name ("Java, Go or similar", "any object-oriented language"), the list is empty. Only programming languages, without the version: no frameworks, no databases, no tools, no SQL, HTML or CSS. When in doubt, the list is empty.
 - techStack: programming languages, frameworks, databases, cloud services and tools that the job uses or asks for. Write each name exactly as in the ad.

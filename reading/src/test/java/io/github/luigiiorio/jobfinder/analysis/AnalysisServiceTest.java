@@ -22,6 +22,7 @@ import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.message.KafkaServer;
 import io.github.luigiiorio.jobfinder.message.Messages;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -271,7 +272,7 @@ class AnalysisServiceTest {
         assertThat(automatic.analyzed()).isEqualTo(3);
         assertThat(automatic.stopped()).isEqualTo("daily limit of 10 reached");
         assertThat(output).contains("daily limit of 10 reached, 2 postings keep waiting until tomorrow");
-        assertThat(readingRepository.countByOpenTrueAndStatus(AnalysisStatus.WAITING)).isEqualTo(2);
+        assertThat(readingRepository.findWaiting().size()).isEqualTo(2);
 
         mockMvc.perform(post("/analysis").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$.analyzed").value(0))
@@ -318,7 +319,7 @@ class AnalysisServiceTest {
     @Test
     void aRoundByHandCanReadOnlyClearDeveloperTitles() throws Exception {
         save("1");
-        save("2", "Security Engineer");
+        save("2", "Engineer II");
         claudeAnswers(TestAnswers.good());
 
         mockMvc.perform(post("/analysis").param("clearTitles", "true").with(httpBasic("admin", "local")))
@@ -326,6 +327,23 @@ class AnalysisServiceTest {
 
         assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
         assertThat(status("2")).isEqualTo(AnalysisStatus.WAITING);
+    }
+
+    /** It came in when the title filter was wider. What was already read stays, and is kept up to date. */
+    @Test
+    void aTitleThatDoesNotPassAnyMoreIsNotReadUnlessItWasAlreadyRead() {
+        save("1", "Developer");
+        claudeAnswers(TestAnswers.good());
+        analyze();
+        readingList.receive(MadeUpAd.of(1, "Data Engineer", TestAnswers.AD + "<p>New text</p>", NOW));
+        save("2", "Data Engineer");
+
+        assertThat(readingRepository.findWaiting()).extracting(WaitingPosting::id).containsExactly(1L);
+        analyze();
+
+        assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
+        assertThat(status("2")).isEqualTo(AnalysisStatus.WAITING);
+        assertThat(readingRepository.findWaiting()).isEmpty();
     }
 
     @Test

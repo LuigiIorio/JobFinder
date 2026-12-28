@@ -11,14 +11,16 @@ The data is in three databases, one for each service ([why](07-services.md#decis
 ## Entities
 
 ### Company
-id, name, ats_type (GREENHOUSE | LEVER), board_slug, openings
-first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts
+id, name, ats_type (GREENHOUSE | LEVER | LEVER_EUROPE | ASHBY), board_slug, openings
+first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts, switched_off_at
 openings: how many the job board had at the last sync, before leaving any out. Empty if never counted, and then the company is synced again.
-The last five are the memory of the sync. first_synced_at tells which postings were already there when the company was added (R5). failing_since is empty while the sync works.
+The last six are the memory of the sync. first_synced_at tells which postings were already there when the company was added (R5). failing_since is empty while the sync works, and switched_off_at while the company is synced.
 Unique: (ats_type, board_slug)
 The company list lives only in the database. It is inserted by Flyway
-migrations (V2, then a new migration for every change), never kept in app config.
-The first Lever companies (V4) are Pigment, FINN, Malt, Swile and Brevo.
+migrations (V2, then a new migration for every change), never kept in app config. Once a month a command writes the next one
+([how the companies are chosen](03-v1-scope.md#job-boards-and-companies-decisions-28-december-2026)).
+A company with two job boards has two rows with the same name: for who uses the site it is one company.
+The allowed values of ats_type are only in the code (AtsType). Why: a new job board is one new class, one new name and the companies, and nothing else changes.
 
 ### JobPosting
 id, company_id, external_id, title, location, description, url,
@@ -42,7 +44,7 @@ id, job_posting_id, analyzed_content_hash, analyzed_at, model, instructions_hash
 countries, cities, min_years, seniority (JUNIOR | MID | SENIOR), required_languages,
 alternative_languages (the ones in required_languages of which one is enough),
 residence_required, work_mode (REMOTE | HYBRID | ONSITE),
-contract_type (PERMANENT | FIXED_TERM | FREELANCE | INTERNSHIP), tech_stack
+contract_type (PERMANENT | FIXED_TERM | FREELANCE | INTERNSHIP), tech_stack, programming_languages
 An empty value or an empty list means UNKNOWN.
 Which facts: the ones the v1 filters and the card (R3) need. Agencies and on-call are not asked: their filters are
 not planned. Accepted downside: to add a fact later, Claude has to read
@@ -54,6 +56,14 @@ from the level. The main filter is the range of years. seniority is always INFER
 title together, and explains why. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior).
 If the ad does not say the level and there are only the years: 0-2 is JUNIOR (so "2+ years" is junior), 3-5 is MID, more is SENIOR.
 Managers who mainly lead people do not count as software developers.
+programming_languages: the programming languages the candidate must know, each with its years if the ad asks for them ("at least 3 years of Java" is Java, 3+ years),
+and with the mark that one of them is enough ("Java or Kotlin", "we prefer Python, but Java is fine"). It is always STATED, like the years.
+Not in it: the languages that are only a plus or only named, the ads that accept any similar language ("Java, Go or similar"), and what is not a programming
+language (frameworks, databases, tools, and also SQL, HTML and CSS). In doubt it is empty. The version does not count: Java 21 is Java. The same language always has the same name ("Golang" is Go, "JS" and "Node.js" are JavaScript): the app does it, not Claude,
+so it can be corrected without paying a new reading.
+It is only a fact to show: no filter uses it, and no ad is hidden for it. So a wrong sentence here drops only this fact, while for the others it makes the whole answer
+unusable. The checks with a second AI do not compare it. Why now: Claude reads all the ads once, and a fact added later would be paid twice.
+It is saved as JSON, because nothing searches it. Accepted downside: one sentence only is kept, so if two languages are in two places of the ad only one is proved.
 
 ### AnalysisOrigin (one per known fact)
 analysis_id, fact, source (STATED | INFERRED), evidence
@@ -195,11 +205,20 @@ JobPosting 1 -> many SavedJob, only by number
   Why per company: one broken job board must not touch the others or be forgotten.
   Rejected: one global "sync done" date (failed companies stay old until the next day,
   and nobody notices) and never retrying again (a company would stay lost after it is fixed).
-- Broken company: after 3 days of failures the sync logs an ERROR, because the job board has
-  probably moved and must be fixed by hand. The app keeps trying every day.
-  Still open: whether to stop trying after many days.
+- Few requests: the job boards are downloaded at the same time, each one with 2 requests together and 4 a second at most (1 a second on Lever).
+  "Too many requests" is not a failure of the company: the job board is left in peace for a minute, then the same company is tried again.
+- Job board that is down: after 5 failures in a row its other companies are not tried, and they wait for the next start. They did not fail, so they keep their attempts.
+  The other job boards go on. "Not found" does not count: the job board works, it is that company that is not there.
+- Broken company: after 7 days without its job board the company is switched off, because it closed the page or it moved to another system.
+  Its open postings are closed, nobody downloads it any more, and there is no email: only a WARN log and the failing list.
+  To switch it on again: a migration that empties switched_off_at and failing_since.
+  Rejected: an ERROR every day, as before 28 December 2026 (with so many companies there would always be one, and the emails would not be read any more).
+  Rejected: trying forever (an ad that nobody can check would stay open on the site).
+  If more than one company out of 10 of the same job board fails, the problem is the job board: no company is switched off, and after one day an ERROR
+  comes at each scheduled sync. Why: otherwise a change in the answers of Ashby would empty the site in a week, in silence.
+  If the postings are downloaded but cannot be saved, the problem is ours: an ERROR after 3 days, and the company stays on.
 - Failing list: GET /companies/failing shows every company with failing_since set, from the first
-  failure, the oldest first. A company leaves the list as soon as its sync works again.
+  failure, the oldest first. A company leaves the list as soon as its sync works again. The ones switched off stay there, with the date.
 - Open postings: GET /jobs reads only the database (closed_at empty), newest first. It never calls
   the job boards, so it works and stays fast even when one of them is down.
 - A manual sync (the collection started with `jobfinder.sync.everything=true`) always syncs every company, and its failures count as attempts.
@@ -246,10 +265,12 @@ JobPosting 1 -> many SavedJob, only by number
 
   | Block | Postings | Expected | Maximum |
   |---|---|---|---|
-  | 1 | 50 | about 0.95 dollars | 1.30 dollars |
-  | 2 | 100 | about 1.90 dollars | 2.60 dollars |
-  | 3 | 200 | about 3.80 dollars | 5.20 dollars |
-  | 4 | the others, about 1,160 (28 December 2026) | about 22 dollars | 30 dollars |
+  | 1 | 50 | about 1.15 dollars | 1.50 dollars |
+  | 2 | 100 | about 2.30 dollars | 3 dollars |
+  | 3 | 200 | about 4.60 dollars | 6 dollars |
+  | 4 | the others, about 2,500 with the companies of 28 December 2026 | about 58 dollars | 80 dollars |
+
+  An ad costs about 0.023 dollars: 20 ads read on 28 December 2026 with the programming languages cost 0.456 dollars.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
   Accepted downside: before, whoever found the password online could spend one day of limit at most. Now they could also start the next block.
@@ -284,7 +305,7 @@ JobPosting 1 -> many SavedJob, only by number
   Rejected: putting them back among the waiting ones (they would disappear behind the daily limit, and an answer that cannot be used would lose good facts).
 - Trial (27 December 2026): one round by hand on 100 postings (about 1.70 dollars), to build the results page and the filters on real data.
   They are the newest ones with a clear developer title (clearTitles=true), in the allowed countries. Why the stricter titles: the
-  title filter of the sync is wide on purpose, and only 37 of the 100 newest postings are clearly developer jobs.
+  title filter of the sync was wide on purpose until 28 December 2026, and only 37 of the 100 newest postings are clearly developer jobs.
   Accepted downside: with the automatic analysis off, a trial posting whose text changes keeps its warning (R13) until it is read by hand.
 - Analysis status: WAITING means Claude has not read the current text yet, it is only a matter of time.
   FAILED means something is broken: 3 attempts failed, and analysis_error says why. DONE means the facts are saved.
@@ -319,6 +340,8 @@ JobPosting 1 -> many SavedJob, only by number
   Rejected: only identical texts. They are almost never identical, because each country has its own salary: it would remove 53 cards of 269.
   Chosen: the same company and title, and at least half of the technologies in common. Checked by hand on the 95 ads online: 70 cards, and no
   different jobs together. The ads are put together when the page is made, so nothing is saved.
+- Same job on two job boards: it is there once. If two ads of the same job, from two job boards of the same company, are for the same places, only one is shown:
+  the one that the user marked, or the oldest one. So a job hidden on one job board does not come back from the other.
 - Freshness label (R11): it is a warning when the last sync of the company failed, or when the last scheduled one is missing
   for more than an hour (until then the sync may still be running).
 - No fake values: a required field is never filled with a placeholder
@@ -330,24 +353,23 @@ JobPosting 1 -> many SavedJob, only by number
 - Sync summary: each sync logs, per company, how many postings were downloaded, and how many of them were
   saved, updated, closed, skipped (missing data), filtered (not a developer role) and outside (a visa is needed).
   The saved postings that did not change are only in the downloaded ones.
-  The last line is the total: "Sync finished: 12921 postings downloaded from 154 companies before any filter". It is the number for
+  The last line is the total: "Sync finished: 107905 postings downloaded from 2080 companies before any filter". It is the number for
   the README and my CV. The companies that failed are not in it. The hourly retries log only the companies they
   sync again, so the number to use is the one of a line with all the companies.
-- Developer roles only: a posting whose title does not look like a developer role
-  is not saved, and its title is logged. The filter is wide: when in doubt the
-  posting passes, and the analysis decides on the full text.
-  This includes hardware, mechanical or electrical engineers: they are saved, and the analysis discards them.
-  "Business Developer" is dropped by its title, like "Sales Engineer": it is always a sales role. A few useless analyses cost less than losing a mixed role
-  like "Hardware/Software Engineer".
-  Data scientists do not count as developers.
-  If a saved posting stops looking like a developer role, it is closed.
+- Developer roles only: a posting whose title is not a developer job is not saved ([what is in and what is out](03-v1-scope.md#title-filter-decisions-28-december-2026)).
+  The filter looks at the word that says the job ("engineer", "developer") and at the words before it, the nearest first: "Software Support Engineer" is support,
+  "Machine Learning Software Engineer" is software. If nothing says which engineer it is, it looks at the rest of the title: "Senior Engineer" passes, "Senior Engineer, Data" does not.
+  A word that it does not know is out for an engineer ("Payroll Engineer") and in for a developer ("Salesforce Developer"). Then the analysis checks the role on the full text.
+  The titles left out are not in the log any more, only how many they are: they are more than 100,000 at every sync.
+  If a saved posting changes its title and is not a developer job any more, it is closed. If the title is the same and it was the filter that changed, it stays:
+  it can be already read. The reading leaves out of its queue the ones that it has never read.
 - Allowed countries only: the EU, Norway, Iceland, Liechtenstein and Switzerland, where an EU citizen
   needs no visa. A posting that is clearly elsewhere ("London", "Remote (UK)", "Remote US") is not saved,
-  and its title and location are logged. With several places ("London or Berlin") one allowed place is enough.
+  only counted in the log. With several places ("London or Berlin") one allowed place is enough.
   An unclear location ("Remote", "EMEA", an unknown town) passes, and the analysis decides on the full text.
   Lever also sends the country code of the first place. It decides only when there is one place and its text does not tell
   where it is: "Remote" with GB is dropped, "Remote - Europe" with US passes. Greenhouse sends no code.
   If the analysis finds that a posting is outside the allowed countries, the log says its original location
   ("outside the allowed countries"), so I can add that place to the ones to drop. Known so far: Worksop (UK).
-  If the analysis cannot tell either, the verdict is NEEDS_REVIEW, whatever the filter modes are.
+  If the analysis cannot tell either, the verdict is NEEDS_REVIEW, whatever the filters are.
   If a saved posting moves to a place that is not allowed, it is closed.

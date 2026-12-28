@@ -38,7 +38,14 @@ final class TestAnswers {
     static PostingAnswer withTechStack(String... names) {
         PostingAnswer good = good();
         return new PostingAnswer(good.softwareDeveloper(), good.place(), good.minYears(), good.seniority(),
-                good.requiredLanguages(), good.residenceRequired(), good.workMode(), good.contractType(), List.of(names));
+                good.requiredLanguages(), good.residenceRequired(), good.workMode(), good.contractType(), good.requiredProgrammingLanguages(), List.of(names));
+    }
+
+    static PostingAnswer withProgrammingLanguages(String sentence, PostingAnswer.RequiredLanguage... languages) {
+        PostingAnswer good = good();
+        return new PostingAnswer(good.softwareDeveloper(), good.place(), good.minYears(), good.seniority(),
+                good.requiredLanguages(), good.residenceRequired(), good.workMode(), good.contractType(),
+                new PostingAnswer.ProgrammingLanguages(sentence, List.of(languages)), good.techStack());
     }
 
     private static PostingAnswer with(PostingAnswer.Years years, PostingAnswer.Place place) {
@@ -51,6 +58,7 @@ final class TestAnswers {
                 new PostingAnswer.YesNo(AnswerSource.NOT_STATED, "", Optional.empty()),
                 new PostingAnswer.Mode(AnswerSource.NOT_STATED, "", Optional.empty()),
                 new PostingAnswer.Contract(AnswerSource.NOT_STATED, "", Optional.empty()),
+                new PostingAnswer.ProgrammingLanguages("", List.of()),
                 List.of("Java", "Cobol"));
     }
 }

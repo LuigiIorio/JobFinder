@@ -22,6 +22,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.message.SiteCopy;
@@ -196,7 +197,7 @@ class ResultsControllerTest {
             mockMvc.perform(get(page)).andExpect(status().isOk())
                     .andExpect(content().string(stringContainsInOrder("class=\"ad\"", "Go &lt;Developer&gt;", "N26", "Berlin (Germany)", "Apply",
                             "Level", "Mid", "Years", "2+ years", "<q>2+ years</q>",
-                            "Not stated: ", "languages, work mode, relocation, contract", "A7", "<p>Good <b>job</b></p>")))
+                            "Not stated: ", "programming language, languages, work mode, relocation, contract", "A7", "<p>Good <b>job</b></p>")))
                     .andExpect(content().string(not(containsString("alert(1)"))))
                     .andExpect(content().string(not(containsString("<img"))));
         }
@@ -210,7 +211,7 @@ class ResultsControllerTest {
         siteCopy.receive(silent.read(new Facts(true, List.of("DE"), List.of(), null, null, List.of("English"), null, null, null, List.of(), Map.of()), NOW));
 
         mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(stringContainsInOrder(">Years</th>", "Not stated</span>",
-                ">Languages</th>", "Not stated: ", "level, work mode, relocation, contract")));
+                ">Languages</th>", "Not stated: ", "level, programming language, work mode, relocation, contract")));
     }
 
     /** Every place is an ad: the page of one of them names the others. */
@@ -310,6 +311,17 @@ class ResultsControllerTest {
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Hybrid Developer", "<li>Hybrid</li>", "Silent Developer")));
         mockMvc.perform(get("/postings/" + hybrid.id())).andExpect(content().string(stringContainsInOrder("Work mode", "Hybrid", note)));
         mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(not(containsString(note))));
+    }
+
+    @Test
+    void theProgrammingLanguagesAreARowOfTheTable() throws Exception {
+        MadeUpAd ad = save(1, "Java Developer", "2026-12-01T10:00:00Z");
+        siteCopy.receive(ad.read(new Facts(true, List.of("DE"), List.of(), null, null, List.of(), null, null, null, List.of(),
+                List.of(new ProgrammingLanguage("Java", 3, false)),
+                Map.of(Fact.PROGRAMMING_LANGUAGES, new Origin(Origin.Source.STATED, "At least 3 years of Java"))), NOW));
+
+        mockMvc.perform(get("/postings/" + ad.id())).andExpect(content().string(stringContainsInOrder(">Programming language</th>", "Java, 3+ years",
+                "<q>At least 3 years of Java</q>", "Not stated: ", "level, languages")));
     }
 
     private MadeUpAd save(long id, String title, String publishedAt) {

@@ -1,5 +1,6 @@
 package io.github.luigiiorio.jobfinder.company;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -73,12 +74,22 @@ class CompanyControllerTest {
                 .andExpect(jsonPath("$", empty()));
     }
 
+    @Test
+    void aCompanySwitchedOffStaysInTheListWithTheDate() throws Exception {
+        Instant failedAt = Instant.now().minus(Duration.ofDays(8));
+        siteCopy.receive(new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", failedAt, failedAt, failedAt, failedAt, 12, Instant.now()));
+
+        mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))
+                .andExpect(jsonPath("$[*].company", contains("N26")))
+                .andExpect(jsonPath("$[0].switchedOffAt").isNotEmpty());
+    }
+
     private void fail(long id, String name, Duration ago) {
         Instant failedAt = Instant.now().minus(ago);
-        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), null, null, failedAt, failedAt, null));
+        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), null, null, failedAt, failedAt, null, null));
     }
 
     private void works(long id, String name) {
-        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), Instant.now(), Instant.now(), null, null, 12));
+        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), Instant.now(), Instant.now(), null, null, 12, null));
     }
 }

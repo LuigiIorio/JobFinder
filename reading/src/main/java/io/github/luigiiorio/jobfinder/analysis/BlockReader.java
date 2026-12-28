@@ -28,8 +28,8 @@ public class BlockReader {
 
     private static final Logger log = LoggerFactory.getLogger(BlockReader.class);
 
-    /** What one posting cost in the trial on 100 real ones (27 December 2026). */
-    static final BigDecimal A_READING = new BigDecimal("0.019");
+    /** What one posting cost in the last trial on real ones (28 December 2026). */
+    static final BigDecimal A_READING = new BigDecimal("0.023");
     private static final String ALL = "all";
 
     private final ReadingBlockRepository blockRepository;

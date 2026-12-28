@@ -110,8 +110,9 @@ class ResultsService {
         return analysisRepository.findToShow(id).map(analysis -> {
             AnalyzedPosting posting = AnalyzedPosting.of(analysis);
             // A closed ad is not among the open jobs, and keeps its own level
-            List<AnalyzedPosting> sameJob = openJobs().stream().filter(ads -> ads.stream().anyMatch(ad -> ad.id().equals(id))).findFirst().orElse(List.of());
-            Seniority level = sameJob.isEmpty() ? analysis.getSeniority() : SameJob.level(sameJob);
+            List<AnalyzedPosting> all = openJobs().stream().filter(ads -> ads.stream().anyMatch(ad -> ad.id().equals(id))).findFirst().orElse(List.of());
+            Seniority level = all.isEmpty() ? analysis.getSeniority() : SameJob.level(all);
+            List<AnalyzedPosting> sameJob = SameJob.withoutCopies(all, ad -> ad.id().equals(id));
             List<Place> others = sameJob.size() < 2 ? List.of() : JobGroup.of(cards(sameJob, level, now)).places().stream()
                     .filter(place -> !place.ad().id().equals(id)).toList();
             return AdPage.of(analysis, posting, level, card(posting, level, now), marks.of(id), marks.similarApplication(nameOf(posting)),
@@ -134,7 +135,7 @@ class ResultsService {
      */
     private List<JobToShow> jobsFor(Instant now, ListAddress list, FilterSettings filters, Marks marks, Map<Long, MarkedJob> lastClick) {
         return openJobs().stream()
-                .map(ads -> toShow(ads.stream()
+                .map(ads -> toShow(SameJob.withoutCopies(ads, ad -> marks.of(ad.id()) != null).stream()
                         .filter(ad -> list.days() == null || !ad.newSince().isBefore(now.minus(Duration.ofDays(list.days()))))
                         .filter(ad -> marks.of(ad.id()) == null || lastClick.containsKey(ad.id()))
                         .toList(), SameJob.level(ads), list, filters, lastClick))

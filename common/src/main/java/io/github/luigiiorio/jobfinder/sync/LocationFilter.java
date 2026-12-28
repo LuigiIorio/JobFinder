@@ -53,7 +53,7 @@ public final class LocationFilter {
             "toronto", "vancouver", "montreal", "montréal", "ontario", "ottawa", "calgary", "quebec", "québec",
             "brasil", "s[ãa]o paulo", "rio de janeiro", "porto alegre", "mexico city", "bogot[áa]", "medell[íi]n", "buenos aires",
             "santiago(?! de compostela)", "lima", "montevideo",
-            "bangalore", "bengaluru", "hyderabad", "mumbai", "pune", "gurgaon", "gurugram", "delhi", "noida", "chennai",
+            "bangalore", "bengaluru", "hyderabad", "mumbai", "pune", "gurgaon", "gurugram", "delhi", "noida", "chennai", "jaipur",
             "tokyo", "osaka", "shanghai", "beijing", "shenzhen", "hong kong", "taipei", "korea", "seoul", "bangkok",
             "hanoi", "ho chi minh city", "jakarta", "kuala lumpur", "manila", "sydney", "melbourne", "brisbane",
             "auckland",
@@ -113,6 +113,17 @@ public final class LocationFilter {
         }
         return country == null || location.contains(";")
                 || AllowedCountries.CODES.contains(country.toUpperCase(Locale.ROOT));
+    }
+
+    /** Is one of our countries, or one of their towns, in this text? */
+    public static boolean namesAllowedPlace(String text) {
+        return ALLOWED.matcher(simplified(text)).find();
+    }
+
+    /** Does this text tell where the job is, in or out of the allowed countries? "Remote", "Headquarter" or an unknown town do not. */
+    public static boolean saysWhere(String place) {
+        String text = simplified(place);
+        return ALLOWED.matcher(text).find() || WORLDWIDE.matcher(text).find() || OUTSIDE.matcher(text).find();
     }
 
 /** Does this text name a place where a visa is needed? It can be a city or a whole sentence. */

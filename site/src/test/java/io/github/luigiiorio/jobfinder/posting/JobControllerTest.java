@@ -48,7 +48,7 @@ class JobControllerTest {
         save(2, "Go Developer", "2026-12-05T10:00:00Z", false);
         save(3, "Kotlin Developer", "2026-12-06T10:00:00Z", true);
 
-        siteCopy.receive(new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", SEEN, SEEN, null, null, 80));
+        siteCopy.receive(new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", SEEN, SEEN, null, null, 80, null));
 
         mockMvc.perform(get("/jobs"))
                 .andExpect(status().isOk())

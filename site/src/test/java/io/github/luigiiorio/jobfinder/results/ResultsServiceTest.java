@@ -19,6 +19,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
@@ -49,7 +50,7 @@ class ResultsServiceTest {
         JobCard card = onlyCard(posting(facts, AnalysisStatus.DONE));
 
         assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026",
-                new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior",
+                new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior", null,
                 "English, French", "Hybrid", "Open to relocation", "Fixed term"));
         assertThat(card.getInShort()).containsExactly("Junior", "2+ years", "English, French", "Hybrid");
     }
@@ -86,6 +87,16 @@ class ResultsServiceTest {
         assertThat(AdFact.of("Years", "3+ years", facts, Fact.MIN_YEARS)).isEqualTo(new AdFact("Years", "3+ years", "3+ years with Java", null));
         assertThat(AdFact.of("Level", "Senior", facts, Fact.SENIORITY)).isEqualTo(new AdFact("Level", "Senior", null, "Estimated by AI: Leads the team."));
         assertThat(AdFact.of("Contract", null, facts, Fact.CONTRACT_TYPE)).isEqualTo(new AdFact("Contract", null, null, null));
+    }
+
+    @Test
+    void theProgrammingLanguagesSayWhenOneIsEnough() {
+        assertThat(Words.programmingLanguages(List.of())).isNull();
+        assertThat(Words.programmingLanguages(List.of(new ProgrammingLanguage("Java", 3, false)))).isEqualTo("Java, 3+ years");
+        assertThat(Words.programmingLanguages(List.of(new ProgrammingLanguage("Java", null, true), new ProgrammingLanguage("Kotlin", null, true))))
+                .isEqualTo("Java or Kotlin");
+        assertThat(Words.programmingLanguages(List.of(new ProgrammingLanguage("Go", null, true), new ProgrammingLanguage("Python", 3, false),
+                new ProgrammingLanguage("Rust", null, true)))).isEqualTo("Python (3+ years), and Go or Rust");
     }
 
     private static String place(List<String> countries, String... cities) {
@@ -169,7 +180,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
         return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
-                publishedAt, foundAt, THIS_MORNING, "N26", firstSync, THIS_MORNING, null, null, null);
+                publishedAt, foundAt, THIS_MORNING, 1L, "N26", firstSync, THIS_MORNING, null, null, null);
     }
 
     @Test
@@ -210,7 +221,7 @@ class ResultsServiceTest {
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
-                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
+                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, 1L, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
         return service.page(now, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).cards().getFirst().card().freshness();
     }
 
@@ -228,7 +239,7 @@ class ResultsServiceTest {
     }
 
     private static AnalyzedPosting withTitle(AnalyzedPosting p, String title) {
-        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), p.company(),
+        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), p.companyId(), p.company(),
                 p.companyFirstSyncedAt(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
     }
 
@@ -238,7 +249,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status, WorkMode boardWorkMode) {
         return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
-                FIRST_SYNC, THIS_MORNING, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode, null);
+                FIRST_SYNC, THIS_MORNING, 1L, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode, null);
     }
 
     private static Analysis analysis(Facts facts) {

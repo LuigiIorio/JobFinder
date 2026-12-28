@@ -22,8 +22,8 @@ filter mostly by title and city. An ad is about 860 words long, so 200 ads are 1
 
 With JobFinder:
 
-- **You filter on what the ad says, not only on its title.** Years, level, languages and relocation come from the full text.
-- **You can check every answer.** Each job has a table: what you asked, what the ad says, and the sentence it comes from.
+- **You filter on what the ad says, not only on its title.** Level, languages, work mode and relocation come from the full text.
+- **You can check every answer.** Each job has a table: what the ad says, and the sentence it comes from.
   The level is an estimate, and it is marked as one. If the ad says nothing, you read "Not stated".
 - **You see only jobs you can really take.** No visa needed for an EU citizen, straight from the companies' job boards.
   Closed ads disappear.
@@ -77,7 +77,7 @@ The options I rejected, with their prices, and what happens when each part stops
 
 **The AI extracts facts, plain Java decides.**
 An ad is read and paid for once. After that, every filter is ordinary code: fast, free and covered by tests.
-You decide what happens when the ad does not say something: hide the job or show it.
+One rule for all the filters: if you choose something, you see only the jobs that say it.
 *Trade-off:* to extract a new fact, every open ad must be read and paid for again.
 
 **Every quoted sentence is checked against the ad.**
@@ -121,8 +121,8 @@ JobFinder is online in **beta**.
 
 **Working today**
 - The jobs of 154 companies are updated every day at 07:00 and 19:00 (Berlin time)
-- Filters on place, years and relocation, and what to do when the ad does not say it, on the levels you want and on the languages you speak
-- A page for each job that shows how it matches your filters, and why
+- Filters on place, level, languages you speak, work mode and relocation
+- The list on the left, the ad on the right, with a table of the facts and the sentences they come from
 - One card for the same job in many places, with the link for each place
 - Login with Google or GitHub, to keep track of the applications and hide jobs
 

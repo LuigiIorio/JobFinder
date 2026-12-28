@@ -18,13 +18,13 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: the model is Opus 5.6, chosen after comparing it with Sonnet 5.6 and Haiku 5.5 (why in 05-tech-stack.md), and the 50-posting check says whether it is good enough. It is a setting (jobfinder.analysis.model).
 - Spending limit: Claude reads at most 50 postings a day for now (configurable), counting the ones started by hand and the automatic ones together. The others wait for the next day. The old postings are read in 4 blocks with a maximum in dollars each, outside this limit (rules in 04-domain-model.md).
 - When the money is spent: the automatic analysis stays off until all the ads are read in blocks. During the development Claude read only one trial of 100 postings, to have real data for the results page and the filters. The old postings are read after the new job boards are in ([order](06-roadmap.md#v1-what-is-missing)).
-- Filters: location (one or more countries, or one or more cities, or all the allowed countries, R10), years of experience (from a minimum to a maximum), relocation, each with strict / weak / off, plus level (with a filter on the years, only for the ads that do not say them) and languages, without a mode (rules in 02-requirements.md). The first version of the page that explains them is built together with them.
-- "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (a table with an example for each filter that has a mode, and a few points on the level and the languages). As few words as possible. Linked at the top of every page.
+- Filters: five, with one rule for all: who chooses something sees only the jobs that say it. Location (one or more countries, or one or more cities, or all the allowed countries, R10), level, languages, work mode, relocation ([rules](02-requirements.md#filter-logic)).
+- "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (the one rule, then one line for each filter). As few words as possible. Linked at the top of every page.
 - "Contact" page (R15), online before the post on LinkedIn: my email, LinkedIn and GitHub. Linked at the top of every page.
 - Beta: the app is online with the automatic reading still off, until all the ads are read in blocks. The quality check is passed. The "How JobFinder works" page says it openly, with a "Beta" label and one line: new jobs are collected, but they wait to be read.
   Why: the app is online early, and no money is spent before I know that the analysis is good enough.
   What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
-- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), freshness label (R11), warning on changed postings (R13), posting page with the table of my filters (R14).
+- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), freshness label (R11), warning on changed postings (R13), the ad with the table of its facts (R14).
 - Quality: 50 postings, 13 judged by me and 37 by a second AI, compared with the answers of the app ([rules and result](#quality-check-the-rules-28-december-2026)). They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
   The last 20 of the 50 were chosen to cover the hard cases: a local language required (Greek, German, Spanish) or only welcome, an ad written in French,
   remote jobs, a work permit or a residence required, and titles that say one level while the years say another.
@@ -92,7 +92,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   can spend about 1 dollar a day at most (0.019 dollars per posting).
   Rejected: removing the commands online (no new jobs until the quality check, while the 100 already read close one by one) and a private
   connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
-- The posting page shows the whole text of the ad to everybody, as today, with the table of the filters above it (R14).
+- The posting page shows the whole text of the ad to everybody, as today, with the table of its facts above it (R14).
   Why: everything is in one place, without opening another site.
   Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may complain.
   The posting pages ask search engines not to list them: the original ad must be the one people find.
@@ -224,10 +224,11 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Rejected: keeping that number on the page. "Beta" and its explanation already say honestly that something is missing.
 - The openings on each job board are counted at every sync and saved with the company.
   Why: until now the number was only in the log, and the site must not show a number written by hand.
-- The filters say what happens to the jobs, instead of strict, weak and off. Why: nobody should need the guide to try a filter.
+- One rule for all the filters, instead of strict, weak and off, and no filter on the years ([filter logic](02-requirements.md#filter-logic)). Why: nobody should need the guide to try a filter.
+- The table of an ad is the same for everybody, and it is not compared with the filters of who is looking ([R14](02-requirements.md#the-ad-r14)). Why: the list already has only the jobs that pass.
 - One card for the same job in many places ([R20](02-requirements.md#the-same-job-in-many-places-r20)). Why: 95 cards were 70 different jobs, and one of them was there eight times.
   The ads are put together only when the page is made. Nothing changes in the database, so a mark is always for one ad.
-  Rejected: company and title only, because it would hide different jobs behind one title. Rejected: one mark for all the places, because who says no to Dublin can say yes to Madrid.
+  Rejected: company and title only, because it would hide different jobs behind one title. Rejected: one mark for all the places, because who says no to Dublin can say yes to Madrid. Who says no to all of them has "Hide all".
 - One level for all the places of a job. Why: the AI estimated Mid for Belgium and Senior for France, for the same job at Mozilla, and it looked like an error.
 - Apply is the only button with a color on a card. Why: it is the main thing to do there.
 

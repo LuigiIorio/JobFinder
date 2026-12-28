@@ -10,14 +10,10 @@ import org.springframework.ui.ExtendedModelMap;
 class HowItWorksControllerTest {
 
     @Test
-    void theBetaLabelFollowsTheSetting() {
-        assertThat(modelWith(true)).containsEntry("beta", true).containsEntry("syncTimes", "07:00 and 19:00");
-        assertThat(modelWith(false)).containsEntry("beta", false);
-    }
-
-    private static ExtendedModelMap modelWith(boolean beta) {
+    void theTimesFollowTheSetting() {
         ExtendedModelMap model = new ExtendedModelMap();
-        new HowItWorksController(List.of("07:00", "19:00"), beta).howJobFinderWorks(model);
-        return model;
+        new HowItWorksController(List.of("07:00", "19:00")).howJobFinderWorks(model);
+
+        assertThat(model).containsEntry("syncTimes", "07:00 and 19:00");
     }
 }

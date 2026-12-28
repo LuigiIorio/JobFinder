@@ -86,7 +86,7 @@ If a sentence is not in the text, the whole analysis counts as a failed attempt 
 again, at most 3 times, then it is not shown (see the retry rules below). Each case is logged, to know how often it happens.
 Why: what the app shows as a fact must be reliable, and a second reading often fixes it.
 Rejected: keeping the fact marked as "not verified" (the filters would use it, and could reject a good posting unseen)
-and turning only that fact into UNKNOWN (with a weak filter, a posting that really asks for 5 years would pass).
+and turning only that fact into UNKNOWN (an ad that really asks for 5 years would look like one that does not say them).
 Accepted downside: one wrong sentence makes the app pay for the whole reading again. To check again after the first real analyses.
 
 ### QualityPosting (the postings of the quality check)
@@ -146,15 +146,14 @@ How far the blocks of old postings are ([rules](#rules), "Old postings"). The li
 sample_hash says which text the other model reads: if the company changes the ad in the meantime, that ad is left out of the check.
 
 ### FilterSettings (one per visitor, in the browser or in the account)
-countries, cities, location_mode, min_years, max_years, years_mode, levels,
-languages, relocation_mode
-Modes: STRICT | WEAK | OFF. The level and the languages have none, because an ad always has them, stated or inferred. location_mode is never OFF, because location is the only mandatory filter.
+where, countries, cities, levels, languages, work_modes, relocation
+where: EVERYWHERE | COUNTRIES | CITIES. relocation: NOT_ONLY_RESIDENTS, OPEN_TO_RELOCATION, both or none. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
-An empty value (no years, no level, no languages) means that the filter hides nothing.
+An empty value means that the filter hides nothing.
 Without a login each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
 After a login they are in Account.filters, as the same JSON ([rules](02-requirements.md#login-r17)).
-A browser without filters starts with the modes chosen in 02-requirements.md, and so does one with a cookie that cannot be read.
-A cookie saved when the level and the languages had a mode still has it: off means nothing chosen, the other values are ignored.
+A browser without filters sees every job, and so does one with a cookie that cannot be read.
+The filters saved before 28 December 2026 are still read: the years are ignored, and a mode that was off means nothing chosen ([how the others change](02-requirements.md#filter-logic)).
 Why: 03-v1-scope.md, "Online: decisions". The old table filter_settings (V12) is deleted by V13.
 
 ### Account
@@ -288,7 +287,7 @@ JobPosting 1 -> many SavedJob, only by number
   ([order](06-roadmap.md#v1-what-is-missing)).
   Why: there is no reason to spend money before it is needed.
   Until then POST /analysis reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
-- Work mode, the text wins: the app uses the field of Lever only when Claude found nothing in the text, for the card and for the city filter.
+- Work mode, the text wins: the app uses the field of Lever only when Claude found nothing in the text, for the card and for the filters on the city and the work mode.
   Why: in up to 51 of the 161 Lever ads the text does not say it (27 December 2026). It costs nothing: it arrives with the same download,
   and it is not part of content_hash, so Claude does not read the ad again. It is not one of Claude's facts: the quality check does not see it.
 - Left out on purpose: what Stripe and Elastic write only on their own site (days in the office, salary), because it needs special code for each company, that breaks when
@@ -327,7 +326,7 @@ JobPosting 1 -> many SavedJob, only by number
   Rules that hold for every search, already in the code: a job that is not for a software developer, or only outside the allowed
   countries, is FAIL and is not shown. If the role or the place is unknown, or the analysis failed, it is NEEDS_REVIEW.
   Then the filters, one by one: each says YES, NO, UNKNOWN (the ad does not say it) or NOT USED. One NO is enough for FAIL.
-  An UNKNOWN is a FAIL only for a strict filter, and these postings are counted on the page.
+  Without a NO, one UNKNOWN is enough to leave the ad out. These jobs are counted above the list, and the visitor can add them at the end.
 - Posting page (R14): /postings/{id}. It shows the text of the ad after removing everything that is not plain text formatting
   (scripts, images, forms), because it is HTML written by somebody else.
 - Results page (https://jobfinderfordevs.com, localhost:8080 only in development): one card for each PASS, the newest first (what "new" means: R5 in 02-requirements.md). A fact that the ad does not say is

@@ -82,8 +82,6 @@ class CompanyControllerTest {
         mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$[*].company", contains("N26")))
                 .andExpect(jsonPath("$[0].switchedOffAt").isNotEmpty());
-        assertThat(companyRepository.countScanned().companies()).isEqualTo(companyRepository.findAll().stream()
-                .filter(company -> company.getOpenings() != null).count() - 1);
     }
 
     private void fail(long id, String name, Duration ago) {

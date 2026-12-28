@@ -30,8 +30,10 @@ public class ApiDocs {
     OpenAPI presentation() {
         return new OpenAPI()
                 .info(new Info().title("JobFinder API").version("v1").description("""
-                        Developer jobs where an EU citizen needs no visa. JobFinder collects them from the job boards of the \
-                        companies, and Claude reads each ad and extracts the facts.
+                        Developer jobs all over Europe, where an EU citizen needs no visa. JobFinder collects them from the companies' own \
+                        pages, and Claude reads the whole ad and extracts the facts.
+
+                        The filters of the site are not here: the answers have every open job, and the facts to filter them.
 
                         Everybody can call the addresses without a lock. XX only for the administrator, and without the password they answer 401."""))
                 .externalDocs(new ExternalDocumentation()

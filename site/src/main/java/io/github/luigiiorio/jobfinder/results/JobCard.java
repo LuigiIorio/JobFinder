@@ -4,6 +4,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
@@ -13,17 +15,12 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 /**
  * What the results page shows about one posting, already in words. A null fact means that the ad does not say it.
  *
- * @param found       when the app found it, null if it was already there when its company was added
  * @param textChanged the facts are about an older text, and the new one is not analyzed yet
  * @param boardLocation the place in the words of the job board, that can be very long
- * @param techStack   only the first technologies of the ad
- * @param moreTechnologies how many others the ad has
  */
-record JobCard(Long id, String title, String company, String url, String published, String found, Freshness freshness,
+record JobCard(Long id, String title, String company, String url, String published, Freshness freshness,
                boolean textChanged, String place, String boardLocation, String years, String level, String languages, String workMode,
-               String relocation, String contract, List<String> techStack, int moreTechnologies) {
-
-    private static final int MAX_TECHNOLOGIES = 6;
+               String relocation, String contract) {
 
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
@@ -32,7 +29,6 @@ record JobCard(Long id, String title, String company, String url, String publish
         Analysis facts = posting.analysis();
         return new JobCard(posting.id(), posting.title(), posting.company(), posting.url(),
                 DATE.format(posting.publishedAt().atZone(zone)),
-                posting.foundAfterFirstSync() ? DATE.format(posting.firstSeenAt().atZone(zone)) : null,
                 freshness,
                 posting.status() == AnalysisStatus.WAITING,
                 Words.place(facts),
@@ -40,10 +36,13 @@ record JobCard(Long id, String title, String company, String url, String publish
                 Words.years(facts),
                 Words.of(level),
                 Words.languages(facts),
-                Words.of(posting.workMode()),
+                Words.workMode(posting.workMode()),
                 Words.relocation(facts),
-                Words.of(facts.getContractType()),
-                facts.getTechStack().stream().limit(MAX_TECHNOLOGIES).toList(),
-                Math.max(0, facts.getTechStack().size() - MAX_TECHNOLOGIES));
+                Words.of(facts.getContractType()));
+    }
+
+    /** What decides if a job is for you, in one line of the list. What the ad does not say is not here, but in the ad. */
+    public List<String> getInShort() {
+        return Stream.of(level, years, languages, workMode).filter(Objects::nonNull).toList();
     }
 }

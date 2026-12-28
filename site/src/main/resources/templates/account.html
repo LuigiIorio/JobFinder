@@ -4,8 +4,8 @@
     <th:block th:replace="~{head :: tags('Account - JobFinder', 'Your account.')}"></th:block>
 </head>
 <body>
+<nav th:replace="~{top :: links('/account')}"></nav>
 <header>
-    <nav th:replace="~{top :: links('/account')}"></nav>
     <h1>Account</h1>
 </header>
 <main class="posting">

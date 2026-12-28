@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+    One page of the list of the jobs (ResultsPage): the column on the left. A click on a card opens the ad next to it (jobs.js).
+    Without the script, and on a narrow screen, the card opens the page of the ad
+-->
+<section class="list" id="list" aria-label="Jobs" th:fragment="jobs(page)" th:attr="data-list=${page.list}">
+    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and page.filters.inUse()}">No jobs with these filters today. Try with fewer.</p>
+    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and !page.filters.inUse()}">No new jobs here at the moment.</p>
+
+    <th:block th:each="job, row : ${page.cards}" th:with="card = ${job.card}, gone = ${page.isGone(job)}">
+    <p class="not-said" id="not-said" th:if="${page.list.more and page.unsure != null and row.index == page.unsure.firstCard}">These jobs don't say <span th:text="${page.unsure.facts}">the work mode</span></p>
+    <div class="just-marked" th:if="${gone}">
+        <p><strong th:text="${card.title}">Backend Developer</strong> · <span th:text="${card.company}">N26</span>:
+            <span th:text="${job.inManyPlaces ? 'Hidden in ' + job.places.size() + ' places.' : page.justMarked[card.id].status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Marked as applied. Did not apply?</span></p>
+        <th:block th:unless="${job.inManyPlaces}"><form th:replace="~{marks :: undo(${card.id}, 'LIST', ${page.list})}"></form></th:block>
+        <th:block th:if="${job.inManyPlaces}"><form th:replace="~{marks :: show-all(${job.places.![ad.id]}, ${page.list})}"></form></th:block>
+    </div>
+    <article class="card" th:unless="${gone}">
+        <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:attr="data-job=${card.id},aria-current=${page.isOpen(job) ? 'true' : null}" th:text="${card.title}">Backend Developer</a></h2>
+        <p class="where"><strong th:text="${card.company}">N26</strong> · <span th:text="${card.place}">Berlin (Germany)</span></p>
+        <ul class="stack"><li th:each="fact : ${card.inShort}" th:text="${fact}">2+ years</li></ul>
+    </article>
+    </th:block>
+
+    <nav class="pages" th:if="${page.pages > 1}" aria-label="Pages of the list">
+        <a rel="prev" th:if="${page.list.number > 1}" th:href="@{${page.list.page(page.list.number - 1)}}" aria-label="Previous page">‹</a>
+        <ul>
+            <li th:each="number : ${page.numbers}">
+                <span th:if="${number == 0}">…</span>
+                <a th:if="${number != 0}" th:href="@{${page.list.page(number)}}" th:attr="aria-current=${number == page.list.number ? 'page' : null}" th:aria-label="|Page ${number}|" th:text="${number}">2</a>
+            </li>
+        </ul>
+        <a rel="next" th:if="${page.list.number < page.pages}" th:href="@{${page.list.page(page.list.number + 1)}}" aria-label="Next page">›</a>
+    </nav>
+</section>
+</body>
+</html>

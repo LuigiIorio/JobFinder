@@ -3,7 +3,6 @@ package io.github.luigiiorio.jobfinder.results;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -47,7 +46,8 @@ class MarksService {
                 JobCard.DATE.format(job.getSavedAt().atZone(zone)));
     }
 
-    Optional<PostingName> name(Long postingId) {
-        return postingNames.findNames(List.of(postingId)).stream().findFirst();
+    /** The ones that do not exist are left out. */
+    List<PostingName> names(List<Long> postingIds) {
+        return postingNames.findNames(postingIds);
     }
 }

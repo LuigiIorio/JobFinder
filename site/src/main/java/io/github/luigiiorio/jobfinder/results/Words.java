@@ -2,14 +2,17 @@ package io.github.luigiiorio.jobfinder.results;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 
 /** The facts of a posting in words. Null means that the ad does not say it. */
@@ -72,11 +75,30 @@ final class Words {
                 .reduce((first, second) -> first + ", and " + second).orElse(null);
     }
 
+    /** "Java, 3+ years", "Java or Kotlin", "Python (3+ years), and Go or Rust". Null if the ad requires none. */
+    static String programmingLanguages(List<ProgrammingLanguage> languages) {
+        if (languages.size() == 1 && languages.getFirst().minYears() != null) {
+            return languages.getFirst().name() + ", " + languages.getFirst().minYears() + "+ years";
+        }
+        return Stream.of(inWords(languages, language -> !language.oneIsEnough(), ", "), inWords(languages, ProgrammingLanguage::oneIsEnough, " or "))
+                .filter(text -> !text.isEmpty()).reduce((all, oneOf) -> all + ", and " + oneOf).orElse(null);
+    }
+
+    private static String inWords(List<ProgrammingLanguage> languages, Predicate<ProgrammingLanguage> which, String between) {
+        return languages.stream().filter(which)
+                .map(language -> language.minYears() == null ? language.name() : language.name() + " (" + language.minYears() + "+ years)")
+                .collect(Collectors.joining(between));
+    }
+
     static String relocation(Analysis facts) {
         if (facts.getResidenceRequired() == null) {
             return null;
         }
-        return facts.getResidenceRequired() ? "Must already live there" : "Possible";
+        return facts.getResidenceRequired() ? "For people already living there" : "Open to relocation";
+    }
+
+    static String workMode(WorkMode workMode) {
+        return workMode == WorkMode.ONSITE ? "Office" : of(workMode);
     }
 
     /** FIXED_TERM -> "Fixed term" */

@@ -137,28 +137,32 @@ class LoginTest {
     @Test
     void theJobHiddenBeforeTheLoginIsMarkedAfterIt() throws Exception {
         Long id = job("1", "Java Developer");
-        MvcResult click = mockMvc.perform(post("/postings/{id}/mark", id).param("status", "HIDDEN").param("from", "LIST").param("days", "7").with(tokenOfThePage()))
+        MvcResult click = mockMvc.perform(post("/postings/{id}/mark", id).param("status", "HIDDEN").param("from", "LIST").param("days", "7").param("page", "3").with(tokenOfThePage()))
                 .andExpect(redirectedUrl("/login")).andReturn();
         mockMvc.perform(get("/login").cookie(session(click)))
                 .andExpect(content().string(stringContainsInOrder("Java Developer", "hidden", "Continue with", "Google", "GitHub")));
 
         MvcResult start = mockMvc.perform(get("/oauth2/authorization/github").cookie(session(click))).andReturn();
         MvcResult done = mockMvc.perform(back("github", FakeProviders.ANNA, start, session(click)))
-                .andExpect(redirectedUrl("/?days=7&marked=" + id + "#job-" + id)).andReturn();
+                .andExpect(redirectedUrl("/?days=7&page=3&marked=" + id)).andReturn();
 
         assertThat(session(done).getValue()).isNotEqualTo(session(click).getValue()); // nobody can prepare a session for me
         assertThat(database.sql("select status from saved_job where job_posting_id = ?").param(id).query(String.class).single()).isEqualTo("HIDDEN");
         mockMvc.perform(get("/?marked=" + id).cookie(session(done))).andExpect(content().string(
-                stringContainsInOrder("My jobs", "Account", "<strong>0</strong>", "id=\"job-" + id + "\"", "Java Developer", "Hidden.", "Undo")));
+                stringContainsInOrder("My jobs", "Account", "<strong>0</strong>", "just-marked", "Java Developer", "Hidden.", "Undo")));
         mockMvc.perform(get("/").cookie(session(done))).andExpect(content().string(not(containsString("Java Developer"))));
     }
 
     @Test
     void withoutALoginApplyIsOnlyALinkToTheAd() throws Exception {
         Long id = job("1", "Java Developer");
-        for (String page : List.of("/", "/postings/" + id)) {
-            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>", ">Hide</button>",
-                    "Log in</a> to keep track of your applications"))).andExpect(content().string(not(containsString("data-ad"))));
+        job("2", "Go Developer");
+        for (String page : List.of("/?job=" + id, "/postings/" + id)) {
+            String html = mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>",
+                            ">Hide</summary>", "To hide a job you need to log in", ">Log in and hide it</button>")))
+                    .andExpect(content().string(not(containsString("data-ad")))).andExpect(content().string(not(containsString("Original ad"))))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(html).containsOnlyOnce("href=\"/login\"").containsOnlyOnce(">Apply</a>");
         }
 
         // The login ended while the page was open: the ad opens anyway
@@ -171,8 +175,8 @@ class LoginTest {
     void withALoginApplyOpensTheAdAndMarksTheJob() throws Exception {
         Long id = job("1", "Java Developer");
         Cookie anna = login("google", FakeProviders.ANNA);
-        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("data-ad=\"https://example.com/1\"",
-                "formaction=\"/postings/" + id + "/apply\"", ">Apply</button>"))).andExpect(content().string(not(containsString("to keep track"))));
+        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("Original ad", "data-ad=\"https://example.com/1\"",
+                "formaction=\"/postings/" + id + "/apply\"", ">Apply</button>")));
 
         mockMvc.perform(post("/postings/{id}/apply", id).cookie(anna).with(tokenOfThePage())).andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl("https://example.com/1"));
@@ -214,19 +218,62 @@ class LoginTest {
 
     /** One card, and every place has its own buttons. */
     @Test
-    void aMarkOnACardWithManyPlacesIsOnlyForOnePlace() throws Exception {
+    void aMarkOnAJobWithManyPlacesIsOnlyForOnePlace() throws Exception {
         Long first = job("1", "Java Developer");
         Long second = job("2", "Java Developer");
         Cookie anna = login("google", FakeProviders.ANNA);
-        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>", "2 places", "Original ad", "Hide", "Original ad", "Hide")));
+        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>", "2 places", "choose one of", "Hide", "Hide")));
 
         mark(first, "HIDDEN", anna);
 
         String after = mockMvc.perform(get("/").param("marked", "" + first).cookie(anna)).andReturn().getResponse().getContentAsString();
-        assertThat(after).contains("<strong>1</strong>", "id=\"job-" + first + "\"", "id=\"job-" + second + "\"", "Hidden.", "Undo", "/postings/" + second + "/mark");
-        assertThat(after).doesNotContain("/postings/" + first + "/mark");
+        assertThat(after).contains("<strong>1</strong>", "class=\"places\" open", "Hidden.", "Undo", "/postings/" + second + "/mark").doesNotContain("/postings/" + first + "/mark");
         mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(containsString("/postings/" + second + "/mark")))
-                .andExpect(content().string(not(containsString("/postings/" + first + "/")))).andExpect(content().string(not(containsString("places"))));
+                .andExpect(content().string(not(containsString("/postings/" + first + "/")))).andExpect(content().string(not(containsString("2 places"))));
+    }
+
+    /** All the places with one click, and all back. A place that became an application in the meantime is not touched. */
+    @Test
+    void hideAllHidesEveryPlaceAndUndoBringsThemBack() throws Exception {
+        Long first = job("1", "Java Developer");
+        Long second = job("2", "Java Developer");
+        job("3", "Go Developer");
+        Cookie anna = login("google", FakeProviders.ANNA);
+        mockMvc.perform(get("/?job=" + first).cookie(anna)).andExpect(content().string(stringContainsInOrder("action=\"/postings/hide-all\"", ">Hide all</button>")));
+
+        mockMvc.perform(post("/postings/hide-all").param("id", "" + first, "" + second).param("days", "7").param("more", "true").cookie(anna).with(tokenOfThePage()))
+                .andExpect(redirectedUrl("/?days=7&more=true&marked=" + first + "," + second));
+        mockMvc.perform(get("/?marked=" + first + "," + second).cookie(anna)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
+                "Java Developer", "Hidden in 2 places.", "/postings/show-all", "Undo", "Go Developer</h2>")));
+        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(not(containsString("Java Developer"))));
+
+        mark(second, "APPLIED", anna);
+        mockMvc.perform(post("/postings/show-all").param("id", "" + first, "" + second).cookie(anna).with(tokenOfThePage())).andExpect(redirectedUrl("/?job=" + first));
+        assertThat(database.sql("select status from saved_job").query(String.class).list()).containsExactly("APPLIED");
+
+        mockMvc.perform(post("/postings/hide-all").param("id", "999").cookie(anna).with(tokenOfThePage())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void hideAllBeforeTheLoginHidesEveryPlaceAfterIt() throws Exception {
+        Long first = job("1", "Java Developer");
+        Long second = job("2", "Java Developer");
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder(">Hide all</summary>", "Log in and hide all")));
+        MvcResult click = mockMvc.perform(post("/postings/hide-all").param("id", "" + first, "" + second).with(tokenOfThePage()))
+                .andExpect(redirectedUrl("/login")).andReturn();
+        mockMvc.perform(get("/login").cookie(session(click))).andExpect(content().string(stringContainsInOrder("Java Developer", "hidden", "2", "places")));
+
+        MvcResult start = mockMvc.perform(get("/oauth2/authorization/github").cookie(session(click))).andReturn();
+        mockMvc.perform(back("github", FakeProviders.ANNA, start, session(click))).andExpect(redirectedUrl("/?marked=" + first + "," + second));
+        assertThat(database.sql("select status from saved_job").query(String.class).list()).containsExactly("HIDDEN", "HIDDEN");
+    }
+
+    /** Who logged in knows what the site does. */
+    @Test
+    void withALoginThePageStartsWithTheFilters() throws Exception {
+        mockMvc.perform(get("/")).andExpect(content().string(containsString("Spend your time applying")));
+        mockMvc.perform(get("/").cookie(login("google", FakeProviders.ANNA))).andExpect(content().string(not(containsString("Spend your time applying"))))
+                .andExpect(content().string(stringContainsInOrder("Developer jobs</h1>", "id=\"filters\"")));
     }
 
     @Test
@@ -241,7 +288,7 @@ class LoginTest {
         mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(not(containsString("similar job"))));
 
         mark(berlin, "APPLIED", anna);
-        String page = mockMvc.perform(get("/").cookie(anna)).andReturn().getResponse().getContentAsString();
+        String page = mockMvc.perform(get("/?job=" + munich).cookie(anna)).andReturn().getResponse().getContentAsString();
         assertThat(page).containsOnlyOnce(note).contains("Go Developer");
         mockMvc.perform(get("/postings/{id}", munich).cookie(anna)).andExpect(content().string(containsString(note)));
     }
@@ -267,14 +314,14 @@ class LoginTest {
         Cookie spain = browserFilters("ES");
 
         Cookie anna = login("google", FakeProviders.ANNA, italy);
-        mockMvc.perform(get("/").cookie(anna, italy)).andExpect(content().string(containsString("<span>Italy")));
+        mockMvc.perform(get("/").cookie(anna, italy)).andExpect(content().string(containsString(">Italy</span></summary>")));
         Cookie phone = login("github", FakeProviders.ANNA, spain);
-        mockMvc.perform(get("/").cookie(phone, spain)).andExpect(content().string(containsString("<span>Italy")));
+        mockMvc.perform(get("/").cookie(phone, spain)).andExpect(content().string(containsString(">Italy</span></summary>")));
 
         mockMvc.perform(post("/filters").param("where", "COUNTRIES").param("countries", "FR").cookie(phone).with(tokenOfThePage()))
                 .andExpect(cookie().doesNotExist("filters"));
-        mockMvc.perform(get("/").cookie(anna, italy)).andExpect(content().string(containsString("<span>France")));
-        mockMvc.perform(get("/").cookie(italy)).andExpect(content().string(containsString("<span>Italy"))); // after the logout
+        mockMvc.perform(get("/").cookie(anna, italy)).andExpect(content().string(containsString(">France</span></summary>")));
+        mockMvc.perform(get("/").cookie(italy)).andExpect(content().string(containsString(">Italy</span></summary>"))); // after the logout
     }
 
     @ParameterizedTest
@@ -387,7 +434,7 @@ class LoginTest {
 
     private void mark(Long id, String status, Cookie session) throws Exception {
         mockMvc.perform(post("/postings/{id}/mark", id).param("status", status).param("from", "LIST").cookie(session).with(tokenOfThePage()))
-                .andExpect(redirectedUrl("/?marked=" + id + "#job-" + id));
+                .andExpect(redirectedUrl("/?marked=" + id));
     }
 
     private Cookie browserFilters(String country) throws Exception {

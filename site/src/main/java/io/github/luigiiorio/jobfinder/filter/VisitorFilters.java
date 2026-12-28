@@ -26,22 +26,22 @@ public class VisitorFilters {
         if (account == null) {
             return cookie.read(cookieOf(request));
         }
-        return accounts.filters(account.id()).map(cookie::fromJson).orElseGet(FilterSettings::new);
+        return accounts.filters(account.id()).map(cookie::fromJson).orElse(FilterSettings.NONE);
     }
 
     /** With a login the browser keeps the filters it had: they come back after the logout. */
-    void save(FilterForm form, LoggedInAccount account, HttpServletRequest request, HttpServletResponse response) {
+    void save(FilterSettings filters, LoggedInAccount account, HttpServletRequest request, HttpServletResponse response) {
         if (account == null) {
-            response.addHeader(HttpHeaders.SET_COOKIE, cookie.write(form, request.isSecure()).toString());
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.write(filters, request.isSecure()).toString());
         } else {
-            accounts.changeFilters(account.id(), cookie.toJson(form));
+            accounts.changeFilters(account.id(), cookie.toJson(filters));
         }
     }
 
     /** At the login: only if the account has no filters yet. */
     public void copyToAccount(Long accountId, HttpServletRequest request) {
         if (accounts.filters(accountId).isEmpty()) {
-            cookie.readable(cookieOf(request)).ifPresent(form -> accounts.changeFilters(accountId, cookie.toJson(form)));
+            cookie.readable(cookieOf(request)).ifPresent(filters -> accounts.changeFilters(accountId, cookie.toJson(filters)));
         }
     }
 

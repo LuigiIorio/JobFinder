@@ -6,12 +6,13 @@
     <meta name="robots" content="noindex">
 </head>
 <body>
+<nav class="top" aria-label="Pages">
+    <a class="logo" th:href="@{/}">JobFinder</a>
+    <span></span>
+    <a th:href="@{/how-jobfinder-works}">How it works</a>
+    <a th:href="@{/contact}">Contact</a>
+</nav>
 <header>
-    <nav class="top" aria-label="Pages">
-        <a th:href="@{/}">Jobs</a>
-        <a th:href="@{/how-jobfinder-works}">How JobFinder works</a>
-        <a th:href="@{/contact}">Contact</a>
-    </nav>
     <h1 th:text="${status == 404 ? 'This page does not exist' : status < 500 ? 'This page cannot be opened' : 'Something went wrong'}">This page does not exist</h1>
 </header>
 <main class="posting">

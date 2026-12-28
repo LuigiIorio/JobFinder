@@ -42,7 +42,8 @@ class SecurityConfiguration {
     private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing");
     private static final RequestMatcher READS = request -> List.of("GET", "HEAD").contains(request.getMethod());
     private static final RequestMatcher ACTIONS_OF_THE_SITE = paths(HttpMethod.POST,
-            "/filters", "/postings/*/mark", "/postings/*/apply", "/postings/*/unmark", "/logout", "/account/delete");
+            "/filters", "/postings/*/mark", "/postings/*/apply", "/postings/*/unmark", "/postings/hide-all", "/postings/show-all",
+            "/logout", "/account/delete");
 
     @Bean
     @Order(1)

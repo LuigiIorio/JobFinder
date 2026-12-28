@@ -18,6 +18,7 @@ import io.github.luigiiorio.jobfinder.login.LoginProviders;
 import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -26,6 +27,7 @@ import org.springframework.context.annotation.Primary;
 
 /**
  * Starts the site to try the login by hand, with a database of its own and made-up ads: infra/try-login.ps1.
+ * With trial.jobs=2000 there are that many jobs, to see how the site holds.
  * Without keys a fake Google and a fake GitHub ask who I am. It lives with the tests, so it never goes online.
  */
 public class TryTheSite {
@@ -39,14 +41,20 @@ public class TryTheSite {
 
         @Bean
         @Primary
-        LoginProviders trialLoginProviders(LoginProviders loginProviders) {
-            return loginProviders.isLoginPossible() ? loginProviders : new FakeProviders(9081).registrations();
+        LoginProviders trialLoginProviders(LoginProviders loginProviders, @Value("${trial.login-port:9081}") int port) {
+            return loginProviders.isLoginPossible() ? loginProviders : new FakeProviders(port).registrations();
         }
 
         /** Only the first time: the marks refer to these ads, so they must stay the same. */
         @Bean
-        ApplicationRunner madeUpAds(JobPostingRepository postings, SiteCopy site) {
+        ApplicationRunner madeUpAds(JobPostingRepository postings, SiteCopy site, @Value("${trial.jobs:0}") int jobs) {
             return arguments -> {
+                if (jobs > 0) {
+                    if (postings.count() == 0) {
+                        new ManyMadeUpAds(site).save(jobs);
+                    }
+                    return;
+                }
                 String[] companies = {"N26", "Monzo", "Contentful", "Pigment", "FINN", "Malt", "Adyen"};
                 String[] titles = {"Backend Developer (Java)", "Senior Platform Engineer", "Junior Software Engineer", "Full Stack Developer",
                         "Kotlin Developer", "Software Engineer, Payments"};

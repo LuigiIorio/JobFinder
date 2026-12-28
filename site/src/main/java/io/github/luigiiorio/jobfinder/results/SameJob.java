@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
@@ -46,16 +47,19 @@ final class SameJob {
 
     /**
      * A company can publish the same job on two job boards, for example while it moves from one to the other. In our list it is there
-     * twice with the same name, and here each place of the job stays once. Of two copies the marked one wins, so a job already hidden or
-     * applied to does not come back with the other copy. Then the one that the app found first, so the link does not change.
+     * twice with the same name, and here each place of the job stays once. The one that the app found first stays, so the link does
+     * not change.
      * Two ads of the same job board are never copies: the company wants both.
+     *
+     * @param first the one to keep of two copies, whatever its age. In the list the marked one: a job already hidden or applied to does
+     *              not come back with the other copy
      */
-    static List<AnalyzedPosting> withoutCopies(List<AnalyzedPosting> job, Marks marks) {
+    static List<AnalyzedPosting> withoutCopies(List<AnalyzedPosting> job, Predicate<AnalyzedPosting> first) {
         if (job.stream().map(AnalyzedPosting::companyId).distinct().count() < 2) {
             return job;
         }
         List<AnalyzedPosting> kept = new ArrayList<>();
-        job.stream().sorted(Comparator.comparing((AnalyzedPosting ad) -> marks.of(ad.id()) == null).thenComparing(AnalyzedPosting::id))
+        job.stream().sorted(Comparator.comparing((AnalyzedPosting ad) -> !first.test(ad)).thenComparing(AnalyzedPosting::id))
                 .filter(ad -> kept.stream().noneMatch(other -> !other.companyId().equals(ad.companyId()) && places(other).equals(places(ad))))
                 .forEach(kept::add);
         return job.stream().filter(kept::contains).toList();

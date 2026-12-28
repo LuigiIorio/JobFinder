@@ -12,17 +12,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 class HowItWorksController {
 
     private final List<String> syncTimes;
-    private final boolean beta;
 
-    HowItWorksController(@Value("${jobfinder.sync.times}") List<String> syncTimes, @Value("${jobfinder.beta}") boolean beta) {
+    HowItWorksController(@Value("${jobfinder.sync.times}") List<String> syncTimes) {
         this.syncTimes = syncTimes;
-        this.beta = beta;
     }
 
     @GetMapping("/how-jobfinder-works")
     String howJobFinderWorks(Model model) {
         model.addAttribute("syncTimes", String.join(" and ", syncTimes));
-        model.addAttribute("beta", beta);
         return "how-jobfinder-works";
     }
 }

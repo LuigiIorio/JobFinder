@@ -23,12 +23,18 @@ public class SavedJobService {
     }
 
     @Transactional
-    public void mark(Long accountId, Long postingId, SavedJobStatus status, Instant now) {
-        repository.mark(accountId, postingId, status.name(), now);
+    public void mark(Long accountId, List<Long> postingIds, SavedJobStatus status, Instant now) {
+        postingIds.forEach(id -> repository.mark(accountId, id, status.name(), now));
     }
 
     @Transactional
     public void unmark(Long accountId, Long postingId) {
         repository.unmark(accountId, postingId);
+    }
+
+    /** Leaves the applications as they are. */
+    @Transactional
+    public void unhide(Long accountId, List<Long> postingIds) {
+        repository.unhide(accountId, postingIds);
     }
 }

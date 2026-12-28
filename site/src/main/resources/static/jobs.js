@@ -1,0 +1,89 @@
+// A click on a card opens the ad next to the list, and the page is not loaded again. The address changes, so the link can be sent
+// to somebody and "back" works. Without this script, and on a narrow screen, a card opens the page of the ad.
+const list = document.getElementById('list');
+const open = document.getElementById('open');
+const twoColumns = matchMedia('(min-width: 60rem)');
+let asked = 0;
+
+const cards = () => [...list.querySelectorAll('a[data-job]')];
+
+const choose = id => {
+    for (const card of cards()) {
+        if (card.dataset.job === id) {
+            card.setAttribute('aria-current', 'true');
+        } else {
+            card.removeAttribute('aria-current');
+        }
+    }
+};
+
+/** @return false if the ad could not be opened here, or if another one was asked in the meantime */
+const show = async id => {
+    const mine = ++asked;
+    choose(id);
+    const answer = await fetch(`/postings/${id}/panel${new URL(list.dataset.list, location).search}`).catch(() => null);
+    if (mine !== asked) {
+        return false;
+    }
+    if (!answer || !answer.ok) {
+        location.assign(`/postings/${id}`);
+        return false;
+    }
+    open.innerHTML = await answer.text();
+    open.scrollTop = 0;
+    document.title = `${open.querySelector('[data-title]').dataset.title} - JobFinder`;
+    return true;
+};
+
+const addressOf = id => {
+    const address = new URL(list.dataset.list, location);
+    address.searchParams.set('job', id);
+    return address;
+};
+
+list.addEventListener('click', async event => {
+    const card = event.target.closest('a[data-job]');
+    if (!card || !twoColumns.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+    }
+    event.preventDefault();
+    const id = card.dataset.job;
+    if (new URL(location).searchParams.get('job') !== id) {
+        history.pushState(null, '', addressOf(id));
+    }
+    if (await show(id) && event.detail === 0) { // from the keyboard: the reader goes on in the ad
+        open.querySelector('h2').focus({preventScroll: true});
+    }
+});
+
+// The arrows go from one card to the other, Esc goes back from the ad to its card
+list.addEventListener('keydown', event => {
+    const all = cards();
+    const next = all.indexOf(document.activeElement) + {ArrowDown: 1, ArrowUp: -1}[event.key];
+    if (all.includes(document.activeElement) && all[next]) {
+        event.preventDefault();
+        all[next].focus();
+    }
+});
+open.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+        list.querySelector('[aria-current="true"]')?.focus();
+    }
+});
+
+addEventListener('popstate', () => {
+    const id = new URL(location).searchParams.get('job') ?? cards()[0]?.dataset.job;
+    if (id) {
+        show(id);
+    }
+});
+
+// The open ad, or the line to undo a "Hide", can be far down in the list: only the list scrolls, not the page
+const start = list.querySelector('.just-marked') ?? list.querySelector('[aria-current="true"]')?.closest('.card');
+if (start && start.offsetTop + start.offsetHeight > list.offsetTop + list.clientHeight) {
+    list.scrollTop = start.offsetTop - list.offsetTop - list.clientHeight / 3;
+}
+const linked = new URL(location).searchParams.get('job');
+if (linked && !twoColumns.matches) {
+    location.replace(`/postings/${linked}`);
+}

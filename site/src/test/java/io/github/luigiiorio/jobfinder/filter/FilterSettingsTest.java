@@ -1,245 +1,203 @@
 package io.github.luigiiorio.jobfinder.filter;
 
-import static io.github.luigiiorio.jobfinder.filter.FilterMode.OFF;
-import static io.github.luigiiorio.jobfinder.filter.FilterMode.STRICT;
-import static io.github.luigiiorio.jobfinder.filter.FilterMode.WEAK;
-import static io.github.luigiiorio.jobfinder.filter.FilterResult.Answer.NO;
-import static io.github.luigiiorio.jobfinder.filter.FilterResult.Answer.NOT_USED;
-import static io.github.luigiiorio.jobfinder.filter.FilterResult.Answer.UNKNOWN;
-import static io.github.luigiiorio.jobfinder.filter.FilterResult.Answer.YES;
+import static io.github.luigiiorio.jobfinder.filter.FilterSettings.Relocation.NOT_ONLY_RESIDENTS;
+import static io.github.luigiiorio.jobfinder.filter.FilterSettings.Relocation.OPEN_TO_RELOCATION;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
-import io.github.luigiiorio.jobfinder.filter.FilterResult.Answer;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings.Question;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings.Relocation;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
-/** What each filter says about a posting. */
+/** Which jobs each filter shows. One rule for all: who chooses something sees only the jobs that say it. */
 class FilterSettingsTest {
 
-    private final FilterSettings filters = new FilterSettings();
-
     @Test
-    void withoutChoicesNothingIsHidden() {
-        assertThat(check(silent())).hasSize(FilterName.values().length)
-                .allMatch(result -> result.answer() == NOT_USED && result.passes());
+    void withoutChoicesEveryJobIsShown() {
+        assertThat(passes(FilterSettings.NONE, place(null, List.of("DE")))).isTrue();
+        assertThat(FilterSettings.NONE.inUse()).isFalse();
     }
 
     @Test
     void aCountryAlsoFindsTheJobsOpenToTheWholeEu() {
-        filters.searchCountries(List.of("DE", "FR"));
+        FilterSettings filters = countries("DE", "FR");
 
-        assertThat(location(null, List.of("IT", "DE"))).isEqualTo(YES);
-        assertThat(location(WorkMode.REMOTE, List.of("EU"))).isEqualTo(YES);
-        assertThat(location(null, List.of("IT"))).isEqualTo(NO);
+        assertThat(passes(filters, place(null, List.of("IT", "DE")))).isTrue();
+        assertThat(passes(filters, place(WorkMode.REMOTE, List.of("EU")))).isTrue();
+        assertThat(passes(filters, place(null, List.of("IT")))).isFalse();
     }
 
     @Test
     void aCityFindsItsNameAndTheRemoteJobsOfItsCountryOrOfTheEu() {
-        filters.searchCities(List.of("Madrid", "Krakow"), STRICT);
+        FilterSettings filters = cities("Madrid", "Krakow");
 
-        assertThat(location(WorkMode.ONSITE, List.of("ES"), "Barcelona", "Madrid")).isEqualTo(YES);
-        assertThat(location(null, List.of("PL"), "Kraków")).isEqualTo(YES);
-        assertThat(location(WorkMode.REMOTE, List.of("ES"))).isEqualTo(YES);
-        assertThat(location(WorkMode.REMOTE, List.of("ES"), "Barcelona")).isEqualTo(YES);
-        assertThat(location(WorkMode.REMOTE, List.of("NL", "EU"), "Amsterdam")).isEqualTo(YES);
-        assertThat(location(WorkMode.REMOTE, List.of("DE"))).isEqualTo(NO);
-        assertThat(location(WorkMode.HYBRID, List.of("ES"), "Barcelona")).isEqualTo(NO);
-        assertThat(location(null, List.of("DE"))).isEqualTo(NO);
+        assertThat(passes(filters, place(WorkMode.ONSITE, List.of("ES"), "Barcelona", "Madrid"))).isTrue();
+        assertThat(passes(filters, place(null, List.of("PL"), "Kraków"))).isTrue();
+        assertThat(passes(filters, place(WorkMode.REMOTE, List.of("ES")))).isTrue();
+        assertThat(passes(filters, place(WorkMode.REMOTE, List.of("ES"), "Barcelona"))).isTrue();
+        assertThat(passes(filters, place(WorkMode.REMOTE, List.of("NL", "EU"), "Amsterdam"))).isTrue();
+        assertThat(passes(filters, place(WorkMode.REMOTE, List.of("DE")))).isFalse();
+        assertThat(passes(filters, place(WorkMode.HYBRID, List.of("ES"), "Barcelona"))).isFalse();
+    }
+
+    /** "Spain", in an office: it could be Madrid, but the ad does not say it. */
+    @Test
+    void aJobThatNamesOnlyTheCountryIsNotInTheCity() {
+        assertThat(passes(cities("Madrid"), place(WorkMode.HYBRID, List.of("ES")))).isFalse();
+        assertThat(passes(cities("Madrid"), place(null, List.of("ES")))).isFalse();
+        assertThat(passes(cities("Madrid"), place(null, List.of("EU")))).isFalse();
     }
 
     @Test
-    void aJobThatIsNotRemoteAndNamesOnlyTheCountryDependsOnTheMode() {
-        filters.searchCities(List.of("Madrid"), STRICT);
-        assertThat(location(WorkMode.HYBRID, List.of("ES"))).isEqualTo(UNKNOWN);
-        assertThat(location(null, List.of("ES"))).isEqualTo(UNKNOWN);
-        assertThat(location(null, List.of("EU"))).isEqualTo(UNKNOWN);
-        assertThat(result(FilterName.LOCATION, place(null, List.of("ES"))).passes()).isFalse();
-
-        filters.searchCities(List.of("Madrid"), WEAK);
-        assertThat(result(FilterName.LOCATION, place(null, List.of("ES"))).passes()).isTrue();
+    void countriesAndCitiesAreNeverMixedAndWhatIsNotAmongTheChoicesIsLeftOut() {
+        FilterSettings cities = new FilterSettings(Where.CITIES, List.of("DE"), List.of("Madrid", "Atlantis"), null, List.of("English", "Klingon"), null, null);
+        assertThat(cities.countries()).isEmpty();
+        assertThat(cities.cities()).containsExactly("Madrid");
+        assertThat(cities.languages()).containsExactly("English");
+        assertThat(new FilterSettings(Where.COUNTRIES, List.of("DE", "US"), List.of("Madrid"), null, null, null, null))
+                .isEqualTo(countries("DE"));
     }
 
     @Test
-    void countriesAndCitiesAreNeverMixed() {
-        filters.searchCities(List.of("Madrid"), WEAK);
-        filters.searchCountries(List.of("DE"));
-        assertThat(filters.getCities()).isEmpty();
+    void theLevelAlwaysCounts() {
+        FilterSettings filters = new FilterSettings(null, null, null, List.of(Seniority.JUNIOR, Seniority.MID), null, null, null);
 
-        filters.searchCities(List.of("Madrid"), WEAK);
-        assertThat(filters.getCountries()).isEmpty();
-        assertThatThrownBy(() -> filters.searchCities(List.of("Madrid"), OFF)).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @ParameterizedTest
-    @CsvSource({"2, 4, 1, NO", "2, 4, 2, YES", "2, 4, 4, YES", "2, 4, 5, NO", ", 3, 0, YES", ", 3, 4, NO", "3, , 9, YES",
-            "3, , 2, NO", ", 3, , UNKNOWN", ", , 9, NOT_USED"})
-    void theYearsAreARange(Integer min, Integer max, Integer asked, Answer expected) {
-        filters.filterYears(min, max, STRICT);
-
-        assertThat(result(FilterName.YEARS, experience(asked, null)).answer()).isEqualTo(expected);
-    }
-
-    @Test
-    void theMinimumCannotBeMoreThanTheMaximum() {
-        assertThatThrownBy(() -> filters.filterYears(5, 3, WEAK)).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    /** The years are a fact, the level is an estimate. */
-    @Test
-    void withAFilterOnTheYearsTheLevelCountsOnlyForTheAdsThatDoNotSayThem() {
-        filters.filterYears(null, 3, WEAK);
-        filters.filterLevels(List.of(Seniority.JUNIOR, Seniority.MID));
-
-        assertThat(check(experience(2, Seniority.SENIOR))).allMatch(FilterResult::passes);
-        assertThat(result(FilterName.LEVEL, experience(2, Seniority.SENIOR)).answer()).isEqualTo(NOT_USED);
-        assertThat(result(FilterName.LEVEL, experience(null, Seniority.SENIOR)).answer()).isEqualTo(NO);
-        assertThat(result(FilterName.LEVEL, experience(null, Seniority.MID)).answer()).isEqualTo(YES);
-    }
-
-    @Test
-    void anAdWithoutALevelIsShown() {
-        filters.filterLevels(List.of(Seniority.JUNIOR));
-
-        assertThat(result(FilterName.LEVEL, experience(null, null)).answer()).isEqualTo(UNKNOWN);
-        assertThat(result(FilterName.LEVEL, experience(null, null)).passes()).isTrue();
-    }
-
-    @Test
-    void withNoLevelChosenTheFilterIsOff() {
-        assertThat(result(FilterName.LEVEL, experience(null, Seniority.SENIOR)).answer()).isEqualTo(NOT_USED);
-    }
-
-    @Test
-    void withoutAFilterOnTheYearsTheLevelCountsForAllTheAds() {
-        filters.filterLevels(List.of(Seniority.JUNIOR));
-        assertThat(result(FilterName.LEVEL, experience(8, Seniority.SENIOR)).answer()).isEqualTo(NO); // no years chosen
-
-        filters.filterYears(null, 3, OFF);
-        assertThat(result(FilterName.LEVEL, experience(8, Seniority.SENIOR)).answer()).isEqualTo(NO);
-        assertThat(result(FilterName.LEVEL, experience(2, Seniority.JUNIOR)).answer()).isEqualTo(YES);
+        assertThat(passes(filters, experience(2, Seniority.MID))).isTrue();
+        assertThat(passes(filters, experience(2, Seniority.SENIOR))).isFalse(); // whatever the years say
+        assertThat(passes(filters, experience(null, null))).isFalse();
     }
 
     @Test
     void theUserMustSpeakAllTheLanguagesOfTheAd() {
-        filters.filterLanguages(List.of("English", "Italian"));
-
-        assertThat(result(FilterName.LANGUAGES, languages("English")).answer()).isEqualTo(YES);
-        assertThat(result(FilterName.LANGUAGES, languages("English", "Polish")).answer()).isEqualTo(NO);
-    }
-
-    @Test
-    void withNoLanguagesChosenTheFilterIsOff() {
-        assertThat(result(FilterName.LANGUAGES, languages("Polish")).answer()).isEqualTo(NOT_USED);
-        assertThat(result(FilterName.LANGUAGES, languages("Polish")).passes()).isTrue();
-    }
-
-    @Test
-    void anAdWithoutALanguageIsShown() {
-        filters.filterLanguages(List.of("English"));
-
-        assertThat(result(FilterName.LANGUAGES, languages()).answer()).isEqualTo(UNKNOWN);
-        assertThat(result(FilterName.LANGUAGES, languages()).passes()).isTrue();
-    }
-
-    @Test
-    void anAdThatAlsoAsksForGermanIsHiddenToWhoSpeaksOnlyEnglish() {
-        filters.filterLanguages(List.of("English"));
-        assertThat(result(FilterName.LANGUAGES, languages("German", "English")).passes()).isFalse();
+        assertThat(passes(languages("English", "Italian"), asks("English"))).isTrue();
+        assertThat(passes(languages("English", "Italian"), asks("English", "Polish"))).isFalse();
+        assertThat(passes(languages("English"), asks())).isFalse(); // the ad does not say it
     }
 
     @Test
     void whereTheAdGivesAChoiceOneLanguageIsEnough() {
-        Analysis choice = says(Origin.Source.STATED, "Fluent in English or German", "English", "German");
-        Analysis both = says(Origin.Source.STATED, "Polish, and English or German", "Polish", "English", "German");
-        filters.filterLanguages(List.of("English"));
-        assertThat(result(FilterName.LANGUAGES, choice).answer()).isEqualTo(YES);
-        assertThat(result(FilterName.LANGUAGES, both).answer()).isEqualTo(NO);
+        Analysis choice = says("Fluent in English or German", "English", "German");
+        Analysis both = says("Polish, and English or German", "Polish", "English", "German");
 
-        filters.filterLanguages(List.of("Polish", "German"));
-        assertThat(result(FilterName.LANGUAGES, both).answer()).isEqualTo(YES);
-        filters.filterLanguages(List.of("Polish"));
-        assertThat(result(FilterName.LANGUAGES, choice).answer()).isEqualTo(NO);
-        assertThat(result(FilterName.LANGUAGES, both).answer()).isEqualTo(NO);
+        assertThat(passes(languages("English"), choice)).isTrue();
+        assertThat(passes(languages("English"), both)).isFalse();
+        assertThat(passes(languages("Polish", "German"), both)).isTrue();
+        assertThat(passes(languages("Polish"), choice)).isFalse();
+        assertThat(passes(languages("Polish"), both)).isFalse();
     }
 
     @Test
-    void anInferredLanguageCountsLikeAStatedOne() {
-        filters.filterLanguages(List.of("English"));
+    void theWorkMode() {
+        FilterSettings filters = new FilterSettings(null, null, null, null, null, List.of(WorkMode.REMOTE, WorkMode.HYBRID), null);
 
-        assertThat(result(FilterName.LANGUAGES, says(Origin.Source.INFERRED, "The ad is written in English.", "English")).passes()).isTrue();
-    }
-
-    private static Analysis says(Origin.Source source, String evidence, String... languages) {
-        Analysis analysis = new Analysis(mock(JobPosting.class));
-        analysis.update(new Facts(true, List.of("DE"), List.of(), null, null, List.of(languages), null, null, null, List.of(),
-                Map.of(Fact.LANGUAGES, new Origin(source, evidence))), "claude-opus-5-6", Instant.EPOCH);
-        return analysis;
+        assertThat(passes(filters, place(WorkMode.HYBRID, List.of("DE")))).isTrue();
+        assertThat(passes(filters, place(WorkMode.ONSITE, List.of("DE")))).isFalse();
+        assertThat(passes(filters, place(null, List.of("DE")))).isFalse();
     }
 
     @Test
-    void relocationRejectsTheAdsThatAskToLiveThereAlready() {
-        assertThat(result(FilterName.RELOCATION, residence(true)).passes()).isTrue(); // off at the start
+    void relocationCanHideWhatIsNotPossibleOrShowOnlyWhatIs() {
+        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence(true))).isFalse();
+        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence(null))).isTrue(); // hides only the jobs that say it
+        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence(false))).isTrue();
 
-        filters.filterRelocation(WEAK);
-        assertThat(result(FilterName.RELOCATION, residence(true)).answer()).isEqualTo(NO);
-        assertThat(result(FilterName.RELOCATION, residence(false)).answer()).isEqualTo(YES);
-        assertThat(result(FilterName.RELOCATION, residence(null)).passes()).isTrue();
-
-        filters.filterRelocation(STRICT);
-        assertThat(result(FilterName.RELOCATION, residence(null)).passes()).isFalse();
+        for (FilterSettings filters : List.of(relocation(OPEN_TO_RELOCATION), relocation(NOT_ONLY_RESIDENTS, OPEN_TO_RELOCATION))) {
+            assertThat(passes(filters, residence(true))).isFalse();
+            assertThat(passes(filters, residence(null))).isFalse();
+            assertThat(passes(filters, residence(false))).isTrue();
+        }
     }
 
-    private Answer location(WorkMode workMode, List<String> countries, String... cities) {
-        return result(FilterName.LOCATION, place(workMode, countries, cities)).answer();
+    /** The page says how many jobs are left out only for this: a wrong answer is another thing. */
+    @Test
+    void whatTheAdDoesNotSayIsNotAWrongAnswer() {
+        FilterSettings all = new FilterSettings(Where.CITIES, null, List.of("Berlin"), List.of(Seniority.JUNIOR), List.of("English"),
+                List.of(WorkMode.REMOTE), List.of(OPEN_TO_RELOCATION));
+
+        assertThat(unanswered(all, place(null, List.of("DE")))).contains(Set.of(Question.values()));
+        assertThat(unanswered(all, place(WorkMode.HYBRID, List.of("DE")))).isEmpty(); // it says another work mode
+        assertThat(unanswered(all, experience(1, Seniority.SENIOR))).isEmpty();
+        assertThat(unanswered(cities("Berlin"), place(WorkMode.ONSITE, List.of("DE")))).contains(Set.of(Question.CITY));
+        assertThat(unanswered(cities("Berlin"), place(WorkMode.ONSITE, List.of("DE"), "Munich"))).isEmpty();
+        assertThat(unanswered(cities("Berlin"), place(WorkMode.ONSITE, List.of("ES")))).isEmpty();
+        assertThat(unanswered(relocation(NOT_ONLY_RESIDENTS), residence(null))).contains(Set.of());
+
+        assertThat(Question.inWords(Set.of(Question.WORK_MODE))).isEqualTo("the work mode");
+        assertThat(Question.inWords(Set.of(Question.WORK_MODE, Question.LEVEL, Question.CITY))).isEqualTo("the city, the level or the work mode");
     }
 
-    private FilterResult result(FilterName filter, Analysis analysis) {
-        return check(analysis).get(filter.ordinal());
+    @Test
+    void theButtonsSayWhatIsChosenInAFewWords() {
+        assertThat(FilterSettings.NONE.placesInWords()).isEqualTo("All countries");
+        assertThat(countries("DE", "FR").placesInWords()).isEqualTo("Germany, France");
+        assertThat(cities("Berlin", "Munich", "Madrid").placesInWords()).isEqualTo("Berlin +2");
+        assertThat(FilterSettings.NONE.languagesInWords()).isEqualTo("Any");
+        assertThat(languages("English").languagesInWords()).isEqualTo("English");
+        assertThat(relocation(OPEN_TO_RELOCATION).relocationInWords()).isEqualTo("Open to relocation");
     }
 
-    private List<FilterResult> check(Analysis analysis) {
-        return filters.check(analysis, analysis.getWorkMode());
+    private static Optional<Set<Question>> unanswered(FilterSettings filters, Analysis analysis) {
+        return filters.unanswered(analysis, analysis.getWorkMode(), analysis.getSeniority());
     }
 
-    private static Analysis silent() {
-        return place(null, List.of("DE"));
+    private static boolean passes(FilterSettings filters, Analysis analysis) {
+        return unanswered(filters, analysis).equals(Optional.of(Set.of()));
+    }
+
+    private static FilterSettings countries(String... codes) {
+        return new FilterSettings(Where.COUNTRIES, List.of(codes), null, null, null, null, null);
+    }
+
+    private static FilterSettings cities(String... cities) {
+        return new FilterSettings(Where.CITIES, null, List.of(cities), null, null, null, null);
+    }
+
+    private static FilterSettings languages(String... languages) {
+        return new FilterSettings(null, null, null, null, List.of(languages), null, null);
+    }
+
+    private static FilterSettings relocation(Relocation... chosen) {
+        return new FilterSettings(null, null, null, null, null, null, List.of(chosen));
     }
 
     private static Analysis place(WorkMode workMode, List<String> countries, String... cities) {
-        return analysis(countries, List.of(cities), null, null, List.of(), null, workMode);
+        return analysis(new Facts(true, countries, List.of(cities), null, null, List.of(), null, workMode, null, List.of(), Map.of()));
     }
 
     private static Analysis experience(Integer years, Seniority level) {
-        return analysis(List.of("DE"), List.of(), years, level, List.of(), null, null);
+        return analysis(new Facts(true, List.of("DE"), List.of(), years, level, List.of(), null, null, null, List.of(), Map.of()));
     }
 
-    private static Analysis languages(String... languages) {
-        return analysis(List.of("DE"), List.of(), null, null, List.of(languages), null, null);
+    private static Analysis asks(String... languages) {
+        return analysis(new Facts(true, List.of("DE"), List.of(), null, null, List.of(languages), null, null, null, List.of(), Map.of()));
+    }
+
+    private static Analysis says(String sentence, String... languages) {
+        return analysis(new Facts(true, List.of("DE"), List.of(), null, null, List.of(languages), null, null, null, List.of(),
+                Map.of(Fact.LANGUAGES, new Origin(Origin.Source.STATED, sentence))));
     }
 
     private static Analysis residence(Boolean required) {
-        return analysis(List.of("DE"), List.of(), null, null, List.of(), required, null);
+        return analysis(new Facts(true, List.of("DE"), List.of(), null, null, List.of(), required, null, null, List.of(), Map.of()));
     }
 
-    private static Analysis analysis(List<String> countries, List<String> cities, Integer years, Seniority level,
-                                     List<String> languages, Boolean residence, WorkMode workMode) {
+    private static Analysis analysis(Facts facts) {
         Analysis analysis = new Analysis(mock(JobPosting.class));
-        analysis.update(new Facts(true, countries, cities, years, level, languages, residence, workMode, null, List.of(),
-                Map.of()), "claude-opus-5-6", Instant.EPOCH);
+        analysis.update(facts, "claude-opus-5-6", Instant.EPOCH);
         return analysis;
     }
 }

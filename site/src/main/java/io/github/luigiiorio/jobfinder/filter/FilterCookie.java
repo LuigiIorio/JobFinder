@@ -6,6 +6,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 
+import io.github.luigiiorio.jobfinder.filter.FilterSettings.Relocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseCookie;
@@ -33,11 +34,11 @@ class FilterCookie {
 
     /** @param value null if the browser has no filters. Without filters, or with broken ones, the visitor starts from the beginning */
     FilterSettings read(String value) {
-        return readable(value).map(FilterForm::toSettings).orElseGet(FilterSettings::new);
+        return readable(value).orElse(FilterSettings.NONE);
     }
 
     /** Empty if there are no filters, or if they cannot be used. */
-    Optional<FilterForm> readable(String value) {
+    Optional<FilterSettings> readable(String value) {
         if (value == null) {
             return Optional.empty();
         }
@@ -50,38 +51,44 @@ class FilterCookie {
     }
 
     FilterSettings fromJson(String json) {
-        return parse(json).map(FilterForm::toSettings).orElseGet(FilterSettings::new);
+        return parse(json).orElse(FilterSettings.NONE);
     }
 
-    String toJson(FilterForm filters) {
+    String toJson(FilterSettings filters) {
         return jsonMapper.writeValueAsString(filters);
     }
 
-    private Optional<FilterForm> parse(String json) {
+    private Optional<FilterSettings> parse(String json) {
         try {
-            FilterForm form = jsonMapper.readValue(json, FilterForm.class);
+            FilterSettings filters = jsonMapper.readValue(json, FilterSettings.class);
             JsonNode saved = jsonMapper.readTree(json);
             if (wasOff(saved, "levelMode")) {
-                form = form.withLevels(List.of());
+                filters = filters.withLevels(List.of());
             }
             if (wasOff(saved, "languagesMode")) {
-                form = form.withLanguages(List.of());
+                filters = filters.withLanguages(List.of());
             }
-            form.toSettings(); // the values can be readable and still make no sense together
-            return Optional.of(form);
+            return Optional.of(switch (saved.path("relocationMode").asString("")) {
+                case "WEAK" -> filters.withRelocation(List.of(Relocation.NOT_ONLY_RESIDENTS));
+                case "STRICT" -> filters.withRelocation(List.of(Relocation.OPEN_TO_RELOCATION));
+                default -> filters;
+            });
         } catch (RuntimeException e) {
             log.info("Filters of a visitor not readable, starting without: {}", e.toString());
             return Optional.empty();
         }
     }
 
-    /** Level and languages had a mode until the end of 2026, and a browser keeps its filters for a year: in 2028 this can go. */
+    /**
+     * Until the end of 2026 the filters had modes, and there was one on the years. A browser keeps its filters for a year, so in 2028
+     * everything about the modes can go. What has no meaning any more, like the years, is ignored.
+     */
     private static boolean wasOff(JsonNode saved, String mode) {
         return saved.path(mode).asString("").equals("OFF");
     }
 
     /** @param secure true if the site is on https: then the browser never sends the cookie without encryption */
-    ResponseCookie write(FilterForm filters, boolean secure) {
+    ResponseCookie write(FilterSettings filters, boolean secure) {
         String value = Base64.getUrlEncoder().withoutPadding().encodeToString(toJson(filters).getBytes(StandardCharsets.UTF_8));
         return ResponseCookie.from(NAME, value).path("/").maxAge(KEPT_FOR).httpOnly(true).sameSite("Lax").secure(secure).build();
     }

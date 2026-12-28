@@ -110,15 +110,13 @@ It is linked at the top of every page ("How it works").
 At the top, as long as the app is in beta: a "Beta" label and one line that says it openly:
 "New jobs are collected every day, but for now they wait to be read, so you do not see them yet."
 The label is there while the automatic reading is off. With the three services it has its own setting in the site (jobfinder.beta): to change by hand when the automatic reading (jobfinder.analysis.automatic, in the reading) is turned on.
-What it says, in this order:
-1. Where the jobs come from: directly from the job pages of the companies, not from other job sites. Only developer jobs, only in the
-   countries where an EU citizen needs no visa.
-2. How often they are updated: every day at 07:00 and 19:00 (Berlin). New jobs are added, closed ones disappear. What "Checked today" means (R11).
-3. What the AI does: it reads each ad once and takes out the facts (years, level, programming language, languages, place...). The sentence of the ad, "Estimated by AI" and "Not stated".
-4. What the AI can get wrong, said openly: the level is an estimate, and the same ad can be read as mid or as senior; an ad that contradicts
-   itself can be misread. So every answer shows where it comes from, and the whole ad is under it.
-5. How the filters work: the one rule, then one line for each of the five filters, with an example.
-6. Apply and hide (R6).
+It speaks to who looks for a job, not to a technical person, and it can be read in about a minute. What it says, in this order:
+1. The three promises: "One place", "Filters that work", "No surprises".
+2. Why these filters are different, the most important part: for each filter what other sites do and what we do, with a short example. No other site is named.
+   Then the one rule: I see only the jobs that say what I chose, and the others are one click away.
+3. Where the jobs come from, when we check them, and what an orange date means (R11).
+4. What the AI can get wrong, said openly: the sentence of the ad, "Estimated by AI" and "Not stated".
+5. Apply and hide (R6).
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
 The times of the updates and the Beta label are read from the settings, so they cannot be wrong. The rest is text, to change by hand.

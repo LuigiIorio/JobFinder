@@ -222,6 +222,7 @@ button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; col
 .pair p + p { background: color-mix(in srgb, var(--link) 11%, var(--card)); color: var(--text); font-weight: 600; }
 .pair p + p span { color: var(--link); }
 .pair small { grid-column: 2 / -1; }
+.pair:has(+ p) { border-bottom: 1px solid var(--line); margin-bottom: .9rem; }
 
 /* An ad: one block, next to the list or on a page of its own */
 .ad { padding: 1.25rem 1.6rem 1.5rem; }

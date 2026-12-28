@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <th:block th:replace="~{head :: tags('How JobFinder works - JobFinder', 'Where the jobs come from, what the AI reads in each ad, what it can get wrong and how the filters work.')}"></th:block>
+    <th:block th:replace="~{head :: tags('How JobFinder works - JobFinder', 'Why these filters are different, where the jobs come from and what the AI can get wrong.')}"></th:block>
 </head>
 <body>
 <nav th:replace="~{top :: links('/how-jobfinder-works')}"></nav>
@@ -42,72 +42,27 @@
             <p><span>Other sites</span> Often nothing.</p>
             <p><span>Here</span> You can hide the jobs that want people who already live there.</p>
         </div>
+        <p>Choose something, and you see only the jobs that say it. The ones that don't say it are one click away, above the list.</p>
     </section>
 
     <section>
         <h2>Where the jobs come from</h2>
-        <p>Straight from the companies' own job pages, not from other job sites.</p>
-        <p>Only developer jobs, only where an EU citizen needs no visa: the EU, Norway, Iceland, Liechtenstein and Switzerland.</p>
+        <p>Straight from the companies' own pages. Only developer jobs, only in European countries where an EU citizen needs no visa.</p>
+        <p>We check them every day at <span th:text="${syncTimes}">07:00 and 19:00</span> (Berlin).
+            A date in <span class="fresh late">orange</span>? We couldn't open the company's page, so the job may be closed.</p>
     </section>
 
     <section>
-        <h2>How often they are updated</h2>
-        <p>Every day at <span th:text="${syncTimes}">07:00 and 19:00</span> (Berlin). New jobs are added, closed ones disappear.</p>
-        <p><span class="fresh">Checked today</span>: today the job was still on the company's page.</p>
-        <p><span class="fresh late">Checked yesterday</span>, in orange: we could not open the company's page the last time, so the job may be closed.</p>
+        <h2>Can the AI be wrong?</h2>
+        <p>Yes, sometimes. So under each answer you read the sentence of the ad.</p>
+        <p><strong>Estimated by AI</strong>: the ad doesn't say it clearly, so you read why the AI thinks so. The level is always like this.<br>
+            <strong>Not stated</strong>: the ad doesn't say it.</p>
     </section>
-
-    <section>
-        <h2>What the AI does</h2>
-        <p>It reads each ad once and takes out the facts: years, level, languages, place and more.</p>
-        <ul>
-            <li>"2+ years with Java" is 2+ years. Under the answer you read the sentence of the ad.</li>
-            <li>"You will lead the team" is senior, but the ad does not say the word: you read <strong>Estimated by AI</strong>, and why.</li>
-            <li><strong>Not stated</strong>: the ad does not say it, and the AI does not guess.</li>
-        </ul>
-    </section>
-
-    <section>
-        <h2>What the AI can get wrong</h2>
-        <ul>
-            <li>The level is an estimate: the same ad can be read as mid or as senior.</li>
-            <li>An ad that contradicts itself can be misread: one said Paris at the top and London in the text.</li>
-        </ul>
-        <p>So every answer has the sentence it comes from, and under it there is the whole ad.</p>
-    </section>
-
-    <section>
-        <h2>How the filters work</h2>
-        <p>One rule for all: <strong>if you choose something, you see only the jobs that say it</strong>. If you choose nothing, you see them all.
-            Above the list you read how many other jobs don't say it, and you can add them at the end.</p>
-        <ul>
-            <li><strong>Where</strong>: some countries, or some cities. A job open to the whole EU is in every EU country.
-                With Madrid you also see the remote jobs you can do from Spain. A job in an office that says only "Spain" is not there: it could be in Barcelona.</li>
-            <li><strong>Level</strong>: ask for junior, and you see the jobs that are for juniors. The level is an estimate of the AI.</li>
-            <li><strong>Languages I speak</strong>: you see the jobs for which they are enough. "English and German": you need both.
-                "English or German": one is enough. If the ad does not ask for a language, the AI takes the one it is written in.</li>
-            <li><strong>Work mode</strong>: remote, hybrid or office.</li>
-            <li><strong>Relocation</strong>: "Only jobs open to relocation" shows the jobs that say it. "Hide jobs for people already living there" is
-                the only choice that hides instead: the jobs that say nothing about it stay.</li>
-        </ul>
-        <p>Your filters are saved only in your browser<span th:if="${visitor.loginPossible}">, or in your account if you log in</span>.</p>
-    </section>
-
 
     <section>
         <h2>Apply and hide</h2>
-        <p><strong>Apply</strong> opens the original ad: you send your application there, not here. You do not need an account.</p>
-        <th:block th:if="${visitor.loginPossible}">
-            <p>With a login you also keep track of your jobs:</p>
-            <ul>
-                <li><strong>Apply</strong> also marks the job as applied, and it goes from the list to "My jobs". We only know that you opened the ad:
-                    if you did not apply, click "Undo".</li>
-                <li><strong>Hide</strong>: you do not want it. It never comes back in the list.</li>
-                <li>"Original ad" opens the ad without marking it.</li>
-                <li>A job in many places is one card. Open its places to apply to the one you want.
-                    "Hide all" hides all the places you see there, with one click.</li>
-            </ul>
-        </th:block>
+        <p><strong>Apply</strong> opens the original ad. You don't need an account.</p>
+        <p th:if="${visitor.loginPossible}">If you log in, the jobs you apply to go to "My jobs", and the ones you <strong>hide</strong> never come back.</p>
     </section>
 </main>
 <footer th:replace="~{top :: bottom}"></footer>

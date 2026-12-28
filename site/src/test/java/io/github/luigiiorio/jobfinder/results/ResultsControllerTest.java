@@ -299,7 +299,7 @@ class ResultsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("Beta", "the AI has not read them all yet", "One place", "Filters that work", "No surprises",
                         "id=\"filters\"", "Why these filters are different", "Level", "Languages I speak", "Work mode", "Relocation", "07:00 and 19:00",
-                        "Estimated by AI", "Not stated", "Where", "Level", "Languages", "Work mode", "Relocation")));
+                        "Can the AI be wrong?", "Estimated by AI", "Not stated", "Apply and hide")));
     }
 
     @Test

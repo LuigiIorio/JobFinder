@@ -7,6 +7,7 @@
     <meta name="robots" content="noindex">
     <title th:text="|${page.card.title} - JobFinder|">JobFinder</title>
     <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <script th:src="@{/apply.js}" defer></script>
 </head>
 <body>
 <header>
@@ -18,6 +19,14 @@
     <p class="warning" th:if="${page.closed}">This job is no longer on the company site.</p>
     <p class="warning" th:if="${page.card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
         The table is about the old one.</p>
+
+    <div class="actions">
+        <p class="done" th:if="${page.mark != null}"><span th:text="${page.mark.status.name() == 'HIDDEN' ? 'Hidden' : 'Marked as applied'}">Marked as applied</span>
+            on <span th:text="${page.mark.markedOn}">28 Dec 2026</span><span th:if="${page.mark.status.name() != 'HIDDEN'}">. Did not apply?</span></p>
+        <th:block th:if="${page.similar != null}"><p th:replace="~{marks :: similar(${page.similar})}"></p></th:block>
+        <th:block th:if="${page.mark == null or page.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${page.card.id}, ${page.closed ? null : page.card.url}, 'POSTING', null, ${page.mark == null})}"></div></th:block>
+        <th:block th:if="${page.mark != null}"><form th:replace="~{marks :: undo(${page.card.id}, 'POSTING', null)}"></form></th:block>
+    </div>
 
     <section>
         <h2>How it matches your filters</h2>
@@ -61,5 +70,6 @@
         <div th:utext="${page.text}">Text of the ad, already made safe</div>
     </section>
 </main>
+<footer th:replace="~{top :: bottom}"></footer>
 </body>
 </html>

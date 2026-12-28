@@ -34,6 +34,24 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 
 After that, every push to main with green tests goes online on its own. If the new version does not start, the old one stays.
 
+## Login with Google and GitHub
+
+The site asks Google and GitHub who the user is, so each of them must know the site. One app for each, registered by hand by the owner:
+
+| | Address to write there | Asked permissions |
+|---|---|---|
+| Google (Web application client) | `https://jobfinderfordevs.com/login/oauth2/code/google` | openid, email, profile |
+| GitHub (OAuth app) | `https://jobfinderfordevs.com/login/oauth2/code/github` | user:email |
+
+1. (me) `powershell -ExecutionPolicy Bypass -File infra\save-login-keys.ps1`: asks for the four keys without showing them, tries them, and saves them only if they work.
+   Run again, it replaces them and restarts the app.
+2. `infra/deploy-app.sh`: gives the keys to the app. It stops if one is missing, because the new copy would not start.
+
+Without the keys there is no login and no "Hide", and "Apply" only opens the ad. The rest of the site works.
+
+To try it on a PC: `powershell -ExecutionPolicy Bypass -File infra\try-login.ps1` opens the site on `http://localhost:8081` with made-up ads, a fake Google and a
+fake GitHub, and a database of its own. With `-RealKeys` it uses the real ones, with keys made for `http://localhost:8081/login/oauth2/code/google` and `/github`.
+
 ## What it costs
 
 730 hours a month, one copy of the app, prices of 27 December 2026 without VAT:

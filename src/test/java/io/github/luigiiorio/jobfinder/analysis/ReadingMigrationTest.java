@@ -13,7 +13,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
-/** What was already read, and paid, before V19 must be in the list of the reading with its facts: otherwise it is paid again. */
+/** What was already read, and paid, before V20 must be in the list of the reading with its facts: otherwise it is paid again. */
 class ReadingMigrationTest {
 
     @Test
@@ -23,7 +23,7 @@ class ReadingMigrationTest {
             DriverManagerDataSource dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(),
                     postgres.getPassword());
             JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-            Flyway.configure().dataSource(dataSource).target("18").load().migrate();
+            Flyway.configure().dataSource(dataSource).target("19").load().migrate();
             Long read = posting(jdbc, "read", "DONE", 0);
             Long failed = posting(jdbc, "failed", "FAILED", 3);
             posting(jdbc, "never tried", "WAITING", 0);
@@ -34,7 +34,7 @@ class ReadingMigrationTest {
                     RETURNING id""", Long.class, read);
             jdbc.update("INSERT INTO analysis_origin (analysis_id, fact, source, evidence) VALUES (?, 'PLACE', 'STATED', 'Berlin')", analysis);
 
-            Flyway.configure().dataSource(dataSource).target("19").load().migrate();
+            Flyway.configure().dataSource(dataSource).target("20").load().migrate();
 
             assertThat(jdbc.queryForList("SELECT posting_id FROM reading ORDER BY posting_id", Long.class)).containsExactly(read, failed);
             assertThat(jdbc.queryForMap("SELECT status, attempts, facts FROM reading WHERE posting_id = ?", failed))

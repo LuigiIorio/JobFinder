@@ -6,6 +6,12 @@ export AWS_PROFILE="${AWS_PROFILE:-jobfinder}" AWS_REGION="${AWS_REGION:-eu-nort
 export MSYS_NO_PATHCONV=1 # Git Bash on Windows would turn names such as /jobfinder/app into folders of the PC
 cd "$(dirname "$0")"
 
+# Without the keys of the login the new copy would not start
+keys=$(aws ssm describe-parameters --query 'Parameters[].Name' --output text)
+for key in google-client-id google-client-secret github-client-id github-client-secret; do
+  grep -qw "/jobfinder/$key" <<< "$keys" || { echo "/jobfinder/$key is missing: run infra/save-login-keys.ps1 first" >&2; exit 1; }
+done
+
 # GitHub changes the version without telling CloudFormation, so the version now online must be passed again:
 # otherwise this update would bring back an old one
 task=$(aws ecs describe-services --cluster jobfinder --services jobfinder \

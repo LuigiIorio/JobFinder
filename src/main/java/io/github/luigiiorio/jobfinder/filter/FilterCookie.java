@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,42 +14,64 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The filters of one visitor, kept in their browser. The browser sends them with every page it asks for,
- * so the app remembers nothing about its visitors, and any copy of the app can answer.
+ * The filters of a visitor without a login, kept in their browser. The browser sends them with every page it asks for,
+ * so any copy of the app can answer. The filters of an account are the same JSON, saved in the database.
  */
 @Component
-public class FilterCookie {
+class FilterCookie {
 
-    public static final String NAME = "filters";
+    static final String NAME = "filters";
 
     private static final Logger log = LoggerFactory.getLogger(FilterCookie.class);
     private static final Duration KEPT_FOR = Duration.ofDays(365);
 
     private final JsonMapper jsonMapper;
 
-    public FilterCookie(JsonMapper jsonMapper) {
+    FilterCookie(JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
     }
 
     /** @param value null if the browser has no filters. Without filters, or with broken ones, the visitor starts from the beginning */
-    public FilterSettings read(String value) {
+    FilterSettings read(String value) {
+        return readable(value).map(FilterForm::toSettings).orElseGet(FilterSettings::new);
+    }
+
+    /** Empty if there are no filters, or if they cannot be used. */
+    Optional<FilterForm> readable(String value) {
         if (value == null) {
-            return new FilterSettings();
+            return Optional.empty();
         }
         try {
-            String json = new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
-            FilterSettings filters = jsonMapper.readValue(json, FilterForm.class).toSettings();
+            return parse(new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8));
+        } catch (IllegalArgumentException e) {
+            log.info("Filters of a visitor not readable, starting without: {}", e.toString());
+            return Optional.empty();
+        }
+    }
+
+    FilterSettings fromJson(String json) {
+        return parse(json).map(FilterForm::toSettings).orElseGet(FilterSettings::new);
+    }
+
+    String toJson(FilterForm filters) {
+        return jsonMapper.writeValueAsString(filters);
+    }
+
+    private Optional<FilterForm> parse(String json) {
+        try {
+            FilterForm form = jsonMapper.readValue(json, FilterForm.class);
             JsonNode saved = jsonMapper.readTree(json);
             if (wasOff(saved, "levelMode")) {
-                filters.filterLevels(List.of());
+                form = form.withLevels(List.of());
             }
             if (wasOff(saved, "languagesMode")) {
-                filters.filterLanguages(List.of());
+                form = form.withLanguages(List.of());
             }
-            return filters;
+            form.toSettings(); // the values can be readable and still make no sense together
+            return Optional.of(form);
         } catch (RuntimeException e) {
             log.info("Filters of a visitor not readable, starting without: {}", e.toString());
-            return new FilterSettings();
+            return Optional.empty();
         }
     }
 
@@ -59,8 +82,7 @@ public class FilterCookie {
 
     /** @param secure true if the site is on https: then the browser never sends the cookie without encryption */
     ResponseCookie write(FilterForm filters, boolean secure) {
-        String json = jsonMapper.writeValueAsString(filters);
-        String value = Base64.getUrlEncoder().withoutPadding().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+        String value = Base64.getUrlEncoder().withoutPadding().encodeToString(toJson(filters).getBytes(StandardCharsets.UTF_8));
         return ResponseCookie.from(NAME, value).path("/").maxAge(KEPT_FOR).httpOnly(true).sameSite("Lax").secure(secure).build();
     }
 }

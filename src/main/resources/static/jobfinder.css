@@ -10,6 +10,7 @@
     --control: #bcc6d1;
     --active: #ffffff;
     --good: #1a7043;
+    --danger: #b3261e;
     --warn: #8a5200;
     --warn-back: #fff3da;
     --shadow: 0 1px 2px rgb(23 32 43 / .06);
@@ -28,6 +29,7 @@
         --control: #465463;
         --active: #3d4a59;
         --good: #74cf9d;
+        --danger: #ff9c94;
         --warn: #f0bd6a;
         --warn-back: #3a2d14;
         --shadow: none;
@@ -190,6 +192,8 @@ td small { margin-top: .15rem; }
 
 .contacts { margin: 1rem 0 0; padding: 0; list-style: none; }
 .contacts li { display: grid; grid-template-columns: 6rem 1fr; align-items: center; border-top: 1px solid var(--line); color: var(--muted); }
+.contacts li > span { padding: .7rem 0; color: var(--text); overflow-wrap: anywhere; }
+.contacts + form { margin-top: .5rem; }
 .contacts a { justify-self: start; padding: .7rem 0; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
 .contacts a:hover { text-decoration: underline; }
 
@@ -202,6 +206,49 @@ td small { margin-top: .15rem; }
 .ad > div li > p { margin: 0; }
 .ad > div > :first-child { margin-top: 0; }
 
+/* ---------- Login and marked jobs ---------- */
+
+.top .last { margin-left: auto; }
+.bottom { max-width: var(--width); margin: 0 auto; padding: 0 1rem 2rem; font-size: .85rem; }
+.bottom a { color: var(--muted); }
+
+/* A button that does not shout: there are two on every card */
+.quiet { display: inline-flex; align-items: center; }
+a.quiet { border: 1px solid; border-radius: 8px; text-decoration: none; }
+:is(a, button).quiet { min-height: 2rem; padding: .25rem .85rem; border-color: var(--control); background: none; color: var(--text); font-size: .85rem; font-weight: 500; }
+:is(a, button).quiet:hover { border-color: var(--link); color: var(--link); filter: none; }
+button.danger { border-color: var(--danger); background: var(--danger); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.4rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font-weight: 600; text-decoration: none; }
+.button:hover { border-color: var(--link); color: var(--link); }
+.logins { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.mark { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.mark > small { flex-basis: 100%; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.actions p { margin: 0; font-size: .9rem; }
+article > .actions { margin-top: .85rem; }
+.posting > .actions { margin-bottom: .75rem; }
+.similar { padding: .3rem .75rem; border-radius: 8px; background: var(--warn-back); color: var(--warn); }
+.similar a { color: inherit; }
+.done { color: var(--good); font-weight: 600; }
+
+/* The job just marked: one line where its card was. The page opens there, with some of the list still visible above */
+article, .just-marked { scroll-margin-top: 30vh; }
+.just-marked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; padding: .6rem 1.35rem; border: 1px dashed var(--control); border-radius: 12px; color: var(--muted); font-size: .9rem; }
+.just-marked p { margin: 0; }
+.just-marked strong { color: var(--text); font-weight: 600; }
+
+.marked { margin: 0; padding: 0; list-style: none; }
+.marked li { display: flex; align-items: center; gap: .5rem; padding: .7rem 0; border-top: 1px solid var(--line); }
+.marked li > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.marked li > div > a { font-weight: 500; text-decoration: none; }
+.marked li > div > a:hover { text-decoration: underline; }
+.marked .closed { color: var(--warn); }
+
+.confirm summary { width: fit-content; padding: .4rem 1rem; border: 1px solid var(--danger); border-radius: 8px; color: var(--danger); font-size: .9rem; font-weight: 600; list-style: none; cursor: pointer; }
+.confirm summary::-webkit-details-marker { display: none; }
+.confirm form { margin-top: .85rem; }
+
 /* ---------- Computer: dates and link in a column on the right, so the cards are shorter ---------- */
 @media (min-width: 40.01rem) {
     article { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5rem; }
@@ -210,9 +257,10 @@ td small { margin-top: .15rem; }
     article > .where { grid-row: 3; }
     article > dl { grid-row: 4; }
     article > .stack { grid-row: 5; }
-    article > footer { grid-row: 2 / span 4; grid-column: 2; flex-flow: column; align-items: flex-end; gap: .3rem; }
+    article > .actions { grid-row: 6; }
+    article > footer { grid-row: 2 / span 5; grid-column: 2; flex-flow: column; align-items: flex-end; gap: .3rem; }
     article > footer a { margin-top: auto; }
-    article > .stack, article > dl:nth-last-child(2) { margin-bottom: 0; }
+    article > .stack, article:not(:has(> .stack)) > dl { margin-bottom: 0; }
 }
 
 /* ---------- Phone ---------- */
@@ -220,6 +268,7 @@ td small { margin-top: .15rem; }
     body > header { padding-bottom: 1.1rem; }
     body > header p { font-size: 1rem; }
     .top { gap: 0 1.1rem; margin-bottom: 1rem; }
+    .top .last { margin-left: 0; }
     h1 { font-size: 1.6rem; }
     article { padding: .95rem 1rem .8rem; }
     article h2 { font-size: 1.05rem; }
@@ -243,7 +292,11 @@ td small { margin-top: .15rem; }
     label:has(> [type="checkbox"], > [type="radio"]) { min-height: 2.5rem; }
     .mode select { display: block; width: 100%; margin-top: .3rem; }
     select, input[type="number"] { min-height: 2.75rem; font-size: 1rem; } /* under 16px the iPhone zooms in on its own */
-    button { flex: 1 0 100%; min-height: 2.9rem; }
+    button:not(.quiet) { flex: 1 0 100%; min-height: 2.9rem; }
+    :is(a, button).quiet { min-height: 2.5rem; }
+    .button { flex: 1 0 100%; }
+    .marked li { flex-wrap: wrap; }
+    .marked li > div:first-child { flex-basis: 100%; }
 
     /* The columns of a table do not fit: every row becomes a block, and each value carries the name of its column */
     table, tbody, tr, tbody th, td { display: block; }

@@ -23,7 +23,7 @@ record JobCard(Long id, String title, String company, String url, String publish
 
     private static final int MAX_TECHNOLOGIES = 6;
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+    static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
     static JobCard of(AnalyzedPosting posting, Freshness freshness, ZoneId zone) {
         Analysis facts = posting.analysis();

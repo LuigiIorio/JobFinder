@@ -12,7 +12,7 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
 
 /**
  * What a visitor is looking for. The rules, with their reasons, are in docs/02-requirements.md.
- * It is not saved in the database: each browser keeps its own (FilterCookie).
+ * Where it is kept: VisitorFilters.
  */
 public class FilterSettings {
 

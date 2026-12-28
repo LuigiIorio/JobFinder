@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>JobFinder</title>
     <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <script th:src="@{/apply.js}" defer></script>
 </head>
 <body>
 <header>
@@ -14,15 +15,16 @@
 </header>
 <main>
     <ul class="counts">
-        <li><strong th:text="${#numbers.formatInteger(page.cards.size(), 1, 'COMMA')}">0</strong>
-            <span th:text="${page.cards.size() == 1 ? 'job' : 'jobs'}">jobs</span>
-            <span th:if="${page.cards.size() < page.beforeFilters}">of <span th:text="${#numbers.formatInteger(page.beforeFilters, 1, 'COMMA')}">97</span> match your filters</span></li>
+        <li><strong th:text="${#numbers.formatInteger(page.shown, 1, 'COMMA')}">0</strong>
+            <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span>
+            <span th:if="${page.shown < page.beforeFilters}">of <span th:text="${#numbers.formatInteger(page.beforeFilters, 1, 'COMMA')}">97</span> match your filters</span></li>
         <li th:if="${page.waiting > 0}"><strong th:text="${#numbers.formatInteger(page.waiting, 1, 'COMMA')}">0</strong>
             <span th:text="${page.waiting == 1 ? 'posting' : 'postings'}">postings</span> waiting for analysis</li>
         <li th:if="${page.needsReview > 0}"><strong th:text="${#numbers.formatInteger(page.needsReview, 1, 'COMMA')}">0</strong>
             <span th:text="${page.needsReview == 1 ? 'needs' : 'need'}">need</span> a review: something essential is missing</li>
     </ul>
 
+    <p class="warning" th:if="${expired}">Not saved: this page was open for too long. Please try again.</p>
     <p class="warning" th:if="${filterError}">Filters not saved: the minimum years of experience are more than the maximum.</p>
     <details th:replace="~{filters :: form(${page.filters}, ${page.filtersInUse}, ${choices})}"></details>
     <div class="hidden-jobs" th:if="${page.hidden.total > 0}">
@@ -46,9 +48,15 @@
 
     <p class="empty" th:if="${page.beforeFilters == 0 and page.days == null}">No jobs to show yet. A posting appears here once it has been analyzed.</p>
     <p class="empty" th:if="${page.beforeFilters == 0 and page.days != null}">No new job in this period, among the analyzed ones.</p>
-    <p class="empty" th:if="${page.cards.isEmpty() and page.beforeFilters > 0}">No job matches your filters.</p>
+    <p class="empty" th:if="${page.shown == 0 and page.beforeFilters > 0}">No job matches your filters.</p>
 
-    <article th:each="card : ${page.cards}">
+    <th:block th:each="card : ${page.cards}">
+    <div class="just-marked" th:if="${page.justMarked != null and card.id == page.justMarked.id}" th:id="|job-${card.id}|">
+        <p><strong th:text="${card.title}">Backend Developer</strong> · <span th:text="${card.company}">N26</span>:
+            <span th:text="${page.justMarked.status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Marked as applied. Did not apply?</span></p>
+        <form th:replace="~{marks :: undo(${card.id}, 'LIST', ${page.days})}"></form>
+    </div>
+    <article th:unless="${page.justMarked != null and card.id == page.justMarked.id}" th:id="|job-${card.id}|">
         <p class="warning" th:if="${card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
             Check the original ad.</p>
         <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:text="${card.title}">Backend Developer</a></h2>
@@ -73,8 +81,14 @@
             <span th:if="${card.found != null}">Found <span th:text="${card.found}">11 Dec 2026</span></span>
             <a th:href="${card.url}" target="_blank" rel="noopener">Original ad</a>
         </footer>
+        <div class="actions">
+            <th:block th:if="${page.similar[card.id] != null}"><p th:replace="~{marks :: similar(${page.similar[card.id]})}"></p></th:block>
+            <div th:replace="~{marks :: buttons(${card.id}, ${card.url}, 'LIST', ${page.days}, true)}"></div>
+        </div>
     </article>
+    </th:block>
 </main>
+<footer th:replace="~{top :: bottom}"></footer>
 
 <th:block th:if="${false}">
     <div th:fragment="fact(name, value)">

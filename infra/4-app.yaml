@@ -144,6 +144,15 @@ Resources:
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/admin-password
             - Name: ANTHROPIC_API_KEY
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/anthropic-api-key
+            # The login. Saved by save-login-keys.ps1: without them the app does not start, so deploy-app.sh looks for them first
+            - Name: GOOGLE_CLIENT_ID
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/google-client-id
+            - Name: GOOGLE_CLIENT_SECRET
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/google-client-secret
+            - Name: GITHUB_CLIENT_ID
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/github-client-id
+            - Name: GITHUB_CLIENT_SECRET
+              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/github-client-secret
           LogConfiguration:
             LogDriver: awslogs
             Options:

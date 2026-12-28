@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.stringContainsInOrder;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -91,6 +92,17 @@ class ResultsControllerTest {
                 .andExpect(content().string(not(containsString("Closed Developer"))));
     }
 
+    /** As online until the keys of Google and GitHub are saved. */
+    @Test
+    void withoutTheKeysOfTheLoginApplyStillOpensTheAd() throws Exception {
+        JobPosting posting = save("1", "Java Developer", "2026-12-01T10:00:00Z");
+        analyzed(posting);
+        for (String page : List.of("/", "/postings/" + posting.getId())) {
+            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>")))
+                    .andExpect(content().string(not(containsString("to keep track")))).andExpect(content().string(not(containsString(">Hide<"))));
+        }
+    }
+
     @Test
     void canShowOnlyTheNewJobs() throws Exception {
         analyzed(save("1", "Old Developer", "2020-01-01T10:00:00Z"));
@@ -108,7 +120,7 @@ class ResultsControllerTest {
     void eachBrowserKeepsItsOwnFilters() throws Exception {
         analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
 
-        Cookie mine = mockMvc.perform(post("/filters").param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
+        Cookie mine = mockMvc.perform(post("/filters").with(csrf()).param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
                         .param("locationMode", "WEAK").param("minYears", "").param("maxYears", "3").param("yearsMode", "STRICT")
                         .param("levels", "JUNIOR", "MID").param("languages", "English").param("relocationMode", "STRICT"))
                 .andExpect(redirectedUrl("/"))
@@ -127,7 +139,7 @@ class ResultsControllerTest {
     void anOldLinkWithAModeForLevelAndLanguagesStillWorks() throws Exception {
         analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // no level, no languages
 
-        Cookie filters = mockMvc.perform(post("/filters").param("levels", "JUNIOR").param("levelMode", "OFF")
+        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("levels", "JUNIOR").param("levelMode", "OFF")
                         .param("languages", "English").param("languagesMode", "STRICT"))
                 .andExpect(redirectedUrl("/")).andReturn().getResponse().getCookie("filters");
         mockMvc.perform(get("/").param("levelMode", "STRICT").param("languagesMode", "OFF").cookie(filters))
@@ -139,12 +151,12 @@ class ResultsControllerTest {
 
     @Test
     void onHttpsTheFiltersNeverTravelWithoutEncryption() throws Exception {
-        mockMvc.perform(post("/filters").secure(true)).andExpect(cookie().secure("filters", true));
+        mockMvc.perform(post("/filters").with(csrf()).secure(true)).andExpect(cookie().secure("filters", true));
     }
 
     @Test
     void doesNotSaveAnImpossibleRangeOfYears() throws Exception {
-        mockMvc.perform(post("/filters").param("where", "EVERYWHERE").param("locationMode", "STRICT")
+        mockMvc.perform(post("/filters").with(csrf()).param("where", "EVERYWHERE").param("locationMode", "STRICT")
                         .param("minYears", "5").param("maxYears", "3").param("yearsMode", "WEAK").param("relocationMode", "OFF"))
                 .andExpect(redirectedUrl("/?filterError")).andExpect(cookie().doesNotExist("filters"));
 
@@ -154,7 +166,7 @@ class ResultsControllerTest {
 
     @Test
     void thePageOfAPostingSaysHowItMatchesAndShowsTheAdWithoutScripts() throws Exception {
-        Cookie filters = mockMvc.perform(post("/filters").param("maxYears", "3").param("languages", "English"))
+        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("maxYears", "3").param("languages", "English"))
                 .andReturn().getResponse().getCookie("filters");
         JobPosting posting = jobPostingRepository.save(new JobPosting(n26(), "1", text("1", "Go <Developer>",
                 "<h2>About</h2><p onclick=\"x()\">Good <b>job</b></p><script>alert(1)</script><img src=\"x\">",

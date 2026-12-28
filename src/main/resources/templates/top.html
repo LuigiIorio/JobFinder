@@ -4,8 +4,14 @@
 <!-- The links at the top of every page. current: the path of the page that is open, null if it has no link here -->
 <nav class="top" aria-label="Pages" th:fragment="links(current)">
     <a th:href="@{/}" th:attr="aria-current=${current == '/' ? 'page' : null}">Jobs</a>
+    <a th:if="${visitor.loggedIn}" th:href="@{/my-jobs}" th:attr="aria-current=${current == '/my-jobs' ? 'page' : null}">My jobs</a>
     <a th:href="@{/how-jobfinder-works}" th:attr="aria-current=${current == '/how-jobfinder-works' ? 'page' : null}">How JobFinder works</a>
     <a th:href="@{/contact}" th:attr="aria-current=${current == '/contact' ? 'page' : null}">Contact</a>
+    <a class="last" th:if="${visitor.loggedIn}" th:href="@{/account}" th:attr="aria-current=${current == '/account' ? 'page' : null}">Account</a>
+    <a class="last" th:if="${!visitor.loggedIn and visitor.loginPossible}" th:href="@{/login}" th:attr="aria-current=${current == '/login' ? 'page' : null}">Log in</a>
 </nav>
+
+<!-- The line at the bottom of every page -->
+<footer class="bottom" th:fragment="bottom"><a th:href="@{/privacy}">Privacy</a></footer>
 </body>
 </html>

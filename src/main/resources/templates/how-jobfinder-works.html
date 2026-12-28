@@ -88,11 +88,27 @@
         </ul>
         <p>Good to know:</p>
         <ul>
-            <li>Your filters are saved only in your browser.</li>
+            <li>Your filters are saved only in your browser<span th:if="${visitor.loginPossible}">, or in your account if you log in</span>.</li>
             <li>With Madrid you also see the remote jobs you can do from Spain.</li>
             <li>If you choose the years too, the level counts only for the ads that do not say the years.</li>
         </ul>
     </section>
+
+    <section>
+        <h2>Apply and hide</h2>
+        <p><strong>Apply</strong> opens the original ad: you send your application there, not here. You do not need an account.</p>
+        <th:block th:if="${visitor.loginPossible}">
+            <p>With a login you also keep track of your jobs:</p>
+            <ul>
+                <li><strong>Apply</strong> also marks the job as applied, and it goes from the list to "My jobs". We only know that you opened the ad:
+                    if you did not apply, click "Undo".</li>
+                <li><strong>Hide</strong>: you do not want it. It never comes back in the list.</li>
+                <li>"Original ad" opens the ad without marking it.</li>
+                <li>The same job can be published more than once, for example in several countries. If you applied to one, the others stay in the list with a note.</li>
+            </ul>
+        </th:block>
+    </section>
 </main>
+<footer th:replace="~{top :: bottom}"></footer>
 </body>
 </html>

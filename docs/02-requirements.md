@@ -7,7 +7,7 @@
   Tech stack on the card: the first 6 technologies, in the order in which they appear in the ad, plus "+N" if there are more. The posting page (R14) shows all of them.
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
 - R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
-- R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back.
+- R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back in the list. Marking needs a login, applying does not: see "Applied and hidden (R6)".
 - R7 Original link: every posting links to the original ad on the company's careers site. If that link does not open the ad, it goes to the page of the ad on the job board
   (Squarepoint Capital, Form3 and Upsun, found on 28 December 2026 by checking all the 154 companies).
 - R8 Needs review: postings with missing information can be shown in a separate "needs review" list. If the analysis cannot tell where the job can be done, the posting always goes here. A posting whose analysis failed 3 times goes here too, so it does not disappear. Each posting says why it is here: which information is missing, or that the analysis failed.
@@ -23,6 +23,8 @@
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The posting page says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
   A town that the app does not know, in an ad that is also for other countries, is left out too: its country is shown anyway.
+- R17 Login: I can log in with Google or GitHub, only to save my jobs and my filters. Without a login the whole site works as before. See "Login (R17)".
+- R18 Privacy: a page in simple words says what is saved, why and for how long, linked at the bottom of every page. On the page of the account one button deletes everything.
 
 ## Filter logic
 Every fact extracted from a posting has three states:
@@ -111,7 +113,7 @@ Rejected postings are not shown at all: the app never shows a posting to say "th
 
 Every filter with a mode starts with the one set by the app, and the user can switch it to any of the three (location has no off).
 Filters saved when the level and the languages had a mode still have it. If it was off the filter stays off, otherwise it is ignored.
-The filters of each visitor are saved in their browser (why in 03-v1-scope.md).
+The filters are saved in the browser of the visitor, or in the account after a login (R17).
 
 ## Location filter (R10)
 - With a country: every job that can be done from there, so also the ones open to the whole EU. Strict and weak change nothing.
@@ -171,6 +173,29 @@ for the ads that do not say the years.
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
 The times of the updates and the Beta label are read from the settings, so they cannot be wrong. The rest is text, to change by hand.
+
+## Login (R17)
+- Only Google and GitHub. JobFinder has no passwords.
+- The same verified email on Google and GitHub is the same account. On GitHub only the main email counts, and only if it is verified.
+  Without a verified email the login is refused, and the page says why.
+- The login lasts 30 days from the last visit, also through the updates of the site. The logout and the deletion of the account hold at once on every device.
+- Filters: an account without filters takes the ones of the browser at the login. After that the account always wins, on every device.
+  After the logout the browser has the filters it had before.
+- Without the keys of Google and GitHub there is no login: "Apply" is only a link to the ad, and "Hide" is not shown.
+- If Google or GitHub do not answer, or the visitor cancels, the page says that nothing was saved, and the rest of the site works.
+- Two accounts with different emails cannot be joined.
+
+## Applied and hidden (R6)
+- "Apply" opens the original ad in a new tab. Nobody needs a login for it.
+  - With a login the same click also marks the job as applied. In the list one line stays in its place: "Marked as applied. Did not apply?" with "Undo".
+  - Without a login it saves nothing, and a small line says "Log in to keep track of your applications".
+- "Original ad" opens the ad without marking it.
+- "Hide" needs a login. Who clicks it without one goes to the login, then finds the job already hidden and the list where it was.
+- A marked job leaves the list. The line with "Undo" stays until the next page.
+- "My jobs" has the two lists, Applied and Hidden, with the closed jobs too, and "Undo" on each one. The hidden jobs that are still open have "Apply" too.
+- One state for each job: Applied takes the place of Hidden. An applied job has no "Apply" and no "Hide", only "Undo": hiding it would lose the date of the application.
+- Only that ad is marked. The other ads of the same company with the same title stay in the list: after an application they say
+  "You applied to a similar job here", with the date. After a "Hide" they say nothing.
 
 ## New only (R5)
 Decided: "new" means found recently by the app (first_seen_at), in the last 24 hours or 7 days.

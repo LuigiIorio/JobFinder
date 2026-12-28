@@ -8,7 +8,7 @@ import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 
 /**
- * The filters as the visitor fills them in on the page, and as their browser keeps them (FilterCookie).
+ * The filters as the visitor fills them in on the page, and as their browser or their account keeps them (VisitorFilters).
  * Both can be changed by hand, so what is not among the choices of the page is left out. Modes can be null.
  *
  * @param where only the list it names is kept, so countries and cities are never mixed
@@ -34,6 +34,14 @@ record FilterForm(Where where, List<String> countries, List<String> cities, Filt
 
     boolean impossibleYears() {
         return minYears != null && maxYears != null && minYears > maxYears;
+    }
+
+    FilterForm withLevels(List<Seniority> others) {
+        return new FilterForm(where, countries, cities, locationMode, minYears, maxYears, yearsMode, others, languages, relocationMode);
+    }
+
+    FilterForm withLanguages(List<String> others) {
+        return new FilterForm(where, countries, cities, locationMode, minYears, maxYears, yearsMode, levels, others, relocationMode);
     }
 
     FilterSettings toSettings() {

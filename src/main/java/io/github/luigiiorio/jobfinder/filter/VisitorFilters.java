@@ -1,0 +1,52 @@
+package io.github.luigiiorio.jobfinder.filter;
+
+import io.github.luigiiorio.jobfinder.account.AccountService;
+import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Component;
+import org.springframework.web.util.WebUtils;
+
+/** Where the filters of a visitor are: in the account after a login, otherwise in the browser. Never a mix of the two. */
+@Component
+public class VisitorFilters {
+
+    private final FilterCookie cookie;
+    private final AccountService accounts;
+
+    VisitorFilters(FilterCookie cookie, AccountService accounts) {
+        this.cookie = cookie;
+        this.accounts = accounts;
+    }
+
+    /** @param account null without a login */
+    public FilterSettings of(LoggedInAccount account, HttpServletRequest request) {
+        if (account == null) {
+            return cookie.read(cookieOf(request));
+        }
+        return accounts.filters(account.id()).map(cookie::fromJson).orElseGet(FilterSettings::new);
+    }
+
+    /** With a login the browser keeps the filters it had: they come back after the logout. */
+    void save(FilterForm form, LoggedInAccount account, HttpServletRequest request, HttpServletResponse response) {
+        if (account == null) {
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.write(form, request.isSecure()).toString());
+        } else {
+            accounts.changeFilters(account.id(), cookie.toJson(form));
+        }
+    }
+
+    /** At the login: only if the account has no filters yet. */
+    public void copyToAccount(Long accountId, HttpServletRequest request) {
+        if (accounts.filters(accountId).isEmpty()) {
+            cookie.readable(cookieOf(request)).ifPresent(form -> accounts.changeFilters(accountId, cookie.toJson(form)));
+        }
+    }
+
+    private static String cookieOf(HttpServletRequest request) {
+        Cookie found = WebUtils.getCookie(request, FilterCookie.NAME);
+        return found == null ? null : found.getValue();
+    }
+}

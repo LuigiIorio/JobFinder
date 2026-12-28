@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Log in - JobFinder</title>
+    <link rel="stylesheet" th:href="@{/jobfinder.css}">
+</head>
+<body>
+<header>
+    <nav th:replace="~{top :: links('/login')}"></nav>
+    <h1>Log in</h1>
+</header>
+<main class="posting">
+    <p class="warning" th:if="${problem == 'cancelled'}">You did not finish the login, so nothing was saved. You can try again, or go on without it.</p>
+    <p class="warning" th:if="${problem == 'email'}">Your main email there is not verified, so we cannot be sure that it is yours.
+        Verify it on Google or GitHub, then try again.</p>
+    <p class="warning" th:if="${problem != null and problem != 'cancelled' and problem != 'email'}">The login did not work, so nothing was saved.
+        Try again in a few minutes. The rest of the site works as always.</p>
+
+    <section>
+        <h2 th:if="${pending == null}">Keep track of your jobs</h2>
+        <h2 th:if="${pending != null}">One step to save this job</h2>
+        <p th:if="${pending != null}">After the login, <strong th:text="${pending.title}">Backend Developer</strong> is marked as
+            <span th:text="${pending.status.name() == 'HIDDEN' ? 'hidden' : 'applied'}">applied</span>, and you go back to where you were.</p>
+        <p th:if="${pending == null}">Keep track of your applications, hide the jobs you do not want, and find your filters on every device.</p>
+        <p class="logins" th:unless="${buttons.isEmpty()}">
+            <a class="button" th:each="button : ${buttons}" th:href="@{${button.address}}" th:text="|Continue with ${button.label}|">Continue with Google</a>
+        </p>
+        <p th:if="${buttons.isEmpty()}">The login is not available at the moment.</p>
+        <p><small>We save only what the site needs: your email, your name, your filters and the jobs you mark. You can delete everything whenever you want: <a th:href="@{/privacy}">privacy</a>.</small></p>
+    </section>
+    <p><a th:href="@{/}">Go on without a login</a></p>
+</main>
+<footer th:replace="~{top :: bottom}"></footer>
+</body>
+</html>

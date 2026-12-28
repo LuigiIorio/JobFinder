@@ -43,6 +43,16 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
+		<!-- Login with Google and GitHub -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-client</artifactId>
+		</dependency>
+		<!-- Who is logged in is written in PostgreSQL: it survives an update, and every copy of the app knows it -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-session-jdbc</artifactId>
+		</dependency>
 		<!-- Tells the load balancer if this copy of the app is ready: /actuator/health/readiness -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

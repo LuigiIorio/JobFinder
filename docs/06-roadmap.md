@@ -4,24 +4,21 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 
 ## Next
 
-1. **Login**: accounts for the users. To design from zero in a new chat. Until now the decision was "no accounts", with the filters saved in the browser
-   ([scope](03-v1-scope.md#in-v1)): the new decision replaces it there, in the requirements and in the domain model.
-2. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
-   ([R6 and R8](02-requirements.md#user-stories)). It comes after the login, which decides who can mark a job and where it is saved.
-3. **More sources**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
-   The research is done (28 December 2026): how many companies and developer jobs each one adds, the cost and the access rules. Only my choice is missing.
-   Recruitee closes its free access on 10 February 2027. The details are in a file that stays only on my PC.
-4. **Three services with Kafka**: collection, reading and site, each with its own data ([decisions, how it works and the steps](07-services.md)).
-   Steps 1 and 2 are ready on my PC, with Kafka behind a setting that is off. The files for AWS and the guide for the Confluent account
-   are ready too, not launched. Next, after the login is in main: the three modules, a database for each service and the copy of the jobs for the site.
-   Then it goes online, with my yes (from there it costs about 14 dollars a month).
-5. **Automatic reading on**: the old jobs are read in blocks of 50, 100, 200 and then all the others, each one checked by another model
+1. **Login, with Applied and Hidden**: the code is in main, with the login off ([rules](02-requirements.md#login-r17), [decisions](03-v1-scope.md#login-decisions-28-december-2026)).
+   Without a login "Apply" only opens the ad. Missing: the keys of Google and GitHub (made by me), then `infra/deploy-app.sh` turns the login on.
+2. **Three services with Kafka**: the collection, the reading and the site become separate services, each one with its own database. The site keeps accounts,
+   sessions and marked jobs ([decisions, how it works and the steps](07-services.md)). In progress on a branch, not online.
+3. **Reading of all the old ads**: in blocks of 50, 100, 200 and then all the others, each one checked by another model
    ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic`
    goes on, new jobs are read on their own, and the "Beta" label goes away. The code is ready, online and off.
    Why not now: it costs about 29 dollars, and jobs close every day. It starts when the site is about to be really used, only by my command.
    Needed first: a top-up of the Claude credit.
-6. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
+4. **New sites**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
+   To decide first: which ones, looking at how many companies and how many developer jobs each one adds.
+5. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
    ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
+
+Not in this order yet: the separate "needs review" list ([R8](02-requirements.md#user-stories)).
 
 ## Where we are (28 December 2026)
 

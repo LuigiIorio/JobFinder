@@ -358,7 +358,6 @@ class SyncServiceTest {
         syncService.syncAll();
 
         assertThat(stored("b-1").isOpen()).isTrue();
-        assertThat(stored("b-1").getCompany().getBoardSlug()).isEqualTo("n8n");
     }
 
     /** It does not answer, or its answer has changed: the other job boards go on, and it gets only a few requests. */

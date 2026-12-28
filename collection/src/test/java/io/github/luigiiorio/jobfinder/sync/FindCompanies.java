@@ -71,8 +71,10 @@ public class FindCompanies {
     /** What was downloaded less than this long ago is not asked again: the command can stop and go on. */
     private static final Duration FRESH = Duration.ofDays(3);
 
-    private static final Pattern INSERTED = Pattern.compile("\\('((?:[^']|'')+)', '("
-            + Stream.of(AtsType.values()).map(Enum::name).collect(Collectors.joining("|")) + ")', '([^']+)'\\)");
+    private static final Pattern INSERTED = Pattern.compile("\\('((?:[^']|'')+)',\\s*'("
+            + Stream.of(AtsType.values()).map(Enum::name).collect(Collectors.joining("|")) + ")',\\s*'([^']+)'\\)");
+    /** The site shows "Tenable" and not "Tenable, Inc.". */
+    private static final Pattern LEGAL_FORM = Pattern.compile("(,? (Inc|LLC|Ltd|GmbH|Corp|Limited|B\\.V|AG|SE|plc|SAS|S\\.r\\.l|Srl)\\.?)+\\s*$", Pattern.CASE_INSENSITIVE);
     /** More often Delaware and Montana than Germany and Malta, when the town is not known. */
     private static final Pattern TWO_LETTERS_IN_DOUBT = Pattern.compile("[,(]\\s*(DE|MT)\\b");
     private static final Pattern NAME_IN_DOUBT = Pattern.compile("recruit|staffing|talent|hiring|headhunt|outsourc|outstaff|freelanc"
@@ -234,6 +236,7 @@ public class FindCompanies {
                 }
             }
         } catch (RuntimeException e) {
+            forget(fileName); // it can be there and be cut in the middle
             say("The web index does not answer: %s is missing (%s). Run the command again for the rest", fileName, e.getMessage());
         }
     }
@@ -353,7 +356,7 @@ public class FindCompanies {
         write(file, JSON.writeValueAsString(toKeep));
         return found.stream().map(company -> {
             ByHand choice = byHand.get(company.key());
-            String name = choice != null && !choice.name().isBlank() ? choice.name() : names.get(company.key());
+            String name = choice != null && !choice.name().isBlank() ? choice.name() : LEGAL_FORM.matcher(names.get(company.key())).replaceFirst("");
             return new Found(company.key(), name, company.here(), company.surelyHere());
         }).toList();
     }
@@ -468,6 +471,14 @@ public class FindCompanies {
         }
         try {
             return Files.readAllLines(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void forget(String fileName) {
+        try {
+            Files.deleteIfExists(OUT.resolve("lists").resolve(fileName));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

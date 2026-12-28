@@ -64,6 +64,7 @@ class KafkaDownTest {
 
     @Test
     void withKafkaDownTheAdsWaitAndGoWhenItIsBack(CapturedOutput output) {
+        outbox.sendChanged(); // the companies that the migrations changed
         JobPosting posting = jobPostingRepository.save(new JobPosting(companyRepository.findAll().getFirst(), "1",
                 new PostingContent("Backend Developer", "Berlin, Germany", "<p>Text</p>", "https://example.com/1", NOW, null), NOW));
         kafkaContainer.getDockerClient().pauseContainerCmd(kafkaContainer.getContainerId()).exec();

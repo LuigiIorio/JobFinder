@@ -368,5 +368,5 @@ JobPosting 1 -> many SavedJob, only by number
   where it is: "Remote" with GB is dropped, "Remote - Europe" with US passes. Greenhouse sends no code.
   If the analysis finds that a posting is outside the allowed countries, the log says its original location
   ("outside the allowed countries"), so I can add that place to the ones to drop. Known so far: Worksop (UK).
-  If the analysis cannot tell either, the verdict is NEEDS_REVIEW, whatever the filter modes are.
+  If the analysis cannot tell either, the verdict is NEEDS_REVIEW, whatever the filters are.
   If a saved posting moves to a place that is not allowed, it is closed.

@@ -244,3 +244,32 @@ GREENHOUSE,decathlontechnology,keep,Decathlon Digital,
 GREENHOUSE,decathlontechnologyen,keep,Decathlon Digital,second page in English
 GREENHOUSE,constructortech,keep,Constructor Tech,not the Constructor on Ashby
 GREENHOUSE,pia,keep,WePractice,
+GREENHOUSE,mesh,keep,Mesh,also on Ashby
+ASHBY,mesh,keep,Mesh,also on Greenhouse
+ASHBY,pallon.com,keep,Pallon,looked at by hand
+ASHBY,growetalents,leave_out,,recruiting agency of a group
+GREENHOUSE,aircallioinc,keep,Aircall,
+GREENHOUSE,abinbev,keep,AB InBev,
+GREENHOUSE,engcmbluenergyag,leave_out,,the page of CMBlu again in English
+GREENHOUSE,onlinebirdsgmbhen,leave_out,,the page of Online Birds again in English
+GREENHOUSE,onlinebirdsaustriagmbhen,leave_out,,the page of Online Birds again in English
+GREENHOUSE,obspportugalldaen,leave_out,,the page of OBSP again in English
+GREENHOUSE,jjfr,keep,Joe & the Juice,page of one country
+GREENHOUSE,jjnl,keep,Joe & the Juice,page of one country
+GREENHOUSE,braincorporation,keep,Brain Corp,
+ASHBY,easysoft,leave_out,,it hires for its clients
+GREENHOUSE,xebiacee,keep,Xebia,
+GREENHOUSE,arsys,keep,arsys,
+GREENHOUSE,mirakllabs,keep,Mirakl,
+GREENHOUSE,spacexglobal,keep,SpaceX,
+LEVER,swingdev,keep,SwingDev,
+ASHBY,lilt-production,keep,LILT,
+ASHBY,maintainx,keep,MaintainX,
+ASHBY,hawkeyeinnovations,keep,Hawk-Eye Innovations,
+GREENHOUSE,pt,keep,WePractice,second page
+ASHBY,zeit-ai,keep,Zeit AI,
+GREENHOUSE,bolcomen,leave_out,,its ads have no text
+GREENHOUSE,ionos,keep,IONOS,page in German
+GREENHOUSE,ionos2,keep,IONOS,page in English
+GREENHOUSE,xebiadach,keep,Xebia,second page
+ASHBY,lilt-corporate,keep,LILT,second page

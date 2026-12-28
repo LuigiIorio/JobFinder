@@ -10,7 +10,7 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
    Done: the languages in the filters, and what a recruiter sees in the first 10 seconds ([R19](02-requirements.md#first-look-r19)).
    Also one card for the same job in many places ([R20](02-requirements.md#the-same-job-in-many-places-r20)). Still to do: my own list.
 3. **Three services with Kafka**: the collection, the reading and the site are separate services, each one with its own database ([decisions and how it works](07-services.md)).
-   The code is ready and tried on my PC with real ads, not online. Missing: the launch, step by step ([the order on the day](07-services.md#the-order-on-the-day)).
+   The code is ready and tried on my PC with real ads, not online. Missing: the launch, on 29 December 2026 at 10:00, step by step ([the order on the day](07-services.md#the-order-on-the-day)).
    Needed first: the keys of the login (point 1), the update of `1-access.yaml` and the Confluent account, all made by me.
    Some days after the launch: a migration that deletes the old tables of the site ([why not at once](07-services.md#after-the-launch)).
 4. **Reading of all the old ads**: in blocks of 50, 100, 200 and then all the others, each one checked by another model

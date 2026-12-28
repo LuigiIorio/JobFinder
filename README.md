@@ -28,32 +28,55 @@ With JobFinder:
 - **You see only jobs you can really take.** No visa needed for an EU citizen, straight from the companies' job boards.
   Closed ads disappear.
 
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
-    B[Company job boards<br>Greenhouse, Lever] -->|twice a day| C[Collection]
-    C -->|developer jobs,<br>allowed countries| K[[Kafka]]
-    K -->|new or changed ads| R[Reading]
+    B[Company job boards<br>Greenhouse, Lever] -->|twice a day| C[<b>Collection</b><br>finds the ads]
+    C -->|ads| K[[<b>Kafka</b>]]
+    K -->|ads| R[<b>Reading</b><br>finds the facts]
     R <-->|text / facts| A[Claude]
-    R -->|checked facts| K
-    K -->|ads and facts| S[Site<br>filters in plain Java, no AI]
-    V[Visitor] --> S
+    R -->|facts| K
+    K -->|ads and facts| S[<b>Site</b><br>filters and shows]
+    S <--> V[Visitor]
+    C --- D1[(PostgreSQL)]
+    R --- D2[(PostgreSQL)]
+    S --- D3[(PostgreSQL)]
 ```
 
-Three services, each with its own PostgreSQL database. They talk only through Kafka.
+Three Spring Boot services, each with its own database. They never call each other: they talk only through Kafka.
 
-1. **Collection.** It downloads the open jobs, adds the new ones, updates the changed ones and closes the ones that disappeared.
-   Jobs that are clearly not for developers, or clearly in a country that needs a visa, are dropped before they cost anything.
-2. **Reading.** Claude reads each ad once and returns facts: years, level, languages, place, relocation, work mode, technologies.
-3. **Filters.** Plain Java compares the facts with what you asked. You decide what happens when the ad does not say something:
-   hide the job or show it.
-4. **Page.** A short card for each job, and a table that explains why it matches.
+- **Collection** downloads the open jobs and notices what is new, changed or closed. Jobs that are clearly not for developers, or clearly
+  in a country that needs a visa, are dropped before they cost anything. It works for a few minutes, then turns itself off.
+- **Reading** keeps the list of the ads to read. Claude reads each one and returns facts: years, level, languages, place, relocation,
+  work mode, technologies.
+- **Site** keeps its own copy of ads and facts, and plain Java compares them with your filters: no AI, and no waiting for the other services.
+  It is the only one that knows the visitors.
+
+**Why three services?** They fail for different reasons, and visitors should not notice. If a job board, Claude or Kafka is down,
+the site still shows the jobs it has. It started as one app.
+*Trade-off:* the site can be some seconds behind, and there are three things to watch instead of one.
+
+**Why Kafka?** The messages wait for whoever is off, and a new service can read all the ads from the beginning.
+It is not here for the traffic: about 10 useful ads a day do not need it. I also wanted to learn it on a real app.
+*Trade-off:* one more system to run, so online it is a managed one (Confluent Cloud).
+
+**What if Kafka is down?** No ad is lost. Each service saves first in its own database, and marks a message as sent only when Kafka has it
+(outbox pattern). What is left goes at the next check, within an hour.
+
+**What if a message arrives twice, or in the wrong order?** Nothing changes. A message is a full picture of the ad, not "what changed",
+and the site reaches the same result in any order. An ad whose facts are saved is not paid for again.
+
+**Why a database for each service?** Changing a table can break only the service that owns it. To spend less, the three databases are on the same machine.
+*Trade-off:* if that machine stops, all three stop.
+
+The options I rejected, with their prices, and what happens when each part stops: [services and Kafka](docs/07-services.md).
 
 ## Engineering decisions
 
 **The AI extracts facts, plain Java decides.**
 An ad is read and paid for once. After that, every filter is ordinary code: fast, free and covered by tests.
+You decide what happens when the ad does not say something: hide the job or show it.
 *Trade-off:* to extract a new fact, every open ad must be read and paid for again.
 
 **Every quoted sentence is checked against the ad.**
@@ -66,20 +89,14 @@ understood it.
 At most 50 paid readings a day, even after a restart or with more copies of the app. So a bug costs about one dollar a day, not a surprise bill.
 *Trade-off:* when many new ads arrive together, some wait for the next day.
 
-**Three services with Kafka, because they fail for different reasons.**
-If Claude or a job board is down, the site does not notice. Each service keeps in its database what it still has to send, and marks it as sent
-only when Kafka has it (outbox pattern), so with Kafka down no ad is lost. Messages can arrive twice or in any order: the result is the same.
-*Trade-off:* about 10 useful ads a day do not need Kafka. It costs about 14 dollars a month more, the site shows a copy that can be some
-seconds late, and there are three things to watch instead of one.
-
 **One lock in PostgreSQL for all the copies of a service.**
 Two copies can be on at the same moment, but only one sync may run at a time. If a copy dies halfway, its connection closes and the lock frees
 itself. A "sync running" flag in a table would stay on until somebody noticed.
 *Trade-off:* the lock keeps one database connection busy for the whole sync.
 
 **Infrastructure as code, updates without downtime.**
-The AWS setup is written in CloudFormation. Every push with green tests goes online on its own: the new version starts next to the old
-one, which stops only when the new one is ready. In a real update, with one request a second, the site answered 199 times out of 199.
+The AWS setup is written in CloudFormation. Every push with green tests goes online on its own: the new version of the site
+starts next to the old one, which stops only when the new one is ready. In a real update, with one request a second, the site answered 199 times out of 199.
 *Trade-off:* it costs about three times as much as a single server.
 
 The full reasoning, with the options I rejected: [scope and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),

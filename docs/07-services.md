@@ -27,7 +27,7 @@ No module can use the code of another one: they know only `common`.
 
 ## Decisions
 
-Goal of all of them: get hired by a product company, spending little. Between two valid solutions, the simplest one I can explain in an interview.
+The rule behind all of them: spend little, and between two valid solutions take the simplest one to explain.
 
 - **Three services, and the collection is on only when it is needed** (about 14 dollars a month more).
   Why: a clean split, at almost the price of two services. The collection works a few minutes a day.

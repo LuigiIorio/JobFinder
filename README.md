@@ -57,8 +57,8 @@ Three Spring Boot services, each with its own database. They never call each oth
 the site still shows the jobs it has. It started as one app.
 *Trade-off:* the site can be some seconds behind, and there are three things to watch instead of one.
 
-**Why Kafka?** The messages wait for whoever is off, and a new service can read all the ads from the beginning.
-It is not here for the traffic: about 10 useful ads a day do not need it. I also wanted to learn it on a real app.
+**Why Kafka?** It keeps the services apart. Each one can be updated, stopped and restarted without touching the others: its messages wait for it,
+and it goes on from where it was. And a new service can read all the ads again from the beginning, with no change to the others.
 *Trade-off:* one more system to run, so online it is a managed one (Confluent Cloud).
 
 **What if Kafka is down?** No ad is lost. Each service saves first in its own database, and marks a message as sent only when Kafka has it
@@ -123,6 +123,7 @@ JobFinder is online in **beta**.
 - Filters on place, years and relocation, and what to do when the ad does not say it, on the levels you want and on the languages you speak
 - A page for each job that shows how it matches your filters, and why
 - One card for the same job in many places, with the link for each place
+- Login with Google or GitHub, to keep track of the applications and hide jobs
 
 **Checked**
 - 50 ads read by the AI, all without a mistake (goal: 9 out of 10). I judged 13 of them, a second AI judged 37 without seeing the answers,
@@ -130,7 +131,6 @@ JobFinder is online in **beta**.
 
 **Coming next**
 - Automatic reading of the new ads, turned on when the old ones are read and checked. Until then I start the readings by hand, so not every new job is on the site yet
-- Login with Google or GitHub, to keep track of the applications and hide jobs (built, not turned on yet)
 - A list of the jobs that need a review
 
 The whole plan is in the [roadmap](docs/06-roadmap.md).

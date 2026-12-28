@@ -1,7 +1,7 @@
 # Services and Kafka
 
 How JobFinder goes from one app to three services that talk through Kafka. Decided on 28 December 2026.
-Why, in one line: to keep apart the parts that fail and change for different reasons, and to learn it on a real app. Not for the traffic: about 10 useful ads a day do not need Kafka.
+Why, in one line: to keep the services apart, so each one can be updated, stopped and restarted without touching the others, and a new service can read everything again from the beginning.
 
 ## The three services
 

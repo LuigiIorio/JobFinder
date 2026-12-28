@@ -149,7 +149,7 @@ The times of the updates and the Beta label are read from the settings, so they 
 - On its own page there is one ad, with its place, and the links to the other places.
 
 ## The same job in many places (R20)
-- Now it holds for the ads of one job board. With the new job boards, the same job found on two of them will be one card too ([roadmap](06-roadmap.md#v1-what-is-missing)).
+- It also holds for the same job found on two job boards of the same company: it is there once ([rule](04-domain-model.md#rules)).
 - Same job: same company, same title and at least half of the technologies in common. The title alone is not enough: MongoDB has four different jobs called "Senior Software Engineer".
 - The card says "8 places", and what is the same everywhere. The places are in the ad, each one with what is different there, Apply and Hide.
 - The level is one for the whole job, because it is an estimate and it can change from one ad to the other: the most frequent, and the highest if two are equally frequent.

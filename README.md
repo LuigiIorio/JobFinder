@@ -125,7 +125,7 @@ The other decisions, with the options I rejected and their prices: [scope, compa
 | Messages | Kafka |
 | Database | PostgreSQL, Flyway |
 | AI | Claude API |
-| Tests | 300+ automated tests: JUnit, Mockito, Testcontainers (on a real PostgreSQL and a real Kafka) |
+| Tests | 500+ automated tests: JUnit, Mockito, Testcontainers (on a real PostgreSQL and a real Kafka) |
 | Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, EC2, RDS, load balancer, EventBridge Scheduler, CloudFormation) |
 | Structure | Three services in one Maven repository, with packages by feature |
 

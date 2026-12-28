@@ -5,9 +5,9 @@
 #   read-old-ads.ps1 -Prepare 1         writes the ads of block 1 (50 at most) in the folder blocks, without the answers of the app
 #   read-old-ads.ps1 -Compare 1         compares the answers of the other model, and writes only the differences
 #   read-old-ads.ps1 -Approve 1         block 1 went well: the next one can start
-# -Yes: do not ask before spending. It works on the live site. With -Local it works on the app on my PC.
+# -Yes: do not ask before spending. It works on the live site. With -Local it works on the reading on my PC.
 param([switch]$Start, [switch]$Again, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
-      [string]$LocalAddress = 'http://localhost:8080')
+      [string]$LocalAddress = 'http://localhost:8083')
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding($false)
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

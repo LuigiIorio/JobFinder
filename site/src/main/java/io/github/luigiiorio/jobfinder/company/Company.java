@@ -6,16 +6,13 @@ import java.time.temporal.ChronoUnit;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
-/** A company whose job board we check. The list is inserted by Flyway migrations. */
+/** A company as the collection says it is. If one of its ads arrived first, for a moment there is only the name. */
 @Entity
 public class Company {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String name;
@@ -29,48 +26,24 @@ public class Company {
     private Instant lastSyncedAt; // null if never synced
     private Instant failingSince; // null while the sync works
     private Instant lastFailedAt;
-    private int failedAttempts; // since the last scheduled sync time
 
     protected Company() {
         // for JPA
     }
 
-    /**
-     * True if the company was not synced since the last scheduled sync time and it still has attempts left.
-     *
-     * @param syncTime the most recent scheduled sync time
-     */
-    public boolean needsSync(Instant syncTime, int maxAttempts) {
-        boolean upToDate = lastSyncedAt != null && !lastSyncedAt.isBefore(syncTime);
-        return !upToDate && failedAttemptsSince(syncTime) < maxAttempts;
-    }
-
-    public void syncSucceeded(Instant now) {
-        if (firstSyncedAt == null) {
-            firstSyncedAt = now;
-        }
-        lastSyncedAt = now;
-        failingSince = null;
-        lastFailedAt = null;
-        failedAttempts = 0;
-    }
-
-    /** Counts one more failed attempt. The count starts again after each scheduled sync time. */
-    public void syncFailed(Instant now, Instant syncTime) {
-        failedAttempts = failedAttemptsSince(syncTime) + 1;
-        lastFailedAt = now;
-        if (failingSince == null) {
-            failingSince = now;
-        }
+    public void receive(CompanyMessage message) {
+        name = message.name();
+        atsType = message.atsType();
+        boardSlug = message.boardSlug();
+        firstSyncedAt = message.firstSyncedAt();
+        lastSyncedAt = message.lastSyncedAt();
+        failingSince = message.failingSince();
+        lastFailedAt = message.lastFailedAt();
     }
 
     /** For how many full days the sync has been failing, 0 if it works. */
     public long daysFailing(Instant now) {
         return failingSince == null ? 0 : ChronoUnit.DAYS.between(failingSince, now);
-    }
-
-    private int failedAttemptsSince(Instant syncTime) {
-        return lastFailedAt == null || lastFailedAt.isBefore(syncTime) ? 0 : failedAttempts;
     }
 
     public Long getId() {
@@ -103,9 +76,5 @@ public class Company {
 
     public Instant getLastFailedAt() {
         return lastFailedAt;
-    }
-
-    public int getFailedAttempts() {
-        return failedAttempts;
     }
 }

@@ -16,17 +16,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
-import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
-import io.github.luigiiorio.jobfinder.company.Company;
-import io.github.luigiiorio.jobfinder.company.CompanyRepository;
-import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
+import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
-import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
@@ -56,30 +54,32 @@ class ResultsControllerTest {
     JobPostingRepository jobPostingRepository;
 
     @Autowired
-    CompanyRepository companyRepository;
+    ReadingStatusRepository readingStatusRepository;
+
+    @Autowired
+    SiteCopy siteCopy;
 
     @BeforeEach
     @AfterEach
     void emptyDatabase() {
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
+        readingStatusRepository.deleteAll();
     }
 
     @Test
     void showsTheAnalyzedPostingsNewestFirstAndCountsTheOthers() throws Exception {
-        analyzed(save("1", "Java <Developer>", "2026-12-01T10:00:00Z"));
-        analyzed(save("2", "Go Developer", "2026-12-05T10:00:00Z"));
-        save("3", "Waiting Developer", "2026-12-06T10:00:00Z");
+        analyzed(save(1, "Java <Developer>", "2026-12-01T10:00:00Z"));
+        analyzed(save(2, "Go Developer", "2026-12-05T10:00:00Z"));
+        save(3, "Waiting Developer", "2026-12-06T10:00:00Z");
 
-        JobPosting closed = save("4", "Closed Developer", "2026-12-07T10:00:00Z");
+        MadeUpAd closed = save(4, "Closed Developer", "2026-12-07T10:00:00Z");
         analyzed(closed);
-        closed.close(NOW);
-        jobPostingRepository.save(closed);
+        closed.closed(NOW).arrivesIn(siteCopy);
 
-        JobPosting changed = save("5", "Changed Developer", "2026-12-08T10:00:00Z");
+        MadeUpAd changed = save(5, "Changed Developer", "2026-12-08T10:00:00Z");
         analyzed(changed);
-        changed.refresh(text("5", "Changed Developer", "A new text", "2026-12-08T10:00:00Z"), NOW);
-        jobPostingRepository.save(changed);
+        changed.withText("A new text").arrivesIn(siteCopy);
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -95,9 +95,9 @@ class ResultsControllerTest {
     /** As online until the keys of Google and GitHub are saved. */
     @Test
     void withoutTheKeysOfTheLoginApplyStillOpensTheAd() throws Exception {
-        JobPosting posting = save("1", "Java Developer", "2026-12-01T10:00:00Z");
+        MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
-        for (String page : List.of("/", "/postings/" + posting.getId())) {
+        for (String page : List.of("/", "/postings/" + posting.id())) {
             mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>")))
                     .andExpect(content().string(not(containsString("to keep track")))).andExpect(content().string(not(containsString(">Hide<"))));
         }
@@ -105,8 +105,8 @@ class ResultsControllerTest {
 
     @Test
     void canShowOnlyTheNewJobs() throws Exception {
-        analyzed(save("1", "Old Developer", "2020-01-01T10:00:00Z"));
-        analyzed(save("2", "New Developer", Instant.now().minusSeconds(3600).toString()));
+        analyzed(save(1, "Old Developer", "2020-01-01T10:00:00Z"));
+        analyzed(save(2, "New Developer", Instant.now().minusSeconds(3600).toString()));
 
         mockMvc.perform(get("/").param("days", "7"))
                 .andExpect(content().string(containsString("New Developer")))
@@ -118,7 +118,7 @@ class ResultsControllerTest {
 
     @Test
     void eachBrowserKeepsItsOwnFilters() throws Exception {
-        analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
+        analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
 
         Cookie mine = mockMvc.perform(post("/filters").with(csrf()).param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
                         .param("locationMode", "WEAK").param("minYears", "").param("maxYears", "3").param("yearsMode", "STRICT")
@@ -137,7 +137,7 @@ class ResultsControllerTest {
 
 @Test
     void anOldLinkWithAModeForLevelAndLanguagesStillWorks() throws Exception {
-        analyzed(save("1", "Berlin Developer", "2026-12-01T10:00:00Z")); // no level, no languages
+        analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z")); // no level, no languages
 
         Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("levels", "JUNIOR").param("levelMode", "OFF")
                         .param("languages", "English").param("languagesMode", "STRICT"))
@@ -168,12 +168,12 @@ class ResultsControllerTest {
     void thePageOfAPostingSaysHowItMatchesAndShowsTheAdWithoutScripts() throws Exception {
         Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("maxYears", "3").param("languages", "English"))
                 .andReturn().getResponse().getCookie("filters");
-        JobPosting posting = jobPostingRepository.save(new JobPosting(n26(), "1", text("1", "Go <Developer>",
-                "<h2>About</h2><p onclick=\"x()\">Good <b>job</b></p><script>alert(1)</script><img src=\"x\">",
-                "2026-12-01T10:00:00Z"), NOW));
+        MadeUpAd posting = MadeUpAd.of(1, "Go <Developer>", Instant.parse("2026-12-01T10:00:00Z"))
+                .withText("<h2>About</h2><p onclick=\"x()\">Good <b>job</b></p><script>alert(1)</script><img src=\"x\">")
+                .arrivesIn(siteCopy);
         analyzed(posting, "A1", "A2", "A3", "A4", "A5", "A6", "A7");
 
-        mockMvc.perform(get("/postings/" + posting.getId()).cookie(filters))
+        mockMvc.perform(get("/postings/" + posting.id()).cookie(filters))
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("noindex", "Go &lt;Developer&gt;",
                         "Location", "All the allowed countries", "Berlin (Germany)", "No filter",
@@ -184,24 +184,23 @@ class ResultsControllerTest {
                         "A7", "Original ad", "<p>Good <b>job</b></p>")))
                 .andExpect(content().string(not(containsString("alert(1)"))))
                 .andExpect(content().string(not(containsString("<img"))));
-        mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.getId() + "\"")));
+        mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.id() + "\"")));
     }
 
     @Test
     void aPostingThatWasNotAnalyzedHasNoPage() throws Exception {
-        mockMvc.perform(get("/postings/" + save("1", "Waiting Developer", "2026-12-01T10:00:00Z").getId()))
+        mockMvc.perform(get("/postings/" + save(1, "Waiting Developer", "2026-12-01T10:00:00Z").id()))
                 .andExpect(status().isNotFound());
     }
 
     /** The README links to the page of a real ad, which one day will be closed. */
     @Test
     void aClosedPostingKeepsItsPageAndSaysThatItIsClosed() throws Exception {
-        JobPosting closed = save("1", "Closed Developer", "2026-12-01T10:00:00Z");
+        MadeUpAd closed = save(1, "Closed Developer", "2026-12-01T10:00:00Z");
         analyzed(closed);
-        closed.close(NOW);
-        jobPostingRepository.save(closed);
+        closed.closed(NOW).arrivesIn(siteCopy);
 
-        mockMvc.perform(get("/postings/" + closed.getId()))
+        mockMvc.perform(get("/postings/" + closed.id()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("Closed Developer", "no longer on the company site")));
     }
@@ -209,11 +208,11 @@ class ResultsControllerTest {
     @Test
     void explainsHowTheAppWorksAndSaysThatItIsABeta() throws Exception {
         String link = "href=\"/how-jobfinder-works\"";
-        JobPosting posting = save("1", "Java Developer", "2026-12-01T10:00:00Z");
+        MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
         mockMvc.perform(get("/"))
                 .andExpect(content().string(stringContainsInOrder(link, "href=\"/how-jobfinder-works#filters\"")));
-        mockMvc.perform(get("/postings/" + posting.getId())).andExpect(content().string(containsString(link)));
+        mockMvc.perform(get("/postings/" + posting.id())).andExpect(content().string(containsString(link)));
 
         mockMvc.perform(get("/how-jobfinder-works"))
                 .andExpect(status().isOk())
@@ -224,9 +223,9 @@ class ResultsControllerTest {
 
     @Test
     void theContactPageIsLinkedAtTheTopOfEveryPage() throws Exception {
-        JobPosting posting = save("1", "Java Developer", "2026-12-01T10:00:00Z");
+        MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
-        for (String page : List.of("/", "/postings/" + posting.getId(), "/how-jobfinder-works", "/contact")) {
+        for (String page : List.of("/", "/postings/" + posting.id(), "/how-jobfinder-works", "/contact")) {
             mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/contact\"")));
         }
 
@@ -244,54 +243,41 @@ class ResultsControllerTest {
 
     @Test
     void saysWhenTheWorkModeComesFromTheJobBoard() throws Exception {
-        JobPosting silent = save("1", "Silent Developer", "2026-12-01T10:00:00Z");
-        JobPosting hybrid = jobPostingRepository.save(new JobPosting(n26(), "2", new PostingContent("Hybrid Developer", "Berlin",
-                "<p>Text</p>", "https://example.com/2", Instant.parse("2026-12-02T10:00:00Z"), WorkMode.HYBRID), NOW));
+        MadeUpAd silent = save(1, "Silent Developer", "2026-12-01T10:00:00Z");
+        MadeUpAd hybrid = MadeUpAd.of(2, "Hybrid Developer", Instant.parse("2026-12-02T10:00:00Z")).withWorkModeOnTheBoard(WorkMode.HYBRID)
+                .arrivesIn(siteCopy);
         analyzed(silent);
         analyzed(hybrid);
         String note = "The text of the ad does not say the work mode";
 
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Hybrid Developer", "<dd>Hybrid</dd>", "Silent Developer")));
-        mockMvc.perform(get("/postings/" + hybrid.getId())).andExpect(content().string(stringContainsInOrder("<dd>Hybrid</dd>", note)));
-        mockMvc.perform(get("/postings/" + silent.getId())).andExpect(content().string(not(containsString(note))));
+        mockMvc.perform(get("/postings/" + hybrid.id())).andExpect(content().string(stringContainsInOrder("<dd>Hybrid</dd>", note)));
+        mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(not(containsString(note))));
     }
 
     @Test
     void showsOnlyTheFirstSixTechnologies() throws Exception {
-        analyzed(save("1", "Six Developer", "2026-12-01T10:00:00Z"), "A1", "A2", "A3", "A4", "A5", "A6");
+        analyzed(save(1, "Six Developer", "2026-12-01T10:00:00Z"), "A1", "A2", "A3", "A4", "A5", "A6");
         mockMvc.perform(get("/"))
                 .andExpect(content().string(stringContainsInOrder("A1", "A6")))
                 .andExpect(content().string(not(containsString("more in the ad"))));
 
-        analyzed(save("2", "Eight Developer", "2026-12-02T10:00:00Z"), "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8");
+        analyzed(save(2, "Eight Developer", "2026-12-02T10:00:00Z"), "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8");
         mockMvc.perform(get("/"))
                 .andExpect(content().string(stringContainsInOrder("B1", "B6", "2 more in the ad", "+2")))
                 .andExpect(content().string(not(containsString("B7"))));
     }
 
-    private JobPosting save(String id, String title, String publishedAt) {
-        return jobPostingRepository.save(new JobPosting(n26(), id, text(id, title, "<p>Text</p>", publishedAt), NOW));
+    private MadeUpAd save(long id, String title, String publishedAt) {
+        return MadeUpAd.of(id, title, Instant.parse(publishedAt)).arrivesIn(siteCopy);
     }
 
-    private Company n26() {
-        return companyRepository.findAll().stream()
-                .filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow();
+    private void analyzed(MadeUpAd ad) {
+        analyzed(ad, "Kotlin");
     }
 
-    private static PostingContent text(String id, String title, String description, String publishedAt) {
-        return new PostingContent(title, "Berlin", description, "https://example.com/" + id, Instant.parse(publishedAt), null);
-    }
-
-    private void analyzed(JobPosting posting) {
-        analyzed(posting, "Kotlin");
-    }
-
-    private void analyzed(JobPosting posting, String... techStack) {
-        Analysis analysis = new Analysis(posting);
-        analysis.update(new Facts(true, List.of("DE"), List.of("Berlin"), 2, null, List.of(), null, null, null,
-                List.of(techStack), Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "2+ years"))), "claude-opus-5-6", NOW);
-        analysisRepository.save(analysis);
-        posting.analysisDone();
-        jobPostingRepository.save(posting);
+    private void analyzed(MadeUpAd ad, String... techStack) {
+        siteCopy.receive(ad.read(new Facts(true, List.of("DE"), List.of("Berlin"), 2, null, List.of(), null, null, null,
+                List.of(techStack), Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "2+ years"))), NOW));
     }
 }

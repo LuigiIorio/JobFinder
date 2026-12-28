@@ -14,11 +14,50 @@
 	<packaging>pom</packaging>
 	<name>jobfinder</name>
 
+	<!-- Three services, and the code they share (docs/07-services.md) -->
 	<modules>
+		<module>common</module>
+		<module>collection</module>
+		<module>reading</module>
 		<module>site</module>
 	</modules>
 
 	<properties>
 		<java.version>25</java.version>
+		<!-- "spring-boot:run" starts only the services: each of them switches this off -->
+		<spring-boot.run.skip>true</spring-boot.run.skip>
 	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>io.github.luigiiorio</groupId>
+				<artifactId>jobfinder-common</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<!-- PostgreSQL and Kafka in Docker, for the tests of the three services -->
+			<dependency>
+				<groupId>io.github.luigiiorio</groupId>
+				<artifactId>jobfinder-common</artifactId>
+				<version>${project.version}</version>
+				<type>test-jar</type>
+				<scope>test</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<build>
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.springframework.boot</groupId>
+					<artifactId>spring-boot-maven-plugin</artifactId>
+					<configuration>
+						<!-- Where compose.yaml and the logs are -->
+						<workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>
+					</configuration>
+				</plugin>
+			</plugins>
+		</pluginManagement>
+	</build>
 </project>

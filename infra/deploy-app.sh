@@ -6,10 +6,13 @@ export AWS_PROFILE="${AWS_PROFILE:-jobfinder}" AWS_REGION="${AWS_REGION:-eu-nort
 export MSYS_NO_PATHCONV=1 # Git Bash on Windows would turn names such as /jobfinder/app into folders of the PC
 cd "$(dirname "$0")"
 
-# Without the keys of the login the new copy would not start
+# Without the keys of the login and of Kafka the new copy would not start
 keys=$(aws ssm describe-parameters --query 'Parameters[].Name' --output text)
 for key in google-client-id google-client-secret github-client-id github-client-secret; do
   grep -qw "/jobfinder/$key" <<< "$keys" || { echo "/jobfinder/$key is missing: run infra/save-login-keys.ps1 first" >&2; exit 1; }
+done
+for key in kafka-address kafka-key kafka-secret; do
+  grep -qw "/jobfinder/$key" <<< "$keys" || { echo "/jobfinder/$key is missing: run infra/save-service-keys.ps1 first" >&2; exit 1; }
 done
 
 # GitHub changes the version without telling CloudFormation, so the version now online must be passed again:
@@ -22,7 +25,7 @@ if [ "$task" != "None" ]; then
 else
   # First time: the last version published by GitHub
   tag=$(aws ecr describe-images --repository-name jobfinder --filter tagStatus=TAGGED \
-    --query 'sort_by(imageDetails[?!starts_with(imageTags[0], `database-copy`)], &imagePushedAt)[-1].imageTags[0]' --output text)
+    --query 'sort_by(imageDetails[?!starts_with(imageTags[0], `database-copy`) && !starts_with(imageTags[0], `reading-`) && !starts_with(imageTags[0], `collection-`)], &imagePushedAt)[-1].imageTags[0]' --output text)
   [ "$tag" != "None" ] || { echo "No version published yet: run the CI workflow on GitHub first" >&2; exit 1; }
   image="$(aws ecr describe-repositories --repository-names jobfinder --query 'repositories[0].repositoryUri' --output text):$tag"
 fi

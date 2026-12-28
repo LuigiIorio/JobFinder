@@ -1,0 +1,178 @@
+package io.github.luigiiorio.jobfinder.message;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import io.github.luigiiorio.jobfinder.MadeUpAd;
+import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
+import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
+import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
+import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.ReadingMessage;
+import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
+import io.github.luigiiorio.jobfinder.company.AtsType;
+import io.github.luigiiorio.jobfinder.company.CompanyMessage;
+import io.github.luigiiorio.jobfinder.company.CompanyRepository;
+import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+/** The messages can arrive in any order, and twice: the site shows the same thing. */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class SiteCopyTest {
+
+    private static final Instant FOUND = Instant.parse("2026-12-10T06:00:10Z");
+    private static final Instant NEXT_SYNC = Instant.parse("2026-12-10T18:00:10Z");
+    private static final MadeUpAd AD = MadeUpAd.of(7, "Java Developer", FOUND);
+    private static final CompanyMessage COMPANY = new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", FOUND, NEXT_SYNC, null, null);
+
+    @Autowired
+    SiteCopy siteCopy;
+
+    @Autowired
+    CompanyRepository companies;
+
+    @Autowired
+    JobPostingRepository postings;
+
+    @Autowired
+    AnalysisRepository analyses;
+
+    @Autowired
+    ReadingStatusRepository readings;
+
+    @BeforeEach
+    @AfterEach
+    void emptyDatabase() {
+        analyses.deleteAll();
+        postings.deleteAll();
+        readings.deleteAll();
+        companies.deleteAll();
+    }
+
+    @Test
+    void inTheUsualOrder() {
+        siteCopy.receive(COMPANY);
+        siteCopy.receive(AD.message());
+        assertThat(analyses.countNeverAnalyzed(AnalysisStatus.WAITING)).isEqualTo(1);
+        siteCopy.receive(AD.read(facts(2), FOUND));
+
+        assertThatItIsShown();
+    }
+
+    @Test
+    void inTheOppositeOrder() {
+        siteCopy.receive(AD.read(facts(2), FOUND));
+        assertThat(analyses.findOpenPostings()).isEmpty(); // there is no ad to show yet
+        siteCopy.receive(AD.message());
+        siteCopy.receive(COMPANY);
+
+        assertThatItIsShown();
+    }
+
+    @Test
+    void everythingTwice() {
+        for (int i = 0; i < 2; i++) {
+            siteCopy.receive(COMPANY);
+            siteCopy.receive(AD.message());
+            siteCopy.receive(AD.read(facts(2), FOUND));
+        }
+
+        assertThatItIsShown();
+        assertThat(analyses.count()).isEqualTo(1);
+    }
+
+    /** Until the new text is read, the old facts stay with a warning. */
+    @Test
+    void aNewTextWaitsForItsReading() {
+        inTheUsualOrder();
+        MadeUpAd changed = AD.withText("<p>Now 5 years</p>");
+
+        siteCopy.receive(changed.message());
+        assertThat(shown().status()).isEqualTo(AnalysisStatus.WAITING);
+        assertThat(shown().analysis().getMinYears()).isEqualTo(2);
+
+        siteCopy.receive(changed.read(facts(5), NEXT_SYNC));
+        assertThat(shown().status()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(shown().analysis().getMinYears()).isEqualTo(5);
+    }
+
+    /** Otherwise the warning would stay forever. */
+    @Test
+    void theAnswerAboutANewTextCanArriveBeforeTheText() {
+        inTheUsualOrder();
+        MadeUpAd changed = AD.withText("<p>Now 5 years</p>");
+
+        siteCopy.receive(changed.read(facts(5), NEXT_SYNC));
+        siteCopy.receive(changed.message());
+
+        assertThat(shown().status()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(shown().analysis().getMinYears()).isEqualTo(5);
+    }
+
+    @Test
+    void anAdThatClaudeCannotReadIsCountedInAnyOrder() {
+        siteCopy.receive(new ReadingMessage(AD.id(), AD.message().contentHash(), AnalysisStatus.FAILED, null, null, null, null, null));
+        siteCopy.receive(AD.message());
+
+        assertThat(analyses.countNeverAnalyzed(AnalysisStatus.FAILED)).isEqualTo(1);
+        assertThat(analyses.countNeverAnalyzed(AnalysisStatus.WAITING)).isZero();
+    }
+
+    @Test
+    void aClosedAdIsNotShownAndComesBackIfItOpensAgain() {
+        inTheUsualOrder();
+
+        siteCopy.receive(AD.closed(NEXT_SYNC).message());
+        assertThat(analyses.findOpenPostings()).isEmpty();
+        assertThat(postings.findOpenJobs()).isEmpty();
+        assertThat(analyses.findToShow(AD.id())).isPresent(); // its page still opens, for who applied
+
+        siteCopy.receive(AD.message());
+        assertThatItIsShown();
+    }
+
+    /** An open ad does not send a message at every sync: the one of its company is enough. */
+    @Test
+    void anOpenAdWasSeenAtTheLastSyncOfItsCompany() {
+        siteCopy.receive(AD.message());
+        siteCopy.receive(AD.read(facts(2), FOUND));
+        assertThat(shown().lastSeenAt()).isEqualTo(FOUND);
+
+        siteCopy.receive(COMPANY);
+        assertThat(shown().lastSeenAt()).isEqualTo(NEXT_SYNC);
+        assertThat(postings.findOpenJobs().getFirst().lastSeenAt()).isEqualTo(NEXT_SYNC);
+        assertThat(AnalyzedPosting.of(analyses.findToShow(AD.id()).orElseThrow()).lastSeenAt()).isEqualTo(NEXT_SYNC);
+
+        siteCopy.receive(AD.closed(NEXT_SYNC).message());
+        assertThat(AnalyzedPosting.of(analyses.findToShow(AD.id()).orElseThrow()).lastSeenAt()).isEqualTo(FOUND);
+    }
+
+    private void assertThatItIsShown() {
+        assertThat(shown().status()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(shown().company()).isEqualTo("N26");
+        assertThat(shown().companySyncedAt()).isEqualTo(NEXT_SYNC);
+        Facts saved = analyses.findToShow(AD.id()).orElseThrow().facts();
+        assertThat(saved).isEqualTo(facts(2));
+    }
+
+    private AnalyzedPosting shown() {
+        return analyses.findOpenPostings().getFirst();
+    }
+
+    private static Facts facts(int years) {
+        return new Facts(true, List.of("DE"), List.of("Berlin"), years, null, List.of(), null, null, null, List.of("Java"),
+                Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, years + " years")));
+    }
+}

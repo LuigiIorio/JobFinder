@@ -1,4 +1,4 @@
-# Local development only: the app itself runs from IntelliJ
+# Local development only: the services themselves run from IntelliJ. They start these two, and leave them on for the others
 services:
   postgres:
     image: postgres:18.7
@@ -10,6 +10,11 @@ services:
       - "127.0.0.1:5432:5432" # reachable only from this PC
     volumes:
       - postgres-data:/var/lib/postgresql
+      # The databases of the reading and of the collection. PostgreSQL runs it only for a new volume: for an old one see README.md
+      - ./infra/local-databases.sql:/docker-entrypoint-initdb.d/local-databases.sql:ro
+    labels:
+      # Every service has its own database: Spring would send all of them to the first one
+      org.springframework.boot.ignore: true
     healthcheck:
       # -h forces TCP: during first-time setup PostgreSQL only answers on its internal socket
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "jobfinder", "-d", "jobfinder"]
@@ -17,11 +22,9 @@ services:
       timeout: 3s
       retries: 10
 
-  # Only with "docker compose --profile kafka up": without the switch (jobfinder.kafka.enabled) the app does not need it.
   # It keeps nothing when the container is removed: the ads are in the databases, and they are not lost
   kafka:
     image: apache/kafka:4.1.1
-    profiles: [kafka]
     environment:
       KAFKA_HEAP_OPTS: -Xmx256m -Xms256m
     ports:

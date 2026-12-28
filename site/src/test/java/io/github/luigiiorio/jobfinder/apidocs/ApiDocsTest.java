@@ -46,8 +46,7 @@ class ApiDocsTest {
     /** The pages of the site are not part of the API. */
     @Test
     void theApiIsThereWithoutThePagesOfTheSite() {
-        assertThat(operations()).containsOnlyKeys("GET /jobs", "POST /sync", "GET /companies/failing",
-                "GET /analyses", "POST /analysis", "POST /analysis/comparison");
+        assertThat(operations()).containsOnlyKeys("GET /jobs", "GET /companies/failing", "GET /analyses");
     }
 
     @Test
@@ -65,14 +64,13 @@ class ApiDocsTest {
     @Test
     void everyFieldOfTheAnswersHasAnExample() {
         // Shown inside the example of a bigger field, which writes the whole map
-        var insideAMap = Set.of("Origin", "ModelResult");
+        var insideAMap = Set.of("Origin");
         docs.at("/components/schemas").forEachEntry((name, schema) -> {
             if (!insideAMap.contains(name)) {
                 schema.path("properties").forEachEntry((field, property) ->
                         assertThat(property.has("example") || property.has("$ref")).as(name + "." + field).isTrue());
             }
         });
-        assertThat(docs.at("/components/schemas/CompanySyncResult/properties/error/example").isNull()).isTrue();
     }
 
     /** Called without the password: where the docs show a lock the answer is 401, and elsewhere it is not. */
@@ -86,7 +84,7 @@ class ApiDocsTest {
             assertThat(operation.getValue().path("responses").has("401")).as(operation.getKey()).isEqualTo(locked);
         }
         assertThat(operations().get("GET /jobs").has("security")).isFalse();
-        assertThat(operations().get("POST /analysis").has("security")).isTrue();
+        assertThat(operations().get("GET /analyses").has("security")).isTrue();
     }
 
     private Map<String, JsonNode> operations() {

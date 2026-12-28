@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # Creates or updates the reading and the collection on AWS (5-services.yaml). To run after every change to that file: a new version
 # of the code goes online on its own with GitHub Actions, without this script.
+#   deploy-services.sh        the first time the clock of the collection is off, so that move-data.sh comes first. Then it stays as it is
+#   deploy-services.sh --on   turns the clock on: from now on the ads are collected
+#   deploy-services.sh --off  turns it off
 set -euo pipefail
 export AWS_PROFILE="${AWS_PROFILE:-jobfinder}" AWS_REGION="${AWS_REGION:-eu-north-1}" AWS_PAGER=""
 export MSYS_NO_PATHCONV=1 # Git Bash on Windows would turn names such as /jobfinder/app into folders of the PC
 cd "$(dirname "$0")"
+clock=()
+case "${1:-}" in
+  --on|--off) clock=("Clock=${1#--}"); shift ;;
+esac
 
 # Without them the services would not start
 saved=$(aws ssm describe-parameters --query 'Parameters[].Name' --output text)
@@ -31,5 +38,5 @@ collection=$(image_of collection)
 
 printf 'Reading:    %s\nCollection: %s\n' "$reading" "$collection"
 aws cloudformation deploy --stack-name jobfinder-services --template-file 5-services.yaml \
-  --no-fail-on-empty-changeset --parameter-overrides "ReadingImage=$reading" "CollectionImage=$collection" "$@"
+  --no-fail-on-empty-changeset --parameter-overrides "ReadingImage=$reading" "CollectionImage=$collection" "${clock[@]}" "$@"
 aws cloudformation describe-stacks --stack-name jobfinder-services --query "Stacks[0].StackStatus" --output text

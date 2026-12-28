@@ -45,13 +45,13 @@ class SecurityTest {
         mockMvc.perform(get("/no-such-page")).andExpect(status().isNotFound());
     }
 
-    /** The page of the quality check is only on my PC, and nobody can save anything there. */
-    @Test
-    void theQualityCheckIsNotOnline() throws Exception {
-        mockMvc.perform(get("/quality-check")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/quality-check/1")).andExpect(status().isNotFound());
-        mockMvc.perform(post("/quality-check/judgments/1")).andExpect(status().isNotFound());
-        mockMvc.perform(post("/quality-check/readings?maxDollars=1").with(ADMIN)).andExpect(status().isNotFound());
+    /** The commands are in the reading: here they do not exist, not even with the password. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/sync", "/analysis", "/a-command-nobody-opened"})
+    void thereAreNoCommandsHere(String command) throws Exception {
+        mockMvc.perform(post(command)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(command).with(httpBasic("admin", "local"))).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(command).with(ADMIN)).andExpect(status().isNotFound());
     }
 
     @ParameterizedTest
@@ -62,26 +62,10 @@ class SecurityTest {
         mockMvc.perform(get(page).with(ADMIN)).andExpect(status().isOk());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/sync", "/analysis", "/analysis/comparison?models=OPUS", "/a-command-nobody-opened"})
-    void theCommandsAskForThePassword(String command) throws Exception {
-        mockMvc.perform(post(command)).andExpect(status().isUnauthorized());
-        mockMvc.perform(post(command).with(httpBasic("admin", "local"))).andExpect(status().isUnauthorized());
-    }
-
-    /** limit=0: a round that reads nothing, so it costs nothing. */
-    @Test
-    void onlineNotEvenThePasswordRaisesTheDailyLimit() throws Exception {
-        mockMvc.perform(post("/analysis?limit=0").with(ADMIN))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.analyzed").value(0));
-        mockMvc.perform(post("/analysis?limit=0&dailyLimit=1000").with(ADMIN)).andExpect(status().isBadRequest());
-    }
-
     /** The browser adds the password on its own: a page of another site must not use it. */
     @Test
     void anotherSiteCannotStartACommandInMyBrowser() throws Exception {
-        mockMvc.perform(post("/analysis?limit=0").with(ADMIN).header("Sec-Fetch-Site", "cross-site"))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/a-command").with(ADMIN).header("Sec-Fetch-Site", "cross-site")).andExpect(status().isForbidden());
         mockMvc.perform(get("/").header("Sec-Fetch-Site", "cross-site")).andExpect(status().isOk()); // a link on LinkedIn
     }
 

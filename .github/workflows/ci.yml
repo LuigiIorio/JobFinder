@@ -24,9 +24,9 @@ jobs:
           java-version: '25'
           cache: maven
 
-      # Docker is already installed on GitHub's Ubuntu machines, so Testcontainers can start PostgreSQL
+      # Docker is already installed on GitHub's Ubuntu machines, so Testcontainers can start PostgreSQL and Kafka
       - name: Run tests
-        run: ./mvnw -B verify
+        run: ./mvnw -B -T 1C verify
 
   deploy:
     needs: test
@@ -55,19 +55,8 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Publish the new version
-        run: |
-          registry="$(cut -d: -f5 <<< '${{ vars.AWS_DEPLOY_ROLE }}').dkr.ecr.$AWS_REGION.amazonaws.com"
-          image="$registry/jobfinder:$GITHUB_SHA"
-          echo "IMAGE=$image" >> "$GITHUB_ENV"
-          if aws ecr describe-images --repository-name jobfinder --image-ids "imageTag=$GITHUB_SHA" > /dev/null 2>&1; then
-            echo "This version is already published"
-            exit 0
-          fi
-          ./mvnw -B -DskipTests package
-          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
-          docker build --platform linux/arm64 --provenance=false --tag "$image" .
-          docker push "$image"
+      - name: Publish the new version of the three services
+        run: bash .github/publish.sh
 
       - name: Put it online
         run: bash .github/put-online.sh

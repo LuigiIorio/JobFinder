@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
-import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.filter.FilterForm.Where;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;

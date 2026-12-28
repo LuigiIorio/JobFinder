@@ -4,14 +4,14 @@
 # Two more parameters: dailyLimit=100 changes the daily limit for this round only, and clearTitles=true reads only the
 # postings with a clear developer title.
 # @timeout 900
-POST http://localhost:8080/analysis?limit=20
+POST http://localhost:8083/analysis?limit=20
 Authorization: Basic admin local
 
 ### Have the chosen models (HAIKU, SONNET, OPUS) read the postings of the quality check, and see how much each one cost.
 # It spends real money, and it counts for the daily limit. The answers go in the table model_comparison: the postings stay waiting.
 # If run again, it pays only what is missing.
 # @timeout 1800
-POST http://localhost:8080/analysis/comparison?models=SONNET,OPUS
+POST http://localhost:8083/analysis/comparison?models=SONNET,OPUS
 Authorization: Basic admin local
 
 ### The facts found so far, with the sentence each one comes from.

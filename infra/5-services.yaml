@@ -10,6 +10,14 @@ Parameters:
   CollectionImage:
     Type: String
     Description: The version of the collection to run. deploy-services.sh finds it
+  Clock:
+    Type: String
+    Default: 'off'
+    AllowedValues: ['on', 'off']
+    Description: Off until the data is moved (move-data.sh). deploy-services.sh --on turns it on, and it stays on
+
+Conditions:
+  ClockIsOn: !Equals [!Ref Clock, 'on']
 
 Resources:
 
@@ -126,7 +134,7 @@ Resources:
       Priority: 2
       Conditions:
         - Field: path-pattern
-          PathPatternConfig: {Values: [/analysis, /analysis/*, /analyses]}
+          PathPatternConfig: {Values: [/analysis, /analysis/*]}
       Actions: [{Type: forward, TargetGroupArn: !Ref ReadingCopies}]
 
   ReadingDownAlarm:
@@ -208,6 +216,7 @@ Resources:
     Type: AWS::Scheduler::Schedule
     Properties:
       Name: jobfinder-collection
+      State: !If [ClockIsOn, ENABLED, DISABLED]
       ScheduleExpression: cron(0 * * * ? *)
       ScheduleExpressionTimezone: Europe/Berlin
       FlexibleTimeWindow: {Mode: 'OFF'}
@@ -239,6 +248,7 @@ Resources:
 
   CollectionStoppedAlarm:
     Type: AWS::CloudWatch::Alarm
+    Condition: ClockIsOn
     Properties:
       AlarmName: jobfinder-collection-stopped
       AlarmDescription: For 3 hours the collection has not finished a run. The site works, but no new ad arrives. Log group /jobfinder/collection

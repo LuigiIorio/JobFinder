@@ -39,7 +39,7 @@ import org.springframework.util.Assert;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
-    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/analysis/**", "/companies/failing");
+    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing");
     private static final RequestMatcher READS = request -> List.of("GET", "HEAD").contains(request.getMethod());
     private static final RequestMatcher ACTIONS_OF_THE_SITE = paths(HttpMethod.POST,
             "/filters", "/postings/*/mark", "/postings/*/apply", "/postings/*/unmark", "/logout", "/account/delete");
@@ -81,8 +81,6 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(SecurityConfiguration::isCommandFromAnotherSite).denyAll()
-                        // Only on my PC: online this page does not exist
-                        .requestMatchers(HttpMethod.POST, "/quality-check/judgments/*").permitAll()
                         .anyRequest().hasRole("ADMIN"))
                 .httpBasic(Customizer.withDefaults())
                 // The password comes with every request, so no copy of the app has to remember who is logged in

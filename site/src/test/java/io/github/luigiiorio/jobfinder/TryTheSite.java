@@ -5,20 +5,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.ContractType;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
+import io.github.luigiiorio.jobfinder.analysis.ContractType;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
-import io.github.luigiiorio.jobfinder.company.Company;
-import io.github.luigiiorio.jobfinder.company.CompanyRepository;
 import io.github.luigiiorio.jobfinder.login.FakeProviders;
 import io.github.luigiiorio.jobfinder.login.LoginProviders;
-import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
-import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
@@ -33,7 +28,7 @@ import org.springframework.context.annotation.Primary;
 public class TryTheSite {
 
     public static void main(String[] args) {
-        SpringApplication.from(JobfinderApplication::main).with(Trial.class).run(args);
+        SpringApplication.from(SiteApplication::main).with(Trial.class).run(args);
     }
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -47,34 +42,30 @@ public class TryTheSite {
 
         /** Only the first time: the marks refer to these ads, so they must stay the same. */
         @Bean
-        ApplicationRunner madeUpAds(CompanyRepository companies, JobPostingRepository postings, AnalysisRepository analyses) {
+        ApplicationRunner madeUpAds(JobPostingRepository postings, SiteCopy site) {
             return arguments -> {
                 if (postings.count() > 0) {
                     return;
                 }
-                List<Company> some = companies.findAll().stream().limit(6).toList();
+                String[] companies = {"N26", "Monzo", "Contentful", "Pigment", "FINN", "Malt"};
                 String[] titles = {"Backend Developer (Java)", "Senior Platform Engineer", "Junior Software Engineer", "Full Stack Developer",
                         "Kotlin Developer", "Software Engineer, Payments"};
                 String[][] places = {{"DE", "Berlin"}, {"ES", "Madrid"}, {"NL", "Amsterdam"}, {"IT", "Milan"}, {"IE", "Dublin"}};
                 for (int i = 0; i < 24; i++) {
                     // The same title in the same company more than once: the same job in several countries
-                    save(postings, analyses, some.get(i % 6), titles[i / 2 % 6], places[i % 5], i);
+                    save(site, i, companies[i % 6], titles[i / 2 % 6], places[i % 5]);
                 }
             };
         }
 
-        private static void save(JobPostingRepository postings, AnalysisRepository analyses, Company company, String title, String[] place, int i) {
+        private static void save(SiteCopy site, int i, String company, String title, String[] place) {
             Instant published = Instant.now().minus(Duration.ofHours(10L * i + 1));
-            JobPosting posting = new JobPosting(company, "trial-" + i, new PostingContent(title, place[1],
-                    "<h3>About the job</h3><p>A made-up ad, only to try the site.</p>", "https://example.com/" + i, published, null), published);
-            posting.analysisDone();
-            postings.save(posting);
-            Analysis analysis = new Analysis(posting);
-            analysis.update(new Facts(true, List.of(place[0]), List.of(place[1]), i % 3 == 0 ? null : i % 6, Seniority.values()[i % 3],
+            MadeUpAd ad = MadeUpAd.of(i + 1, title, published).of(i % 6 + 1, company)
+                    .withText("<h3>About the job</h3><p>A made-up ad, only to try the site.</p>").arrivesIn(site);
+            site.receive(ad.read(new Facts(true, List.of(place[0]), List.of(place[1]), i % 3 == 0 ? null : i % 6, Seniority.values()[i % 3],
                     List.of("English"), null, i % 2 == 0 ? WorkMode.HYBRID : null, i % 4 == 0 ? ContractType.PERMANENT : null,
                     List.of("Java", "Spring", "PostgreSQL"), Map.of(Fact.LANGUAGES, new Origin(Origin.Source.INFERRED, "The ad is in English."))),
-                    "made-up", published);
-            analyses.save(analysis);
+                    published));
         }
     }
 }

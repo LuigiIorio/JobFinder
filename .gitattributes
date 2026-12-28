@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 # Scripts for Linux: with the Windows line endings they do not start
 *.sh text eol=lf
+# Sent to the containers on AWS as they are
+infra/*.sql text eol=lf

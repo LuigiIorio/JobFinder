@@ -7,32 +7,23 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.DynamicUpdate;
 
-// Only what changed is written: a sync and the result of a reading can touch the same posting at the same moment
-@DynamicUpdate
+/** The copy of an ad: the original belongs to the collection, and the number is the same. */
 @Entity
 @Table(name = "job_posting")
 public class JobPosting {
 
-    /** Added to the version of a closed posting. */
-    static final String CLOSED = " closed";
-
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id")
     private Company company;
 
-    private String externalId;
     private String title;
     private String location;
     private String description;
@@ -46,70 +37,36 @@ public class JobPosting {
     private WorkMode boardWorkMode; // null if the job board does not say it
 
     @Enumerated(EnumType.STRING)
-    private AnalysisStatus analysisStatus = AnalysisStatus.WAITING;
-    private int analysisAttempts; // failed attempts on the current text
-    private String analysisError; // null unless the last attempt failed
-    private String sentVersion; // the last version sent to the reading (PostingOutbox), null if none
+    private AnalysisStatus analysisStatus = AnalysisStatus.WAITING; // about the text above
 
     protected JobPosting() {
         // for JPA
     }
 
-    public JobPosting(Company company, String externalId, PostingContent content, Instant now) {
+    public JobPosting(Long id) {
+        this.id = id;
+    }
+
+    public void receive(PostingMessage message, Company company) {
         this.company = company;
-        this.externalId = externalId;
-        this.firstSeenAt = now;
-        this.lastSeenAt = now;
-        apply(content);
+        title = message.title();
+        location = message.location();
+        description = message.description();
+        url = message.url();
+        contentHash = message.contentHash();
+        publishedAt = message.publishedAt();
+        firstSeenAt = message.firstSeenAt();
+        lastSeenAt = message.lastSeenAt();
+        closedAt = message.closedAt();
+        boardWorkMode = message.boardWorkMode();
     }
 
-    /**
-     * The posting is still on the job board: take its latest data and reopen it if it was closed.
-     *
-     * @return true if the content changed or the posting was reopened
-     */
-    public boolean refresh(PostingContent content, Instant now) {
-        boolean changed = !contentHash.equals(content.hash());
-        boolean reopened = closedAt != null;
-        if (changed) {
-            waitForAnalysis();
-        }
-        apply(content);
-        lastSeenAt = now;
-        closedAt = null;
-        return changed || reopened;
-    }
-
-    /** The posting is no longer on the job board. It is closed, never deleted. */
-    public void close(Instant now) {
-        closedAt = now;
-    }
-
-    /** Only for the tests of the site: in the app the status comes with the result of the reading (AnalysisUpdater). */
-    public void analysisDone() {
-        analysisStatus = AnalysisStatus.DONE;
-        analysisError = null;
-    }
-
-    /** The text is new: Claude has to read it, with all its attempts again. An older analysis stays until then. */
-    private void waitForAnalysis() {
-        analysisStatus = AnalysisStatus.WAITING;
-        analysisAttempts = 0;
-        analysisError = null;
+    public void setAnalysisStatus(AnalysisStatus analysisStatus) {
+        this.analysisStatus = analysisStatus;
     }
 
     public boolean isOpen() {
         return closedAt == null;
-    }
-
-    private void apply(PostingContent content) {
-        title = content.title();
-        location = content.location();
-        description = content.description();
-        url = content.url();
-        publishedAt = content.publishedAt();
-        contentHash = content.hash();
-        boardWorkMode = content.workMode();
     }
 
     public Long getId() {
@@ -118,10 +75,6 @@ public class JobPosting {
 
     public Company getCompany() {
         return company;
-    }
-
-    public String getExternalId() {
-        return externalId;
     }
 
     public String getTitle() {
@@ -152,12 +105,9 @@ public class JobPosting {
         return firstSeenAt;
     }
 
+    /** When it was last on the job board. An open ad is there at every sync that works, so the last one of its company counts. */
     public Instant getLastSeenAt() {
-        return lastSeenAt;
-    }
-
-    public Instant getClosedAt() {
-        return closedAt;
+        return isOpen() && company.getLastSyncedAt() != null ? company.getLastSyncedAt() : lastSeenAt;
     }
 
     public WorkMode getBoardWorkMode() {
@@ -166,13 +116,5 @@ public class JobPosting {
 
     public AnalysisStatus getAnalysisStatus() {
         return analysisStatus;
-    }
-
-    public int getAnalysisAttempts() {
-        return analysisAttempts;
-    }
-
-    public String getAnalysisError() {
-        return analysisError;
     }
 }

@@ -34,7 +34,7 @@ try {
     $env:SPRING_DATASOURCE_PASSWORD = 'jobfinder'
     $env:SPRING_DOCKER_COMPOSE_ENABLED = 'false'
     $env:SERVER_PORT = '8081'
-    .\mvnw.cmd -q spring-boot:test-run
+    .\mvnw.cmd -q -pl site -am spring-boot:test-run
     exit $LASTEXITCODE
 } finally {
     'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'SPRING_DATASOURCE_URL', 'SPRING_DATASOURCE_USERNAME',

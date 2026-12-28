@@ -36,7 +36,7 @@ Resources:
       Subnets: !Split [',', !ImportValue jobfinder-public-subnets]
       SecurityGroups: [!ImportValue jobfinder-load-balancer-firewall]
       LoadBalancerAttributes:
-        # POST /analysis answers only when Claude has read all the postings: with the usual 60 seconds it would be cut
+        # POST /analysis, in 5-services.yaml, answers only when Claude has read all the postings: with the usual 60 seconds it would be cut
         - {Key: idle_timeout.timeout_seconds, Value: '1800'}
         - {Key: routing.http.drop_invalid_header_fields.enabled, Value: 'true'}
 
@@ -123,13 +123,13 @@ Resources:
           Image: !Ref Image
           Essential: true
           PortMappings: [{ContainerPort: 8080}]
-          # Time to finish the posting that Claude is reading, before AWS stops an old copy
+          # Time to finish the pages already asked, before AWS stops an old copy
           StopTimeout: 60
           Environment:
             - {Name: SPRING_DATASOURCE_USERNAME, Value: jobfinder}
             - Name: SPRING_DATASOURCE_URL
               Value: !Sub ['jdbc:postgresql://${Host}:5432/jobfinder?sslmode=require', {Host: !ImportValue jobfinder-database-host}]
-            # Kafka on, with the settings of application-confluent.properties
+            # confluent: the address and the keys of Kafka online, common-confluent.properties
             - {Name: SPRING_PROFILES_ACTIVE, Value: 'online,confluent'}
           Secrets:
             - Name: KAFKA_ADDRESS
@@ -142,8 +142,6 @@ Resources:
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/db-password
             - Name: ADMIN_PASSWORD
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/admin-password
-            - Name: ANTHROPIC_API_KEY
-              ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/anthropic-api-key
             # The login. Saved by save-login-keys.ps1: without them the app does not start, so deploy-app.sh looks for them first
             - Name: GOOGLE_CLIENT_ID
               ValueFrom: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/jobfinder/google-client-id

@@ -1,0 +1,215 @@
+package io.github.luigiiorio.jobfinder.quality;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
+import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Instructions;
+import io.github.luigiiorio.jobfinder.analysis.QualityPosting;
+import io.github.luigiiorio.jobfinder.analysis.QualityPostingRepository;
+import io.github.luigiiorio.jobfinder.analysis.QualityReader;
+import io.github.luigiiorio.jobfinder.analysis.QualityReading;
+import io.github.luigiiorio.jobfinder.analysis.Reading;
+import io.github.luigiiorio.jobfinder.analysis.ReadingRepository;
+import io.github.luigiiorio.jobfinder.filter.FilterChoices;
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+import io.github.luigiiorio.jobfinder.posting.SafeHtml;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
+import io.github.luigiiorio.jobfinder.quality.QualityPage.Choice;
+import io.github.luigiiorio.jobfinder.quality.QualityPage.Field;
+import io.github.luigiiorio.jobfinder.quality.QualityPage.Row;
+import io.github.luigiiorio.jobfinder.quality.QualityPage.Step;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Prepares the page where I judge the ads of the quality check, and saves what I say. */
+@Service
+class QualityService {
+
+    /** One ad in five is judged without seeing Claude: a ready answer invites to say yes, and this tells how much. */
+    static final int BLIND_EVERY = 5;
+
+    private static final List<String> COMMON_LANGUAGES = List.of("English", "German", "French", "Spanish", "Italian", "Dutch", "Polish");
+    private static final int MOST_COMMON_YEARS = 10;
+
+    private final QualityPostingRepository qualityPostingRepository;
+    private final QualityJudgmentRepository qualityJudgmentRepository;
+    private final QualityReader qualityReader;
+    private final ReadingRepository readingRepository;
+
+    QualityService(QualityPostingRepository qualityPostingRepository, QualityJudgmentRepository qualityJudgmentRepository,
+                   QualityReader qualityReader, ReadingRepository readingRepository) {
+        this.qualityPostingRepository = qualityPostingRepository;
+        this.qualityJudgmentRepository = qualityJudgmentRepository;
+        this.qualityReader = qualityReader;
+        this.readingRepository = readingRepository;
+    }
+
+    /** Thrown when there is no ad with this number. */
+    static class NoSuchPosting extends RuntimeException {
+    }
+
+    /** The first ad that Claude has read and I have not finished, or the first of all if there is nothing left to do. */
+    int firstToJudge() {
+        List<QualityPosting> postings = qualityPostingRepository.findAllByOrderById();
+        Set<Long> read = qualityReader.readings().keySet();
+        return steps(postings).stream()
+                .filter(step -> !step.state().equals("done") && read.contains(postings.get(step.number() - 1).getId())).map(Step::number).findFirst().orElse(1);
+    }
+
+    @Transactional(readOnly = true)
+    QualityPage page(int number) {
+        List<QualityPosting> postings = qualityPostingRepository.findAllByOrderById();
+        QualityPosting posting = posting(postings, number);
+        Reading original = readingRepository.findById(posting.getJobPostingId()).orElseThrow();
+        Map<Long, QualityReading> readings = qualityReader.readings();
+        QualityReading reading = readings.get(posting.getId());
+        boolean blind = isBlind(number);
+
+        Facts claude = blind || reading == null ? null : reading.getFacts();
+        String problem = blind || claude != null ? null
+                : reading == null ? "Claude has not read this ad yet." : "Claude's answer cannot be used: " + reading.getProblem();
+        // Without a reading I would judge it blind by mistake: better to wait
+        List<Row> rows = blind || reading != null ? rows(posting, claude) : List.of();
+        BigDecimal dollars = readings.values().stream().map(QualityReading::getDollars).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new QualityPage(number, posting.getTitle(), original.getCompany(), posting.getLocation(),
+                original.getUrl(), SafeHtml.of(posting.getDescription()), blind, problem, rows, steps(postings),
+                readings.size(), dollars);
+    }
+
+    @Transactional
+    void judge(int number, Map<JudgedFact, List<String>> answers) {
+        QualityPosting posting = posting(qualityPostingRepository.findAllByOrderById(), number);
+        QualityReading reading = qualityReader.readings().get(posting.getId());
+        boolean sawClaude = !isBlind(number) && reading != null && reading.getFacts() != null;
+        answers.forEach((fact, answer) -> {
+            if (!fact.accepts(answer)) {
+                throw new IllegalArgumentException("Not an answer for " + fact + ": " + answer);
+            }
+            QualityJudgment judgment = qualityJudgmentRepository.findByQualityPostingIdAndFact(posting.getId(), fact)
+                    .orElseGet(() -> new QualityJudgment(posting.getId(), fact));
+            judgment.answer(answer, sawClaude, Instant.now());
+            qualityJudgmentRepository.save(judgment);
+        });
+    }
+
+    private static QualityPosting posting(List<QualityPosting> postings, int number) {
+        if (number < 1 || number > postings.size()) {
+            throw new NoSuchPosting();
+        }
+        return postings.get(number - 1);
+    }
+
+    private static boolean isBlind(int number) {
+        return number % BLIND_EVERY == 0;
+    }
+
+    private List<Step> steps(List<QualityPosting> postings) {
+        Map<Long, Long> judged = qualityJudgmentRepository.findAll().stream()
+                .collect(Collectors.groupingBy(QualityJudgment::getQualityPostingId, Collectors.counting()));
+        return IntStream.rangeClosed(1, postings.size()).mapToObj(number -> {
+            long facts = judged.getOrDefault(postings.get(number - 1).getId(), 0L);
+            String state = facts == JudgedFact.values().length ? "done" : facts > 0 ? "started" : "to do";
+            return new Step(number, state, isBlind(number));
+        }).toList();
+    }
+
+    /** The questions, each with the rule Claude follows, word for word: without the same rules the two cannot be compared. */
+    private List<Row> rows(QualityPosting posting, Facts claude) {
+        Map<JudgedFact, List<String>> mine = new EnumMap<>(JudgedFact.class);
+        qualityJudgmentRepository.findByQualityPostingId(posting.getId())
+                .forEach(judgment -> mine.put(judgment.getFact(), judgment.getAnswer()));
+        Form form = new Form(claude, mine);
+        String location = posting.getLocation();
+        FilterChoices all = FilterChoices.all();
+
+        List<Row> rows = new ArrayList<>();
+        rows.add(form.row("Is it a job for a software developer?",
+                Fact.SOFTWARE_DEVELOPER,
+                form.one(JudgedFact.SOFTWARE_DEVELOPER, new Choice("true", "Yes"), new Choice("false", "No"))));
+        rows.add(form.row("Where can the job be done?",
+                Fact.PLACE,
+                form.several(JudgedFact.COUNTRIES, "Countries", "all-countries",
+                        Stream.concat(Stream.of(AllowedCountries.ANYWHERE), all.countries().stream()
+                                .filter(country -> location.contains(country.name())).map(FilterChoices.Country::code)).toList(),
+                        QualityService::countryName),
+                form.several(JudgedFact.CITIES, "Cities", "all-cities",
+                        all.countries().stream().flatMap(country -> country.cities().stream()).filter(location::contains).toList(),
+                        Function.identity())));
+        rows.add(form.row("From home or in the office?", Fact.WORK_MODE,
+                form.one(JudgedFact.WORK_MODE, choices(WorkMode.values()))));
+        rows.add(form.row("Minimum years of experience",
+                Fact.MIN_YEARS,
+                form.one(JudgedFact.MIN_YEARS, years(claude, mine))));
+        rows.add(form.row("Level",
+                Fact.SENIORITY,
+                form.one(JudgedFact.SENIORITY, choices(Seniority.values()))));
+        rows.add(form.row("Languages required",
+                Fact.LANGUAGES,
+                form.several(JudgedFact.LANGUAGES, "Languages", "all-languages", COMMON_LANGUAGES, Function.identity())));
+        rows.add(form.row("Must you already live there?",
+                Fact.RESIDENCE,
+                form.one(JudgedFact.RESIDENCE, new Choice("false", "No, you can move there"), new Choice("true", "Yes, you must"))));
+        return rows;
+    }
+
+    static String countryName(String code) {
+        return code.equals(AllowedCountries.ANYWHERE) ? "Anywhere in the EU" : AllowedCountries.nameOf(code);
+    }
+
+    /** REMOTE -> "Remote" */
+    private static Choice[] choices(Enum<?>[] values) {
+        return Stream.of(values).map(value -> new Choice(value.name(), value == WorkMode.ONSITE ? "In the office"
+                : value.name().charAt(0) + value.name().substring(1).toLowerCase(Locale.ROOT))).toArray(Choice[]::new);
+    }
+
+    private static Choice[] years(Facts claude, Map<JudgedFact, List<String>> mine) {
+        Stream<Integer> known = Stream.of(claude == null ? List.<String>of() : JudgedFact.MIN_YEARS.of(claude),
+                mine.getOrDefault(JudgedFact.MIN_YEARS, List.of())).flatMap(List::stream).map(Integer::valueOf);
+        return Stream.concat(Stream.concat(IntStream.rangeClosed(0, MOST_COMMON_YEARS).boxed(), Stream.of(12, 15)), known)
+                .distinct().sorted().map(years -> new Choice(years.toString(), years.toString())).toArray(Choice[]::new);
+    }
+
+    /** Builds the rows with what is already known: my answers first, or else the ones of Claude. */
+    private record Form(Facts claude, Map<JudgedFact, List<String>> mine) {
+
+        Row row(String question, Fact fact, Field... fields) {
+            return new Row(question, Instructions.ruleOf(fact), List.of(fields), claude == null ? null : claude.origins().get(fact),
+                    Stream.of(fields).allMatch(field -> mine.containsKey(field.fact())));
+        }
+
+        Field one(JudgedFact fact, Choice... choices) {
+            return new Field(fact, null, false, chosen(fact), ofClaude(fact), List.of(choices), null);
+        }
+
+        /** The buttons: the most likely answers, plus the ones already chosen. The others are written by hand. */
+        Field several(JudgedFact fact, String name, String more, Collection<String> likely, Function<String, String> label) {
+            Set<String> values = new LinkedHashSet<>(likely);
+            Stream.of(ofClaude(fact), chosen(fact)).filter(answer -> answer != null).forEach(values::addAll);
+            return new Field(fact, name, true, chosen(fact), ofClaude(fact),
+                    values.stream().map(value -> new Choice(value, label.apply(value))).toList(), more);
+        }
+
+        private List<String> chosen(JudgedFact fact) {
+            return mine.containsKey(fact) ? mine.get(fact) : ofClaude(fact);
+        }
+
+        private List<String> ofClaude(JudgedFact fact) {
+            return claude == null ? null : fact.of(claude);
+        }
+    }
+}

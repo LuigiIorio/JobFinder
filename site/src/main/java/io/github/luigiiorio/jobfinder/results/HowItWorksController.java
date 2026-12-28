@@ -2,7 +2,6 @@ package io.github.luigiiorio.jobfinder.results;
 
 import java.util.List;
 
-import io.github.luigiiorio.jobfinder.analysis.AutomaticReading;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,18 +12,17 @@ import org.springframework.web.bind.annotation.GetMapping;
 class HowItWorksController {
 
     private final List<String> syncTimes;
-    private final AutomaticReading automaticReading;
+    private final boolean beta;
 
-    HowItWorksController(@Value("${jobfinder.sync.times}") List<String> syncTimes, AutomaticReading automaticReading) {
+    HowItWorksController(@Value("${jobfinder.sync.times}") List<String> syncTimes, @Value("${jobfinder.beta}") boolean beta) {
         this.syncTimes = syncTimes;
-        this.automaticReading = automaticReading;
+        this.beta = beta;
     }
 
     @GetMapping("/how-jobfinder-works")
     String howJobFinderWorks(Model model) {
         model.addAttribute("syncTimes", String.join(" and ", syncTimes));
-        // Beta: the new jobs are collected, but nobody reads them until the automatic analysis is on
-        model.addAttribute("beta", !automaticReading.isOn());
+        model.addAttribute("beta", beta);
         return "how-jobfinder-works";
     }
 }

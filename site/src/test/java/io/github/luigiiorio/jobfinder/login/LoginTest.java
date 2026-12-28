@@ -18,15 +18,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
-import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
-import io.github.luigiiorio.jobfinder.company.CompanyRepository;
 import io.github.luigiiorio.jobfinder.login.FakeProviders.Person;
-import io.github.luigiiorio.jobfinder.posting.JobPosting;
+import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
-import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,7 +76,7 @@ class LoginTest {
     @Autowired
     JobPostingRepository jobPostingRepository;
     @Autowired
-    CompanyRepository companyRepository;
+    SiteCopy siteCopy;
 
     @BeforeEach
     void emptyDatabase() {
@@ -231,7 +229,7 @@ class LoginTest {
         mockMvc.perform(get("/postings/{id}", munich).cookie(anna)).andExpect(content().string(containsString(note)));
     }
 
-    /** No foreign key: one day the ads will be in another database. */
+    /** No foreign key: the ads are only a copy. */
     @Test
     void aMarkOfAJobThatIsGoneBreaksNothing() throws Exception {
         Long id = job("1", "Java Developer");
@@ -384,15 +382,10 @@ class LoginTest {
         return database.sql("select count(*) from " + table).query(Integer.class).single();
     }
 
-    private Long job(String externalId, String title) {
+    private Long job(String id, String title) {
         Instant now = Instant.now();
-        JobPosting posting = new JobPosting(companyRepository.findAll().stream().filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow(),
-                externalId, new PostingContent(title, "Berlin", "<p>Text</p>", "https://example.com/" + externalId, now, null), now);
-        posting.analysisDone();
-        jobPostingRepository.save(posting);
-        Analysis analysis = new Analysis(posting);
-        analysis.update(new Facts(true, List.of("DE"), List.of("Berlin"), null, null, List.of(), null, null, null, List.of(), Map.of()), "claude-opus-5-6", now);
-        analysisRepository.save(analysis);
-        return posting.getId();
+        MadeUpAd ad = MadeUpAd.of(Long.parseLong(id), title, now).arrivesIn(siteCopy);
+        siteCopy.receive(ad.read(new Facts(true, List.of("DE"), List.of("Berlin"), null, null, List.of(), null, null, null, List.of(), Map.of()), now));
+        return ad.id();
     }
 }

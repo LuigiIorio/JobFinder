@@ -48,7 +48,7 @@
         <fieldset>
             <legend>Level</legend>
             <p class="options">
-                <label th:each="level : ${T(io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority).values()}">
+                <label th:each="level : ${T(io.github.luigiiorio.jobfinder.analysis.Seniority).values()}">
                     <input type="checkbox" name="levels" th:value="${level.name()}" th:checked="${filters.levels.contains(level)}">
                     <span th:text="${#strings.capitalize(#strings.toLowerCase(level.name()))}">Junior</span></label>
             </p>

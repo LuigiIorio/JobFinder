@@ -4,13 +4,10 @@ import java.util.List;
 import java.util.Optional;
 
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
-import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
-
-    Optional<Analysis> findByJobPosting(JobPosting jobPosting);
 
     Optional<Analysis> findByJobPostingId(Long jobPostingId);
 
@@ -26,7 +23,7 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
     /** The open postings with an analysis, the last published first. The origins of the facts are not read. */
     @Query("""
             select new io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting(
-                p.id, a, p.analysisStatus, p.title, p.url, p.publishedAt, p.firstSeenAt, p.lastSeenAt,
+                p.id, a, p.analysisStatus, p.title, p.url, p.publishedAt, p.firstSeenAt, coalesce(c.lastSyncedAt, p.lastSeenAt),
                 c.name, c.firstSyncedAt, c.lastSyncedAt, c.failingSince, p.boardWorkMode)
             from Analysis a join a.jobPosting p join p.company c
             where p.closedAt is null

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;

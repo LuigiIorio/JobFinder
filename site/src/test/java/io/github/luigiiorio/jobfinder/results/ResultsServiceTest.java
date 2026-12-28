@@ -8,9 +8,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.ContractType;
-import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.ContractType;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
@@ -21,8 +22,6 @@ import io.github.luigiiorio.jobfinder.filter.FilterMode;
 import io.github.luigiiorio.jobfinder.filter.FilterName;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
-import io.github.luigiiorio.jobfinder.posting.JobPosting;
-import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
 import org.junit.jupiter.api.Test;
@@ -282,8 +281,7 @@ class ResultsServiceTest {
     }
 
     private static Analysis analysis(Facts facts) {
-        Analysis analysis = new Analysis(new JobPosting(mock(Company.class), "1",
-                new PostingContent("Backend Developer", "Berlin", "<p>Text</p>", "https://example.com/1", NOW, null), NOW));
+        Analysis analysis = new Analysis(MadeUpAd.of(1, "Backend Developer", NOW).posting(mock(Company.class)));
         analysis.update(facts, "claude-opus-5-6", NOW);
         return analysis;
     }

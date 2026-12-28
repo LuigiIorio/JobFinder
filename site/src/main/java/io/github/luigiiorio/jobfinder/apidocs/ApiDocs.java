@@ -33,15 +33,14 @@ public class ApiDocs {
                         Developer jobs where an EU citizen needs no visa. JobFinder collects them from the job boards of the \
                         companies, and Claude reads each ad and extracts the facts.
 
-                        Everybody can call the addresses without a lock. The ones with a lock start work, spend money or show \
-                        service data: they are only for the administrator, and without the password they answer 401."""))
+                        Everybody can call the addresses without a lock. XX only for the administrator, and without the password they answer 401."""))
                 .externalDocs(new ExternalDocumentation()
                         .description("Source code on GitHub").url("https://github.com/LuigiIorio/JobFinder"))
                 // The same site that shows the page, whatever its address is
                 .servers(List.of(new Server().url("/").description("This site")))
                 .tags(List.of(
                         new Tag().name("Jobs").description("The jobs found so far"),
-                        new Tag().name("Sync").description("Collecting the jobs from the companies"),
+                        new Tag().name("Sync").description("How the collection of the jobs is going"),
                         new Tag().name("Analysis").description("Claude reads the ads and extracts the facts")))
                 .components(new Components().addSecuritySchemes(PASSWORD,
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("basic")));

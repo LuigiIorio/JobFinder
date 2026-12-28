@@ -25,14 +25,6 @@ import jakarta.persistence.OneToOne;
 @Entity
 public class Analysis {
 
-    public enum Seniority {
-        JUNIOR, MID, SENIOR
-    }
-
-    public enum ContractType {
-        PERMANENT, FIXED_TERM, FREELANCE, INTERNSHIP
-    }
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -75,12 +67,13 @@ public class Analysis {
         this.jobPosting = jobPosting;
     }
 
-    /** Saves what Claude found, in place of the facts of an older text. */
+    /** Only for the tests: in the app the facts come with a message. */
     public void update(Facts facts, String model, Instant now) {
-        update(facts, jobPosting.getContentHash(), model, Instructions.HASH, now);
+        update(facts, jobPosting.getContentHash(), model, null, now);
     }
 
-    void update(ReadingMessage reading) {
+    /** What Claude found, in place of the facts of an older text. */
+    public void update(ReadingMessage reading) {
         update(reading.facts(), reading.readHash(), reading.model(), reading.instructionsHash(), reading.readAt());
     }
 

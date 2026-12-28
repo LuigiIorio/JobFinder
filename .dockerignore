@@ -1,3 +1,5 @@
-# Only the jar goes in the image: no sources, no logs, no personal files
+# Only the jars go in the images: no sources, no logs, no personal files
 *
 !site/target/jobfinder-site-*.jar
+!reading/target/jobfinder-reading-*.jar
+!collection/target/jobfinder-collection-*.jar

@@ -9,18 +9,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
+import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** GET /companies/failing on a real PostgreSQL. Companies come from migration V2. */
+/** GET /companies/failing on a real PostgreSQL. The companies arrive as messages. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -30,14 +31,14 @@ class CompanyControllerTest {
     MockMvc mockMvc;
 
     @Autowired
-    CompanyRepository companyRepository;
+    SiteCopy siteCopy;
 
     @Autowired
-    JdbcTemplate jdbcTemplate;
+    CompanyRepository companyRepository;
 
     @BeforeEach
     void noFailures() {
-        jdbcTemplate.update("UPDATE company SET last_synced_at = NULL, failing_since = NULL, last_failed_at = NULL, failed_attempts = 0");
+        companyRepository.findAll().forEach(company -> works(company.getId(), company.getName()));
     }
 
     @Test
@@ -49,8 +50,8 @@ class CompanyControllerTest {
 
     @Test
     void listsOnlyFailingCompaniesLongestFirst() throws Exception {
-        fail("n26", Duration.ofHours(2));
-        fail("monzo", Duration.ofDays(4));
+        fail(1, "N26", Duration.ofHours(2));
+        fail(2, "Monzo", Duration.ofDays(4));
 
         mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))
                 .andExpect(status().isOk())
@@ -64,27 +65,20 @@ class CompanyControllerTest {
 
     @Test
     void companyLeavesTheListWhenTheSyncWorksAgain() throws Exception {
-        fail("n26", Duration.ofHours(2));
+        fail(1, "N26", Duration.ofHours(2));
 
-        Company n26 = find("n26");
-        n26.syncSucceeded(Instant.now());
-        companyRepository.save(n26);
+        works(1, "N26");
 
         mockMvc.perform(get("/companies/failing").with(httpBasic("admin", "local")))
                 .andExpect(jsonPath("$", empty()));
     }
 
-    private void fail(String slug, Duration ago) {
-        Company company = find(slug);
+    private void fail(long id, String name, Duration ago) {
         Instant failedAt = Instant.now().minus(ago);
-        company.syncFailed(failedAt, failedAt);
-        companyRepository.save(company);
+        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), null, null, failedAt, failedAt));
     }
 
-    private Company find(String slug) {
-        return companyRepository.findAll().stream()
-                .filter(company -> company.getBoardSlug().equals(slug))
-                .findFirst()
-                .orElseThrow();
+    private void works(long id, String name) {
+        siteCopy.receive(new CompanyMessage(id, name, AtsType.GREENHOUSE, name.toLowerCase(Locale.ROOT), Instant.now(), Instant.now(), null, null));
     }
 }

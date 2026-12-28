@@ -267,7 +267,7 @@ JobPosting 1 -> many SavedJob, only by number
   | 1 | 50 | about 1.15 dollars | 1.50 dollars |
   | 2 | 100 | about 2.30 dollars | 3 dollars |
   | 3 | 200 | about 4.60 dollars | 6 dollars |
-  | 4 | the others, about 2,700 with the companies of 28 December 2026 | about 62 dollars | 80 dollars |
+  | 4 | the others, about 2,500 with the companies of 28 December 2026 | about 58 dollars | 80 dollars |
 
   An ad costs about 0.023 dollars: 20 ads read on 28 December 2026 with the programming languages cost 0.456 dollars.
 

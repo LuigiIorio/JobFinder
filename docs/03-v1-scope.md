@@ -89,7 +89,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is what
   Java backends use, so I want to learn it.
   Online the command cannot raise the limit of 50 postings a day: it changes only in the settings (the blocks of old postings have their own maximum, 04-domain-model.md). So even somebody who finds the password
-  can spend about 1 dollar a day at most (0.019 dollars per posting).
+  can spend about 1 dollar a day at most (0.023 dollars per posting).
   Rejected: removing the commands online (no new jobs until the quality check, while the 100 already read close one by one) and a private
   connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
 - The posting page shows the whole text of the ad to everybody, as today, with the table of its facts above it (R14).
@@ -171,14 +171,15 @@ The smallest version that works end to end: it collects real postings, analyzes 
 
   | | Companies | Ads for a developer in our countries |
   |---|---|---|
-  | Greenhouse | 1,005 | 1,473 |
-  | Ashby | 747 | 1,189 |
+  | Greenhouse | 1,006 | 1,473 |
+  | Ashby | 746 | 1,009 |
   | Lever | 279 | 322 |
   | Lever, European server | 49 | 72 |
-  | Together | 2,080 on, and ResearchGate off | 3,056, of 831 companies: 489 in Germany, 301 in Spain |
+  | Together | 2,080 on, and ResearchGate off | 2,876, of 830 companies: 466 in Germany, 279 in Spain |
 
+  Two choices of mine: BJAK is out, because it repeats the same jobs in every country (180 ads). FreeNow is in, also if today it has no ads.
   They are not only tech companies any more, so the site and the README can say "companies" and not "tech companies".
-  Left out by hand: 88, for example recruiting agencies, companies that lend people to their clients, test pages, second pages with the same ads, and towns with the
+  Left out by hand: 89, for example recruiting agencies, companies that lend people to their clients, test pages, second pages with the same ads, and towns with the
   same name ("Berlin" in Maryland, "Regina, SK" in Canada). Accepted downside: with so many companies an agency can still be in the list. It is one line in the database to switch it off.
 - A whole round takes 8 minutes, with half a processor and 1 GB of memory as online: about 108,000 ads downloaded, no company failed.
   The alarm that watches the collection waits 3 hours. Java can use 65% of the memory and not 75% any more: with so many ads it came to 998 MB out of 1,024. Now it stops at 892.

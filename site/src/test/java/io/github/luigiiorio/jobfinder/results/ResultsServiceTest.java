@@ -50,7 +50,7 @@ class ResultsServiceTest {
         JobCard card = onlyCard(posting(facts, AnalysisStatus.DONE));
 
         assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026",
-                new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior",
+                new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior", null,
                 "English, French", "Hybrid", "Open to relocation", "Fixed term"));
         assertThat(card.getInShort()).containsExactly("Junior", "2+ years", "English, French", "Hybrid");
     }

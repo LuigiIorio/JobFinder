@@ -16,6 +16,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
@@ -76,6 +77,23 @@ class SameJobTest {
         assertThat(job.card().workMode()).isEqualTo("Remote");
         assertThat(job.places()).extracting(Place::differences)
                 .containsExactly(List.of(), List.of("5+ years of experience"), List.of("3+ years of experience"));
+    }
+
+    @Test
+    void aProgrammingLanguageThatDependsOnThePlaceIsOnTheRows() {
+        ads(requires(ad(1, "Go Developer", "ES", 3, "Go"), "Go"), requires(ad(2, "Go Developer", "DE", 3, "Go"), "Rust"), ad(3, "Go Developer", "IT", 3, "Go"));
+
+        ResultsPage page = page(Marks.NONE, null);
+
+        assertThat(page.cards().getFirst().card().programmingLanguages()).isNull();
+        assertThat(page.cards().getFirst().places()).extracting(Place::differences).containsExactly(List.of("Rust"), List.of(), List.of("Go"));
+    }
+
+    private static AnalyzedPosting requires(AnalyzedPosting ad, String language) {
+        Facts facts = ad.analysis().facts();
+        ad.analysis().update(new Facts(true, facts.countries(), facts.cities(), facts.minYears(), null, List.of(), null, facts.workMode(), null,
+                facts.techStack(), List.of(new ProgrammingLanguage(language, null, false)), Map.of()), "claude-opus-5-6", NOW);
+        return ad;
     }
 
     /** The level is an estimate: the most frequent one is for all the places, and the highest one if they are equal. */

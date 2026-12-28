@@ -274,3 +274,5 @@ GREENHOUSE,ionos2,keep,IONOS,page in English
 GREENHOUSE,xebiadach,keep,Xebia,second page
 ASHBY,lilt-corporate,keep,LILT,second page
 GREENHOUSE,prolificacademicltd,leave_out,,freelance work as AI trainer
+ASHBY,bjakcareer,leave_out,,the same jobs repeated in every country
+GREENHOUSE,freenow,add,FreeNow,my exception: it stays also without ads

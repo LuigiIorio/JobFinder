@@ -34,8 +34,8 @@ record JobGroup(JobCard card, List<Place> places) {
         JobCard first = places.getFirst().ad();
         JobCard card = new JobCard(first.id(), first.title(), first.company(), first.url(),
                 shared(ads, JobCard::published), first.freshness(), false, places.size() + " places", null,
-                shared(ads, JobCard::years), shared(ads, JobCard::level), shared(ads, JobCard::languages),
-                shared(ads, JobCard::workMode), shared(ads, JobCard::relocation), shared(ads, JobCard::contract));
+                shared(ads, JobCard::years), shared(ads, JobCard::level), shared(ads, JobCard::programmingLanguages),
+                shared(ads, JobCard::languages), shared(ads, JobCard::workMode), shared(ads, JobCard::relocation), shared(ads, JobCard::contract));
         return new JobGroup(card, places);
     }
 
@@ -52,6 +52,7 @@ record JobGroup(JobCard card, List<Place> places) {
     private static List<String> differences(JobCard ad, List<JobCard> ads) {
         List<String> differences = new ArrayList<>();
         addIfDifferent(differences, "%s of experience", ad, ads, JobCard::years);
+        addIfDifferent(differences, "%s", ad, ads, JobCard::programmingLanguages);
         addIfDifferent(differences, "%s", ad, ads, JobCard::languages);
         addIfDifferent(differences, "%s", ad, ads, JobCard::workMode);
         addIfDifferent(differences, "%s", ad, ads, JobCard::relocation);

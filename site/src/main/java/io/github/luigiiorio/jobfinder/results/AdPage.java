@@ -46,7 +46,7 @@ record AdPage(JobCard card, boolean closed, List<AdFact> facts, List<String> not
         List<AdFact> facts = Stream.of(
                 level(level, analysis),
                 fact(YEARS, JobCard::years, card, ads, analysis, Fact.MIN_YEARS),
-                AdFact.of("Programming language", Words.programmingLanguages(analysis.getProgrammingLanguages()), analysis.facts(), Fact.PROGRAMMING_LANGUAGES),
+                fact("Programming language", JobCard::programmingLanguages, card, ads, analysis, Fact.PROGRAMMING_LANGUAGES),
                 fact("Languages", JobCard::languages, card, ads, analysis, Fact.LANGUAGES),
                 workMode(posting, card, ads, analysis),
                 fact("Relocation", JobCard::relocation, card, ads, analysis, Fact.RESIDENCE),

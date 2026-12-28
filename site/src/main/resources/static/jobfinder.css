@@ -87,6 +87,7 @@ a:focus-visible { border-radius: 2px; }
 .home { --width: var(--wide); display: flex; flex-direction: column; min-height: 100dvh; }
 .home > header { padding-bottom: .9rem; }
 .home > header h1 { font-size: 1.75rem; }
+.home > header > .unseen + form { margin-top: .25rem; }
 .home > main { display: flex; flex: 1 0 auto; flex-direction: column; width: 100%; padding: .6rem 1rem .75rem; }
 .columns { display: grid; flex: 1 0 32rem; grid-template: minmax(0, 1fr) / minmax(0, 27rem) minmax(0, 1fr); gap: .75rem; min-height: 0; height: 0; }
 .columns > * { overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--control) transparent; }

@@ -163,7 +163,7 @@ class ResultsControllerTest {
         Cookie junior = mockMvc.perform(post("/filters").with(csrf()).param("levels", "JUNIOR")).andReturn().getResponse().getCookie("filters");
 
         mockMvc.perform(get("/?days=36500").cookie(junior)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
-                        "1 more job doesn&#39;t say the level.", "href=\"/?days=36500&amp;more=true\">Show it</a>")))
+                        "1 more job doesn't say the level.", "href=\"/?days=36500&amp;more=true\">Show it</a>")))
                 .andExpect(content().string(not(containsString("Silent Developer"))));
         mockMvc.perform(get("/?more=true").cookie(junior)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
                 "href=\"/?more=true#not-said\"", "Leave", "Junior Developer", "id=\"not-said\"", "Silent Developer")));

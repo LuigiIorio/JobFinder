@@ -38,10 +38,10 @@
         </form>
         <!-- What the filters leave out only because the ad does not say it. A line of its own, filters.js puts the new one here -->
         <p id="unsure"><th:block th:if="${page.unsure != null and page.unsure.jobs > 0}" th:with="one = ${page.unsure.jobs == 1}, number = ${#numbers.formatInteger(page.unsure.jobs, 1, 'COMMA')}">
-            <th:block th:unless="${page.list.more}"><span th:text="|${number} more ${one ? 'job doesn\'t' : 'jobs don\'t'} say ${page.unsure.facts}.|">34 more jobs don't say the work mode.</span>
+            <th:block th:unless="${page.list.more}"><span><th:block th:text="${number}">34</th:block> more <th:block th:text="${one ? 'job' : 'jobs'}">jobs</th:block> <th:block th:if="${one}">doesn't</th:block><th:block th:unless="${one}">don't</th:block> say <th:block th:text="${page.unsure.facts}">the work mode</th:block>.</span>
                 <a th:href="@{${page.list.more(true)}}" th:text="${one ? 'Show it' : 'Show them'}">Show them</a></th:block>
             <th:block th:if="${page.list.more}"><a th:href="@{|${page.unsure.firstPage}#not-said|}" th:text="|${number} more ${one ? 'job' : 'jobs'} at the end|">34 more jobs at the end</a>
-                <span th:text="|${one ? 'doesn\'t' : 'don\'t'} say ${page.unsure.facts}.|">don't say the work mode.</span>
+                <span><th:block th:if="${one}">doesn't</th:block><th:block th:unless="${one}">don't</th:block> say <th:block th:text="${page.unsure.facts}">the work mode</th:block>.</span>
                 <a th:href="@{${page.list.more(false)}}">Leave <th:block th:text="${one ? 'it' : 'them'}">them</th:block> out</a></th:block>
         </th:block></p>
     </div>

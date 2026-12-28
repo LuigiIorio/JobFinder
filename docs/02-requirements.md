@@ -114,7 +114,7 @@ What it says, in this order:
 1. Where the jobs come from: directly from the job pages of the companies, not from other job sites. Only developer jobs, only in the
    countries where an EU citizen needs no visa.
 2. How often they are updated: every day at 07:00 and 19:00 (Berlin). New jobs are added, closed ones disappear. What "Checked today" means (R11).
-3. What the AI does: it reads each ad once and takes out the facts (years, level, languages, place...). The sentence of the ad, "Estimated by AI" and "Not stated".
+3. What the AI does: it reads each ad once and takes out the facts (years, level, programming language, languages, place...). The sentence of the ad, "Estimated by AI" and "Not stated".
 4. What the AI can get wrong, said openly: the level is an estimate, and the same ad can be read as mid or as senior; an ad that contradicts
    itself can be misread. So every answer shows where it comes from, and the whole ad is under it.
 5. How the filters work: the one rule, then one line for each of the five filters, with an example.
@@ -138,8 +138,11 @@ The times of the updates and the Beta label are read from the settings, so they 
 
 ## The ad (R14)
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.
-- One table, the same for everybody: level, years, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
-- What the ad does not say is together in one line, "Not stated: work mode, contract". Only the years always keep their row, because half of the ads do not say them.
+- One table, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
+- What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their row, because half of the ads do not say them.
+- Programming language: only the ones the candidate must know, with the years if the ad asks for them ("Java, 3+ years", "Java or Kotlin"). A language that is only a plus is not there.
+  Example: "Java Software Engineer" at Pure Storage asks for "a modern backend programming language (Java is preferred, Python/Go nice to have)". Java is not required, so by the rule the line says "Not stated: programming language".
+  It is only shown: there is no filter on it, and no job is hidden because of it ([the rule](04-domain-model.md)).
 - Then the technologies, all of them, and the whole text of the ad.
 - It is not compared with my filters: the list already has only the jobs that pass. Decided on 28 December 2026, after a first idea to keep the comparison.
 - A job in many places has "Apply: choose one of 8 places", closed. Inside there is one row for each place, with its own Apply and Hide. A fact that changes from one place to the other says "Depends on the place", and is on the rows.

@@ -77,7 +77,7 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 | Error in the log | the app wrote an ERROR, for example a company that fails for 3 days |
 | Database almost full | less than 2 GB left out of 20 |
 | Credits | 70 dollars of them are used (70% of the first 100) |
-| Spending | one month costs more than 100 dollars (80 until the launch of the three services), counted before the credits |
+| Spending | one month costs more than 100 dollars, counted before the credits |
 
 ## When the Claude key expires
 
@@ -139,7 +139,7 @@ The answer says how many ads and the maximum in dollars. The end is in the log o
 
 ## Three services and Kafka
 
-Ready, not launched. The order and what was checked: [docs/07-services.md](../docs/07-services.md#the-order-on-the-day).
+Online since 28 December 2026. The order and what was checked: [docs/07-services.md](../docs/07-services.md#the-order-on-the-day).
 
 | File | What it does |
 |---|---|

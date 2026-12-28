@@ -10,12 +10,12 @@ Software developers (starting with junior and mid backend developers) looking fo
 Only places where an EU citizen needs no visa and no sponsorship: the EU, Norway, Iceland, Liechtenstein and Switzerland (below: "allowed countries"). The UK is out: since Brexit it needs a visa.
 
 ## Solution
-A web app that collects job postings directly from companies' public hiring systems (Greenhouse, Lever, Ashby, Personio and others), reads the full text, extracts the key facts (years of experience, required languages, residence/relocation, role type, tech stack, contract type) and shows each user only the postings that pass their personal checklist, with the reason for each result.
+A web app that collects job postings directly from companies' public hiring systems (Greenhouse and Lever today, others before the end of v1), reads the full text, extracts the key facts (years of experience, required languages, residence/relocation, role type, tech stack, contract type) and shows each user only the postings that pass their filters, with the reason for each result.
 
 ## What "it works" means (v1)
 - Fresh: the app checks every company at least once a day, so new postings appear within 24 hours and closed ones disappear. I stop searching by hand.
-- Big enough: it checks at least a few hundred tech companies that hire in the allowed countries.
-- Reliable: every posting gets one of three verdicts: passes, fails (with the reason), or needs review (with the missing information). On a set of postings I judged myself, the app reads every fact that decides the verdict without a mistake in at least 9 postings out of 10.
+- Big enough: it checks more than 150 tech companies that hire in the allowed countries. A few hundred are a goal of v2 ([roadmap](06-roadmap.md#v2)).
+- Reliable: every posting gets one of three verdicts: passes, fails, or cannot be judged (the place or the role is not clear, or the reading failed). Only the first ones are shown. On a set of 50 postings, judged by me and by a second AI, the app reads every fact that decides the verdict without a mistake in at least 9 postings out of 10. Passed on 28 December 2026 ([result](03-v1-scope.md#the-result-28-december-2026-passed)).
 
 ## Out of scope for v1
 - Roles other than software developers
@@ -24,4 +24,4 @@ A web app that collects job postings directly from companies' public hiring syst
 - Mobile app
 
 ## Engineering goals
-Built like a production product: automated tests, CI/CD, monitoring, deployed on AWS. Designed to evolve from a modular monolith into event-driven services (Kafka) on Kubernetes.
+Built like a production product: automated tests, CI/CD, monitoring, deployed on AWS. It started as a modular monolith, and since 28 December 2026 it is three event-driven services with Kafka ([why and how](07-services.md)). Kubernetes: to decide at the end of v2.

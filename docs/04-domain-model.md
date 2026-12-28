@@ -44,8 +44,8 @@ alternative_languages (the ones in required_languages of which one is enough),
 residence_required, work_mode (REMOTE | HYBRID | ONSITE),
 contract_type (PERMANENT | FIXED_TERM | FREELANCE | INTERNSHIP), tech_stack
 An empty value or an empty list means UNKNOWN.
-Which facts: the ones the v1 filters and the card (R3) need. Agencies and on-call are not asked: nobody would look at
-them for months, so their errors would stay hidden. Accepted downside: to add a fact later, Claude has to read
+Which facts: the ones the v1 filters and the card (R3) need. Agencies and on-call are not asked: their filters are
+not planned. Accepted downside: to add a fact later, Claude has to read
 all the open postings again, and it is paid again.
 countries has ISO codes (DE, IT), plus EU when the job can be done from any allowed country (remote in the EU, in Europe, in the world).
 cities, countries and languages always have English names or codes, so Munich and München are the same city.
@@ -73,7 +73,7 @@ not that Claude understood it. An INFERRED fact cannot be checked by code, so th
 Rejected: trusting Claude with no check (a made-up sentence could reject a good posting and nobody would notice)
 and only counting the missing sentences in the log (meanwhile the filters would use made-up facts).
 If a sentence is not in the text, the whole analysis counts as a failed attempt and is not saved: the posting is analyzed
-again, at most 3 times, then it goes to "needs review" (see the retry rules below). Each case is logged, to know how often it happens.
+again, at most 3 times, then it is not shown (see the retry rules below). Each case is logged, to know how often it happens.
 Why: what the app shows as a fact must be reliable, and a second reading often fixes it.
 Rejected: keeping the fact marked as "not verified" (the filters would use it, and could reject a good posting unseen)
 and turning only that fact into UNKNOWN (with a weak filter, a posting that really asks for 5 years would pass).
@@ -158,7 +158,7 @@ Unique: (provider, subject). subject is the number of the person on Google or Gi
 
 ### SavedJob (one per account and marked job)
 id, account_id, job_posting_id, status (APPLIED | HIDDEN), saved_at
-Unique: (account_id, job_posting_id), so a job has one state.
+Unique: (account_id, job_posting_id), so a job has one state. Available is the third one: no row. No other states will come.
 job_posting_id is only a number, without a foreign key: Account, AccountIdentity, SavedJob and the sessions belong to the site, and the ads
 are only a copy, which comes from another service ([why](03-v1-scope.md#login-decisions-28-december-2026)). The site asks for titles and companies by number, in one place (PostingNames).
 
@@ -223,7 +223,7 @@ JobPosting 1 -> many SavedJob, only by number
   (it would miss the postings of a company synced later by a retry).
 - Analysis retries, per posting: at most 3 attempts, one per hourly check. Then the app stops trying until the
   content changes, because the same text would almost always fail again and every attempt costs money.
-  The verdict of that posting is NEEDS_REVIEW, so it does not disappear.
+  The verdict of that posting is NEEDS_REVIEW, and it is not shown. The reason is in the table of the reading (`Reading.error`).
   If Claude does not answer (down, no credit, no key), it does not count as an attempt: the posting did nothing wrong.
   The rule is simple: no answer does not count and costs nothing, an answer that cannot be used counts and is paid.
 - Analysis circuit breaker: after 5 failures in a row the analysis stops, and starts again at the next hourly check.
@@ -265,9 +265,9 @@ JobPosting 1 -> many SavedJob, only by number
   "Changed instructions" (below) reads again all the jobs read with the older ones, not only one block.
 - Sync and analysis do not wait for each other: a posting can change while Claude is reading it. The answer is saved as the one of the old text, and the new
   text stays WAITING. The lock in the database is only for two syncs, and another one for two rounds of reading.
-- Turning it on: the automatic analysis stays off (jobfinder.analysis.automatic) until the quality check, and the old postings
-  are read only when the app is ready to be really used.
-  Why: the app is still in development, so there is no reason to spend money before it is needed.
+- Turning it on: the automatic analysis stays off (jobfinder.analysis.automatic) until all the postings are read in blocks, after the new job boards are in
+  ([order](06-roadmap.md#v1-what-is-missing)).
+  Why: there is no reason to spend money before it is needed.
   Until then POST /analysis reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
 - Work mode, the text wins: the app uses the field of Lever only when Claude found nothing in the text, for the card and for the city filter.
   Why: in up to 51 of the 161 Lever ads the text does not say it (27 December 2026). It costs nothing: it arrives with the same download,
@@ -289,19 +289,19 @@ JobPosting 1 -> many SavedJob, only by number
 - Analysis status: WAITING means Claude has not read the current text yet, it is only a matter of time.
   FAILED means something is broken: 3 attempts failed, and analysis_error says why. DONE means the facts are saved.
   They are never mixed, otherwise a real problem would be hidden among postings that are just waiting.
-- A posting waiting for its first analysis is not shown. The page only says how many are waiting (R12).
+- A posting waiting for its first analysis is not shown. How many are waiting is not on the site (R12).
   Why: without the analysis the filters cannot work, and the app is useless without its filters.
   Rejected: showing it in the normal list without a verdict (the user would see postings that do not match
-  the filters, like on other job sites) and putting it in "needs review" (it mixes waiting with broken).
-  Accepted downside: if Claude is down, the new postings are counted but cannot be seen until it is back.
+  the filters, like on other job sites) and NEEDS_REVIEW (it mixes waiting with broken).
+  Accepted downside: if Claude is down, the new postings cannot be seen until it is back.
 - An analyzed posting whose text changes goes back to WAITING, with its attempts at zero, and keeps its old analysis
   until the new one is ready. It stays visible with the old verdict and a warning (R13).
   Why: seeing for a while a posting that may no longer match is better than losing one that may still match,
   and the original ad is one click away (R7). The filters still work, on the facts of the previous text.
   Rejected: hiding it (a posting disappears even for a comma, and for a whole evening if Claude is down),
   the old verdict without a warning (the user knows nothing about the change) and moving it to
-  "needs review" (it mixes waiting with postings to check).
-  If the new analysis fails 3 times, the posting goes to "needs review" like the others.
+  NEEDS_REVIEW (it mixes waiting with postings that cannot be judged).
+  If the new analysis fails 3 times, the posting is NEEDS_REVIEW like the others.
 - Reopening: if a closed posting comes back, closed_at is cleared.
 - Verdict: PASS | FAIL | NEEDS_REVIEW is not stored.
   It is computed on each search from Analysis and FilterSettings.
@@ -312,7 +312,7 @@ JobPosting 1 -> many SavedJob, only by number
 - Posting page (R14): /postings/{id}. It shows the text of the ad after removing everything that is not plain text formatting
   (scripts, images, forms), because it is HTML written by somebody else.
 - Results page (https://jobfinderfordevs.com, localhost:8080 only in development): one card for each PASS, the newest first (what "new" means: R5 in 02-requirements.md). A fact that the ad does not say is
-  not on the card, and "Not stated" on the posting page. NEEDS_REVIEW postings are not shown, until they have their own list.
+  not on the card, and "Not stated" on the posting page. NEEDS_REVIEW postings are not shown (R8).
 - Same job in several countries: one card, with one row for each ad (R20 in 02-requirements.md). Until 28 December 2026 every ad had its own card.
   Measured on the 1,630 open postings: 141 jobs are repeated (same company, same title), with 269 more cards than jobs.
   Rejected: the same company and title only. It mixes different jobs: 20 of the 141 groups have texts that are mostly different.

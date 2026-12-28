@@ -131,8 +131,8 @@ JobFinder is online in **beta**.
   and I decided the doubtful cases ([how, and what it does not prove](docs/03-v1-scope.md#quality-check-the-rules-28-december-2026))
 
 **Coming next**
-- Automatic reading of the new ads, turned on when the old ones are read and checked. Until then I start the readings by hand, so not every new job is on the site yet
-- A list of the jobs that need a review
+- More job boards, besides Greenhouse and Lever
+- Automatic reading of the new ads, turned on when the old ones are read. Until then I start the readings by hand, so not every new job is on the site yet
 
 The whole plan is in the [roadmap](docs/06-roadmap.md).
 

@@ -46,7 +46,7 @@ The rule behind all of them: spend little, and between two valid solutions take 
   Rejected: a container on Fargate (19.50 dollars, and it empties at every restart) and MSK, the Kafka of AWS (71 dollars, and it needs the paid plan of AWS).
 - **If the reading stops while Claude is answering, the ad is read again on its own**, as today.
   Why: the simplest, and no ad waits for me. Accepted downside: that one ad can be paid twice, about 2 cents each time.
-  Rejected: putting it in "needs review" (never paid twice, but it waits for me) and sending the ads to Claude in groups (half the price, and the answers can be
+  Rejected: leaving it to me (never paid twice, but it waits) and sending the ads to Claude in groups (half the price, and the answers can be
   collected after a failure, but they can take up to 24 hours and the reading must be rewritten).
 - **Online as soon as it is ready.** Why: it must be there before the post on LinkedIn.
   Accepted downside: the AWS credits end some days earlier. Rejected: only on my PC (I could not say "in production") and after the decision of February on AWS (later).
@@ -89,7 +89,7 @@ The rule behind all of them: spend little, and between two valid solutions take 
 
 ## Online
 
-Ready, **not launched**. Launching it costs about 25 dollars a month: 14 for the services and 11 for Kafka.
+**Online since 28 December 2026.** It costs about 25 dollars a month more than one app: 14 for the services and 11 for Kafka.
 
 ```mermaid
 flowchart LR
@@ -126,6 +126,8 @@ The three databases are on the same machine, each with its own user and password
 
 ### The order on the day
 
+Done on 28 December 2026, from 15:51 to 16:38.
+
 Between 07:00 and 19:00, never while a block is being read. The site never stops, and nobody pays Claude.
 
 | | Who | Step | How to go back |
@@ -155,8 +157,12 @@ the site stays online, and the problem is fixed. The copy of step 2 is the last 
   Server killed in the middle of the sending: the ads already taken were still there, Kafka came back on its own, and the others went at the next run.
   Server deleted with its disk, while the site had not read 200 changed ads yet: a new one was made, everything was sent again, and the databases were identical.
 - Checked before: the files with the official checker; the two databases on a real PostgreSQL (each user enters only its own); the services on a fake AWS.
-- Not checked: the clock and the alarms (the fake AWS does not know them), the permissions on the real AWS, the scripts of steps 2-8 on the real AWS, and the Kafka server on a real machine of AWS
-  (there it has an ARM processor, on my PC not).
+- Checked online, on the day of the launch: 154 companies, 1,656 ads and 100 readings moved; the ads of the site and of the collection identical after they went through Kafka; the same jobs on
+  the home page; the site called every second for the whole launch, and it always answered; the Kafka server cannot be reached from the internet; no alarm on.
+- The clock started the collection on its own at 17:00, and the 100 readings went through Kafka at 17:10: the site got them all. The login was tried by me with Google and GitHub.
+- Two things went wrong on the day, without effects on the site. The tests on GitHub failed once and passed the second time, with the same code: now the page of the run names the failed test.
+  Step 6 needs step 5 finished: started together, AWS cancelled it, and it was done again.
+- Not checked online: a Kafka server lost with its disk (tried only on my PC), its Sunday updates, and the emails of the new alarms.
 
 ## After the launch
 

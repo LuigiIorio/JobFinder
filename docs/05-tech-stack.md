@@ -28,7 +28,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Sessions | Spring Session, in PostgreSQL | Who is logged in survives an update, and every copy of the app knows it. No Redis: nothing more to run or to pay |
 | Health check | Spring Boot Actuator | One page that says if a copy of the app is ready: the load balancer sends visitors only to the ready ones |
 | CI/CD | GitHub Actions | Tests run on every push. With green tests the new version goes online on its own |
-| Cloud | AWS, with managed services: the app in containers (ECS Fargate) behind a load balancer, the database in RDS | It does not stop during an update, and copies can be added for a peak. Reasons and costs in 03-v1-scope.md |
+| Cloud | AWS, with managed services: the app in containers (ECS Fargate) behind a load balancer, the database in RDS, and Kafka on a small server (EC2) | It does not stop during an update, and copies can be added for a peak. Reasons and costs in 03-v1-scope.md |
 | Setup of the cloud | CloudFormation | Everything on AWS is written in files (infra/), so it can be created again in the same way. Why not Terraform: 03-v1-scope.md |
 
 ## Comparison of the models (27 December 2026)
@@ -112,9 +112,9 @@ At this price the other 1,530 postings cost about 29 dollars.
 
 ## After v1
 
-- Kubernetes. Kafka and the services were here too: they started earlier ([why and how](07-services.md))
+- Kubernetes: to decide at the end of v2 ([roadmap](06-roadmap.md#v2))
 
 ## Status
 
 - In the code now: Java, Spring Boot, Maven, JUnit, PostgreSQL, Spring Data JPA, Flyway, Testcontainers, GitHub Actions, Spring scheduler, Claude API (official Java client), jsoup, Thymeleaf, Spring Security (with the login), Spring Session, Spring Boot Actuator, Swagger (springdoc), Kafka, one Docker image for each service
-- Online on AWS since 27 December 2026: ECS Fargate, RDS, a load balancer with https, CloudFormation, and the automatic update from GitHub Actions
+- Online on AWS since 27 December 2026: ECS Fargate, RDS, a load balancer with https, CloudFormation, and the automatic update from GitHub Actions. Since 28 December 2026 three services, with Kafka on EC2 and EventBridge Scheduler: about 84 dollars a month in all

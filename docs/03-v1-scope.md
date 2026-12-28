@@ -4,8 +4,11 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse and Lever for now, with a list of 154 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
-- More sources, before the end of the beta: other job boards besides Greenhouse and Lever (Ashby, Personio, Workday...). Still open: which ones, looking at how many companies and how many developer postings each one adds.
+- Sources: Greenhouse and Lever today, with a list of 154 tech companies that hire developers in the allowed countries (R4). The company itself can be from anywhere: what counts is where the job is.
+- New job boards, besides Greenhouse and Lever: the next step ([roadmap](06-roadmap.md#v1-what-is-missing)). The research is done, the choice is still open. One of the choices is the separate EU server of Lever (api.eu.lever.co),
+  with at least Prima, TomTom, XM, Siteimprove and Silverfin: the app reads only the main server for now.
+  The same job found on two job boards will be one card.
+- How many companies: 154. At least a few hundred is a goal of v2.
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
   the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
@@ -17,14 +20,14 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Places: allowed countries only (R4). A cheap location filter (names of countries and cities, no LLM) removes the postings that are clearly elsewhere during the sync, before saving, so we never pay to analyze them. When in doubt the posting is saved and the analysis decides on the full text.
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: the model is Opus 5.6, chosen after comparing it with Sonnet 5.6 and Haiku 5.5 (why in 05-tech-stack.md), and the 50-posting check says whether it is good enough. It is a setting (jobfinder.analysis.model).
 - Spending limit: Claude reads at most 50 postings a day for now (configurable), counting the ones started by hand and the automatic ones together. The others wait for the next day. The old postings are read in 4 blocks with a maximum in dollars each, outside this limit (rules in 04-domain-model.md).
-- When the money is spent: the automatic analysis stays off until the quality check, also when the app is online in beta. During the development Claude reads only one trial of 100 postings, to have real data for the results page and the filters. The old postings are read when the app is ready to be really used.
+- When the money is spent: the automatic analysis stays off until all the ads are read in blocks. During the development Claude read only one trial of 100 postings, to have real data for the results page and the filters. The old postings are read after the new job boards are in ([order](06-roadmap.md#v1-what-is-missing)).
 - Filters: location (one or more countries, or one or more cities, or all the allowed countries, R10), years of experience (from a minimum to a maximum), relocation, each with strict / weak / off, plus level (with a filter on the years, only for the ads that do not say them) and languages, without a mode (rules in 02-requirements.md). The first version of the page that explains them is built together with them.
 - "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (a table with an example for each filter that has a mode, and a few points on the level and the languages). As few words as possible. Linked at the top of every page.
 - "Contact" page (R15), online before the post on LinkedIn: my email, LinkedIn and GitHub. Linked at the top of every page.
-- Beta: the app goes online with the automatic reading still off, until the quality check. The "How JobFinder works" page says it openly, with a "Beta" label and one line: new jobs are collected, but they wait to be read.
+- Beta: the app is online with the automatic reading still off, until all the ads are read in blocks. The quality check is passed. The "How JobFinder works" page says it openly, with a "Beta" label and one line: new jobs are collected, but they wait to be read.
   Why: the app is online early, and no money is spent before I know that the analysis is good enough.
   What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
-- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), warning on changed postings (R13), posting page with the table of my filters (R14).
+- Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), freshness label (R11), warning on changed postings (R13), posting page with the table of my filters (R14).
 - Quality: 50 postings, 13 judged by me and 37 by a second AI, compared with the answers of the app ([rules and result](#quality-check-the-rules-28-december-2026)). They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
   The last 20 of the 50 were chosen to cover the hard cases: a local language required (Greek, German, Spanish) or only welcome, an ad written in French,
   remote jobs, a work permit or a residence required, and titles that say one level while the years say another.
@@ -36,7 +39,9 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Rejected: judging all 50 without Claude's answers (more honest, but twice the time) and a spreadsheet (no highlighted sentences, and typing errors).
 - Login with Google or GitHub, only to save the marked jobs and the filters ("Login: decisions" below). Everybody can use the whole site without it. A password protects the commands and the service pages, which are only for me ("Online: decisions" below).
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
-- Docker: the app runs in Docker, on my PC and on AWS, from the same Dockerfile. While I write code it can also run from IntelliJ. On my PC PostgreSQL runs in Docker too, and starts automatically with the app (spring-boot-docker-compose); on AWS the database is a managed service (RDS).
+- Three services with Kafka: collection, reading and site, each with its own database ([why and how](07-services.md)). Not planned for v1 at first, online since 28 December 2026.
+- Docker: the three services run in Docker, on my PC and on AWS, from the same Dockerfile. While I write code they can also run from IntelliJ. On my PC PostgreSQL and Kafka run in Docker too, and start automatically with the first service (spring-boot-docker-compose);
+  on AWS the database is a managed service (RDS), and Kafka is on a small server of ours.
 - Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
 
 ## Quality check: the rules (28 December 2026)
@@ -102,7 +107,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why a domain: it goes on my CV, and it stays mine even if the app moves somewhere else. It costs about 16 dollars a year, 7 the first year.
   Rejected: the address given by AWS (free, but unreadable, and it can change if the site is built again).
 - The app and the database run in services managed by AWS (about 59 dollars a month in Stockholm, without VAT: app 16, load balancer 17.5,
-  addresses 11, database 14, domain 0.5). The app runs in containers, behind a load balancer that shares the visitors among the copies.
+  addresses 11, database 14, domain 0.5). Since 28 December 2026 about 84 dollars, with the reading, the collection (14 together) and the server of Kafka (11). The app runs in containers, behind a load balancer that shares the visitors among the copies.
   Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if the post on
   LinkedIn brings a peak, more copies are added.
   What follows: there can be more than one copy of the app, so "one sync at a time" must hold for all of them: the lock lives in the database
@@ -135,15 +140,15 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Claude Code works on AWS with a limited user: only the services of JobFinder, only in Stockholm. No payments, no users, no permissions to change,
   and it cannot read back the Claude key once saved.
   The Free plan forbids passwords for users but allows access keys, so it uses a key, created by me from CloudShell (a terminal inside the AWS
-  site). The key does not expire. It stays on during the beta, because it is used often for logs and fixes, and the risk is low: the user is limited.
-  It is deleted at the end of the beta, and it can be created again in 2-3 minutes. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
+  site). The key does not expire. It is used often for logs and fixes, and the risk is low: the user is limited.
+  It stays as long as the app is being developed (until 28 December 2026 the plan was to delete it at the end of the beta). If needed it can be deleted, and created again in 2-3 minutes. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
   Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
 - Free plan and credits: 100 dollars at the start, up to 200 in total. On 28 December 2026 there are 139.03 dollars left. With the three services and Kafka, at about 84 dollars a month,
   they last about 7 weeks, until about 15 February 2027.
   When they finish, or after 6 months, AWS closes the account and the site goes down, unless the account has moved to the paid plan before.
   So an email comes when 70 dollars are used, about 21 January: it was set on the first 100 dollars, and it stays so, because it leaves more than 3 weeks to decide. What to do then is in the roadmap, under "Deadlines".
-  A second email comes when one month costs more than 80 dollars (100 from the launch of the three services), counted before the credits: about 59 are expected, 84 with the services and Kafka, so more means that
+  A second email comes when one month costs more than 100 dollars, counted before the credits: about 84 are expected, so more means that
   something is on that should not be.
 
 ## Login: decisions (28 December 2026)
@@ -167,10 +172,11 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Accepted downside: who has another main email on GitHub gets two accounts.
 - An account is deleted after 24 months without a visit, and the privacy page says it. There is no warning email, because the site sends none.
   Why: data that nobody uses must not stay forever. Rejected: keeping it forever, and 12 months (too short for who comes back at the next job search).
-- One state for each job, ready for new ones such as "interview" and "rejected".
+- One state for each job. Three are enough: available, Applied and Hidden. No "interview" or "rejected".
+  Why: the app helps to find the jobs, it does not follow the applications.
   Rejected: two separate marks (the same job in two lists, and "Undo" would have to ask which one).
 - A marked job is saved only as the number of the ad, without a foreign key.
-  Why: later every service will have its own database. Accounts, sessions and marked jobs belong to the site, the ads do not.
+  Why: every service has its own database. Accounts, sessions and marked jobs belong to the site, the ads do not.
   Accepted downside: the database no longer guarantees that the ad exists. If it is gone, its mark is not shown.
 - Every action of the site needs a token written in the page (CSRF), so another site cannot save anything in the name of a user.
   The commands behind my password stay as they were, on a separate door: a user of the site can never start one.
@@ -191,9 +197,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Apply is the only button with a color on a card. Why: it is the main thing to do there.
 
 ## After v1
-- Lever companies hosted on its separate EU server (api.eu.lever.co): at least Prima, TomTom, XM, Siteimprove and Silverfin. The app reads only the main server for now.
-- Ordering by preferences (R2)
-- Tech stack on the card: the technologies of the user's preferences come first.
-- Filters for agencies, freelance, on-call
-- Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. To check again in v1, when more sources are added (e.g. Personio), using the discarded titles in the logs.
-- Kubernetes. Kafka and the services were here too: they started earlier ([why and how](07-services.md))
+What comes in v2, and what is not planned: [roadmap](06-roadmap.md#v2).
+
+- Not planned: an email with the new ads, the "needs review" list (R8), the order by preferences (R2), the filters for agencies, freelance and on-call.
+- Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. To check again when the new job boards are added (e.g. Personio), using the discarded titles in the logs.

@@ -1,78 +1,85 @@
-# Roadmap to v1
+# Roadmap
 
-What comes next, what has a deadline, and what is done. The reasons and the details are in the linked documents.
+**Where we are (28 December 2026):** the app is online in beta at [jobfinderfordevs.com](https://jobfinderfordevs.com), with three services and Kafka.
+**Four steps are missing to close v1.** Next one: the new job boards.
 
-## Next
+| | |
+|---|---|
+| [v1](#v1-what-is-missing) | 4 steps missing |
+| [v2](#v2) | Kafka and the three services are done. The rest starts after v1 |
+| [Deadlines](#deadlines) | The first one: early January 2027 |
+| [Done](#done) | What the app can do today |
 
-1. **Login, with Applied and Hidden**: online since 28 December 2026 ([rules](02-requirements.md#login-r17), [decisions](03-v1-scope.md#login-decisions-28-december-2026)).
-   Without a login "Apply" only opens the ad. Missing: my own try with Google and GitHub.
-2. **Three services with Kafka**: the collection, the reading and the site are separate services, each one with its own database ([decisions and how it works](07-services.md)).
-   The code is ready and tried on my PC with real ads, not online. Missing: the launch, on 29 December 2026 at 10:00, step by step ([the order on the day](07-services.md#the-order-on-the-day)).
-   Kafka is on a small server of ours: Confluent did not accept new accounts. Needed first: one line in CloudShell, by me, for the permissions and the passwords.
-   Some days after the launch: a migration that deletes the old tables of the site ([why not at once](07-services.md#after-the-launch)).
-3. **Reading of all the old ads**: in blocks of 50, 100, 200 and then all the others, each one checked by another model
-   ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic`
-   goes on, new jobs are read on their own, and the "Beta" label goes away. The code is ready, online and off.
-   Why not now: it costs about 29 dollars, and jobs close every day. It starts when the site is about to be really used, only by my command.
-   Needed first: a top-up of the Claude credit.
-4. **New sites**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).
-   To decide first: which ones, looking at how many companies and how many developer jobs each one adds.
-5. **End of the beta**: delete the AWS key of `jobfinder-deploy`. It is created again in 2-3 minutes if needed
-   ([why it stays on until then](03-v1-scope.md#online-decisions-27-december-2026)).
+The reasons and the details are in the linked documents.
 
-Not in this order yet: the separate "needs review" list ([R8](02-requirements.md#user-stories)).
+## v1: what is missing
 
-## Where we are (28 December 2026)
+In this order.
 
-Done today:
-- The quality check is passed: 50 ads out of 50 ([result and limits](03-v1-scope.md#the-result-28-december-2026-passed)).
-- Online: only allowed places on the cards, 3 original links corrected, no strict/weak/off on level and languages, one language is enough when the ad says "or".
-- Two new rules for Claude: the language of the ad when it asks for none, and "live in Europe" is not a residence requirement.
-- Online but off: the reading of the old jobs in blocks, its check with another model, and the command that reads again the jobs read with older rules.
-- The 100 open jobs already read online were read again with the new rules: 1.91 dollars, no failed answer. 72 of the 97 jobs on the site now have a language, before
-  it was "not stated". I checked the doubtful changes on the text: they follow the rules. The level is only an estimate, and it changed on 5 jobs.
+1. **New job boards**, besides Greenhouse and Lever. The research is done (numbers, costs, rules of each one; it is only on my PC), and my choice is missing.
+   - The same job found on two job boards becomes one card. Today only the ads of the same company on the same job board are put together
+     ([rule](02-requirements.md#the-same-job-in-many-places-r20)): to decide how to recognize the same company on two of them, and how not to pay for the same ad twice.
+2. **Reading of all the ads**, of the old and the new job boards, in blocks ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)).
+   - The first block, of 50 ads, is only to see that the command works online: the quality is already proved, 50 ads out of 50. No block has ever been read, and
+     `infra/read-old-ads.ps1` was never tried on the live site.
+   - Needed first: a top-up of the Claude credit. The old ads cost about 29 dollars, the new job boards come on top. For the first block alone (1.30 dollars at most) the credit left is enough.
+   - The last block stops at 30 dollars, a limit made for the old ads only: to raise with the new job boards (`jobfinder.analysis.blocks.max-dollars`).
+   - Today the app starts a block only after the one before was checked by a second AI and approved by me. The check costs nothing.
+     To decide before starting: what happens if a block goes badly. The choices: read the whole block again, go on with corrected instructions, or read again only the wrong ads.
+     The command that reads again takes all the ads read with older instructions, not one block.
+3. **Automatic reading on** (`jobfinder.analysis.automatic`): new ads are read on their own. With `jobfinder.beta=false` in the site "Beta" goes away and the filter "Last 24 hours" comes back.
+4. **Final README.** With this v1 is closed.
 
-Still open:
-- Block 1 is not started. No block has ever been read: its commands were tried only by the automated tests, with fake answers of Claude.
-  Since the last change `infra/read-old-ads.ps1` asks for the password of the live site: not tried on the live site yet.
-- To decide before block 1: what happens if a block goes badly. The choices: read the whole block again, go on with corrected instructions, or read again only the wrong ads.
-  The command that reads again takes all the jobs read with older instructions, not one block.
-- The level had 2 differences out of 50 with the second AI, on "2+ years" (junior or mid). I accepted junior.
-- The old way to read a filter cookie that still has the strict/weak/off of level and languages can be deleted in 2028 (`FilterCookie`).
+## v2
+
+I decide the order each time.
+
+- **Kafka and three services**: done, 28 December 2026 ([decisions and how it works](07-services.md)).
+- **New job boards**: moved up, it is step 1 of v1.
+- **Second round on the site**, after I have used it for a while. The first two points:
+  - "Log in to keep track of your applications" is shown once, not on every ad.
+  - On the page of an ad, the three blocks "What the ad says", "Other facts" and "The ad" become one: at the top the table of the facts, the same for everybody and not customizable, and under it the text.
+    It changes [R14](02-requirements.md#user-stories): the table no longer compares the ad with the filters of the visitor.
+- **More companies**: at least a few hundred ([brief](01-product-brief.md)).
+- **Kubernetes**: to decide at the end.
+
+**Not planned**, neither in v1 nor in v2: an email with the new ads (the site already shows them), the "needs review" list, the order by preferences, the filters for agencies, freelance and on-call.
 
 ## Deadlines
 
+- **Early January 2027, clean up after the move to three services**: a migration deletes the old tables of the site, which until then are the way back ([details](07-services.md#after-the-launch)).
+- **About 21 January 2027, an email from AWS**: 70 dollars of credits are used. It is the moment to decide the next point.
 - **End of January 2027, the Claude key expires**: create a new one and save it with `infra/save-secrets.ps1 -NewClaudeKey`
   ([how, and what happens if I forget](../infra/README.md#when-the-claude-key-expires)).
-- **About 15 February 2027, the AWS credits run out** (139.03 dollars left on 28 December 2026): decide before then whether to keep this setup (about 84 dollars a month with the three services and Kafka) or a cheaper one.
-  Without a decision the site goes down. An email comes when 70 dollars are used, about 21 January ([details](03-v1-scope.md#online-decisions-27-december-2026)).
+- **About 15 February 2027, the AWS credits run out** (139.03 dollars left on 28 December 2026): decide before then whether to keep this setup, about 84 dollars a month, or a cheaper one.
+  Without a decision the site goes down ([details](03-v1-scope.md#online-decisions-27-december-2026)).
+- **27 June 2027, the Free plan of AWS ends**, even with credits left.
+- **2028**: the old way to read a filter cookie that still has strict/weak/off for level and languages can be deleted (`FilterCookie`).
+
+No date: the AWS key of `jobfinder-deploy` stays as long as the app is being developed ([why](03-v1-scope.md#online-decisions-27-december-2026)).
 
 ## Done
 
-- **Live postings**: the app downloads the open postings of a few Greenhouse companies ([sources](03-v1-scope.md#in-v1)).
-- **Database**: PostgreSQL starts with the app, and the tables are created automatically ([entities](04-domain-model.md#entities)).
-- **Saved postings**: a sync adds the new ones, updates the changed ones and closes the ones that disappeared ([rules](04-domain-model.md#rules)).
-- **Automatic checks**: the tests run on GitHub Actions on every push ([tech stack](05-tech-stack.md#v1)).
-- **Developer roles only**: a title filter drops the other jobs before they are saved ([rules](04-domain-model.md#rules)).
-- **Daily refresh**: the sync runs on its own at 07:00 and 19:00 (Berlin), and tries again the companies that fail ([why these times](03-v1-scope.md#in-v1)).
-- **Failing companies list**: `GET /companies/failing` says which companies fail and since when ([rules](04-domain-model.md#rules)).
-- **Lever**: postings also come from the companies that use Lever ([entities](04-domain-model.md#entities)).
-- **154 companies**: tech companies that hire developers in Europe ([which ones](03-v1-scope.md#in-v1)).
-- **Allowed countries only**: the jobs that need a visa are dropped before they are saved ([rules](04-domain-model.md#rules)).
-- **Analysis**: Claude reads a posting once and saves its facts, started by hand for now ([rules](04-domain-model.md#rules)).
-- **Choice of the model**: Opus 5.6, after comparing three models and a trial on 100 postings ([results](05-tech-stack.md#comparison-of-the-models-27-december-2026)).
-- **Results page**: a short card for each job, with the original ad, a freshness label and "new only" ([R3 to R13](02-requirements.md#user-stories)).
-- **Filters**: place, years and relocation, each strict, weak or off, the levels you want and the languages you speak, with the reason of each match ([filter logic](02-requirements.md#filter-logic)).
-- **How JobFinder works**: one page explains the app in the simplest words, with a "Beta" label ([R9](02-requirements.md#how-jobfinder-works-r9)).
-- **Online (beta)**: [jobfinderfordevs.com](https://jobfinderfordevs.com) runs on AWS, and every push with green tests updates it without stopping it ([decisions](03-v1-scope.md#online-decisions-27-december-2026), [setup](../infra/README.md)).
-- **Site review**: who opens the site understands in 10 seconds what it does ([R19](02-requirements.md#first-look-r19)), and the same job in many places
-  is one card with one level ([R20](02-requirements.md#the-same-job-in-many-places-r20), [decisions](03-v1-scope.md#site-review-decisions-28-december-2026)).
-- **Contact**: a page with my email, LinkedIn and GitHub ([R15](02-requirements.md#user-stories)).
-- **README**: rewritten for recruiters and developers, with a real ad and a picture of the site ([README](../README.md)).
-- **New look**: the same clean style on every page, on computer and phone, light and dark ([tech stack](05-tech-stack.md#v1)).
-- **API docs**: the REST API documented with Swagger, on a [public page](https://jobfinderfordevs.com/swagger-ui.html) ([tech stack](05-tech-stack.md#v1)).
-- **Work mode from Lever**: when the ad does not say if the job is remote, hybrid or in the office, the app uses the field of the job board ([rule](04-domain-model.md#rules)).
-- **Only allowed places on the site**: an ad for London and Warsaw says only Warsaw ([R16](02-requirements.md#user-stories)).
-- **Working links**: for 3 companies the original link opened a list of jobs or an error, now it opens the ad ([R7](02-requirements.md#user-stories)).
-- **Quality check**: passed, 50 ads out of 50 read without a mistake: 13 judged by me, 37 by a second AI ([how, and what it does not prove](03-v1-scope.md#quality-check-the-rules-28-december-2026)).
-- **Size of a sync**: the log ends with how many postings were downloaded and from how many companies, before any filter ([rule](04-domain-model.md#rules)).
+**Collecting the ads**
+- 154 tech companies that hire developers in Europe, from Greenhouse and Lever ([which ones](03-v1-scope.md#in-v1)).
+- Every day at 07:00 and 19:00 (Berlin): new ads in, changed ones updated, closed ones out. A company that fails is tried again ([rules](04-domain-model.md#rules)).
+- Only developer jobs, only in countries where an EU citizen needs no visa.
+
+**Reading them**
+- Claude (Opus 5.6) reads an ad once and saves its facts, each one with the sentence it comes from. For now only by my command ([choice of the model](05-tech-stack.md#comparison-of-the-models-27-december-2026)).
+- Quality check passed: 50 ads out of 50 without a mistake ([how, and what it does not prove](03-v1-scope.md#quality-check-the-rules-28-december-2026)).
+- 100 ads read online, and read again with the last rules (1.91 dollars).
+- Ready and off: the reading in blocks, the check with a second AI, the automatic reading.
+
+**The site**
+- A card for each job, one card for the same job in many places, and a page with the whole ad ([R3, R14, R20](02-requirements.md#user-stories)).
+- Filters on place, years, relocation, level and languages, with the reason of each match ([logic](02-requirements.md#filter-logic)).
+- Login with Google and GitHub, tried by me with both. Three states for each ad: available, Applied, Hidden ([rules](02-requirements.md#login-r17)).
+- "How JobFinder works", "Contact" and "Privacy" pages, light and dark, on computer and phone.
+- A public page with the [REST API](https://jobfinderfordevs.com/swagger-ui.html).
+
+**Under the hood**
+- Three services that talk through Kafka, each with its own database ([why, and what was checked](07-services.md)).
+- Everything on AWS written in files. A push with green tests goes online on its own, without stopping the site ([setup](../infra/README.md)).
+- Alarms by email if a service, Kafka, the collection or the money goes wrong.
+- One test on GitHub failed once, on 28 December 2026, and passed the second time with the same code. Not found yet: if it happens again, the page of the run names it.

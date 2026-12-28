@@ -1,26 +1,28 @@
 # Requirements (v1)
 
 ## User stories
-- R1 Filters: as a user I set filters (location, years of experience from a minimum to a maximum, level, languages, relocation/residence). Location, years and relocation have a mode (strict, weak, off) that decides which postings I see: see "Filter logic". Filters for agencies, freelance and on-call come after v1 (03-v1-scope.md).
-- R2 Preferences: as a user I set preferences (tech stack, e.g. Java; hybrid/remote; product company). They never hide postings, they only affect the order. How the order works is to be defined.
+- R1 Filters: as a user I set filters (location, years of experience from a minimum to a maximum, level, languages, relocation/residence). Location, years and relocation have a mode (strict, weak, off) that decides which postings I see: see "Filter logic". Filters for agencies, freelance and on-call are not planned.
+- R2 Preferences: **not planned** (28 December 2026). It was an order of the postings by preferences (tech stack, hybrid/remote, product company). The newest come first, for everybody.
 - R3 Quick summary: for every posting I see a short card with years required, languages, tech stack, work mode, relocation/residence, contract type, and the verdict with its reason.
   Tech stack on the card: the first 6 technologies, in the order in which they appear in the ad, plus "+N" if there are more. The posting page (R14) shows all of them.
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
 - R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
-- R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back in the list. Marking needs a login, applying does not: see "Applied and hidden (R6)".
+- R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back in the list. An ad has three states and no others: available, Applied, Hidden. Marking needs a login, applying does not: see "Applied and hidden (R6)".
 - R7 Original link: every posting links to the original ad on the company's careers site. If that link does not open the ad, it goes to the page of the ad on the job board
   (Squarepoint Capital, Form3 and Upsun, found on 28 December 2026 by checking all the 154 companies).
-- R8 Needs review: postings with missing information can be shown in a separate "needs review" list. If the analysis cannot tell where the job can be done, the posting always goes here. A posting whose analysis failed 3 times goes here too, so it does not disappear. Each posting says why it is here: which information is missing, or that the analysis failed.
+- R8 Needs review: a posting that the app cannot judge is not shown: its place or its role is not clear, or its analysis failed 3 times. The separate list for these postings is **not planned** (28 December 2026).
+  Accepted downside: a good job among them is not on the site. In the trial it was 1 posting out of 100, with no place at all.
 - R9 How JobFinder works: as a user I can open a page that explains the app in the simplest words possible, linked at the top of every page. See "How JobFinder works (R9)".
 - R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter (R10)".
 - R11 Freshness label: every posting shows when the app last checked that it is still on the company's job board, in days, never hours ("Checked today", "Checked 3 days ago"). It is green when the last scheduled sync of that company (07:00 or 19:00) worked, and a warning when it did not. So before 07:00 "Checked yesterday" is still green: nothing is late. Why: old or closed postings are a real problem on other job sites, so freshness is a reason to use this app. "Checked", not "updated": the company did not change the posting.
 - R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The home page has a "Beta" label, and "How JobFinder works" explains it. The number of the waiting ones is not on the site.
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old verdict and a warning ("The text of this ad has changed, and the new one is not analyzed yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 Posting page: when I click a posting, the first thing I see is a table with one row per filter: what I asked for, what the posting says, and where that comes from (see "Where a fact comes from"). So I understand at once why the posting matched. If the posting does not say it and the filter is weak, the row says so. The text of the ad comes after the table. The list keeps only the short card (R3), without sentences or explanations.
+  It will change in v2: one table of the facts, the same for everybody, with the text under it ([roadmap](06-roadmap.md#v2)).
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
+  It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
 - R19 First look: who opens the site understands in 10 seconds what it does and that it is real. See "First look (R19)".
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, with a row for each place. See "The same job in many places (R20)".
-  It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The posting page says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
@@ -80,7 +82,7 @@ Years and level are two separate facts:
 
 ### What strict does when the ad does not say it (decided)
 - The posting is hidden, and the page says how many are hidden and for which filter ("51 do not say the years of experience").
-  Why: I never lose postings without knowing it, and "needs review" stays only for what the app cannot judge.
+  Why: I never lose postings without knowing it.
   Rejected: moving them to "needs review" (with one strict filter it would get 51 postings, and it would mix "the ad does not say it"
   with "the app cannot tell") and hiding them without a word.
 - Only the postings that miss nothing but this information are counted: one that another filter rejects is not. So the number says what
@@ -136,7 +138,7 @@ The filters are saved in the browser of the visitor, or in the account after a l
 - The same city can have different names (e.g. Munich / München): the analysis saves the English name, so the filter compares only that.
 - The cities I can choose are a fixed list in the code, with their country: the app must know that Madrid is in Spain to find the remote jobs.
 - If the location is unclear the posting is saved, the analysis looks for the place in the full text, and if it is still unclear the
-  posting goes to "needs review" (R8), whatever the filters are.
+  posting is not shown (R8), whatever the filters are.
 - Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. The country code is used
   to filter the places during the sync (rule in 04-domain-model.md), but it is not saved. The work mode is saved, and used only when
   the text of the ad does not say it ([rule](04-domain-model.md#rules)).
@@ -147,7 +149,7 @@ of a definition. If a sentence can go without losing anything, it goes.
 It takes the place of the page "How filters work", which explains only the filters. It is linked at the top of every page.
 At the top, as long as the app is in beta: a "Beta" label and one line that says it openly:
 "New jobs are collected every day, but for now they wait to be read, so you do not see them yet."
-The label is there while the automatic reading is off (jobfinder.analysis.automatic), and goes away on its own when it is turned on and all the old jobs are read.
+The label is there while the automatic reading is off. With the three services it has its own setting in the site (jobfinder.beta): to change by hand when the automatic reading (jobfinder.analysis.automatic, in the reading) is turned on.
 What it says, in this order:
 1. Where the jobs come from: directly from the job pages of the companies, not from other job sites. Only developer jobs, only in the
    countries where an EU citizen needs no visa.
@@ -193,6 +195,7 @@ The times of the updates and the Beta label are read from the settings, so they 
 - A shared link has a title, a description and a picture.
 
 ## The same job in many places (R20)
+- Now it holds for the ads of one job board. With the new job boards, the same job found on two of them will be one card too ([roadmap](06-roadmap.md#v1-what-is-missing)).
 - Same job: same company, same title and at least half of the technologies in common. The title alone is not enough: MongoDB has four different jobs called "Senior Software Engineer".
 - The card shows what is the same everywhere. Each row has the place, what is different there (for example "Hybrid"), the original ad, Apply and Hide.
 - The level is one for the whole job, because it is an estimate and it can change from one ad to the other: the most frequent, and the highest if two are equally frequent.
@@ -216,12 +219,12 @@ The times of the updates and the Beta label are read from the settings, so they 
 ## Applied and hidden (R6)
 - "Apply" opens the original ad in a new tab. Nobody needs a login for it.
   - With a login the same click also marks the job as applied. In the list one line stays in its place: "Marked as applied. Did not apply?" with "Undo".
-  - Without a login it saves nothing, and a small line says "Log in to keep track of your applications".
+  - Without a login it saves nothing, and a small line says "Log in to keep track of your applications". Today it is on every ad, in v2 it will be shown once ([roadmap](06-roadmap.md#v2)).
 - "Original ad" opens the ad without marking it.
 - "Hide" needs a login. Who clicks it without one goes to the login, then finds the job already hidden and the list where it was.
 - A marked job leaves the list. The line with "Undo" stays until the next page.
 - "My jobs" has the two lists, Applied and Hidden, with the closed jobs too, and "Undo" on each one. The hidden jobs that are still open have "Apply" too.
-- One state for each job: Applied takes the place of Hidden. An applied job has no "Apply" and no "Hide", only "Undo": hiding it would lose the date of the application.
+- One state for each job, and no others will come ("interview" or "rejected"): the app helps to find the jobs, it does not follow the applications. Applied takes the place of Hidden. An applied job has no "Apply" and no "Hide", only "Undo": hiding it would lose the date of the application.
 - Only that ad is marked. The other ads of the same company with the same title stay in the list: after an application they say
   "You applied to a similar job here", with the date. After a "Hide" they say nothing.
 

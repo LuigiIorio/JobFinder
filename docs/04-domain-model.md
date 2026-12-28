@@ -343,7 +343,7 @@ JobPosting 1 -> many SavedJob, only by number
 - Same job on two job boards: it is there once. If two ads of the same job, from two job boards of the same company, are for the same places, only one is shown:
   the one that the user marked, or the oldest one. So a job hidden on one job board does not come back from the other.
 - Freshness label (R11): it is a warning when the last sync of the company failed, or when the last scheduled one is missing
-  for more than an hour (until then the sync may still be running).
+  for more than an hour (until then the sync may still be running). "Checked today" is never a warning: if the morning worked and the evening did not, today the ad was still there.
 - No fake values: a required field is never filled with a placeholder
   (e.g. "unknown" location). If required data is missing, the posting is not saved.
 - Invalid posting: it is skipped with a WARN log (company, external_id, reason).

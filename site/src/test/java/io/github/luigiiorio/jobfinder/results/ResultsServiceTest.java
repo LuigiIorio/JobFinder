@@ -213,6 +213,8 @@ class ResultsServiceTest {
     void theFreshnessLabelWarnsWhenTheLastSyncDidNotWork() {
         assertThat(freshness(LAST_EVENING, null, NOW).late()).isTrue();
         assertThat(freshness(LAST_EVENING, THIS_MORNING, NOW).late()).isTrue();
+        // Checked this morning, and not this evening: today it was still there
+        assertThat(freshness(THIS_MORNING, Instant.parse("2026-12-10T18:00:00Z"), Instant.parse("2026-12-10T20:00:00Z"))).isEqualTo(new Freshness("Checked today", false));
         // Before 07:00 nothing is late, and just after it the sync is still running
         assertThat(freshness(LAST_EVENING, null, Instant.parse("2026-12-10T05:00:00Z")).late()).isFalse();
         assertThat(freshness(LAST_EVENING, null, Instant.parse("2026-12-10T06:05:00Z")).late()).isFalse();

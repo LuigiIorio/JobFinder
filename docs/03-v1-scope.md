@@ -53,6 +53,8 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Home or office: if the ad lets me choose freely it is REMOTE. If even one day in the office is mandatory it is HYBRID.
   An ad that only says "hybrid" is HYBRID. If the ad does not say it, or is vague, the answer is "Not stated".
   Why: who lives in another city could do the job, and must not miss it.
+- Languages: if the ad does not ask for any language, the answer is the language it is written in, English included ([the rule and why](02-requirements.md#languages-what-the-data-says)).
+  Decided during round 1, after 5 ads: my answers on those 5 already followed it, and Claude read the 25 odd ads again.
 - Claude and I follow the same rules, word for word: the page takes them from the instructions for Claude, so they can never be different.
   Before, the page had its own shorter version, and some rules were missing there.
 - The report lists every wrong answer: what I said, what Claude said and the sentence of the ad. The ads judged without seeing Claude are apart.

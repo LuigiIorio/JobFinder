@@ -74,9 +74,17 @@ Years and level are two separate facts:
 
 ### Languages: what the data says
 - Of the 97 postings, 71 say nothing about languages. I searched their texts: none of them asks for another language anywhere.
-  So the languages filter starts in weak mode: strict would hide 71 good postings to avoid none.
-- "The ad is written in English" does not mean that it asks for English. In the trial Claude made this mistake 7 times: harmless for who speaks
-  English, and fixed in the instructions after the trial (05-tech-stack.md).
+- The rule (28 December 2026):
+  1. If the ad asks for one or more languages, all the mandatory ones count. If a sentence asks for the CV or the application in a language, that one counts too.
+  2. If the ad does not ask for any language, the language is the one the ad is written in, English included. It is inferred, with the explanation, and the page
+     of the job says so.
+  3. The languages that are only nice to have do not count.
+
+  Why: a company that wants another language usually writes it, and with the filter on strict the ads where English is enough disappeared (71 of 97).
+  Rejected: "an ad written in English does not ask for English", the rule until then. It is true to the letter, but it hid good ads.
+  Accepted downside: an ad in English that forgets to say that it wants German passes for who speaks only English.
+- What follows: after an ad is read with this rule its languages are never "not stated", so strict and weak do the same thing.
+  The ads read before keep their old answer until they are read again.
 
 ### Modes at the start
 Location strict, years weak, level weak, languages weak, relocation off. A filter without a value (no years, no level, no languages)
@@ -133,10 +141,10 @@ For each filter, an ad that matches is shown. An ad that says the opposite is hi
 | Location | You choose Madrid. The ad says only "Spain", in an office | Hidden: it could be Barcelona | Shown: it could be Madrid | Never off: choose "All the allowed countries" |
 | Years | You choose at most 3. The ad does not say the years | Hidden: it could ask for 8 | Shown: it could ask for 2 | Shown, even if the ad asks for 8 |
 | Level | You choose junior. The AI always estimates the level | No difference: shown if the estimate is junior, hidden if it is mid or senior | The same as strict (one cell on the page) | Shown, even if it is senior |
-| Languages | You speak English. The ad does not talk about languages | Hidden: it could ask for German | Shown: ads usually say it when they ask for one | Shown, even if the ad asks for German |
+| Languages | You speak English. The ad does not ask for a language | No difference: the AI takes the language of the ad. Shown if it is written in English, hidden if it is written in German | The same as strict (one cell on the page) | Shown, even if the ad asks for German |
 | Relocation | You would move there. The ad does not say if you can | Hidden: it could want somebody who already lives there | Shown: it could be fine | Shown, even if the ad wants somebody who already lives there |
 
-Why the level is different: the AI always estimates it, so it is never "not said", and strict and weak do the same thing. What counts is only
+Why the level and the languages are different: the AI always gives an answer, so they are never "not said", and strict and weak do the same thing. What counts is only
 whether the filter is on or off.
 The only exception is an ad with no clue at all, for which the AI may give no level: strict hides it and weak shows it. It never happened in the
 100 postings of the trial, so the page does not talk about it.

@@ -102,7 +102,8 @@ At this price the other 1,530 postings cost about 29 dollars.
   while the years are 4 every time. The years are copied from the ad, the level is a judgment.
 - Error seen again: English inferred only because the ad is in English: 7 postings (Elastic 3, GitLab 2, Mozilla 1, Sysdig 1).
   Fixed in the instructions after the trial: English counts only when a sentence of the ad is about the language itself.
-  Not tried with Claude yet, because it costs money. The 7 postings keep the wrong fact until they are read again (about 0.13 dollars).
+  Changed on 28 December 2026: now an ad that does not ask for a language counts as asking for the one it is written in
+  ([the rule and why](02-requirements.md#languages-what-the-data-says)), so those 7 answers are right, and the empty ones are the old rule.
 - A contradiction in an ad can hide it: Blockchain.com says "Paris" as the place, but the text says "our office in Central London".
 - The same job is often published once per country: 410 of the 1,630 open postings are repeats of 141 jobs (same company, same title).
 

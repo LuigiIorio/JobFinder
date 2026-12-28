@@ -29,6 +29,7 @@
         .questions h2 { min-height: 1.6rem; margin: 0; padding-right: 7.5rem; font-size: .95rem; }
         .questions .done h2::after { content: " \2713"; color: var(--good); }
         .questions .rule { margin: .1rem 0 .4rem; padding-right: 7rem; color: var(--muted); font-size: .78rem; line-height: 1.4; }
+        .questions .hint { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.4; }
         .questions .why { margin: .15rem 0 0; font-size: .82rem; line-height: 1.4; }
         .questions .why b { font-weight: 600; }
         .field { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: 0 0 .3rem; padding: 0; border: 0; }
@@ -55,7 +56,7 @@
     <h1 th:text="|Quality check: ad ${page.number()} of ${total}|">Quality check</h1>
     <p><strong th:text="|${page.done()} done|">0 done</strong>
         <span th:text="|· Claude has read ${page.read()} of ${total}, ${page.dollars().setScale(2, T(java.math.RoundingMode).HALF_UP)} dollars|"></span>
-        <strong th:if="${page.finished()}">· All done, thank you!</strong></p>
+        <strong th:if="${page.finished()}">· All the ads Claude has read are done, thank you!</strong></p>
     <ol class="steps">
         <li th:each="step : ${page.steps()}" th:class="${step.state()}">
             <a th:href="@{/quality-check/{number}(number=${step.number()})}" th:text="${step.number()}"
@@ -74,6 +75,7 @@
 
     <div class="questions" id="questions">
         <p class="warning" id="error" role="alert"></p>
+        <p class="hint">The rules are the ones Claude follows, word for word. If the ad does not say it directly, but other parts of the ad make it clear, that is an answer too. Otherwise choose “Not stated” instead of guessing.</p>
         <p class="warning" th:if="${page.blind()}">Judge this one on your own: the answers of Claude are hidden, to see if they influence you.</p>
         <p class="warning" th:if="${page.problem() != null}" th:text="${page.problem()}">Claude has not read this ad yet.</p>
 

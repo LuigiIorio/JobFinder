@@ -1,7 +1,8 @@
-### Have Claude read the 50 ads of the quality check, before judging them on http://localhost:8080/quality-check
-# It spends real money, about 0.90 dollars for all of them, and stops before maxDollars (all the readings together).
-# If run again, it pays only what is missing. It counts for the daily limit: dailyLimit=100 changes it for this round only.
+### Have Claude read the ads of the quality check, before judging them on http://localhost:8080/quality-check
+# round=1: the 25 odd ads. round=2: the 25 even ones. Without it: all of them.
+# It spends real money, about 0.45 dollars for a round, and stops before maxDollars (all the readings with the same instructions together).
+# If run again, it pays only what is missing. It counts for the daily limit: dailyLimit=100 changes it for this time only.
 # How much it cost is in the log and at the top of the page.
 # @timeout 1800
-POST http://localhost:8080/quality-check/readings?maxDollars=1.20
+POST http://localhost:8080/quality-check/readings?round=1&maxDollars=0.80
 Authorization: Basic admin local

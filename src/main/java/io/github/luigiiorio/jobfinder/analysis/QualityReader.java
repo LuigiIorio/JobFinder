@@ -1,7 +1,5 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -12,11 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 /**
@@ -51,11 +49,20 @@ public class QualityReader {
     }
 
     /**
-     * @param read    postings read, also in the rounds before this one
-     * @param dollars what all of them cost
-     * @param stopped why the round ended early, null if it did not
+     * @param read     how many of the chosen postings are read, also before this time
+     * @param postings how many were chosen
+     * @param dollars  what all the readings with these instructions cost
+     * @param stopped  why it ended early, null if it did not
      */
     public record Result(int read, int postings, BigDecimal dollars, String stopped) {
+    }
+
+    /**
+     * The quality check is judged in two rounds: 1 is the odd numbers, 2 the even ones. The instructions are corrected
+     * after round 1, so round 2 tries them on ads that were not used to correct them.
+     */
+    public static int roundOf(int number) {
+        return number % 2 == 1 ? 1 : 2;
     }
 
     /** The answers with the model and the instructions of today, by id of the quality posting. */
@@ -68,18 +75,21 @@ public class QualityReader {
      * Reads the postings that are still missing: what was already read is not paid again.
      *
      * @param maxDollars    the most that all the readings together can cost, the ones already done included
-     * @param limitOfTheDay in place of the daily limit, for this round only
+     * @param limitOfTheDay in place of the daily limit, for this time only
+     * @param round         only the postings of this round, null for all
      */
-    public Result readMissing(BigDecimal maxDollars, int limitOfTheDay) {
-        return roundLock.tryRun(() -> run(maxDollars, limitOfTheDay))
+    public Result readMissing(BigDecimal maxDollars, int limitOfTheDay, Integer round) {
+        return roundLock.tryRun(() -> run(maxDollars, limitOfTheDay, round))
                 .orElseGet(() -> new Result(0, 0, BigDecimal.ZERO, "another round is already running"));
     }
 
-    private Result run(BigDecimal maxDollars, int limitOfTheDay) {
-        List<QualityPosting> postings = qualityPostingRepository.findAllByOrderById();
+    private Result run(BigDecimal maxDollars, int limitOfTheDay, Integer round) {
+        List<QualityPosting> all = qualityPostingRepository.findAllByOrderById();
+        List<QualityPosting> postings = IntStream.rangeClosed(1, all.size()).filter(number -> round == null || roundOf(number) == round)
+                .mapToObj(number -> all.get(number - 1)).toList();
         Map<Long, QualityReading> done = readings();
         BigDecimal spent = done.values().stream().map(QualityReading::getDollars).reduce(BigDecimal.ZERO, BigDecimal::add);
-        int read = done.size();
+        int read = (int) postings.stream().filter(posting -> done.containsKey(posting.getId())).count();
         String stopped = null;
         for (QualityPosting posting : postings) {
             if (done.containsKey(posting.getId())) {
@@ -129,12 +139,7 @@ public class QualityReader {
 
     private static String instructionsHash() {
         try {
-            // Git can change the line endings from one computer to another: they are not a change of the instructions
-            String text = new ClassPathResource("analysis-instructions.md").getContentAsString(StandardCharsets.UTF_8)
-                    .replace("\r\n", "\n");
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Instructions.TEXT.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is always available in Java", e);
         }

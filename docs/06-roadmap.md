@@ -4,9 +4,9 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 
 ## Next
 
-1. **Quality check**: I judge 50 postings, and an automated test checks that the app agrees at least 9 times out of 10.
-   First my verdicts, on the page that is already there, then the test ([how it works](03-v1-scope.md#in-v1)).
-   To decide first: whether the ads that let me choose between home and office (26, 44 and 49) count as hybrid or remote.
+1. **Quality check**: I judge 50 postings, and an automated test checks that at least 9 out of 10 are read without a mistake.
+   The test is ready ([rules](03-v1-scope.md#quality-check-the-rules-28-december-2026)). What is left: I judge round 1 (the 25 odd ads), we look at the
+   mistakes, the instructions for Claude are corrected, Claude reads the 25 even ads, I judge them (round 2).
 2. **Automatic reading on**: new jobs are read on their own, the old ones are read too, and the "Beta" label goes away.
    Needed first: a top-up of the Claude credit ([what the old jobs cost](05-tech-stack.md#trial-on-real-postings-27-december-2026)).
    To decide first: how to share the 50 readings of a day between old and new jobs ([rules](04-domain-model.md#rules)).

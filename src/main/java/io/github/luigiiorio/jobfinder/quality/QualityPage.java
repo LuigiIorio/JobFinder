@@ -45,7 +45,8 @@ record QualityPage(int number, String title, String company, String location, St
         return (int) steps.stream().filter(step -> step.state().equals("done")).count();
     }
 
+    /** Nothing left to judge, until Claude reads other ads. */
     public boolean finished() {
-        return done() == steps.size();
+        return read > 0 && done() >= read;
     }
 }

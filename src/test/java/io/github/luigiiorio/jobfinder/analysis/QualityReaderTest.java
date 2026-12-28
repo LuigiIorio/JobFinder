@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
@@ -78,8 +79,8 @@ class QualityReaderTest {
         save(2);
         claudeSays(TestAnswers.good());
 
-        assertThat(qualityReader.readMissing(A_LOT, 50)).isEqualTo(new QualityReader.Result(2, 2, new BigDecimal("0.044400"), null));
-        assertThat(qualityReader.readMissing(A_LOT, 50)).isEqualTo(new QualityReader.Result(2, 2, new BigDecimal("0.044400"), null));
+        assertThat(qualityReader.readMissing(A_LOT, 50, null)).isEqualTo(new QualityReader.Result(2, 2, new BigDecimal("0.044400"), null));
+        assertThat(qualityReader.readMissing(A_LOT, 50, null)).isEqualTo(new QualityReader.Result(2, 2, new BigDecimal("0.044400"), null));
 
         verify(claudeClient, times(2)).read(any(), eq(ClaudeModel.OPUS));
         assertThat(qualityReader.readings()).hasSize(2).allSatisfy((id, reading) -> {
@@ -95,16 +96,33 @@ class QualityReaderTest {
         save(5);
         claudeSays(TestAnswers.good());
 
-        QualityReader.Result result = qualityReader.readMissing(new BigDecimal("0.10"), 50);
+        QualityReader.Result result = qualityReader.readMissing(new BigDecimal("0.10"), 50, null);
 
         assertThat(result.read()).isEqualTo(2);
         assertThat(result.dollars()).isLessThan(new BigDecimal("0.10"));
         assertThat(result.stopped()).contains("0.10 dollars");
         // Asking again does not start from zero: the money already spent counts
-        assertThat(qualityReader.readMissing(new BigDecimal("0.10"), 50).read()).isEqualTo(2);
+        assertThat(qualityReader.readMissing(new BigDecimal("0.10"), 50, null).read()).isEqualTo(2);
         verify(claudeClient, times(2)).read(any(), any());
     }
 
+    /** The odd ads first. The even ones wait for the corrected instructions. */
+    @Test
+    void oneRoundReadsOnlyItsAds() throws Exception {
+        save(5);
+        claudeSays(TestAnswers.good());
+        List<Long> ids = qualityPostingRepository.findAllByOrderById().stream().map(QualityPosting::getId).toList();
+    
+        QualityReader.Result result = qualityReader.readMissing(A_LOT, 50, 1);
+    
+        assertThat(result.read()).isEqualTo(3);
+        assertThat(result.postings()).isEqualTo(3);
+        assertThat(qualityReader.readings()).containsOnlyKeys(ids.get(0), ids.get(2), ids.get(4));
+        mockMvc.perform(post("/quality-check/readings?maxDollars=10&round=3").with(httpBasic("admin", "local"))).andExpect(status().isBadRequest());
+        assertThat(qualityReader.readMissing(A_LOT, 50, 2).read()).isEqualTo(2);
+        verify(claudeClient, times(5)).read(any(), any());
+    }
+    
     @Test
     void itCountsForTheDailyLimit() throws Exception {
         save(5);
@@ -121,7 +139,7 @@ class QualityReaderTest {
         save(1);
         claudeSays(TestAnswers.withMadeUpSentence());
 
-        assertThat(qualityReader.readMissing(A_LOT, 50).dollars()).isEqualByComparingTo("0.0222");
+        assertThat(qualityReader.readMissing(A_LOT, 50, null).dollars()).isEqualByComparingTo("0.0222");
 
         assertThat(qualityReader.readings().values()).singleElement().satisfies(reading -> {
             assertThat(reading.getFacts()).isNull();
@@ -134,7 +152,7 @@ class QualityReaderTest {
         save(3);
         when(claudeClient.read(any(), any())).thenThrow(new ClaudeUnavailableException(new RuntimeException("no credit")));
 
-        assertThat(qualityReader.readMissing(A_LOT, 50).stopped()).isEqualTo("Claude does not answer: no credit");
+        assertThat(qualityReader.readMissing(A_LOT, 50, null).stopped()).isEqualTo("Claude does not answer: no credit");
 
         verify(claudeClient, times(1)).read(any(), any());
         assertThat(qualityReadingRepository.count()).isZero();

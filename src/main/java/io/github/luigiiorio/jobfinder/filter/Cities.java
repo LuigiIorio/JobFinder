@@ -31,7 +31,7 @@ public final class Cities {
     }
 
     /** Kraków and Krakow are the same city. */
-    static boolean same(String city, String other) {
+    public static boolean same(String city, String other) {
         return plain(city).equals(plain(other));
     }
 

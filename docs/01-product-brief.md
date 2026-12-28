@@ -15,7 +15,7 @@ A web app that collects job postings directly from companies' public hiring syst
 ## What "it works" means (v1)
 - Fresh: the app checks every company at least once a day, so new postings appear within 24 hours and closed ones disappear. I stop searching by hand.
 - Big enough: it checks at least a few hundred tech companies that hire in the allowed countries.
-- Reliable: every posting gets one of three verdicts: passes, fails (with the reason), or needs review (with the missing information). On a set of postings I already judged myself, the app reaches the same verdict at least 9 times out of 10.
+- Reliable: every posting gets one of three verdicts: passes, fails (with the reason), or needs review (with the missing information). On a set of postings I judged myself, the app reads every fact that decides the verdict without a mistake in at least 9 postings out of 10.
 
 ## Out of scope for v1
 - Roles other than software developers

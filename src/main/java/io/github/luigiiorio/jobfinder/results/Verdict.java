@@ -5,7 +5,7 @@ import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 
 /** Is this posting for me? Never saved: it is worked out from the facts every time. */
-enum Verdict {
+public enum Verdict {
 
     PASS,
     /** Not a software developer job, or a visa is needed. */
@@ -14,7 +14,7 @@ enum Verdict {
     NEEDS_REVIEW;
 
     /** Only the rules that hold for every search. The filters of the user come after: see FilterSettings. */
-    static Verdict of(Analysis analysis, AnalysisStatus status) {
+    public static Verdict of(Analysis analysis, AnalysisStatus status) {
         if (status == AnalysisStatus.FAILED) {
             return NEEDS_REVIEW; // the facts are about an older text
         }

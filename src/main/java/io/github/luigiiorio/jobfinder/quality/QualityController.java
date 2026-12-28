@@ -63,12 +63,17 @@ class QualityController {
      * Has Claude read the ads that are missing. It spends real money: the page and the log say how much.
      *
      * @param maxDollars the most that all the readings together can cost
-     * @param dailyLimit in place of the one of the settings, for this round only
+     * @param dailyLimit in place of the one of the settings, for this time only
+     * @param round      1 for the odd ads, 2 for the even ones, nothing for all
      */
     @PostMapping("/quality-check/readings")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void read(@RequestParam BigDecimal maxDollars, @RequestParam(required = false) Integer dailyLimit) {
-        qualityReader.readMissing(maxDollars, dailyLimit == null ? dailyLimitInTheSettings : dailyLimit);
+    void read(@RequestParam BigDecimal maxDollars, @RequestParam(required = false) Integer dailyLimit,
+              @RequestParam(required = false) Integer round) {
+        if (round != null && round != 1 && round != 2) {
+            throw new IllegalArgumentException("No such round: " + round); // before spending anything
+        }
+        qualityReader.readMissing(maxDollars, dailyLimit == null ? dailyLimitInTheSettings : dailyLimit, round);
     }
 
     @ExceptionHandler

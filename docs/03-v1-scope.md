@@ -25,7 +25,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why: the app is online early, and no money is spent before I know that the analysis is good enough.
   What follows: the jobs shown are only the ones already read. They disappear when they close, and new ones appear only if I start a reading by hand.
 - Features: quick summary card (R3), new only (R5), applied/hidden (R6), original link (R7), needs review (R8), freshness label (R11), number of postings waiting for analysis (R12), warning on changed postings (R13), posting page with the table of my filters (R14).
-- Quality: 50 postings judged by me; an automated test compares my verdicts with the app's. They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
+- Quality: 50 postings judged by me; an automated test compares my answers with Claude's ([rules](#quality-check-the-rules-28-december-2026)). They are chosen (table quality_posting): clear developer titles, open, in allowed countries, one per company, with junior, mid and senior roles.
   The last 20 of the 50 were chosen to cover the hard cases: a local language required (Greek, German, Spanish) or only welcome, an ad written in French,
   remote jobs, a work permit or a residence required, and titles that say one level while the years say another.
   Three of them break the rules above, because no ad with a clear title asks for a local language in the companies not used yet: Sword Health and
@@ -38,6 +38,26 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
 - Docker: the app runs in Docker, on my PC and on AWS, from the same Dockerfile. While I write code it can also run from IntelliJ. On my PC PostgreSQL runs in Docker too, and starts automatically with the app (spring-boot-docker-compose); on AWS the database is a managed service (RDS).
 - Tests run on GitHub Actions; deployed to AWS as soon as the first end-to-end version works.
+
+## Quality check: the rules (28 December 2026)
+
+- An ad is correct only if 7 facts are the same for me and for Claude: role, countries, cities, home or office, minimum years, languages, relocation.
+  One mistake is enough to make it wrong. Goal: at least 9 ads out of 10. An answer of Claude that cannot be used is a mistake too.
+  Why: a mistake that changes nothing with my filters can hide a job from somebody who uses other ones.
+  Rejected: counting only if the ad is shown or hidden in the same way in two searches ("anywhere" and "only Berlin"), or only in the first one.
+  Many mistakes would not count. The report still says how often it happens, only as information.
+- The level is not in the score, because it is an estimate. The report says apart how often it is the same.
+- Two rounds: first the 25 ads with an odd number, then the 25 with an even one. Claude reads the odd ones, I judge them, we look at the mistakes together
+  and correct the instructions. Only then Claude reads the even ones, and I judge them. An ambiguous ad is decided case by case.
+  What follows: the instructions are corrected on the ads of round 1, so round 2 is the honest result. With 25 ads, 9 out of 10 means at least 23.
+- Home or office: if the ad lets me choose freely it is REMOTE. If even one day in the office is mandatory it is HYBRID.
+  An ad that only says "hybrid" is HYBRID. If the ad does not say it, or is vague, the answer is "Not stated".
+  Why: who lives in another city could do the job, and must not miss it.
+- Claude and I follow the same rules, word for word: the page takes them from the instructions for Claude, so they can never be different.
+  Before, the page had its own shorter version, and some rules were missing there.
+- The report lists every wrong answer: what I said, what Claude said and the sentence of the ad. The ads judged without seeing Claude are apart.
+- The test runs only when asked, on my PC, where my answers are. It only reads: it changes nothing and never calls Claude.
+  `./mvnw test -Dtest=QualityCheckTest -Dquality.check=true -Dquality.round=1` writes `target/quality-check-round-1.md`.
 
 ## Online: decisions (27 December 2026)
 - Commands and service pages are behind a password, with Spring Security: `POST /sync`, `POST /analysis`, `POST /analysis/comparison`,

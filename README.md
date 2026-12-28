@@ -98,7 +98,7 @@ JobFinder is online in **beta**.
 - A page for each job that shows how it matches your filters, and why
 
 **Coming next**
-- Quality check: I judge 50 ads by hand, and an automated test checks that the app agrees at least 9 times out of 10
+- Quality check: I judge 50 ads by hand, and an automated test checks that the AI reads at least 9 out of 10 without a single mistake
 - Automatic reading of the new ads, turned on after the quality check. Until then I start the readings by hand, so not every new job is on the site yet
 - Marking jobs as applied or hidden, and a list of the jobs that need a review
 

@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Instructions;
 import io.github.luigiiorio.jobfinder.analysis.QualityPosting;
 import io.github.luigiiorio.jobfinder.analysis.QualityPostingRepository;
 import io.github.luigiiorio.jobfinder.analysis.QualityReader;
@@ -62,10 +63,12 @@ class QualityService {
     static class NoSuchPosting extends RuntimeException {
     }
 
-    /** The first ad that is not finished, or the first of all if there is nothing left to do. */
+    /** The first ad that Claude has read and I have not finished, or the first of all if there is nothing left to do. */
     int firstToJudge() {
-        return steps(qualityPostingRepository.findAllByOrderById()).stream()
-                .filter(step -> !step.state().equals("done")).map(Step::number).findFirst().orElse(1);
+        List<QualityPosting> postings = qualityPostingRepository.findAllByOrderById();
+        Set<Long> read = qualityReader.readings().keySet();
+        return steps(postings).stream()
+                .filter(step -> !step.state().equals("done") && read.contains(postings.get(step.number() - 1).getId())).map(Step::number).findFirst().orElse(1);
     }
 
     @Transactional(readOnly = true)
@@ -125,7 +128,7 @@ class QualityService {
         }).toList();
     }
 
-    /** The questions, each with the rule Claude follows too: without the same rules the two cannot be compared. */
+    /** The questions, each with the rule Claude follows, word for word: without the same rules the two cannot be compared. */
     private List<Row> rows(QualityPosting posting, Facts claude) {
         Map<JudgedFact, List<String>> mine = new EnumMap<>(JudgedFact.class);
         qualityJudgmentRepository.findByQualityPostingId(posting.getId())
@@ -136,11 +139,9 @@ class QualityService {
 
         List<Row> rows = new ArrayList<>();
         rows.add(form.row("Is it a job for a software developer?",
-                "Yes also for DevOps, data engineering, machine learning and test automation. No for analysts, hardware, sales, support, and managers who mainly lead people.",
                 Fact.SOFTWARE_DEVELOPER,
                 form.one(JudgedFact.SOFTWARE_DEVELOPER, new Choice("true", "Yes"), new Choice("false", "No"))));
         rows.add(form.row("Where can the job be done?",
-                "Every country and every city with an office. \"Anywhere in the EU\" if it is remote in the EU, in Europe or in the world.",
                 Fact.PLACE,
                 form.several(JudgedFact.COUNTRIES, "Countries", "all-countries",
                         Stream.concat(Stream.of(AllowedCountries.ANYWHERE), all.countries().stream()
@@ -149,24 +150,20 @@ class QualityService {
                 form.several(JudgedFact.CITIES, "Cities", "all-cities",
                         all.countries().stream().flatMap(country -> country.cities().stream()).filter(location::contains).toList(),
                         Function.identity())));
-        rows.add(form.row("From home or in the office?", "Hybrid: some days in the office.", Fact.WORK_MODE,
+        rows.add(form.row("From home or in the office?", Fact.WORK_MODE,
                 form.one(JudgedFact.WORK_MODE, choices(WorkMode.values()))));
         rows.add(form.row("Minimum years of experience",
-                "Only a number written in the ad. \"3-5 years\" is 3. With more numbers, the highest one that is required.",
                 Fact.MIN_YEARS,
                 form.one(JudgedFact.MIN_YEARS, years(claude, mine))));
         rows.add(form.row("Level",
-                "From the responsibilities, more than from the title. If there are only the years: 0-2 junior, 3-5 mid, 6 or more senior.",
                 Fact.SENIORITY,
                 form.one(JudgedFact.SENIORITY, choices(Seniority.values()))));
         rows.add(form.row("Languages required",
-                "Not the ones that are only a plus. An ad in English does not ask for English, unless a sentence says it. An ad all in another language asks for that language.",
                 Fact.LANGUAGES,
                 form.several(JudgedFact.LANGUAGES, "Languages", "all-languages", COMMON_LANGUAGES, Function.identity())));
-        rows.add(form.row("Can you move there for the job?",
-                "Possible if they help you move, or welcome people from abroad. Asking for the right to work in the EU is not a no: you have it.",
+        rows.add(form.row("Must you already live there?",
                 Fact.RESIDENCE,
-                form.one(JudgedFact.RESIDENCE, new Choice("false", "Yes, possible"), new Choice("true", "No, you must already live there"))));
+                form.one(JudgedFact.RESIDENCE, new Choice("false", "No, you can move there"), new Choice("true", "Yes, you must"))));
         return rows;
     }
 
@@ -190,8 +187,8 @@ class QualityService {
     /** Builds the rows with what is already known: my answers first, or else the ones of Claude. */
     private record Form(Facts claude, Map<JudgedFact, List<String>> mine) {
 
-        Row row(String question, String rule, Fact fact, Field... fields) {
-            return new Row(question, rule, List.of(fields), claude == null ? null : claude.origins().get(fact),
+        Row row(String question, Fact fact, Field... fields) {
+            return new Row(question, Instructions.ruleOf(fact), List.of(fields), claude == null ? null : claude.origins().get(fact),
                     Stream.of(fields).allMatch(field -> mine.containsKey(field.fact())));
         }
 

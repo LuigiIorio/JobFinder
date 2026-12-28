@@ -25,7 +25,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class ClaudeClient {
 
-    private final String instructions = readInstructions();
     private AnthropicClient client;
 
     @Autowired
@@ -57,7 +56,7 @@ public class ClaudeClient {
                 .model(model.id)
                 .maxTokens(16_000L)
                 .systemOfTextBlockParams(List.of(TextBlockParam.builder()
-                        .text(instructions)
+                        .text(Instructions.TEXT)
                         .cacheControl(CacheControlEphemeral.builder().build()) // the same for every posting: cheaper
                         .build()))
                 .outputConfig(PostingAnswer.class)
@@ -98,13 +97,5 @@ public class ClaudeClient {
             client = AnthropicOkHttpClient.builder().fromEnv().timeout(Duration.ofMinutes(3)).build();
         }
         return client;
-    }
-
-    private static String readInstructions() {
-        try {
-            return new ClassPathResource("analysis-instructions.md").getContentAsString(StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

@@ -84,9 +84,11 @@ id, quality_posting_id, fact, answer (list, empty = the ad does not say it), saw
 What I say about the same posting. Unique: (quality_posting_id, fact), so an ad can be left halfway.
 The facts are the ones the filters use: software developer, countries, cities, work mode, minimum years, level, languages, residence.
 Not the contract and the technologies: they are only shown on the card, so a mistake there never hides a job.
-I follow the same rules as Claude, written on the page next to every question: with different rules the two answers cannot be compared.
+I follow the same rules as Claude, word for word: the page takes them from its instructions and shows them next to every question.
+Why: with different rules the two answers cannot be compared.
 saw_claude is false for one ad in five, where Claude's answers are hidden: it tells if seeing them changes my answers.
 Only on my PC: online the page does not exist (profile `online`).
+How the two answers are compared: [the rules](03-v1-scope.md#quality-check-the-rules-28-december-2026).
 
 ### ModelComparison (one per posting and model)
 id, job_posting_id, model, content_hash, read_at, facts (JSON), problem, tokens, dollars

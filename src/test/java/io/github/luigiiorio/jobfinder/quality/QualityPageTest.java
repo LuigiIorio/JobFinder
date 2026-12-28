@@ -15,11 +15,13 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Instructions;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.QualityPosting;
 import io.github.luigiiorio.jobfinder.analysis.QualityPostingRepository;
@@ -136,6 +138,27 @@ class QualityPageTest {
         page(2).andExpect(content().string(containsString("1 done")));
     }
 
+    /** In round 1 Claude has read only the odd ads. */
+    @Test
+    void theAdsNotReadYetAreLeftForLater() throws Exception {
+        List<Long> ids = qualityPostingRepository.findAllByOrderById().stream().map(QualityPosting::getId).toList();
+        readings.keySet().retainAll(List.of(ids.get(0), ids.get(2)));
+        judge(1, ALL_THE_ANSWERS).andExpect(status().isNoContent());
+    
+        mockMvc.perform(get("/quality-check")).andExpect(redirectedUrl("/quality-check/3"));
+        page(1).andExpect(content().string(not(containsString("thank you"))));
+    
+        judge(3, ALL_THE_ANSWERS).andExpect(status().isNoContent());
+        page(1).andExpect(content().string(containsString("All the ads Claude has read are done")));
+    }
+    
+    @Test
+    void theRulesAreTheOnesOfClaudeWordForWord() throws Exception {
+        assertThat(Jsoup.parse(page(1).andReturn().getResponse().getContentAsString()).select(".rule").eachText())
+                .containsExactlyElementsOf(Stream.of(Fact.SOFTWARE_DEVELOPER, Fact.PLACE, Fact.WORK_MODE, Fact.MIN_YEARS,
+                        Fact.SENIORITY, Fact.LANGUAGES, Fact.RESIDENCE).map(Instructions::ruleOf).toList());
+    }
+    
     @Test
     void theAnswersGivenWithoutClaudeAreMarked() throws Exception {
         judge(5, ALL_THE_ANSWERS).andExpect(status().isNoContent());

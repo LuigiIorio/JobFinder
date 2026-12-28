@@ -29,6 +29,7 @@ import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -261,6 +262,11 @@ public class FindCompanies {
         int all = missing.values().stream().mapToInt(List::size).sum();
         AtomicInteger done = new AtomicInteger();
         Map<AtsType, Integer> down = new BoardDownload<>(Key::slug, new BoardDownload.Receiver<Key>() {
+
+            @Override
+            public Predicate<String> textNeeded(Key key) {
+                return title -> true;
+            }
 
             @Override
             public void downloaded(Key key, List<FetchedPosting> postings) {

@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.posting;
 
 import java.util.List;
+import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.company.Company;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,9 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
 
     /** All postings of a company, closed ones included, so a posting that comes back can be reopened. */
     List<JobPosting> findByCompany(Company company);
+
+    @Query("select p.title from JobPosting p where p.company = :company and p.closedAt is null")
+    Set<String> findOpenTitles(Company company);
 
     /** The postings that are not as they were sent. */
     @Query("select p.id from JobPosting p where p.changes > p.changesSent order by p.id")

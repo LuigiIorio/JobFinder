@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.sync;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Predicate;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import org.springframework.stereotype.Component;
@@ -27,8 +28,8 @@ public class LeverEuropeClient implements JobBoard {
     }
 
     @Override
-    public List<FetchedPosting> fetchPostings(String board) {
-        return lever.fetchPostings(board);
+    public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
+        return lever.fetchPostings(board, textNeeded);
     }
 
     @Override

@@ -22,7 +22,7 @@ class LeverEuropeClientTest {
                 .andRespond(withSuccess("[{\"id\": \"a-1\", \"text\": \"Java Developer\"}]", MediaType.APPLICATION_JSON));
         LeverEuropeClient client = new LeverEuropeClient(builder);
 
-        assertThat(client.fetchPostings("prima")).extracting(FetchedPosting::externalId).containsExactly("a-1");
+        assertThat(client.fetchPostings("prima", title -> true)).extracting(FetchedPosting::externalId).containsExactly("a-1");
         assertThat(client.type()).isEqualTo(AtsType.LEVER_EUROPE);
         assertThat(client.pause()).isEqualTo(Duration.ofSeconds(1));
     }

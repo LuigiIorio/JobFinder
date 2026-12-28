@@ -132,7 +132,7 @@ class AshbyClientTest {
         server.expect(requestTo("https://api.ashbyhq.com/posting-api/job-board/acme%20platform%20inc.?includeCompensation=true"))
                 .andRespond(jobs(""));
 
-        assertThat(new AshbyClient(builder).fetchPostings("acme platform inc.")).isEmpty();
+        assertThat(new AshbyClient(builder).fetchPostings("acme platform inc.", title -> true)).isEmpty();
     }
 
     private static String quoted(String value) {
@@ -151,6 +151,6 @@ class AshbyClientTest {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo("https://api.ashbyhq.com/posting-api/job-board/acme?includeCompensation=true")).andRespond(answer);
-        return new AshbyClient(builder).fetchPostings("acme");
+        return new AshbyClient(builder).fetchPostings("acme", title -> true);
     }
 }

@@ -2,13 +2,17 @@ package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.company.AtsType;
@@ -149,7 +153,7 @@ class SyncServiceTest {
         boardReturns(posting("1", "Java Developer", "Berlin"));
         syncN26();
 
-        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
+        when(greenhouseClient.fetchPostings(eq("n26"), any())).thenThrow(new RestClientException("Greenhouse is down"));
         CompanySyncResult result = syncN26();
 
         assertThat(result.error()).isEqualTo("Greenhouse is down");
@@ -160,7 +164,7 @@ class SyncServiceTest {
     void failedSaveDoesNotStopTheOtherCompanies() {
         // PostgreSQL refuses the null character, so saving n26 fails
         boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Java Developer \0", "Berlin"));
-        when(greenhouseClient.fetchPostings("monzo")).thenReturn(List.of(posting("3", "Go Developer", "Paris")));
+        when(greenhouseClient.fetchPostings(eq("monzo"), any())).thenReturn(List.of(posting("3", "Go Developer", "Paris")));
 
         List<CompanySyncResult> results = syncService.syncAll();
 
@@ -177,7 +181,7 @@ class SyncServiceTest {
 
     @Test
     void onlyTheFailedCompanyIsRetriedAndAtMostThreeTimes() {
-        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
+        when(greenhouseClient.fetchPostings(eq("n26"), any())).thenThrow(new RestClientException("Greenhouse is down"));
 
         assertThat(syncDue()).hasSize(allCompanies());
         assertThat(syncDue()).containsExactly("n26");
@@ -187,10 +191,10 @@ class SyncServiceTest {
 
     @Test
     void retryThatWorksEndsTheRetries() {
-        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
+        when(greenhouseClient.fetchPostings(eq("n26"), any())).thenThrow(new RestClientException("Greenhouse is down"));
         syncDue();
 
-        doReturn(List.of(posting("1", "Java Developer", "Berlin"))).when(greenhouseClient).fetchPostings("n26");
+        doReturn(List.of(posting("1", "Java Developer", "Berlin"))).when(greenhouseClient).fetchPostings(eq("n26"), any());
         assertThat(syncDue()).containsExactly("n26");
 
         assertThat(stored("1").isOpen()).isTrue();
@@ -202,7 +206,7 @@ class SyncServiceTest {
     void aCompanyThatIsNotThereIsSwitchedOffAfterSevenDays(CapturedOutput output) {
         boardReturns(posting("1", "Java Developer", "Berlin"));
         syncN26();
-        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("404"));
+        when(greenhouseClient.fetchPostings(eq("n26"), any())).thenThrow(new RestClientException("404"));
 
         failingFor(6, "n26");
         assertThat(syncN26().error()).isEqualTo("404");
@@ -222,7 +226,7 @@ class SyncServiceTest {
     /** Then the problem is not the companies: switching them all off would empty the site. */
     @Test
     void noCompanyIsSwitchedOffWhenItsWholeJobBoardFails(CapturedOutput output) {
-        when(greenhouseClient.fetchPostings(anyString())).thenThrow(new RestClientException("Greenhouse is down"));
+        when(greenhouseClient.fetchPostings(anyString(), any())).thenThrow(new RestClientException("Greenhouse is down"));
         jdbcTemplate.update("UPDATE company SET failing_since = now() - INTERVAL '8 days', last_synced_at = now() - INTERVAL '8 days' "
                 + "WHERE ats_type = 'GREENHOUSE'");
         doReturn(Instant.now().minusSeconds(60)).when(schedule).lastSyncTime(any());
@@ -236,7 +240,7 @@ class SyncServiceTest {
     /** One email for each scheduled sync, not one every hour. */
     @Test
     void theLaterStartsDoNotRepeatTheAlert(CapturedOutput output) {
-        when(greenhouseClient.fetchPostings(anyString())).thenThrow(new RestClientException("Greenhouse is down"));
+        when(greenhouseClient.fetchPostings(anyString(), any())).thenThrow(new RestClientException("Greenhouse is down"));
         jdbcTemplate.update("UPDATE company SET last_synced_at = now() - INTERVAL '8 days'");
         doReturn(Instant.now().minusSeconds(7200)).when(schedule).lastSyncTime(any());
 
@@ -343,7 +347,7 @@ class SyncServiceTest {
 
     @Test
     void leverCompaniesAreSyncedToo() {
-        when(leverClient.fetchPostings("pigment")).thenReturn(List.of(posting("a-1", "Java Developer", "Paris; Lyon")));
+        when(leverClient.fetchPostings(eq("pigment"), any())).thenReturn(List.of(posting("a-1", "Java Developer", "Paris; Lyon")));
 
         syncService.syncAll();
 
@@ -353,7 +357,7 @@ class SyncServiceTest {
 
     @Test
     void ashbyCompaniesAreSyncedToo() {
-        when(ashbyClient.fetchPostings("n8n")).thenReturn(List.of(posting("b-1", "Java Developer", "Berlin")));
+        when(ashbyClient.fetchPostings(eq("n8n"), any())).thenReturn(List.of(posting("b-1", "Java Developer", "Berlin")));
 
         syncService.syncAll();
 
@@ -363,9 +367,9 @@ class SyncServiceTest {
     /** It does not answer, or its answer has changed: the other job boards go on, and it gets only a few requests. */
     @Test
     void aJobBoardThatIsDownDoesNotStopTheOthers(CapturedOutput output) {
-        when(ashbyClient.fetchPostings(anyString())).thenThrow(new RestClientException("Ashby is down"));
+        when(ashbyClient.fetchPostings(anyString(), any())).thenThrow(new RestClientException("Ashby is down"));
         boardReturns(posting("1", "Java Developer", "Berlin"));
-        when(leverClient.fetchPostings("pigment")).thenReturn(List.of(posting("a-1", "Java Developer", "Paris")));
+        when(leverClient.fetchPostings(eq("pigment"), any())).thenReturn(List.of(posting("a-1", "Java Developer", "Paris")));
 
         List<String> tried = syncDue();
 
@@ -378,7 +382,7 @@ class SyncServiceTest {
         assertThat(output).contains("ASHBY does not answer: " + (companiesOn("ASHBY") - asked) + " of its companies wait");
 
         // It works again: at the next start all of its companies are synced, also the ones that were left out
-        doReturn(List.of()).when(ashbyClient).fetchPostings(anyString());
+        doReturn(List.of()).when(ashbyClient).fetchPostings(anyString(), any());
         assertThat(syncDue()).hasSize(companiesOn("ASHBY"));
         assertThat(syncDue()).isEmpty();
     }
@@ -388,13 +392,32 @@ class SyncServiceTest {
     void theEndOfTheSyncSaysHowManyPostingsWereDownloaded(CapturedOutput output) {
         boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Product Marketing Manager", "Berlin"),
                 posting("3", "Java Developer", "New York"), posting("4", "Go Developer", null));
-        when(leverClient.fetchPostings("pigment")).thenReturn(List.of(posting("a-1", "Java Developer", "Paris")));
-        when(greenhouseClient.fetchPostings("monzo")).thenThrow(new RestClientException("Greenhouse is down"));
+        when(leverClient.fetchPostings(eq("pigment"), any())).thenReturn(List.of(posting("a-1", "Java Developer", "Paris")));
+        when(greenhouseClient.fetchPostings(eq("monzo"), any())).thenThrow(new RestClientException("Greenhouse is down"));
 
         syncService.syncAll();
 
         assertThat(output).contains("Sync finished: 5 postings downloaded from " + (allCompanies() - 1)
                 + " companies before any filter, failed companies: 1");
+    }
+
+    /** A saved job stays when it is the title filter that changed, and then it still needs its text. */
+    @Test
+    void theTextIsNeededForDevelopersAndForTheJobsAlreadySaved() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+        jdbcTemplate.update("UPDATE job_posting SET title = 'Cook'");
+        AtomicReference<Predicate<String>> textNeeded = new AtomicReference<>();
+        when(greenhouseClient.fetchPostings(eq("n26"), any())).thenAnswer(call -> {
+            textNeeded.set(call.getArgument(1));
+            return List.of(posting("1", "Cook", "Berlin"));
+        });
+
+        syncN26();
+
+        assertThat(textNeeded.get()).accepts("Cook", "Go Developer").rejects("Waiter");
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(stored("1").getDescription()).isEqualTo("<p>We build things.</p>");
     }
 
     private int allCompanies() {
@@ -423,7 +446,7 @@ class SyncServiceTest {
     }
 
     private void boardReturns(FetchedPosting... postings) {
-        when(greenhouseClient.fetchPostings("n26")).thenReturn(List.of(postings));
+        when(greenhouseClient.fetchPostings(eq("n26"), any())).thenReturn(List.of(postings));
     }
 
     private List<String> syncDue() {

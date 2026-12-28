@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
@@ -108,6 +109,11 @@ class BoardDownloadTest {
         BoardDownload<String> download = new BoardDownload<>(Function.identity(), new BoardDownload.Receiver<>() {
 
             @Override
+            public Predicate<String> textNeeded(String company) {
+                return title -> true;
+            }
+
+            @Override
             public void downloaded(String company, List<FetchedPosting> postings) {
                 throw new IllegalStateException("no database");
             }
@@ -123,6 +129,11 @@ class BoardDownloadTest {
 
     private Map<AtsType, Integer> run(JobBoard jobBoard, List<String> companies) {
         return new BoardDownload<>(Function.identity(), new BoardDownload.Receiver<String>() {
+
+            @Override
+            public Predicate<String> textNeeded(String company) {
+                return title -> true;
+            }
 
             @Override
             public void downloaded(String company, List<FetchedPosting> postings) {
@@ -155,7 +166,7 @@ class BoardDownloadTest {
     private record Board(AtsType type, int requestsTogether, Duration pause, Function<String, List<FetchedPosting>> answer) implements JobBoard {
 
         @Override
-        public List<FetchedPosting> fetchPostings(String board) {
+        public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
             return answer.apply(board);
         }
     }

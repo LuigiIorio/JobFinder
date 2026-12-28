@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.sync;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Predicate;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
 
@@ -17,9 +18,11 @@ public interface JobBoard {
      * Downloads all open postings of one company. Throws an exception if they cannot be read: an empty list means that there are
      * none, and closes the ones we have.
      *
-     * @param board the name of the company in the address of its job board
+     * @param board      the name of the company in the address of its job board
+     * @param textNeeded from the title of a job: false if its description is not needed, and then it is null. With thousands of jobs it
+     *                   is a lot of memory
      */
-    List<FetchedPosting> fetchPostings(String board);
+    List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded);
 
     /** How many requests it can get at the same time. With 8 Greenhouse blocked us, with 2 it did not (28 December 2026). */
     default int requestsTogether() {

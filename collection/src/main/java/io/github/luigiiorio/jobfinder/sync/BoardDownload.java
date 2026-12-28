@@ -12,6 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import org.springframework.web.client.HttpClientErrorException;
@@ -31,6 +32,9 @@ final class BoardDownload<T> {
 
     /** What to do with the answer about a company. Several threads call it together, never two for the same company. */
     interface Receiver<T> {
+
+        /** Asked before the download: which titles need the whole text (JobBoard). */
+        Predicate<String> textNeeded(T company);
 
         void downloaded(T company, List<FetchedPosting> postings);
 
@@ -99,9 +103,10 @@ final class BoardDownload<T> {
                     return;
                 }
                 waitForMyTurn();
+                Predicate<String> textNeeded = receiver.textNeeded(company);
                 List<FetchedPosting> postings;
                 try {
-                    postings = jobBoard.fetchPostings(slug.apply(company));
+                    postings = jobBoard.fetchPostings(slug.apply(company), textNeeded);
                 } catch (HttpClientErrorException.TooManyRequests e) {
                     // Not a problem of this company
                     waiting.add(company);

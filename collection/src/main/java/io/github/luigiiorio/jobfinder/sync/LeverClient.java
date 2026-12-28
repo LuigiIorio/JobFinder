@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.sync;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Predicate;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -35,16 +36,13 @@ public class LeverClient implements JobBoard {
     }
 
     @Override
-    public List<FetchedPosting> fetchPostings(String board) {
-        LeverPosting[] postings = restClient.get()
-                .uri("/{board}?mode=json", board)
-                .retrieve()
-                .body(LeverPosting[].class);
-
+    public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
+        List<FetchedPosting> postings = JobReader.read(restClient, "/{board}?mode=json", board, null, LeverPosting.class,
+                LeverClient::toFetchedPosting, textNeeded);
         if (postings == null) {
             throw new IllegalStateException("Lever returned no job list for board " + board);
         }
-        return List.of(postings).stream().map(LeverClient::toFetchedPosting).toList();
+        return postings;
     }
 
     private static FetchedPosting toFetchedPosting(LeverPosting posting) {

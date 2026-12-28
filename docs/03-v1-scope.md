@@ -183,6 +183,9 @@ The smallest version that works end to end: it collects real postings, analyzes 
   same name ("Berlin" in Maryland, "Regina, SK" in Canada). Accepted downside: with so many companies an agency can still be in the list. It is one line in the database to switch it off.
 - A whole round takes 8 minutes, with half a processor and 1 GB of memory as online: about 108,000 ads downloaded, no company failed.
   The alarm that watches the collection waits 3 hours. Java can use 65% of the memory and not 75% any more: with so many ads it came to 998 MB out of 1,024. Now it stops at 892.
+  On the same evening it still used 92% online. The biggest companies have up to 4,800 jobs and 55 MB of text, almost none for developers, and all of it was kept in memory twice.
+  Now the ads are read one at a time, and the text is kept only if the title is needed. Measured on my PC with half a processor and 1 GB, on a copy of all the real ads:
+  921 MB before and 372 MB after. With twice the ads 918 MB, at the limit of Java, and 473 MB after. The result is the same for every company. So 1 GB stays enough, and the cost is the same.
 - Few requests: 2 at the same time for each job board, 4 a second at most, and 1 a second on Lever, as its robots.txt asks.
   Why: Greenhouse blocked us with 8 at the same time, and again after about 500 requests in one minute.
 - A company that closes its page or changes system is switched off on its own after 7 days, without an email, and stays in a list ([the rule](04-domain-model.md#rules)).

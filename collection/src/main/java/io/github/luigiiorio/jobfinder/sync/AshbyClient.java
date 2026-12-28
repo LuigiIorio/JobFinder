@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -34,19 +35,14 @@ public class AshbyClient implements JobBoard {
     }
 
     @Override
-    public List<FetchedPosting> fetchPostings(String board) {
-        Response response = restClient.get()
-                .uri("/{board}?includeCompensation=true", board)
-                .retrieve()
-                .body(Response.class);
-
-        if (response == null || response.jobs() == null) {
+    public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
+        List<FetchedPosting> postings = JobReader.read(restClient, "/{board}?includeCompensation=true", board, "jobs", AshbyJob.class,
+                // The company does not show these on its page: only who has the link can open them
+                job -> Boolean.FALSE.equals(job.isListed()) ? null : toFetchedPosting(job), textNeeded);
+        if (postings == null) {
             throw new IllegalStateException("Ashby returned no job list for board " + board);
         }
-        return response.jobs().stream()
-                // The company does not show these on its page: only who has the link can open them
-                .filter(job -> !Boolean.FALSE.equals(job.isListed()))
-                .map(AshbyClient::toFetchedPosting).toList();
+        return postings;
     }
 
     private static FetchedPosting toFetchedPosting(AshbyJob job) {
@@ -141,9 +137,6 @@ public class AshbyClient implements JobBoard {
     }
 
     // Shape of the Ashby JSON: only the fields we need
-    record Response(List<AshbyJob> jobs) {
-    }
-
     record AshbyJob(String id, String title, String location, Address address, List<Place> secondaryLocations, String descriptionHtml,
                     String jobUrl, OffsetDateTime publishedAt, Boolean isListed, String workplaceType, String employmentType,
                     Boolean shouldDisplayCompensationOnJobPostings, Compensation compensation) {

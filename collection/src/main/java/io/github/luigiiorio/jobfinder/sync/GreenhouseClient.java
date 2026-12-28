@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.sync;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import org.springframework.stereotype.Component;
@@ -34,16 +35,13 @@ public class GreenhouseClient implements JobBoard {
     }
 
     @Override
-    public List<FetchedPosting> fetchPostings(String board) {
-        Response response = restClient.get()
-                .uri("/{board}/jobs?content=true", board)
-                .retrieve()
-                .body(Response.class);
-
-        if (response == null || response.jobs() == null) {
+    public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
+        List<FetchedPosting> postings = JobReader.read(restClient, "/{board}/jobs?content=true", board, "jobs", GreenhouseJob.class,
+                job -> toFetchedPosting(board, job), textNeeded);
+        if (postings == null) {
             throw new IllegalStateException("Greenhouse returned no job list for board " + board);
         }
-        return response.jobs().stream().map(job -> toFetchedPosting(board, job)).toList();
+        return postings;
     }
 
     private static FetchedPosting toFetchedPosting(String board, GreenhouseJob job) {
@@ -65,9 +63,6 @@ public class GreenhouseClient implements JobBoard {
     }
 
     // Shape of the Greenhouse JSON: only the fields we need
-    record Response(List<GreenhouseJob> jobs) {
-    }
-
     record GreenhouseJob(Long id, String title, String absolute_url, Location location, String content,
                          OffsetDateTime first_published) {
     }

@@ -13,6 +13,11 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
 public record FetchedPosting(String externalId, String title, String location, String country, String description,
                              String url, Instant publishedAt, WorkMode workMode) {
 
+    /** For a job that is left out because of its title: only the title and the place are still needed. */
+    FetchedPosting withoutText() {
+        return new FetchedPosting(externalId, title, location, country, null, url, publishedAt, workMode);
+    }
+
     PostingContent content() {
         return new PostingContent(title, location, description, url, publishedAt, workMode);
     }

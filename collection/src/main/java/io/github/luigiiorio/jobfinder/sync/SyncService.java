@@ -86,6 +86,11 @@ public class SyncService {
         Map<AtsType, Integer> down = new BoardDownload<>(Company::getBoardSlug, new BoardDownload.Receiver<Company>() {
 
             @Override
+            public Predicate<String> textNeeded(Company company) {
+                return textNeededFor(company);
+            }
+
+            @Override
             public void downloaded(Company company, List<FetchedPosting> postings) {
                 results.add(saveCompany(company, postings));
             }
@@ -153,6 +158,12 @@ public class SyncService {
         int downloaded = synced.stream().mapToInt(CompanySyncResult::downloaded).sum();
         log.info("Sync finished: {} postings downloaded from {} companies before any filter, failed companies: {}",
                 downloaded, synced.size(), results.size() - synced.size());
+    }
+
+    /** The titles that save() does not leave out: without this the text of thousands of other jobs would fill the memory. */
+    private Predicate<String> textNeededFor(Company company) {
+        Set<String> saved = jobPostingRepository.findOpenTitles(company);
+        return title -> isBlank(title) || DeveloperTitleFilter.matches(title) || saved.contains(title);
     }
 
     private CompanySyncResult saveCompany(Company company, List<FetchedPosting> fetched) {

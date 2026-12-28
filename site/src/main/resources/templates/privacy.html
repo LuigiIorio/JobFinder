@@ -14,7 +14,7 @@
 
     <section>
         <h2>Without a login</h2>
-        <p>We save nothing about you. Your filters stay in your browser.</p>
+        <p>We save nothing about you, unless you report a problem. Your filters stay in your browser.</p>
     </section>
 
     <section>
@@ -30,8 +30,14 @@
     </section>
 
     <section>
+        <h2>If you report a problem</h2>
+        <p>We save what you write, your email if you leave it, the page you came from, and the date. We use it only to fix the problem and to answer you.</p>
+        <p>To stop spam the site remembers for about an hour the internet address (IP) of who sends a report. It is not saved with the report.</p>
+    </section>
+
+    <section>
         <h2>What we do with it</h2>
-        <p>We use it only to show you your jobs and your filters. No ads, no newsletters, and we never sell it or give it to companies.</p>
+        <p>We use the data of your account only to show you your jobs and your filters. No ads, no newsletters, and we never sell it or give it to companies.</p>
         <p>The AI reads the job ads. It never gets anything about you.</p>
         <p>The data is in the European Union, in Sweden, on the servers of Amazon Web Services, which runs the site for us.</p>
     </section>
@@ -41,6 +47,7 @@
         <ul>
             <li>Until you delete your account: <strong>Account</strong>, then <strong>Delete my account</strong>. Everything goes away at once.</li>
             <li>If you do not visit the site with your login for <span th:text="${monthsKept}">24</span> months, your account is deleted on its own. We do not send an email before.</li>
+            <li>A problem you reported is deleted after <span th:text="${reportMonthsKept}">12</span> months, also if you delete your account. To delete it before, write to me.</li>
             <li>The safety copies of the database keep deleted data for a few more days, 7 at most.</li>
         </ul>
     </section>

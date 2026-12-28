@@ -44,8 +44,7 @@
             <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.updatedToday}"> · updated today</span></p>
         <nav class="period" aria-label="New jobs">
             <a th:href="@{${page.list.period(null)}}" th:attr="aria-current=${page.list.days == null ? 'page' : null}">All</a>
-            <!-- Until the new jobs are read on their own, this one is always empty -->
-            <a th:href="@{${page.list.period(1)}}" th:if="${!beta or page.list.days == 1}" th:attr="aria-current=${page.list.days == 1 ? 'page' : null}">Last 24 hours</a>
+            <a th:href="@{${page.list.period(1)}}" th:attr="aria-current=${page.list.days == 1 ? 'page' : null}">Last 24 hours</a>
             <a th:href="@{${page.list.period(7)}}" th:attr="aria-current=${page.list.days == 7 ? 'page' : null}">Last 7 days</a>
         </nav>
         <form method="post" id="clear" th:action="@{/filters}" th:hidden="${!page.filters.inUse()}">

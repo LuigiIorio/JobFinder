@@ -24,6 +24,7 @@
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, and its places are in the ad. See "The same job in many places (R20)".
 - R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".
 - R22 Computer first: people use the site from a computer. On a phone it must only not break: there is the list, and a job opens its own page.
+- R23 Report a problem: a link at the bottom of every page and of every ad opens a short form: "What went wrong?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Report a problem (R23)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The ad says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
@@ -107,7 +108,8 @@ If the text does not say the work mode but the job board does, the ad says that 
 One page, as easy to understand as possible, with as few words as possible: short sentences, no technical words, an example instead
 of a definition. If a sentence can go without losing anything, it goes.
 It is linked at the top of every page ("How it works").
-Until the automatic reading was on, the pages had a "Beta" label and one line that explained it. The setting is still there (`jobfinder.beta` in the site): if the automatic reading is ever turned off for long, it goes back to true by hand.
+At the top, as long as the app is in beta: a "Beta" label and one line: "JobFinder is new. If something looks wrong, tell me: I fix it." It opens "Report a problem" (R23).
+The label stays after v1 is closed. It has its own setting in the site (`jobfinder.beta`), to turn off by hand.
 It speaks to who looks for a job, not to a technical person, and it can be read in about a minute. What it says, in this order:
 1. The three promises: "One place", "Filters that work", "No surprises".
 2. Why these filters are different, the most important part: for each filter what other sites do and what we do, with a short example. No other site is named.
@@ -121,7 +123,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 
 ## First look (R19)
 - The problem to say: who looks for a developer job visits too many sites, the filters do not work (ask for junior, get senior) and many ads are not clear.
-- At the top "JobFinder" is small, on the left, and goes to the home page. On the right: How it works, Contact, Log in (My jobs and Account after a login).
+- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Contact, Log in (My jobs and Account after a login).
 - The big sentence: "Spend your time applying, not scrolling." Under it: "We read developer job ads all over Europe and show you only the ones that fit you."
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
@@ -131,7 +133,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 - After a login the big sentence, the line under it and the example are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
 - The only number is how many jobs I see. "updated today" is next to it only if it is true: at least 9 jobs out of 10 were checked today.
   Rejected: "12,000+ openings from 150+ tech companies". It is about the app, and the visitor looks for their jobs.
-- "Last 24 hours" was hidden until the new jobs were read on their own, because it would always be empty.
+- "Last 24 hours" was hidden until the new jobs were read on their own, because it would always be empty. It has nothing to do with the "Beta" label.
 - At the bottom of every page: who made it and the link to the code.
 - A wrong address or an error has a page of the site, which needs neither the database nor the login.
 - A shared link has a title, a description and a picture.
@@ -178,6 +180,13 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
+
+## Report a problem (R23)
+- No login: who sees a mistake must be able to say it in ten seconds.
+- What is saved: the text (2,000 characters at most), the email if there is one, the page, the date. It is not tied to the account. After 12 months it is deleted.
+- Against spam, without paid services and without a CAPTCHA: 5 reports in an hour for each computer, 100 in a day for everybody, and a hidden field that only a program fills in. Over the limit nothing is saved, and the page says so without losing the text.
+  The address of the computer stays only in memory, for about an hour. Accepted downside: with 100 false reports in a day the real ones wait until the day after, and the email in Contact still works.
+- I read them at `/problem-reports`, with the password of the administrator. For now nothing tells me that a new one arrived.
 
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.

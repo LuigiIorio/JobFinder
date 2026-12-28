@@ -137,7 +137,7 @@ There is also a public [REST API](https://jobfinderfordevs.com/swagger-ui.html).
 
 ## Status
 
-In production since 27 December 2026. Twice a day the new ads arrive, and the AI usually reads them within two hours.
+In production since 27 December 2026, still with a **beta** label: it is new, and every page has a "Report a problem" link. Twice a day the new ads arrive, and the AI usually reads them within two hours.
 What comes next is in the [roadmap](docs/06-roadmap.md).
 
 ## Built with an AI agent

@@ -46,7 +46,7 @@ class ApiDocsTest {
     /** The pages of the site are not part of the API. */
     @Test
     void theApiIsThereWithoutThePagesOfTheSite() {
-        assertThat(operations()).containsOnlyKeys("GET /jobs", "GET /companies/failing", "GET /analyses");
+        assertThat(operations()).containsOnlyKeys("GET /jobs", "GET /companies/failing", "GET /analyses", "GET /problem-reports");
     }
 
     @Test

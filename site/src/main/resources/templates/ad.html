@@ -88,6 +88,7 @@
     <summary>Full ad</summary>
     <div class="text" th:utext="${ad.text}">Text of the ad, already made safe</div>
     </details>
+    <p class="report-link"><a th:href="@{/report-a-problem(page='/postings/' + ${ad.card.id})}">Report a problem</a></p>
 </th:block>
 </body>
 </html>

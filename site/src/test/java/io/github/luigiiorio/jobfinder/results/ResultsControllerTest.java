@@ -87,12 +87,11 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("JobFinder", "Spend your time applying, not scrolling.", "What other job sites show you", "What the ad really asks for", "Polish, C1",
+                .andExpect(content().string(stringContainsInOrder("JobFinder", "Beta", "Spend your time applying, not scrolling.", "What other job sites show you", "What the ad really asks for", "Polish, C1",
                         "See the difference", "<strong>3</strong>", "jobs", "Last 24 hours", "Last 7 days", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "title=\"Published 5 Dec 2026\"", "2+ years", "Java &lt;Developer&gt;",
                         "class=\"ad\"", "Changed Developer", "the AI has not read the new text yet")))
                 .andExpect(content().string(not(containsString("Waiting Developer"))))
                 .andExpect(content().string(not(containsString("waiting for analysis"))))
-                .andExpect(content().string(not(containsString("Beta"))))
                 .andExpect(content().string(not(containsString("Closed Developer"))));
     }
 
@@ -313,10 +312,9 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/how-jobfinder-works"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("One place", "Filters that work", "No surprises",
+                .andExpect(content().string(stringContainsInOrder("Beta", "JobFinder is new. If something looks wrong", "tell me", "One place", "Filters that work", "No surprises",
                         "id=\"filters\"", "Why these filters are different", "Level", "Languages I speak", "Work mode", "Relocation", "07:00 and 19:00",
-                        "Can the AI be wrong?", "Estimated by AI", "Not stated", "Apply and hide")))
-                .andExpect(content().string(not(containsString("Beta"))));
+                        "Can the AI be wrong?", "Estimated by AI", "Not stated", "Apply and hide")));
     }
 
     @Test
@@ -331,6 +329,18 @@ class ResultsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("mailto:luigi.iorio.dev@gmail.com",
                         "https://www.linkedin.com/in/luigiiorio/", "https://github.com/LuigiIorio")));
+    }
+
+    @Test
+    void aProblemCanBeReportedFromEveryPageAndFromEveryAd() throws Exception {
+        MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
+        analyzed(posting);
+        for (String page : List.of("/", "/postings/" + posting.id(), "/how-jobfinder-works", "/contact", "/privacy")) {
+            mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/report-a-problem\"")));
+        }
+        for (String page : List.of("/", "/postings/" + posting.id())) {
+            mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/report-a-problem?page=/postings/" + posting.id() + "\"")));
+        }
     }
 
     @Test

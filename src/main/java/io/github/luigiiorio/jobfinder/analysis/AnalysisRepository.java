@@ -21,8 +21,18 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
             """)
     List<Analysis> findAllToShow();
 
-    /** The last analysis of exactly this text (title, place and description) by this model, whatever the posting. */
-    Optional<Analysis> findFirstByAnalyzedContentHashAndModelOrderByAnalyzedAtDesc(String contentHash, String model);
+    /** The last analysis of exactly this text (title, place and description) by this model with these instructions, whatever the posting. */
+    Optional<Analysis> findFirstByAnalyzedContentHashAndModelAndInstructionsHashOrderByAnalyzedAtDesc(
+            String contentHash, String model, String instructionsHash);
+
+    /** The open postings to read again, the newest first. The ones with a new text are not here: they are already waiting. */
+    @Query("""
+            select p.id from Analysis a join a.jobPosting p
+            where p.closedAt is null and p.analysisStatus = AnalysisStatus.DONE
+              and (a.instructionsHash is null or a.instructionsHash <> :today)
+            order by p.publishedAt desc, p.id desc
+            """)
+    List<Long> findReadWithOtherInstructions(String today);
 
     /** The open postings with an analysis, the last published first. The origins of the facts are not read. */
     @Query("""

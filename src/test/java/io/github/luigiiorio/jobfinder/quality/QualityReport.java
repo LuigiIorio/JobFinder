@@ -2,7 +2,6 @@ package io.github.luigiiorio.jobfinder.quality;
 
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.quality.QualityComparison.Ad;
 import io.github.luigiiorio.jobfinder.quality.QualityComparison.Difference;
@@ -151,29 +150,11 @@ final class QualityReport {
     }
 
     private static String question(JudgedFact fact) {
-        return switch (fact) {
-            case SOFTWARE_DEVELOPER -> "Software developer";
-            case COUNTRIES -> "Countries";
-            case CITIES -> "Cities";
-            case WORK_MODE -> "Home or office";
-            case MIN_YEARS -> "Minimum years";
-            case SENIORITY -> "Level";
-            case LANGUAGES -> "Languages required";
-            case RESIDENCE -> "Must already live there";
-        };
+        return fact.question();
     }
 
     private static String answer(JudgedFact fact, List<String> answer) {
-        if (answer.isEmpty()) {
-            return "not stated";
-        }
-        Stream<String> values = answer.stream();
-        return cell(switch (fact) {
-            case COUNTRIES -> values.map(QualityService::countryName).collect(Collectors.joining(", "));
-            case SOFTWARE_DEVELOPER -> answer.contains("true") ? "yes" : "no";
-            case RESIDENCE -> answer.contains("true") ? "yes" : "no";
-            default -> values.collect(Collectors.joining(", "));
-        });
+        return cell(fact.words(answer));
     }
 
     /** One line, and no character that breaks a table. */

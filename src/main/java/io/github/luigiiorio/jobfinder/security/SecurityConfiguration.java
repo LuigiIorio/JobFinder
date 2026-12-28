@@ -31,7 +31,7 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(SecurityConfiguration::isCommandFromAnotherSite).denyAll()
-                        .requestMatchers("/analyses", "/companies/failing").authenticated()
+                        .requestMatchers("/analyses", "/analysis/**", "/companies/failing").authenticated()
                         .requestMatchers(HttpMethod.GET).permitAll()
                         .requestMatchers(HttpMethod.HEAD).permitAll()
                         .requestMatchers(HttpMethod.POST, "/filters").permitAll()

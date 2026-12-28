@@ -10,10 +10,8 @@ import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
-import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
-import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.filter.FilterMode;
 import io.github.luigiiorio.jobfinder.filter.FilterResult;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
@@ -79,8 +77,8 @@ record QualityComparison(int postings, List<Ad> ads) {
         }
 
         private Optional<Difference> difference(JudgedFact fact) {
-            return claude == null || same(fact, fact.of(mine), fact.of(claude)) ? Optional.empty()
-                    : Optional.of(new Difference(fact, fact.of(mine), fact.of(claude), claude.origins().get(originOf(fact))));
+            return claude == null || fact.same(fact.of(mine), fact.of(claude)) ? Optional.empty()
+                    : Optional.of(new Difference(fact, fact.of(mine), fact.of(claude), claude.origins().get(fact.origin())));
         }
     }
 
@@ -142,28 +140,6 @@ record QualityComparison(int postings, List<Ad> ads) {
         Verdict verdict = Verdict.of(analysis, AnalysisStatus.DONE);
         return verdict == Verdict.PASS && !filters.check(analysis, facts.workMode()).stream().allMatch(FilterResult::passes)
                 ? Verdict.FAIL : verdict;
-    }
-
-    /** The order does not count, and Kraków is Krakow. */
-    private static boolean same(JudgedFact fact, List<String> mine, List<String> claude) {
-        return contains(fact, mine, claude) && contains(fact, claude, mine);
-    }
-
-    private static boolean contains(JudgedFact fact, List<String> all, List<String> some) {
-        return some.stream().allMatch(value -> fact == JudgedFact.CITIES
-                ? all.stream().anyMatch(city -> Cities.same(city, value)) : all.contains(value));
-    }
-
-    private static Fact originOf(JudgedFact fact) {
-        return switch (fact) {
-            case SOFTWARE_DEVELOPER -> Fact.SOFTWARE_DEVELOPER;
-            case COUNTRIES, CITIES -> Fact.PLACE;
-            case WORK_MODE -> Fact.WORK_MODE;
-            case MIN_YEARS -> Fact.MIN_YEARS;
-            case SENIORITY -> Fact.SENIORITY;
-            case LANGUAGES -> Fact.LANGUAGES;
-            case RESIDENCE -> Fact.RESIDENCE;
-        };
     }
 
     private static FilterSettings juniorOrMid() {

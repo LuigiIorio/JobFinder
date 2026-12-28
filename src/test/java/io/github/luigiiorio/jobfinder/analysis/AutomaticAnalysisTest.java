@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,6 +30,9 @@ class AutomaticAnalysisTest {
     AnalysisService analysisService;
 
     @MockitoBean
+    AutomaticReading automaticReading;
+
+    @MockitoBean
     GreenhouseClient greenhouseClient; // every board is empty
 
     @MockitoBean
@@ -36,10 +40,20 @@ class AutomaticAnalysisTest {
 
     @Test
     void everySyncStartsAnAnalysis() {
+        when(automaticReading.isOn()).thenReturn(true);
         when(analysisService.analyzeWaiting(anyInt())).thenThrow(new IllegalStateException("broken"));
 
         assertThat(syncService.syncAll()).extracting(CompanySyncResult::error).containsOnlyNulls();
 
         verify(analysisService, timeout(5000)).analyzeWaiting(Integer.MAX_VALUE);
+    }
+
+    /** Otherwise the old postings would be read here, 50 a day, without any check. */
+    @Test
+    void nothingStartsBeforeTheOldPostingsAreRead() {
+        syncService.syncAll();
+
+        verify(automaticReading, timeout(5000)).isOn();
+        verify(analysisService, after(300).never()).analyzeWaiting(anyInt());
     }
 }

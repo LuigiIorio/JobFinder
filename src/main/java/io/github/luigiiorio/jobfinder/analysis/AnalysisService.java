@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.analysis;
 import java.time.Instant;
 import java.util.List;
 
+import io.github.luigiiorio.jobfinder.analysis.Allowance.Outcome;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
@@ -64,7 +65,7 @@ public class AnalysisService {
      * @param clearTitles   read only the postings whose title is surely a developer job
      */
     public AnalysisSummary analyzeWaiting(int limit, int limitOfTheDay, boolean clearTitles) {
-        return roundLock.tryRun(() -> runRound(toRead(limit, clearTitles), limitOfTheDay))
+        return roundLock.tryRun(() -> read(toRead(limit, clearTitles), upTo(limitOfTheDay)))
                 .orElseGet(() -> {
                     log.info("Analysis: a round is already running, nothing started");
                     return new Round().summary("another round is already running");
@@ -79,19 +80,47 @@ public class AnalysisService {
                 .toList();
     }
 
-    private AnalysisSummary runRound(List<Long> postingIds, int limitOfTheDay) {
+    private Allowance upTo(int limitOfTheDay) {
+        return new Allowance() {
+            @Override
+            public String reached() {
+                if (dailyLimit.left(Instant.now(), limitOfTheDay) > 0) {
+                    return null;
+                }
+                String reached = "daily limit of " + limitOfTheDay + " reached";
+                log.warn("Analysis: {}, {} postings keep waiting until tomorrow", reached,
+                        jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING));
+                return reached;
+            }
+
+            @Override
+            public void paid(TokenUsage usage) {
+                dailyLimit.countPaidAnswer(Instant.now());
+            }
+        };
+    }
+
+    /** Reads these waiting postings, until the allowance ends. Whoever calls it has the lock of the paid rounds. */
+    AnalysisSummary read(List<Long> postingIds, Allowance allowance) {
+        return read(postingIds, AnalysisStatus.WAITING, allowance);
+    }
+
+    /** The same for postings already read, because the instructions changed. If the new answer cannot be used, the old facts stay. */
+    AnalysisSummary readAgain(List<Long> postingIds, Allowance allowance) {
+        return read(postingIds, AnalysisStatus.DONE, allowance);
+    }
+
+    private AnalysisSummary read(List<Long> postingIds, AnalysisStatus toRead, Allowance allowance) {
         Round round = new Round();
         String stopped = null;
         for (Long id : postingIds) {
-            if (dailyLimit.left(Instant.now(), limitOfTheDay) == 0) {
-                stopped = "daily limit of " + limitOfTheDay + " reached";
-                log.warn("Analysis: {}, {} postings keep waiting until tomorrow", stopped,
-                        jobPostingRepository.countByClosedAtIsNullAndAnalysisStatus(AnalysisStatus.WAITING));
+            stopped = allowance.reached();
+            if (stopped != null) {
                 break;
             }
             // One posting per lock: between two postings a sync can start, and this round goes on after it
             postingLock.run(() -> {
-                analyze(id, round);
+                allowance.tried(id, analyze(id, toRead, round, allowance));
                 return null;
             });
             if (round.failuresInARow >= MAX_FAILURES_IN_A_ROW) {
@@ -101,20 +130,21 @@ public class AnalysisService {
             }
         }
         AnalysisSummary summary = round.summary(stopped);
-        log.info("Analysis finished with {}: {} waiting, {} analyzed, {} reused, {} failed, {} without an answer, {} dollars",
+        log.info("Analysis finished with {}: {} to read, {} analyzed, {} reused, {} failed, {} without an answer, {} dollars",
                 model.id, postingIds.size(), summary.analyzed(), summary.reused(), summary.failed(),
                 summary.noAnswer(), summary.dollars());
         return summary;
     }
 
-    private void analyze(Long id, Round round) {
+    private Outcome analyze(Long id, AnalysisStatus toRead, Round round, Allowance allowance) {
         JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
-        if (!posting.isOpen() || posting.getAnalysisStatus() != AnalysisStatus.WAITING) {
-            return; // a sync closed it while this round was running
+        if (!posting.isOpen() || posting.getAnalysisStatus() != toRead) {
+            // A sync closed it while this round was running, or it was read just before the app was stopped
+            return posting.isOpen() && posting.getAnalysisStatus() == AnalysisStatus.DONE ? Outcome.READ : Outcome.GONE;
         }
         if (reuseFacts(id)) {
             round.reused();
-            return;
+            return Outcome.READ;
         }
         JobText text = JobText.of(posting);
         ClaudeClient.Answer answer;
@@ -124,9 +154,9 @@ public class AnalysisService {
         } catch (ClaudeUnavailableException e) {
             log.warn("Analysis of posting {}: Claude did not answer, the attempt does not count: {}", id, e.getMessage());
             round.noAnswer();
-            return;
+            return Outcome.NO_ANSWER;
         }
-        dailyLimit.countPaidAnswer(Instant.now());
+        allowance.paid(answer.usage());
         round.tokens = round.tokens.plus(answer.usage());
 
         String problem = answer.problem();
@@ -134,7 +164,7 @@ public class AnalysisService {
             try {
                 saveFacts(id, AnswerChecker.check(answer.facts(), text));
                 round.analyzed();
-                return;
+                return Outcome.READ;
             } catch (UnusableAnswerException e) {
                 problem = e.getMessage();
             } catch (RuntimeException e) {
@@ -142,16 +172,20 @@ public class AnalysisService {
             }
         }
         log.warn("Analysis of posting {} failed: {}", id, problem);
-        saveFailure(id, problem);
+        if (toRead == AnalysisStatus.WAITING) {
+            saveFailure(id, problem);
+        }
         round.failed();
+        return Outcome.FAILED;
     }
 
-    /** If this model has already read exactly the same text, its facts are copied: nothing to pay. */
+    /** If this model has already read exactly the same text with the instructions of today, its facts are copied: nothing to pay. */
     private boolean reuseFacts(Long id) {
         return Boolean.TRUE.equals(transactionTemplate.execute(status -> {
             JobPosting posting = jobPostingRepository.findById(id).orElseThrow();
             return analysisRepository
-                    .findFirstByAnalyzedContentHashAndModelOrderByAnalyzedAtDesc(posting.getContentHash(), model.id)
+                    .findFirstByAnalyzedContentHashAndModelAndInstructionsHashOrderByAnalyzedAtDesc(
+                            posting.getContentHash(), model.id, Instructions.HASH)
                     .map(same -> {
                         saveFacts(id, same.facts());
                         return true;

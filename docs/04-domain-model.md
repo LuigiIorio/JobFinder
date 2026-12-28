@@ -26,7 +26,7 @@ Lever splits a posting in parts: description is all of them together (text, list
 because the requirements are often in the lists. If a posting has several places, location has them all: "Paris; Lyon".
 
 ### Analysis (one per JobPosting)
-id, job_posting_id, analyzed_content_hash, analyzed_at, model, is_software_developer,
+id, job_posting_id, analyzed_content_hash, analyzed_at, model, instructions_hash, is_software_developer,
 countries, cities, min_years, seniority (JUNIOR | MID | SENIOR), required_languages,
 alternative_languages (the ones in required_languages of which one is enough),
 residence_required, work_mode (REMOTE | HYBRID | ONSITE),
@@ -105,6 +105,12 @@ day, paid_answers
 How many answers of Claude were paid on that day, good or unusable. It is the memory of the daily limit.
 Why in the database: a restart of the app must not give 50 more analyses.
 
+### ReadingBlock (one per block of old postings, at most 4) and ReadingBlockPosting (one per posting of a block)
+number, started_at, max_dollars, dollars, paid_answers, stopped, finished_at, checked_at, approved_at
+block_number, job_posting_id, outcome (READ | FAILED | GONE, empty = still to read), sample_hash
+How far the blocks of old postings are ([rules](#rules), "Old postings"). The list of the postings is decided when the block starts.
+sample_hash says which text the other model reads: if the company changes the ad in the meantime, that ad is left out of the check.
+
 ### FilterSettings (one per visitor, in the browser)
 countries, cities, location_mode, min_years, max_years, years_mode, levels,
 languages, relocation_mode
@@ -159,7 +165,7 @@ JobPosting 1 -> many UserAction
   special copy that does the syncs (two kinds of copies to run and to pay).
 - Sync and analysis are two separate processes: the sync does its job even when Claude is down,
   and a failed analysis never counts as a failure of the company.
-- When the analysis runs: at every hourly check, right after the sync. First the companies that are behind,
+- When the analysis runs: only for new postings, once the old ones are read. At every hourly check, right after the sync. First the companies that are behind,
   then the open postings that need an analysis (never analyzed, or content changed).
   It never runs together with a sync, so it does not read a posting that is about to change: if a sync
   has to start, the analysis stops between one posting and the next, and goes on after the sync.
@@ -174,7 +180,7 @@ JobPosting 1 -> many UserAction
 - Analysis circuit breaker: after 5 failures in a row the analysis stops, and starts again at the next hourly check.
   In a row, not in total: 5 failures spread over 1,630 postings are normal, 5 in a row mean a general problem.
 - Daily limit: Claude reads at most 50 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis, the
-  automatic analysis and the comparison of the models together. When the limit is reached the round stops, the other postings stay WAITING for the next day,
+  automatic analysis and the comparison of the models together (not the blocks of old postings). When the limit is reached the round stops, the other postings stay WAITING for the next day,
   and the log says how many they are. The newest postings are always read first.
   Why: the app spends real money on its own, so a mistake (a bug, a wrong command) must never cost more than one day of limit.
   What counts: every answer that is paid, even if it cannot be used. No answer does not count, like for the attempts.
@@ -183,8 +189,31 @@ JobPosting 1 -> many UserAction
   Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays at 50.
   Only on my PC: online the parameter is not accepted, and the limit changes only in the settings. Why: the command is on the internet,
   so even with the password it must not be able to spend more than one day of limit.
-  Still open, before turning on the automatic analysis: while there are old postings waiting, the 50 of the day are all used
-  right after midnight, so a posting found at 07:00 or 19:00 is read only after the next midnight.
+  The blocks of old postings do not count here: they have limits of their own (next rule).
+- Old postings: they are read in 4 blocks of 50, 100, 200, and then all the others (jobfinder.analysis.blocks). A block starts only by my command,
+  after the previous one was read, checked and approved. Until the last one is approved, the automatic analysis reads nothing, even if it is on.
+  Why: a mistake in the instructions is found after 50 postings, not after 1,500.
+  Limits of a block: a fixed list of postings, each one tried once, and a maximum in dollars. It stops before the maximum, not after.
+
+  | Block | Postings | Expected | Maximum |
+  |---|---|---|---|
+  | 1 | 50 | about 0.95 dollars | 1.30 dollars |
+  | 2 | 100 | about 1.90 dollars | 2.60 dollars |
+  | 3 | 200 | about 3.80 dollars | 5.20 dollars |
+  | 4 | the others, about 1,160 (28 December 2026) | about 22 dollars | 30 dollars |
+
+  Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
+  Accepted downside: before, whoever found the password online could spend one day of limit at most. Now they could also start the next block.
+  They cannot go beyond the maximum of a block without an approval, and the credit on the Claude account is always the last limit.
+  If a block stops halfway (maximum reached, no credit, a restart of the app), the same command goes on from there and pays nothing twice.
+  Only an answer that arrives in the very moment of a restart can be paid again. A posting whose answer cannot be used goes to the next block.
+- Check of a block: another model reads up to 50 postings of the block, chosen at random, without the answers of the app, and with the same rules.
+  It is a session of Claude Code that reads files and writes files, so it costs nothing on the API. The app refuses the check of its own model.
+  Then the app compares the answers, with the same facts as the quality check, and the report shows only the postings where the two do not agree,
+  with both answers and the sentence of the ad. I decide who is right. The level is only for information.
+  The app checks the sentences of the other model too: if one is not in the ad, or an answer is missing, the check is not finished and the block cannot be approved.
+  Not decided yet: how to read a block again if it goes badly. For now everything stops there. An ad with the same text would get a copy of its old facts,
+  so reading it again needs a change first.
 - How sync and analysis take turns: they share one lock, the one in the database. The sync takes it for all the companies, the analysis for one
   posting at a time, so a sync waits for one posting at most. The analysis starts from a "sync finished" event:
   the sync does not know the analysis exists. It runs on its own thread, so a long round never delays a sync.
@@ -197,10 +226,14 @@ JobPosting 1 -> many UserAction
   and it is not part of content_hash, so Claude does not read the ad again. It is not one of Claude's facts: the quality check does not see it.
 - Left out on purpose: what Stripe and Elastic write only on their own site (days in the office, salary), because it needs special code for each company, that breaks when
   the site changes, and the work mode on Greenhouse (21 ads), because every company has its own field. Accepted downside: about 10 Stripe jobs possible from home do not say it here.
-- Identical text: if the same model has already read a posting with the same content_hash, its facts are copied. Claude is not called,
+- Identical text: if the same model, with the same instructions, has already read a posting with the same content_hash, its facts are copied. Claude is not called,
   so it costs nothing and does not count for the daily limit. Why: the same text must not be paid twice, or get two different answers.
   content_hash includes the place, so it does not help with the same job in several countries: today it saves 2 readings of 1,630.
-  To remember: if the instructions for Claude change, a copied analysis still comes from the old ones.
+- Changed instructions: each analysis remembers which version of the instructions it was read with (instructions_hash, empty = older than 28 December 2026).
+  When they change, one command reads again the open postings read with older ones. Nothing starts on its own, because it costs money.
+  Until the new answer is good, the site shows the old one. One command stops before 2.60 dollars, and the next one goes on with what is left.
+  Like the blocks, it does not count for the daily limit.
+  Rejected: putting them back among the waiting ones (they would disappear behind the daily limit, and an answer that cannot be used would lose good facts).
 - Trial (27 December 2026): one round by hand on 100 postings (about 1.70 dollars), to build the results page and the filters on real data.
   They are the newest ones with a clear developer title (clearTitles=true), in the allowed countries. Why the stricter titles: the
   title filter of the sync is wide on purpose, and only 37 of the 100 newest postings are clearly developer jobs.

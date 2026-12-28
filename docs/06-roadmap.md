@@ -5,8 +5,9 @@ What comes next, what has a deadline, and what is done. The reasons and the deta
 ## Next
 
 1. **Automatic reading on**: new jobs are read on their own, the old ones are read too, and the "Beta" label goes away.
-   Needed first: a top-up of the Claude credit ([what the old jobs cost](05-tech-stack.md#trial-on-real-postings-27-december-2026)).
-   To decide first: how to share the 50 readings of a day between old and new jobs ([rules](04-domain-model.md#rules)).
+   The code is ready and off. The old jobs are read in blocks of 50, 100, 200 and then all the others, each one checked by another model
+   ([rules](04-domain-model.md#rules), [commands](../infra/README.md#reading-the-old-ads)). When the last block is approved, `jobfinder.analysis.automatic` goes on.
+   Needed first: a top-up of the Claude credit, about 29 dollars for all the blocks.
 2. **Applied, hidden, needs review**: I mark a job as applied or hidden, so it never comes back, and I see a separate "needs review" list
    ([R6 and R8](02-requirements.md#user-stories)). To decide first: who can mark a job, and where it is saved.
 3. **More sources**: jobs also from other job boards, besides Greenhouse and Lever, for example Ashby and Personio ([scope](03-v1-scope.md#in-v1)).

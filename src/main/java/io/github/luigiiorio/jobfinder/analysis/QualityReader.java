@@ -1,11 +1,7 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -35,7 +31,6 @@ public class QualityReader {
     private final DailyLimit dailyLimit;
     private final RoundLock roundLock;
     private final ClaudeModel model;
-    private final String instructionsHash = instructionsHash();
 
     public QualityReader(QualityPostingRepository qualityPostingRepository, QualityReadingRepository qualityReadingRepository,
                          ClaudeClient claudeClient, DailyLimit dailyLimit, RoundLock roundLock,
@@ -67,7 +62,7 @@ public class QualityReader {
 
     /** The answers with the model and the instructions of today, by id of the quality posting. */
     public Map<Long, QualityReading> readings() {
-        return qualityReadingRepository.findByModelAndInstructionsHash(model.id, instructionsHash).stream()
+        return qualityReadingRepository.findByModelAndInstructionsHash(model.id, Instructions.HASH).stream()
                 .collect(Collectors.toMap(QualityReading::getQualityPostingId, Function.identity()));
     }
 
@@ -133,15 +128,7 @@ public class QualityReader {
                 problem = e.getMessage();
             }
         }
-        return new QualityReading(posting.getId(), model.id, instructionsHash, facts, problem,
+        return new QualityReading(posting.getId(), model.id, Instructions.HASH, facts, problem,
                 answer.usage().dollars(model), Instant.now());
-    }
-
-    private static String instructionsHash() {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Instructions.TEXT.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is always available in Java", e);
-        }
     }
 }

@@ -93,6 +93,7 @@ With `-Local` it works on the app on my PC.
 | Step | Command | Cost |
 |---|---|---|
 | How far it is | `powershell -ExecutionPolicy Bypass -File infra\read-old-ads.ps1` | nothing |
+| The instructions changed: read again the ads already read | the same with `-Again` | about 0.02 dollars each, up to 2.60 dollars. It asks for a yes |
 | 1. Read the next block | the same with `-Start` | the block, up to its maximum. It asks for a yes |
 | 2. Prepare the check of block 1 | `-Prepare 1`: writes the ads in the folder `blocks`, without the answers of the app | nothing |
 | 3. The other model answers | a new session of Claude Code with another model: `Read ...\TASK.md and do what it says` | the Claude Code plan |

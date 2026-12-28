@@ -3,6 +3,9 @@ package io.github.luigiiorio.jobfinder.analysis;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 import org.springframework.core.io.ClassPathResource;
 
@@ -11,6 +14,8 @@ public final class Instructions {
 
     // Git can change the line endings from one computer to another: they are not a change of the instructions
     static final String TEXT = read().replace("\r\n", "\n");
+    /** Which version they are: it changes with every change of the text. */
+    static final String HASH = hash();
 
     private Instructions() {
     }
@@ -36,7 +41,15 @@ public final class Instructions {
         };
     }
 
-    private static String read() {
+private static String hash() {
+    try {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(TEXT.getBytes(StandardCharsets.UTF_8)));
+    } catch (NoSuchAlgorithmException e) {
+        throw new IllegalStateException("SHA-256 is always available in Java", e);
+    }
+}
+
+private static String read() {
         try {
             return new ClassPathResource("analysis-instructions.md").getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {

@@ -139,7 +139,7 @@ of a definition. If a sentence can go without losing anything, it goes.
 It takes the place of the page "How filters work", which explains only the filters. It is linked at the top of every page.
 At the top, as long as the app is in beta: a "Beta" label and one line that says it openly:
 "New jobs are collected every day, but for now they wait to be read, so you do not see them yet."
-The label is there while the automatic reading is off (jobfinder.analysis.automatic), and goes away on its own when it is turned on.
+The label is there while the automatic reading is off (jobfinder.analysis.automatic), and goes away on its own when it is turned on and all the old jobs are read.
 What it says, in this order:
 1. Where the jobs come from: directly from the job pages of the companies, not from other job sites. Only developer jobs, only in the
    countries where an EU citizen needs no visa.

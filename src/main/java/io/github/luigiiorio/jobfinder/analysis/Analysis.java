@@ -44,6 +44,7 @@ public class Analysis {
     private String analyzedContentHash;
     private Instant analyzedAt;
     private String model;
+    private String instructionsHash;
 
     private Boolean isSoftwareDeveloper;
     private List<String> countries;
@@ -79,6 +80,7 @@ public class Analysis {
         analyzedContentHash = jobPosting.getContentHash();
         analyzedAt = now;
         this.model = model;
+        instructionsHash = Instructions.HASH;
         isSoftwareDeveloper = facts.softwareDeveloper();
         countries = facts.countries();
         cities = facts.cities();

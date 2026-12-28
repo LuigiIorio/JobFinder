@@ -43,7 +43,8 @@ Resources:
     Properties:
       # 1 GB of memory: the smallest one that the Free plan allows
       InstanceType: t4g.micro
-      CreditSpecification: {CPUCredits: standard}
+      # With "standard" it starts with almost no processor: the first start would take a quarter of an hour. This costs more only if it works hard all day
+      CreditSpecification: {CPUCredits: unlimited}
       ImageId: '{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64}}'
       # Its role can read only its two secrets, and write only its log and its two numbers
       IamInstanceProfile: jobfinder-kafka

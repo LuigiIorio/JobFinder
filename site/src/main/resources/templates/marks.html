@@ -3,7 +3,7 @@
 <body>
 <!--
     What a visitor can do with a job. ad: the address of the original ad, null if the job is closed.
-    from: the page the buttons are in (MarkController.From), list: the open page of the list (ResultsPage), null outside the list.
+    from: the page the buttons are in (MarkController.From), list: the point of the list the visitor is at (ListAddress), null outside the list.
     With a login Apply opens the ad and marks the job (apply.js). Without one it is only a link: nobody needs an account to apply.
     Hide without a login explains, next to the button, why it needs one
 -->
@@ -31,17 +31,41 @@
     <button class="quiet">Undo</button>
 </form>
 
+<!-- All the places of a job with one click, and back. Only next to the list: ids are the places the visitor sees there -->
+<div class="mark all" th:fragment="hide-all(ids, list)">
+    <form class="mark" method="post" th:if="${visitor.loggedIn}" th:action="@{/postings/hide-all}">
+        <th:block th:replace="~{:: places(${ids}, ${list})}"></th:block>
+        <button class="quiet" title="Not interesting: none of these places comes back in the list">Hide all</button>
+    </form>
+    <details class="needs-login" name="needs-login" th:if="${!visitor.loggedIn and visitor.loginPossible}">
+        <summary class="quiet">Hide all</summary>
+        <form method="post" th:action="@{/postings/hide-all}">
+            <th:block th:replace="~{:: places(${ids}, ${list})}"></th:block>
+            <p>To hide a job you need to log in, so it stays hidden on all your devices. You come back here, and this job is already hidden in all these places.</p>
+            <button class="quiet main">Log in and hide all</button>
+        </form>
+    </details>
+</div>
+
+<form class="mark" method="post" th:fragment="show-all(ids, list)" th:action="@{/postings/show-all}">
+    <th:block th:replace="~{:: places(${ids}, ${list})}"></th:block>
+    <button class="quiet">Undo</button>
+</form>
+
+<th:block th:fragment="places(ids, list)">
+    <input type="hidden" name="id" th:each="id : ${ids}" th:value="${id}">
+    <th:block th:replace="~{:: where(null, ${list})}"></th:block>
+</th:block>
+
 <!-- Where to go back after the click -->
 <th:block th:fragment="where(from, list)">
-    <input type="hidden" name="from" th:value="${from}">
+    <input type="hidden" name="from" th:if="${from != null}" th:value="${from}">
     <th:block th:if="${list != null}">
         <input type="hidden" name="days" th:if="${list.days != null}" th:value="${list.days}">
+        <input type="hidden" name="more" value="true" th:if="${list.more}">
         <input type="hidden" name="page" th:if="${list.number > 1}" th:value="${list.number}">
     </th:block>
 </th:block>
 
-<!-- The application for another ad with the same company and title -->
-<p class="similar" th:fragment="similar(earlier)">You applied to a <a th:href="@{/postings/{id}(id=${earlier.id})}">similar job</a> here
-    on <span th:text="${earlier.markedOn}">28 Dec 2026</span></p>
 </body>
 </html>

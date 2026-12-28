@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -16,9 +17,8 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.company.Company;
-import io.github.luigiiorio.jobfinder.filter.FilterMode;
-import io.github.luigiiorio.jobfinder.filter.FilterName;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
 import io.github.luigiiorio.jobfinder.savedjob.SavedJobStatus;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.results.JobGroup.Place;
@@ -35,8 +35,8 @@ class SameJobTest {
 
     private final AnalysisRepository repository = mock(AnalysisRepository.class);
     private final SyncSchedule schedule = mock(SyncSchedule.class);
-    private final ResultsService service = new ResultsService(repository, schedule, "Europe/Rome");
-    private final FilterSettings filters = new FilterSettings();
+    private final ResultsService service = new ResultsService(repository, schedule, "Europe/Rome", Duration.ZERO);
+    private FilterSettings filters = FilterSettings.NONE;
 
     @BeforeEach
     void allChecked() {
@@ -50,12 +50,10 @@ class SameJobTest {
         ResultsPage page = page(Marks.NONE, null);
 
         assertThat(page.shown()).isEqualTo(2);
-        assertThat(page.beforeFilters()).isEqualTo(2);
         JobGroup job = page.cards().getFirst();
         assertThat(job.places()).extracting(Place::name).containsExactly("Germany", "Spain");
         assertThat(job.places()).extracting(place -> place.ad().url()).containsExactly("https://example.com/3", "https://example.com/1");
         assertThat(job.card().years()).isEqualTo("3+ years");
-        assertThat(job.card().techStack()).containsExactly("Kafka", "Go", "Docker"); // the longest list
         assertThat(page.cards().getLast().isInManyPlaces()).isFalse();
     }
 
@@ -92,9 +90,9 @@ class SameJobTest {
         // Two places left after a mark, one Mid and one Senior: the level is still the one of the whole job
         assertThat(page(marks(2L, SavedJobStatus.HIDDEN), null).cards().getFirst().card().level()).isEqualTo("Senior");
 
-        filters.filterLevels(List.of(Seniority.SENIOR));
+        filters = levels(Seniority.SENIOR);
         assertThat(page(Marks.NONE, null).cards().getFirst().places()).hasSize(4);
-        filters.filterLevels(List.of(Seniority.MID));
+        filters = levels(Seniority.MID);
         assertThat(page(Marks.NONE, null).cards()).isEmpty();
     }
 
@@ -118,16 +116,14 @@ class SameJobTest {
 
     @Test
     void theFiltersChooseThePlacesAndAJobIsCountedOnce() {
-        filters.filterYears(null, 3, FilterMode.STRICT);
-        ads(ad(1, "Go Developer", "ES", 3, "Go"), ad(2, "Go Developer", "IT", 8, "Go"), // only Spain is shown
-                ad(3, "C Developer", "ES", 8, "C"), ad(4, "C Developer", "IT", null, "C"), ad(5, "C Developer", "DE", null, "C")); // hidden, once
+        filters = new FilterSettings(Where.COUNTRIES, List.of("ES", "DE"), null, null, null, null, null);
+        ads(ad(1, "Go Developer", "ES", 3, "Go"), ad(2, "Go Developer", "IT", 3, "Go"),
+                ad(3, "C Developer", "ES", 8, "C"), ad(4, "C Developer", "DE", 8, "C"), ad(5, "Lua Developer", "IT", 1, "Lua"));
 
         ResultsPage page = page(Marks.NONE, null);
 
-        assertThat(page.shown()).isEqualTo(1);
-        assertThat(page.beforeFilters()).isEqualTo(2);
-        assertThat(page.cards().getFirst().places()).extracting(Place::name).containsExactly("Spain");
-        assertThat(page.hidden()).isEqualTo(new HiddenJobs(1, Map.of(FilterName.YEARS, 1L)));
+        assertThat(page.shown()).isEqualTo(2);
+        assertThat(page.cards()).extracting(job -> job.places().size()).containsExactly(1, 2);
     }
 
     /** A mark is for one place: the other places stay, so no job is lost. */
@@ -138,17 +134,42 @@ class SameJobTest {
 
         // Just after the click its row is still there, to undo
         ResultsPage page = page(hidden, 1L);
-        assertThat(page.justMarked().id()).isEqualTo(1L);
+        assertThat(page.justMarked()).containsOnlyKeys(1L);
         assertThat(page.shown()).isEqualTo(1);
         assertThat(page.cards().getFirst().places()).extracting(Place::name).containsExactly("Germany", "Italy", "Spain");
 
         assertThat(page(hidden, null).cards().getFirst().places()).extracting(Place::name).containsExactly("Germany", "Italy");
-        assertThat(page(hidden, null).cards().getFirst().similar()).isNull();
-        assertThat(page(marks(1L, SavedJobStatus.APPLIED), null).cards().getFirst().similar().id()).isEqualTo(1L);
+    }
+
+    /** The rule stays the same: they are only counted, until the visitor asks for them. */
+    @Test
+    void theJobsThatDoNotSayItAreCountedAndCanBeAddedAtTheEnd() {
+        filters = levels(Seniority.JUNIOR);
+        ads(ad(1, "Go Developer", "ES", 3, "Go"), ad(2, "Go Developer", "IT", 3, "Go"), level(ad(3, "C Developer", "ES", 3, "C"), Seniority.JUNIOR),
+                level(ad(4, "Lua Developer", "ES", 3, "Lua"), Seniority.SENIOR));
+
+        assertThat(page(Marks.NONE, null)).satisfies(page -> {
+            assertThat(page.shown()).isEqualTo(1);
+            assertThat(page.cards()).extracting(job -> job.card().title()).containsExactly("C Developer");
+            assertThat(page.unsure().jobs()).isEqualTo(1); // one job in two places
+            assertThat(page.unsure().facts()).isEqualTo("the level");
+        });
+        ResultsPage more = service.page(NOW, new ListAddress(null, null, true), filters, Marks.NONE, null, List.of());
+        assertThat(more.shown()).isEqualTo(1);
+        assertThat(more.cards()).extracting(job -> job.card().title()).containsExactly("C Developer", "Go Developer");
+        assertThat(more.unsure().firstCard()).isEqualTo(1);
+        assertThat(more.unsure().firstPage()).hasToString("/?more=true");
+
+        filters = FilterSettings.NONE;
+        assertThat(page(Marks.NONE, null).unsure()).isNull();
+    }
+
+    private static FilterSettings levels(Seniority... levels) {
+        return new FilterSettings(null, null, null, List.of(levels), null, null, null);
     }
 
     private ResultsPage page(Marks marks, Long justMarked) {
-        return service.page(NOW, null, 1, filters, marks, justMarked);
+        return service.page(NOW, new ListAddress(null, null, false), filters, marks, null, justMarked == null ? List.of() : List.of(justMarked));
     }
 
     private static Marks marks(Long id, SavedJobStatus status) {

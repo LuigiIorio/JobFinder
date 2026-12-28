@@ -2,89 +2,38 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--
-    One page of the list of the jobs (ResultsPage). It looks at its own width, not at the one of the screen: it can be the
-    whole page or a column next to something else. Who puts it in a page also needs apply.js
+    One page of the list of the jobs (ResultsPage): the column on the left. A click on a card opens the ad next to it (jobs.js).
+    Without the script, and on a narrow screen, the card opens the page of the ad
 -->
-<section class="list" id="jobs" aria-label="Jobs" th:fragment="jobs(page)">
-    <nav class="period" aria-label="New jobs">
-        <a th:href="@{/}" th:attr="aria-current=${page.days == null ? 'page' : null}">All</a>
-        <!-- Until the new jobs are read on their own, this one is always empty -->
-        <a th:href="@{/(days=1)}" th:if="${!beta or page.days == 1}" th:attr="aria-current=${page.days == 1 ? 'page' : null}">Last 24 hours</a>
-        <a th:href="@{/(days=7)}" th:attr="aria-current=${page.days == 7 ? 'page' : null}">Last 7 days</a>
-    </nav>
+<section class="list" id="list" aria-label="Jobs" th:fragment="jobs(page)" th:attr="data-list=${page.list}">
+    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and page.filters.inUse()}">No jobs with these filters today. Try with fewer.</p>
+    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and !page.filters.inUse()}">No new jobs here at the moment.</p>
 
-    <p class="empty" th:if="${page.beforeFilters == 0 and page.days == null}">No jobs to show yet. A posting appears here once it has been analyzed.</p>
-    <p class="empty" th:if="${page.beforeFilters == 0 and page.days != null}">No new job in this period, among the analyzed ones.</p>
-    <p class="empty" th:if="${page.shown == 0 and page.beforeFilters > 0}">No job matches your filters.</p>
-
-    <th:block th:each="job : ${page.cards}" th:with="card = ${job.card}, onlyMarked = ${!job.inManyPlaces and page.justMarked != null and job.card.id == page.justMarked.id}">
-    <div class="just-marked" th:if="${onlyMarked}" th:id="|job-${card.id}|">
+    <th:block th:each="job, row : ${page.cards}" th:with="card = ${job.card}, gone = ${page.isGone(job)}">
+    <p class="not-said" id="not-said" th:if="${page.list.more and page.unsure != null and row.index == page.unsure.firstCard}">These jobs don't say <span th:text="${page.unsure.facts}">the work mode</span></p>
+    <div class="just-marked" th:if="${gone}">
         <p><strong th:text="${card.title}">Backend Developer</strong> · <span th:text="${card.company}">N26</span>:
-            <span th:text="${page.justMarked.status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Marked as applied. Did not apply?</span></p>
-        <form th:replace="~{marks :: undo(${card.id}, 'LIST', ${page})}"></form>
+            <span th:text="${job.inManyPlaces ? 'Hidden in ' + job.places.size() + ' places.' : page.justMarked[card.id].status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Marked as applied. Did not apply?</span></p>
+        <th:block th:unless="${job.inManyPlaces}"><form th:replace="~{marks :: undo(${card.id}, 'LIST', ${page.list})}"></form></th:block>
+        <th:block th:if="${job.inManyPlaces}"><form th:replace="~{marks :: show-all(${job.places.![ad.id]}, ${page.list})}"></form></th:block>
     </div>
-    <article th:unless="${onlyMarked}" th:id="${job.inManyPlaces ? null : 'job-' + card.id}">
-        <p class="warning" th:if="${card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
-            Check the original ad.</p>
-        <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:text="${card.title}">Backend Developer</a></h2>
+    <article class="card" th:unless="${gone}">
+        <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:attr="data-job=${card.id},aria-current=${page.isOpen(job) ? 'true' : null}" th:text="${card.title}">Backend Developer</a></h2>
         <p class="where"><strong th:text="${card.company}">N26</strong> · <span th:text="${card.place}">Berlin (Germany)</span></p>
-        <dl>
-            <th:block th:if="${card.years != null}"><div th:replace="~{:: fact('Experience', ${card.years})}"></div></th:block>
-            <th:block th:if="${card.level != null}"><div th:replace="~{:: fact('Level', ${card.level})}"></div></th:block>
-            <th:block th:if="${card.languages != null}"><div th:replace="~{:: fact('Languages', ${card.languages})}"></div></th:block>
-            <th:block th:if="${card.workMode != null}"><div th:replace="~{:: fact('Work mode', ${card.workMode})}"></div></th:block>
-            <th:block th:if="${card.relocation != null}"><div th:replace="~{:: fact('Relocation', ${card.relocation})}"></div></th:block>
-            <th:block th:if="${card.contract != null}"><div th:replace="~{:: fact('Contract', ${card.contract})}"></div></th:block>
-        </dl>
-        <ul class="stack" th:unless="${card.techStack.isEmpty()}" aria-label="Tech stack">
-            <li th:each="technology : ${card.techStack}" th:text="${technology}">Java</li>
-            <li class="more" th:if="${card.moreTechnologies > 0}" th:text="|+${card.moreTechnologies}|"
-                th:title="|${card.moreTechnologies} more in the ad|">+3</li>
-        </ul>
-        <footer th:replace="~{:: facts-footer(${card}, ${visitor.loggedIn and !job.inManyPlaces})}"></footer>
-        <ul class="places" th:if="${job.inManyPlaces}" aria-label="Places">
-            <li th:each="place : ${job.places}" th:id="|job-${place.ad.id}|" th:with="ad = ${place.ad}, marked = ${page.justMarked != null and place.ad.id == page.justMarked.id}">
-                <p><a th:href="@{/postings/{id}(id=${ad.id})}" th:text="${place.name}">Berlin (Germany)</a>
-                    <small th:if="${marked}" th:text="${page.justMarked.status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Hidden.</small>
-                    <small th:if="${!marked and !place.differences.isEmpty()}" th:text="${#strings.listJoin(place.differences, ' · ')}">Hybrid</small>
-                    <small class="late" th:if="${ad.textChanged}">The text has changed: check the original ad</small></p>
-                <a class="original" th:if="${visitor.loggedIn and !marked}" th:href="${ad.url}" target="_blank" rel="noopener">Original ad</a>
-                <th:block th:unless="${marked}"><div th:replace="~{marks :: buttons(${ad.id}, ${ad.url}, 'LIST', ${page}, true)}"></div></th:block>
-                <th:block th:if="${marked}"><form th:replace="~{marks :: undo(${ad.id}, 'LIST', ${page})}"></form></th:block>
-            </li>
-        </ul>
-        <div class="actions">
-            <th:block th:if="${job.similar != null}"><p th:replace="~{marks :: similar(${job.similar})}"></p></th:block>
-            <th:block th:unless="${job.inManyPlaces}"><div th:replace="~{marks :: buttons(${card.id}, ${card.url}, 'LIST', ${page}, true)}"></div></th:block>
-        </div>
+        <ul class="stack"><li th:each="fact : ${card.inShort}" th:text="${fact}">2+ years</li></ul>
     </article>
     </th:block>
 
     <nav class="pages" th:if="${page.pages > 1}" aria-label="Pages of the list">
-        <a rel="prev" th:if="${page.number > 1}" th:href="@{${page.addressOf(page.number - 1)}}">Previous</a>
+        <a rel="prev" th:if="${page.list.number > 1}" th:href="@{${page.list.page(page.list.number - 1)}}" aria-label="Previous page">‹</a>
         <ul>
             <li th:each="number : ${page.numbers}">
                 <span th:if="${number == 0}">…</span>
-                <a th:if="${number != 0}" th:href="@{${page.addressOf(number)}}" th:attr="aria-current=${number == page.number ? 'page' : null}" th:aria-label="|Page ${number}|" th:text="${number}">2</a>
+                <a th:if="${number != 0}" th:href="@{${page.list.page(number)}}" th:attr="aria-current=${number == page.list.number ? 'page' : null}" th:aria-label="|Page ${number}|" th:text="${number}">2</a>
             </li>
         </ul>
-        <a rel="next" th:if="${page.number < page.pages}" th:href="@{${page.addressOf(page.number + 1)}}">Next</a>
+        <a rel="next" th:if="${page.list.number < page.pages}" th:href="@{${page.list.page(page.list.number + 1)}}" aria-label="Next page">›</a>
     </nav>
 </section>
-
-<th:block th:if="${false}">
-        <footer th:fragment="facts-footer(card, original)">
-            <span class="fresh" th:classappend="${card.freshness.late} ? 'late'" th:text="${card.freshness.text}"
-                  th:title="${card.freshness.late} ? 'The last check of this company did not work: the job may be closed' : 'The job is still on the company site'">Checked today</span>
-            <span th:if="${card.published != null}">Published <span th:text="${card.published}">10 Dec 2026</span></span>
-            <span th:if="${card.found != null}">Found <span th:text="${card.found}">11 Dec 2026</span></span>
-            <a th:if="${original}" th:href="${card.url}" target="_blank" rel="noopener">Original ad</a>
-        </footer>
-    <div th:fragment="fact(name, value)">
-        <dt th:text="${name}">Experience</dt>
-        <dd th:if="${value != null}" th:text="${value}">2+ years</dd>
-        <dd th:if="${value == null}" class="unknown">Not stated</dd>
-    </div>
-</th:block>
 </body>
 </html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+    An ad (AdPage), the same next to the list and on a page of its own. Who puts it in a page also needs apply.js.
+    ad: null if there is nothing to open, list: the point of the list the visitor is at (ListAddress), null on its own page,
+    justMarked: the jobs marked with the last click, by the number of their ad (ResultsPage). Null if none
+-->
+<th:block th:fragment="panel"><th:block th:replace="~{:: next-to-the-list(${ad}, ${list}, null)}"></th:block></th:block>
+
+<article class="ad" th:fragment="next-to-the-list(ad, list, justMarked)" th:attr="data-job=${ad.card.id},data-title=${ad.card.title}"
+         th:with="from = 'LIST'">
+    <h2 tabindex="-1" th:text="${ad.card.title}">Backend Developer</h2>
+    <th:block th:replace="~{:: content(${ad}, 'LIST', ${list}, ${justMarked})}"></th:block>
+</article>
+
+<article class="ad" th:fragment="own-page(ad)">
+    <h1 th:text="${ad.card.title}">Backend Developer</h1>
+    <th:block th:replace="~{:: content(${ad}, 'POSTING', null, null)}"></th:block>
+</article>
+
+<th:block th:fragment="content(ad, from, list, justMarked)">
+    <p class="where"><strong th:text="${ad.card.company}">N26</strong> · <span th:text="${ad.inManyPlaces ? ad.places.size() + ' places' : ad.card.place}">Berlin (Germany)</span></p>
+    <p class="dates">
+        <span class="fresh" th:if="${!ad.closed}" th:classappend="${ad.card.freshness.late} ? 'late'" th:text="${ad.card.freshness.text}"
+              th:title="${ad.card.freshness.late} ? 'We could not open the job page of this company the last time' : 'The job is still on the company site'">Checked today</span>
+        <span>Published <span th:text="${ad.card.published}">10 Dec 2026</span></span>
+        <a th:if="${ad.closed or visitor.loggedIn and !ad.inManyPlaces}" th:href="${ad.card.url}" target="_blank" rel="noopener">Original ad</a>
+    </p>
+    <p class="warning" th:if="${ad.closed}">This job is no longer on the company site.</p>
+    <p class="warning" th:if="${ad.card.textChanged}">The company has changed this ad, and the AI has not read the new text yet. The table is about the old one.</p>
+
+    <div class="actions" th:unless="${ad.inManyPlaces}">
+        <p class="done" th:if="${ad.mark != null}"><span th:text="${ad.mark.status.name() == 'HIDDEN' ? 'Hidden' : 'Marked as applied'}">Marked as applied</span>
+            on <span th:text="${ad.mark.markedOn}">28 Dec 2026</span><span th:if="${ad.mark.status.name() != 'HIDDEN'}">. Did not apply?</span></p>
+        <th:block th:if="${ad.mark == null or ad.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${ad.card.id}, ${ad.closed ? null : ad.card.url}, ${from}, ${list}, ${ad.mark == null})}"></div></th:block>
+        <th:block th:if="${ad.mark != null}"><form th:replace="~{marks :: undo(${ad.card.id}, ${from}, ${list})}"></form></th:block>
+    </div>
+    <!-- Every place is an ad of its own. Right after a mark it stays open, with the button to undo it -->
+    <div class="many" th:if="${ad.inManyPlaces}" th:with="notYet = ${ad.notYet(justMarked)}">
+    <details class="places" th:open="${notYet.size() < ad.places.size()}">
+        <summary>Apply: choose one of <span th:text="${ad.places.size()}">8</span> places</summary>
+        <ul>
+            <li th:each="place : ${ad.places}" th:with="mark = ${justMarked == null ? null : justMarked[place.ad.id]}">
+                <p><a th:href="@{/postings/{id}(id=${place.ad.id})}" th:text="${place.name}">Berlin (Germany)</a>
+                    <small th:if="${mark != null}" th:text="${mark.status.name() == 'HIDDEN' ? 'Hidden.' : 'Marked as applied. Did not apply?'}">Hidden.</small>
+                    <small th:if="${mark == null and !place.differences.isEmpty()}" th:text="${#strings.listJoin(place.differences, ' · ')}">Hybrid</small></p>
+                <th:block th:if="${mark == null}"><div th:replace="~{marks :: buttons(${place.ad.id}, ${place.ad.url}, ${from}, ${list}, true)}"></div></th:block>
+                <th:block th:if="${mark != null}"><form th:replace="~{marks :: undo(${place.ad.id}, ${from}, ${list})}"></form></th:block>
+            </li>
+        </ul>
+    </details>
+    <th:block th:if="${notYet.size() > 1}"><div th:replace="~{marks :: hide-all(${notYet}, ${list})}"></div></th:block>
+    </div>
+    <p class="similar" th:if="${ad.similar != null}">You applied to a <a th:href="@{/postings/{id}(id=${ad.similar.id})}">similar job</a> here
+        on <span th:text="${ad.similar.markedOn}">28 Dec 2026</span></p>
+
+    <table class="facts" aria-label="What the ad says">
+        <tbody>
+        <tr th:each="fact : ${ad.facts}">
+            <th scope="row" th:text="${fact.name}">Years</th>
+            <td><span th:text="${fact.says ?: 'Not stated'}" th:classappend="${fact.says == null} ? 'unknown'">2+ years</span>
+                <small th:if="${fact.quote != null}"><q th:text="${fact.quote}">2+ years of experience with Java</q></small>
+                <small th:if="${fact.note != null}" th:text="${fact.note}">Estimated by AI: leads the team.</small></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="not-stated" th:unless="${ad.notStated.isEmpty()}">Not stated: <span th:text="${#strings.listJoin(ad.notStated, ', ')}">contract, relocation</span></p>
+    <p class="not-stated" th:if="${ad.placesLeftOut}">The ad also names places outside our countries: they are not shown here.</p>
+
+    <ul class="stack" th:unless="${ad.techStack.isEmpty()}" aria-label="Technologies">
+        <li th:each="technology : ${ad.techStack}" th:text="${technology}">Java</li>
+    </ul>
+
+    <details class="places" th:unless="${ad.otherPlaces.isEmpty()}">
+        <summary>Also in <span th:text="${ad.otherPlaces.size()}">7</span> other <span th:text="${ad.otherPlaces.size() == 1 ? 'place' : 'places'}">places</span></summary>
+        <ul>
+            <li th:each="place : ${ad.otherPlaces}">
+                <p><a th:href="@{/postings/{id}(id=${place.ad.id})}" th:text="${place.name}">Berlin (Germany)</a>
+                    <small th:unless="${place.differences.isEmpty()}" th:text="${#strings.listJoin(place.differences, ' · ')}">Hybrid</small></p>
+            </li>
+        </ul>
+    </details>
+
+    <div class="text" th:utext="${ad.text}">Text of the ad, already made safe</div>
+</th:block>
+</body>
+</html>

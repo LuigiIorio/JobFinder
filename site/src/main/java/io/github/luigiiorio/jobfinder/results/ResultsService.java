@@ -2,21 +2,29 @@ package io.github.luigiiorio.jobfinder.results;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
-import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
-import io.github.luigiiorio.jobfinder.filter.FilterResult;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
-import io.github.luigiiorio.jobfinder.posting.SafeHtml;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings.Question;
+import io.github.luigiiorio.jobfinder.results.JobGroup.Place;
 import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
 import io.github.luigiiorio.jobfinder.results.PostingNames.PostingName;
+import io.github.luigiiorio.jobfinder.results.ResultsPage.Unsure;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -32,115 +40,204 @@ class ResultsService {
     private final AnalysisRepository analysisRepository;
     private final SyncSchedule syncSchedule;
     private final ZoneId zone;
+    private final Duration keptFor;
+
+    private List<List<AnalyzedPosting>> openJobs;
+    private Instant readAgainAt;
 
     ResultsService(AnalysisRepository analysisRepository, SyncSchedule syncSchedule,
-                   @Value("${jobfinder.sync.zone}") String zone) {
+                   @Value("${jobfinder.sync.zone}") String zone,
+                   @Value("${jobfinder.list.kept-for}") Duration keptFor) {
         this.analysisRepository = analysisRepository;
         this.syncSchedule = syncSchedule;
         this.zone = ZoneId.of(zone);
+        this.keptFor = keptFor;
     }
 
     /**
-     * One page of the list. The page after the last one is the last one: the jobs can be fewer than a moment ago.
+     * One page of the list, with one of its ads open. The page after the last one is the last one: the jobs can be fewer than a
+     * moment ago.
      *
-     * @param days       only the jobs that are new in the last days, null for all
-     * @param number     which page, from 1. With justMarked the page is the one that has that job
      * @param marks      the marked jobs are left out: they are on their own page
-     * @param justMarked the job marked with the last click, null if none
+     * @param opened     the ad to open, null for the first one. The page is the one that has it. If it is not in the list, because of the
+     *                   filters or of a mark, it opens anyway
+     * @param justMarked the jobs marked with the last click, one or all the places of a job. The page is the one that has them, and
+     *                   the next job opens
      */
-    ResultsPage page(Instant now, Integer days, int number, FilterSettings filters, Marks marks, Long justMarked) {
-        MarkedJob lastClick = justMarked == null ? null : marks.of(justMarked);
-        List<SameLevel> jobs = jobs().stream()
-                .map(ads -> new SameLevel(SameJob.level(ads), ads.stream()
-                        .filter(ad -> marks.of(ad.id()) == null || isOf(lastClick, ad))
-                        .filter(ad -> days == null || !ad.newSince().isBefore(now.minus(Duration.ofDays(days))))
-                        .toList()))
-                .filter(job -> !job.ads().isEmpty())
-                .sorted(Comparator.comparing((SameLevel job) -> job.ads().getFirst().newSince()).reversed())
-                .toList();
+    ResultsPage page(Instant now, ListAddress asked, FilterSettings filters, Marks marks, Long opened, List<Long> justMarked) {
+        Map<Long, MarkedJob> lastClick = justMarked.stream().map(marks::of).filter(Objects::nonNull)
+                .collect(Collectors.toMap(MarkedJob::id, Function.identity(), (first, again) -> first));
+        List<JobToShow> all = jobsFor(now, asked, filters, marks, lastClick);
+        int sure = (int) all.stream().filter(JobToShow::isSure).count();
+        List<JobToShow> jobs = asked.more() ? all : all.subList(0, sure);
 
-        List<ToShow> passing = new ArrayList<>();
-        List<List<FilterResult>> rejected = new ArrayList<>();
-        int pageOfLastClick = 0;
-        long shown = 0;
-        for (SameLevel job : jobs) {
-            List<AnalyzedPosting> ads = new ArrayList<>();
-            List<List<FilterResult>> rejectedAds = new ArrayList<>();
-            AnalyzedPosting passed = null;
-            for (AnalyzedPosting ad : job.ads()) {
-                if (isOf(lastClick, ad)) {
-                    // Whatever the filters are: after the first login they can be other ones, and the visitor looks for this job
-                    pageOfLastClick = passing.size() / JOBS_IN_A_PAGE + 1;
-                    ads.add(ad);
-                    continue;
-                }
-                List<FilterResult> results = filters.check(ad.analysis(), ad.workMode(), job.level());
-                if (results.stream().allMatch(FilterResult::passes)) {
-                    passed = ad;
-                    ads.add(ad);
-                } else {
-                    rejectedAds.add(results);
-                }
-            }
-            if (!ads.isEmpty()) {
-                passing.add(new ToShow(job.level(), ads, passed == null ? null : marks.similarApplication(nameOf(passed))));
-            }
-            if (passed != null) {
-                shown++;
-            } else if (!rejectedAds.isEmpty()) {
-                rejected.add(HiddenJobs.closest(rejectedAds));
+        int chosen = lastClick.isEmpty() ? indexOf(opened, jobs) : indexOf(justMarked.getFirst(), jobs);
+        int pages = Math.max(1, Math.ceilDiv(jobs.size(), JOBS_IN_A_PAGE));
+        int number = chosen >= 0 ? chosen / JOBS_IN_A_PAGE + 1 : Math.clamp(asked.number(), 1, pages);
+        int first = (number - 1) * JOBS_IN_A_PAGE;
+        List<JobToShow> inThePage = jobs.stream().skip(first).limit(JOBS_IN_A_PAGE).toList();
+
+        Optional<AdPage> open = Optional.ofNullable(opened).flatMap(id -> ad(id, now, asked, filters, marks))
+                .or(() -> toOpen(inThePage, lastClick.keySet()).flatMap(job -> ad(job, firstAd(job, lastClick.keySet(), now), now, marks)));
+        return new ResultsPage(asked.page(number), filters, inThePage.stream().map(job -> card(job, now)).toList(), pages,
+                count(all.subList(0, sure), lastClick), updatedToday(now), unsure(all.subList(sure, all.size()), asked, sure, first, lastClick),
+                open.orElse(null), lastClick);
+    }
+
+    /** @param sure how many jobs come before them. firstInThePage: the number of the first card of the page, in the whole list */
+    private static Unsure unsure(List<JobToShow> jobs, ListAddress asked, int sure, int firstInThePage, Map<Long, MarkedJob> lastClick) {
+        if (jobs.isEmpty()) {
+            return null;
+        }
+        int firstCard = Math.max(sure, firstInThePage) - firstInThePage;
+        return new Unsure(count(jobs, lastClick), Question.inWords(jobs.stream().flatMap(job -> job.unanswered().stream()).collect(Collectors.toSet())),
+                asked.page(sure / JOBS_IN_A_PAGE + 1), firstCard < JOBS_IN_A_PAGE ? firstCard : -1);
+    }
+
+    private static long count(List<JobToShow> jobs, Map<Long, MarkedJob> lastClick) {
+        return jobs.stream().filter(job -> !job.isOnly(lastClick.keySet())).count();
+    }
+
+    /** The ad next to the list. Empty if it does not exist or was never analyzed. */
+    Optional<AdPage> ad(Long id, Instant now, ListAddress list, FilterSettings filters, Marks marks) {
+        List<JobToShow> jobs = jobsFor(now, list, filters, marks, Map.of()).stream().filter(job -> list.more() || job.isSure()).toList();
+        int index = indexOf(id, jobs);
+        return index >= 0 ? ad(jobs.get(index), id, now, marks) : ad(id, now, marks);
+    }
+
+    /** The ad on a page of its own. Empty if it does not exist or was never analyzed. */
+    Optional<AdPage> ad(Long id, Instant now, Marks marks) {
+        return analysisRepository.findToShow(id).map(analysis -> {
+            AnalyzedPosting posting = AnalyzedPosting.of(analysis);
+            // A closed ad is not among the open jobs, and keeps its own level
+            List<AnalyzedPosting> sameJob = openJobs().stream().filter(ads -> ads.stream().anyMatch(ad -> ad.id().equals(id))).findFirst().orElse(List.of());
+            Seniority level = sameJob.isEmpty() ? analysis.getSeniority() : SameJob.level(sameJob);
+            List<Place> others = sameJob.size() < 2 ? List.of() : JobGroup.of(cards(sameJob, level, now)).places().stream()
+                    .filter(place -> !place.ad().id().equals(id)).toList();
+            return AdPage.of(analysis, posting, level, card(posting, level, now), marks.of(id), marks.similarApplication(nameOf(posting)),
+                    List.of(), others);
+        });
+    }
+
+    private Optional<AdPage> ad(JobToShow job, Long id, Instant now, Marks marks) {
+        List<Place> places = card(job, now).places();
+        return analysisRepository.findToShow(id).map(analysis -> {
+            AnalyzedPosting posting = AnalyzedPosting.of(analysis);
+            return AdPage.of(analysis, posting, job.level(), card(posting, job.level(), now), marks.of(id), marks.similarApplication(nameOf(posting)),
+                    places.size() > 1 ? places : List.of(), List.of());
+        });
+    }
+
+    /**
+     * All the jobs of the list, in every page, the newest first. At the end there are the ones that do not say what the filters ask:
+     * the list has them only when the visitor wants to see more.
+     */
+    private List<JobToShow> jobsFor(Instant now, ListAddress list, FilterSettings filters, Marks marks, Map<Long, MarkedJob> lastClick) {
+        return openJobs().stream()
+                .map(ads -> toShow(ads.stream()
+                        .filter(ad -> list.days() == null || !ad.newSince().isBefore(now.minus(Duration.ofDays(list.days()))))
+                        .filter(ad -> marks.of(ad.id()) == null || lastClick.containsKey(ad.id()))
+                        .toList(), SameJob.level(ads), list, filters, lastClick))
+                .filter(job -> !job.ads().isEmpty())
+                .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(job -> job.ads().getFirst().newSince()).reversed())
+                .toList();
+    }
+
+    /** Without ads if the filters leave them all out. The places that say too little count only if no other place is good for sure. */
+    private static JobToShow toShow(List<AnalyzedPosting> ads, Seniority level, ListAddress list, FilterSettings filters, Map<Long, MarkedJob> lastClick) {
+        List<AnalyzedPosting> sure = new ArrayList<>();
+        List<AnalyzedPosting> unsure = new ArrayList<>();
+        Set<Question> unanswered = EnumSet.noneOf(Question.class);
+        for (AnalyzedPosting ad : ads) {
+            Set<Question> questions = filters.unanswered(ad.analysis(), ad.workMode(), level).orElse(null);
+            boolean inTheList = questions != null && (questions.isEmpty() || list.more());
+            // The job just marked stays whatever the filters are: after the first login they can be other ones
+            if (questions != null && questions.isEmpty() || !inTheList && lastClick.containsKey(ad.id())) {
+                sure.add(ad);
+            } else if (questions != null) {
+                unsure.add(ad);
+                unanswered.addAll(questions);
             }
         }
-
-        int pages = Math.max(1, Math.ceilDiv(passing.size(), JOBS_IN_A_PAGE));
-        // After the first login the filters can be other ones, and the job just marked can be in another page
-        int page = pageOfLastClick > 0 ? pageOfLastClick : Math.clamp(number, 1, pages);
-        List<JobGroup> cards = passing.stream().skip((page - 1L) * JOBS_IN_A_PAGE).limit(JOBS_IN_A_PAGE).map(job -> card(job, now)).toList();
-        return new ResultsPage(days, filters, FilterRow.inUse(filters), cards, page, pages, shown, shown + rejected.size(),
-                HiddenJobs.of(rejected), pageOfLastClick > 0 ? lastClick : null);
+        return sure.isEmpty() ? new JobToShow(level, unsure, unanswered) : new JobToShow(level, sure, Set.of());
     }
 
-    private JobGroup card(ToShow job, Instant now) {
-        return JobGroup.of(job.ads().stream().map(ad -> JobCard.of(ad, job.level(), freshness(ad, now), zone)).toList(), job.similar());
+    /** After a mark the job is still open if it has other places, otherwise the next one is. */
+    private static Optional<JobToShow> toOpen(List<JobToShow> jobs, Set<Long> justMarked) {
+        int marked = justMarked.stream().mapToInt(id -> indexOf(id, jobs)).max().orElse(-1);
+        if (marked < 0) {
+            return jobs.stream().findFirst();
+        }
+        return IntStream.iterate(0, i -> i + 1).limit(jobs.size()).mapToObj(i -> jobs.get((marked + i) % jobs.size()))
+                .filter(job -> !job.isOnly(justMarked)).findFirst();
     }
 
-    /** A job that is in the list, before it becomes a card: only the ones of the open page do. */
-    private record ToShow(Seniority level, List<AnalyzedPosting> ads, MarkedJob similar) {
+    /** -1 if no job has this ad. */
+    private static int indexOf(Long id, List<JobToShow> jobs) {
+        return id == null ? -1 : IntStream.range(0, jobs.size()).filter(i -> jobs.get(i).ads().stream().anyMatch(ad -> ad.id().equals(id)))
+                .findFirst().orElse(-1);
     }
 
-    /** @param ads the ones to show, the newest first. The level also counts the others, so it does not change after a mark */
-    private record SameLevel(Seniority level, List<AnalyzedPosting> ads) {
+    /**
+     * A job of the list.
+     *
+     * @param level counts all its ads, also the ones that are not shown, so it does not change after a mark
+     * @param ads   the ones to show, the newest first
+     * @param unanswered what the filters ask and these ads do not say
+     */
+    private record JobToShow(Seniority level, List<AnalyzedPosting> ads, Set<Question> unanswered) {
+
+        boolean isSure() {
+            return unanswered.isEmpty();
+        }
+
+        boolean isOnly(Set<Long> marked) {
+            return ads.stream().allMatch(ad -> marked.contains(ad.id()));
+        }
     }
 
-    /** All the open jobs, each one with all its ads, the newest first. */
-    private List<List<AnalyzedPosting>> jobs() {
-        return SameJob.group(analysisRepository.findOpenPostings().stream()
-                .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS)
-                .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
-                .toList());
+    /** The same ad that opens with a click on the card. */
+    private Long firstAd(JobToShow job, Set<Long> justMarked, Instant now) {
+        return card(job, now).places().stream().map(place -> place.ad().id()).filter(id -> !justMarked.contains(id)).findFirst().orElseThrow();
     }
 
-    private static boolean isOf(MarkedJob marked, AnalyzedPosting posting) {
-        return marked != null && marked.id().equals(posting.id());
+    private JobGroup card(JobToShow job, Instant now) {
+        return JobGroup.of(cards(job.ads(), job.level(), now));
+    }
+
+    private List<JobCard> cards(List<AnalyzedPosting> ads, Seniority level, Instant now) {
+        return ads.stream().map(ad -> card(ad, level, now)).toList();
+    }
+
+    private JobCard card(AnalyzedPosting ad, Seniority level, Instant now) {
+        return JobCard.of(ad, level, freshness(ad, now), zone);
+    }
+
+    /**
+     * All the open jobs, each one with all its ads, the newest first. They are the same for every visitor and change twice a day, so
+     * they are read once for everybody and kept for a moment.
+     */
+    private synchronized List<List<AnalyzedPosting>> openJobs() {
+        if (openJobs == null || !Instant.now().isBefore(readAgainAt)) {
+            openJobs = SameJob.group(analysisRepository.findOpenPostings().stream()
+                    .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS)
+                    .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
+                    .toList());
+            readAgainAt = Instant.now().plus(keptFor);
+        }
+        return openJobs;
+    }
+
+    /** Some companies can be late, but not many: otherwise the site does not say it. */
+    private boolean updatedToday(Instant now) {
+        LocalDate today = LocalDate.ofInstant(now, zone);
+        List<AnalyzedPosting> ads = openJobs().stream().flatMap(List::stream).toList();
+        long checkedToday = ads.stream().filter(ad -> LocalDate.ofInstant(ad.lastSeenAt(), zone).equals(today)).count();
+        return !ads.isEmpty() && checkedToday * 10 >= ads.size() * 9L;
     }
 
     static PostingName nameOf(AnalyzedPosting posting) {
         return new PostingName(posting.id(), posting.title(), posting.company(), posting.url(), null);
-    }
-
-    /** Empty if the posting does not exist or was never analyzed. */
-    Optional<PostingPage> posting(Long id, Instant now, FilterSettings filters, Marks marks) {
-        return analysisRepository.findToShow(id).map(analysis -> postingPage(analysis, now, filters, marks));
-    }
-
-    private PostingPage postingPage(Analysis analysis, Instant now, FilterSettings filters, Marks marks) {
-        AnalyzedPosting posting = AnalyzedPosting.of(analysis);
-        // The same level as on its card. A closed ad is not in the list any more, and keeps its own
-        Seniority level = jobs().stream().filter(ads -> ads.stream().anyMatch(ad -> ad.id().equals(posting.id()))).findFirst()
-                .map(SameJob::level).orElse(analysis.getSeniority());
-        return new PostingPage(JobCard.of(posting, level, freshness(posting, now), zone), !analysis.getJobPosting().isOpen(),
-                FilterRow.of(posting, level, filters), analysis.getTechStack(), posting.workModeOnlyOnTheBoard(),
-                SafeHtml.of(analysis.getJobPosting().getDescription()), marks.of(posting.id()), marks.similarApplication(nameOf(posting)));
     }
 
     private Freshness freshness(AnalyzedPosting posting, Instant now) {

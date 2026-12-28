@@ -18,7 +18,6 @@ import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import io.github.luigiiorio.jobfinder.company.CompanyMessage;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
-import io.github.luigiiorio.jobfinder.company.Scanned;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -163,7 +162,6 @@ class SiteCopyTest {
         assertThat(shown().status()).isEqualTo(AnalysisStatus.DONE);
         assertThat(shown().company()).isEqualTo("N26");
         assertThat(shown().companySyncedAt()).isEqualTo(NEXT_SYNC);
-        assertThat(companies.countScanned()).isEqualTo(new Scanned(1, 80L));
         Facts saved = analyses.findToShow(AD.id()).orElseThrow().facts();
         assertThat(saved).isEqualTo(facts(2));
     }

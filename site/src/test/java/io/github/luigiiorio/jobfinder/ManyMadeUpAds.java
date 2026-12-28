@@ -90,11 +90,12 @@ class ManyMadeUpAds {
             List<String> languages = random.nextInt(6) == 0 && place.getFirst().equals("DE") ? List.of("English", "German") : List.of("English");
             MadeUpAd ad = MadeUpAd.of(++lastId, title, published).of(company + 1, COMPANIES.get(company)).withText(TEXT).arrivesIn(site);
             site.receive(ad.read(new Facts(true, List.of(place.get(0)), List.of(place.get(1)), years, level, languages, residence, workMode, contract, stack,
-                    origins(place.get(1), years, residence, languages)), published));
+                    origins(place.get(1), years, residence, languages, workMode, contract)), published));
         }
     }
 
-    private static Map<Fact, Origin> origins(String city, Integer years, Boolean residence, List<String> languages) {
+    private static Map<Fact, Origin> origins(String city, Integer years, Boolean residence, List<String> languages, WorkMode workMode,
+                                             ContractType contract) {
         Map<Fact, Origin> origins = new EnumMap<>(Fact.class);
         origins.put(Fact.PLACE, new Origin(Origin.Source.STATED, "Location: " + city));
         origins.put(Fact.SENIORITY, new Origin(Origin.Source.INFERRED, "Works on features from the first idea to production, and reviews the code of the team."));
@@ -105,6 +106,16 @@ class ManyMadeUpAds {
         }
         if (residence != null) {
             origins.put(Fact.RESIDENCE, new Origin(Origin.Source.STATED, residence ? "You already live in the country" : "We help you to move here"));
+        }
+        if (workMode != null) {
+            origins.put(Fact.WORK_MODE, new Origin(Origin.Source.STATED, switch (workMode) {
+                case REMOTE -> "Work from anywhere in the country";
+                case HYBRID -> "Two days a week in the office, the others where you like";
+                case ONSITE -> "You work with the team in our office";
+            }));
+        }
+        if (contract != null) {
+            origins.put(Fact.CONTRACT_TYPE, new Origin(Origin.Source.STATED, "A permanent contract from the first day"));
         }
         return origins;
     }

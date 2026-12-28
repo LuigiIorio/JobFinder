@@ -10,6 +10,7 @@ import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 
 /** The facts of a posting in words. Null means that the ad does not say it. */
@@ -76,7 +77,11 @@ final class Words {
         if (facts.getResidenceRequired() == null) {
             return null;
         }
-        return facts.getResidenceRequired() ? "Must already live there" : "Possible";
+        return facts.getResidenceRequired() ? "For people already living there" : "Open to relocation";
+    }
+
+    static String workMode(WorkMode workMode) {
+        return workMode == WorkMode.ONSITE ? "Office" : of(workMode);
     }
 
     /** FIXED_TERM -> "Fixed term" */

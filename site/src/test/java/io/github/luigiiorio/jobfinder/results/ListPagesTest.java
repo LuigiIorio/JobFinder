@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.stringContainsInOrder;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +23,7 @@ import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
 import io.github.luigiiorio.jobfinder.savedjob.SavedJobStatus;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,34 +84,66 @@ class ListPagesTest {
 
     @Test
     void aPageThatDoesNotExistIsTheNearestOne() {
-        assertThat(page(99, Marks.NONE, null).number()).isEqualTo(3);
-        assertThat(page(0, Marks.NONE, null).number()).isEqualTo(1);
-        assertThat(page(-5, Marks.NONE, null).number()).isEqualTo(1);
+        assertThat(page(99, Marks.NONE, null).list().number()).isEqualTo(3);
+        assertThat(page(0, Marks.NONE, null).list().number()).isEqualTo(1);
+        assertThat(page(-5, Marks.NONE, null).list().number()).isEqualTo(1);
     }
 
     /** After the first login the filters can be other ones: the visitor looks for the job, not for the number of the page. */
     @Test
     void theJobJustMarkedIsAlwaysInThePageThatOpens() {
-        Marks hidden = new Marks(List.of(new MarkedJob(20L, SavedJobStatus.HIDDEN, "Developer 20", "N26", "", false, "")), Map.of());
+        Marks hidden = hidden(20L);
 
         assertThat(page(1, hidden, 20L)).satisfies(page -> {
-            assertThat(page.number()).isEqualTo(2);
+            assertThat(page.list().number()).isEqualTo(2);
             assertThat(page.cards()).extracting(job -> job.card().id()).contains(20L);
         });
         assertThat(page(2, hidden, null).cards()).extracting(job -> job.card().id()).doesNotContain(20L).startsWith(35L).endsWith(10L);
     }
 
     @Test
-    void theLinksKeepThePeriodAndOpenWhereTheJobsStart() throws Exception {
+    void theLinksKeepThePeriod() throws Exception {
         mockMvc.perform(get("/")).andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("<strong>60</strong>", "id=\"jobs\"", "Developer 60", "Developer 36",
-                        "Page 1", "/?page=2#jobs", "/?page=3#jobs", ">Next</a>")))
-                .andExpect(content().string(not(containsString("Developer 35")))).andExpect(content().string(not(containsString(">Previous<"))));
+                .andExpect(content().string(stringContainsInOrder("<strong>60</strong>", "Developer 60", "Developer 36", "Page 1", "\"/?page=2\"", "\"/?page=3\"", "Next page")))
+                .andExpect(content().string(not(containsString("Developer 35")))).andExpect(content().string(not(containsString("Previous page"))));
         mockMvc.perform(get("/?days=36500&page=2"))
-                .andExpect(content().string(stringContainsInOrder("Developer 35", "href=\"/?days=36500#jobs\">Previous</a>",
-                        "aria-label=\"Page 2\" aria-current=\"page\"", "href=\"/?days=36500&amp;page=3#jobs\">Next</a>")));
-        mockMvc.perform(get("/?page=3")).andExpect(content().string(not(containsString(">Next<"))));
+                .andExpect(content().string(stringContainsInOrder("Developer 35", "href=\"/?days=36500\"", "aria-label=\"Page 2\" aria-current=\"page\"", "href=\"/?days=36500&amp;page=3\"")));
+        mockMvc.perform(get("/?page=3")).andExpect(content().string(not(containsString("Next page"))));
         mockMvc.perform(get("/?page=two")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theAddressOfAnOpenJobOpensItsPageOfTheList() throws Exception {
+        mockMvc.perform(get("/?job=20")).andExpect(content().string(stringContainsInOrder("<title>Developer 20 - JobFinder</title>",
+                "data-job=\"20\" aria-current=\"true\"", "Page 2\" aria-current=\"page\"", "<article class=\"ad\" data-job=\"20\"")));
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("data-job=\"60\" aria-current=\"true\"", "<article class=\"ad\" data-job=\"60\"")));
+        // A link sent by somebody else: it opens whatever my filters are
+        mockMvc.perform(get("/?job=20").cookie(filters("IT"))).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "<article class=\"ad\" data-job=\"20\"")));
+        // A job that does not exist
+        mockMvc.perform(get("/?job=999")).andExpect(content().string(containsString("<article class=\"ad\" data-job=\"60\"")));
+    }
+
+    @Test
+    void theAdOpensNextToTheListWithoutTheRestOfThePage() throws Exception {
+        mockMvc.perform(get("/postings/20/panel?page=2")).andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("<article class=\"ad\" data-job=\"20\"", "Developer 20</h2>", "Apply")))
+                .andExpect(content().string(not(containsString("<html")))).andExpect(content().string(not(containsString("How it works"))));
+        mockMvc.perform(get("/postings/999/panel")).andExpect(status().isNotFound());
+    }
+
+    /** The visitor goes on from where they were. */
+    @Test
+    void afterAMarkTheNextJobIsOpen() {
+        assertThat(page(1, hidden(50L), 50L).open().card().id()).isEqualTo(49L);
+        assertThat(page(1, hidden(1L), 1L).open().card().id()).isEqualTo(10L); // it was the last one: the first of its page
+    }
+
+    private Cookie filters(String country) throws Exception {
+        return mockMvc.perform(post("/filters").with(csrf()).param("where", "COUNTRIES").param("countries", country)).andReturn().getResponse().getCookie("filters");
+    }
+
+    private static Marks hidden(Long id) {
+        return new Marks(List.of(new MarkedJob(id, SavedJobStatus.HIDDEN, "Developer " + id, "N26", "", false, "")), Map.of());
     }
 
     @Test
@@ -128,7 +163,7 @@ class ListPagesTest {
     }
 
     private static List<Integer> numbers(int number, int pages) {
-        return new ResultsPage(null, new FilterSettings(), List.of(), List.of(), number, pages, 0, 0, null, null).getNumbers();
+        return new ResultsPage(new ListAddress(null, number, false), FilterSettings.NONE, List.of(), pages, 0, false, null, null, Map.of()).getNumbers();
     }
 
     private List<Long> ids(int number) {
@@ -136,6 +171,6 @@ class ListPagesTest {
     }
 
     private ResultsPage page(int number, Marks marks, Long justMarked) {
-        return service.page(NOW, null, number, new FilterSettings(), marks, justMarked);
+        return service.page(NOW, new ListAddress(null, number, false), FilterSettings.NONE, marks, null, justMarked == null ? List.of() : List.of(justMarked));
     }
 }

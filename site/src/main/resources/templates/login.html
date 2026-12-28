@@ -5,8 +5,8 @@
     <meta name="robots" content="noindex">
 </head>
 <body>
+<nav th:replace="~{top :: links('/login')}"></nav>
 <header>
-    <nav th:replace="~{top :: links('/login')}"></nav>
     <h1>Log in</h1>
 </header>
 <main class="posting">
@@ -20,7 +20,7 @@
         <h2 th:if="${pending == null}">Keep track of your jobs</h2>
         <h2 th:if="${pending != null}">One step to save this job</h2>
         <p th:if="${pending != null}">After the login, <strong th:text="${pending.title}">Backend Developer</strong> is marked as
-            <span th:text="${pending.status.name() == 'HIDDEN' ? 'hidden' : 'applied'}">applied</span>, and you go back to where you were.</p>
+            <span th:text="${pending.status.name() == 'HIDDEN' ? 'hidden' : 'applied'}">applied</span><th:block th:if="${pending.postingIds.size() > 1}"> in <span th:text="${pending.postingIds.size()}">8</span> places</th:block>, and you go back to where you were.</p>
         <p th:if="${pending == null}">Keep track of your applications, hide the jobs you do not want, and find your filters on every device.</p>
         <p class="logins" th:unless="${buttons.isEmpty()}">
             <a class="button" th:each="button : ${buttons}" th:href="@{${button.address}}" th:text="|Continue with ${button.label}|">Continue with Google</a>

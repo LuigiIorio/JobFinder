@@ -1,7 +1,8 @@
 package io.github.luigiiorio.jobfinder.results;
 
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
+import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import io.github.luigiiorio.jobfinder.login.PendingMark;
@@ -29,12 +30,11 @@ class MarkController {
     enum From {
         LIST, POSTING, MY_JOBS;
 
-        /** @param days the period chosen in the list, null for all. page: which page of the list */
-        private String addressAfter(Long postingId, Integer days, Integer page, boolean marked) {
+        /** @param list the point of the list the visitor was at */
+        private String addressAfter(Long postingId, ListAddress list, boolean marked) {
             return switch (this) {
-                // Back to the same point of the list: there is the job again, or one line that says it was marked
-                case LIST -> ListAddress.of(days, page)
-                        .queryParamIfPresent("marked", Optional.ofNullable(marked ? postingId : null)).fragment("job-" + postingId).toUriString();
+                // Back to the same point of the list: there is one line that says it was marked, or the job again
+                case LIST -> marked ? list.withMarked(List.of(postingId)) : list.withJob(postingId);
                 case POSTING -> "/postings/" + postingId;
                 case MY_JOBS -> "/my-jobs";
             };
@@ -51,16 +51,27 @@ class MarkController {
 
     /** Without a login the job waits: it is marked as soon as the visitor is logged in. */
     @PostMapping("/postings/{id}/mark")
-    String mark(@PathVariable Long id, @RequestParam SavedJobStatus status, @RequestParam From from,
-                @RequestParam(required = false) Integer days, @RequestParam(required = false) Integer page,
+    String mark(@PathVariable Long id, @RequestParam SavedJobStatus status, @RequestParam From from, ListAddress list,
                 @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request) {
-        PostingName posting = marks.name(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        String next = from.addressAfter(id, days, page, true);
+        return save(List.of(id), status, from.addressAfter(id, list, true), account, request);
+    }
+
+    /** @param id the places of a job that the visitor has in front of them */
+    @PostMapping("/postings/hide-all")
+    String hideAll(@RequestParam List<Long> id, ListAddress list, @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request) {
+        return save(id, SavedJobStatus.HIDDEN, list.withMarked(id), account, request);
+    }
+
+    private String save(List<Long> ids, SavedJobStatus status, String next, LoggedInAccount account, HttpServletRequest request) {
+        List<PostingName> postings = marks.names(ids);
+        if (postings.size() < Set.copyOf(ids).size() || ids.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         if (account == null) {
-            new PendingMark(id, status, posting.title(), next).keep(request);
+            new PendingMark(ids, status, postings.getFirst().title(), next).keep(request);
             return "redirect:/login";
         }
-        savedJobs.mark(account.id(), id, status, Instant.now());
+        savedJobs.mark(account.id(), ids, status, Instant.now());
         return "redirect:" + next;
     }
 
@@ -70,21 +81,30 @@ class MarkController {
      */
     @PostMapping("/postings/{id}/apply")
     ResponseEntity<Void> apply(@PathVariable Long id, @AuthenticationPrincipal LoggedInAccount account) {
-        PostingName posting = marks.name(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        PostingName posting = marks.names(List.of(id)).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (account != null) {
-            savedJobs.mark(account.id(), id, SavedJobStatus.APPLIED, Instant.now());
+            savedJobs.mark(account.id(), List.of(id), SavedJobStatus.APPLIED, Instant.now());
         }
         return ResponseEntity.status(HttpStatus.SEE_OTHER).header(HttpHeaders.LOCATION, posting.url()).build();
     }
 
     @PostMapping("/postings/{id}/unmark")
-    String unmark(@PathVariable Long id, @RequestParam From from, @RequestParam(required = false) Integer days,
-                  @RequestParam(required = false) Integer page, @AuthenticationPrincipal LoggedInAccount account) {
+    String unmark(@PathVariable Long id, @RequestParam From from, ListAddress list, @AuthenticationPrincipal LoggedInAccount account) {
         if (account == null) {
             return "redirect:/login"; // the login ended while the page was open
         }
         savedJobs.unmark(account.id(), id);
-        return "redirect:" + from.addressAfter(id, days, page, false);
+        return "redirect:" + from.addressAfter(id, list, false);
+    }
+
+    /** Undoes "Hide all": what became an application in the meantime stays. */
+    @PostMapping("/postings/show-all")
+    String showAll(@RequestParam List<Long> id, ListAddress list, @AuthenticationPrincipal LoggedInAccount account) {
+        if (account == null) {
+            return "redirect:/login";
+        }
+        savedJobs.unhide(account.id(), id);
+        return "redirect:" + list.withJob(id.getFirst());
     }
 
     @GetMapping("/my-jobs")

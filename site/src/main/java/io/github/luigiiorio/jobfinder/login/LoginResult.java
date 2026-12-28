@@ -41,7 +41,7 @@ public class LoginResult implements AuthenticationSuccessHandler, Authentication
             response.sendRedirect("/");
             return;
         }
-        savedJobs.mark(accountId, pending.postingId(), pending.status(), Instant.now());
+        savedJobs.mark(accountId, pending.postingIds(), pending.status(), Instant.now());
         PendingMark.forget(request);
         response.sendRedirect(pending.returnTo());
     }

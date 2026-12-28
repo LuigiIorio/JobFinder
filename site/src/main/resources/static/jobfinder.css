@@ -15,6 +15,7 @@
     --warn-back: #fff3da;
     --shadow: 0 1px 2px rgb(23 32 43 / .06);
     --width: 56rem;
+    --wide: 90rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -47,11 +48,17 @@ body {
     font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* The band at the top goes from side to side, its content stays in line with the cards */
-body > header { padding: 0 max(1rem, calc((100% - var(--width)) / 2 + 1rem)) 1.5rem; background: var(--card); border-bottom: 1px solid var(--line); }
-body > header p { margin: .35rem 0 0; color: var(--muted); font-size: 1.05rem; }
-body > header p strong { color: var(--text); font-weight: 600; }
-body > header .lead { max-width: 40rem; color: var(--text); font-size: 1.2rem; line-height: 1.4; }
+/* The line at the top is the same on every page. The band under it has its content in line with what is below */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 0 max(1rem, calc((100% - var(--wide)) / 2 + 1rem)); background: var(--card); font-size: .9rem; }
+.top a { padding: .8rem 0 .65rem; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 500; text-decoration: none; }
+.top a:hover { color: var(--text); }
+.top a[aria-current] { border-color: var(--link); color: var(--text); }
+.top .logo { border: 0; color: var(--text); font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; }
+.top .badge { margin-left: -1rem; padding: .05rem .5rem; border: 1px solid currentColor; border-radius: 999px; color: var(--warn); font-size: .75rem; font-weight: 600; }
+.top span { flex: 1; }
+body > header { padding: .75rem max(1rem, calc((100% - var(--width)) / 2 + 1rem)) 1.5rem; background: var(--card); border-bottom: 1px solid var(--line); }
+body > .top:not(:has(+ header)) { border-bottom: 1px solid var(--line); }
+body > header > p { margin: .35rem 0 0; color: var(--muted); font-size: 1.05rem; }
 main { max-width: var(--width); margin: 0 auto; padding: 1.25rem 1rem 3rem; }
 h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
 h2 { margin: 0; font-size: 1.15rem; line-height: 1.3; letter-spacing: -.005em; overflow-wrap: anywhere; }
@@ -61,13 +68,8 @@ a { color: var(--link); }
 :is(a, input, select, button, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 a:focus-visible { border-radius: 2px; }
 
-.top { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-bottom: 1.5rem; font-size: .9rem; }
-.top a { padding: .85rem 0 .7rem; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 500; text-decoration: none; }
-.top a:hover { color: var(--text); }
-.top a[aria-current] { border-color: var(--link); color: var(--text); }
-
-/* The white boxes: a job, the filters, a part of a page */
-article, .filters, .posting section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+/* The white boxes: a job, a part of a page */
+.card, .list, .open, .ad, .posting section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 
 .warning { margin: 0 0 .75rem; padding: .5rem .75rem; border-radius: 8px; background: var(--warn-back); color: var(--warn); font-size: .9rem; }
 .unknown { color: var(--muted); }
@@ -75,88 +77,92 @@ article, .filters, .posting section { background: var(--card); border: 1px solid
 .fresh.late { color: var(--warn); }
 .fresh::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .4rem; border-radius: 50%; background: currentColor; }
 
-/* The facts of a job: what the ad says stands out, what it does not say is one small line under it */
-dl { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: .85rem 0; }
-dl::before { content: ""; order: 1; flex-basis: 100%; margin-top: -.5rem; }
-dt { color: var(--muted); font-size: .75rem; }
-dd { margin: 0; font-weight: 500; line-height: 1.35; }
-dl > div:has(.unknown) { display: flex; order: 2; align-items: baseline; gap: .3rem; font-size: .78rem; }
-dl > div:has(.unknown) dt { font-size: inherit; }
-dl > div:has(.unknown) dd { font-weight: 400; font-style: italic; }
-dl:has(.unknown) { column-gap: 1rem; }
-dl:has(.unknown) > div:not(:has(.unknown)) { margin-right: 1rem; }
-
 .stack { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .85rem; padding: 0; list-style: none; }
 .stack li { padding: .15rem .6rem; border-radius: 6px; background: var(--soft); font-size: .8rem; }
-.stack .more { background: none; color: var(--muted); }
 
-/* Dates of a job and link to the original ad */
-:is(article, section) > footer { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; color: var(--muted); font-size: .85rem; }
-:is(article, section) > footer a { font-weight: 500; text-decoration: none; }
-:is(article, section) > footer a:hover { text-decoration: underline; }
+/* ---------- Home: the filters, then the list on the left and an ad on the right ---------- */
 
-/* ---------- Results page ---------- */
+/* On a computer everything fits in the window, and only the two columns scroll. If the window is low they keep a height that is
+   comfortable to read, and the page scrolls too */
+.home { --width: var(--wide); display: flex; flex-direction: column; min-height: 100dvh; }
+.home > header { padding-bottom: .9rem; }
+.home > header h1 { font-size: 1.75rem; }
+.home > main { display: flex; flex: 1 0 auto; flex-direction: column; width: 100%; padding: .6rem 1rem .75rem; }
+.columns { display: grid; flex: 1 0 32rem; grid-template: minmax(0, 1fr) / minmax(0, 27rem) minmax(0, 1fr); gap: .75rem; min-height: 0; height: 0; }
+.columns > * { overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
 
-.scanned { margin: 0; color: var(--muted); font-size: .9rem; }
-.counts { margin: .15rem 0 0; color: var(--muted); }
+.promises { display: grid; grid-template-columns: repeat(3, auto); gap: .5rem 1.75rem; margin: .8rem 0 0; padding: 0; color: var(--muted); font-size: .85rem; line-height: 1.4; list-style: none; }
+.promises strong { display: block; color: var(--text); font-size: .95rem; }
+
+.counts { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.25rem; margin-bottom: .6rem; color: var(--muted); font-size: .9rem; }
+.counts p { margin: 0; }
 .counts strong { color: var(--text); font-size: 1.15rem; }
-.login-hint { margin: .15rem 0 0; color: var(--muted); font-size: .85rem; }
-main > :is(.counts, .login-hint):not(:has(+ .login-hint)) { margin-bottom: 1rem; }
-
-/* The cards look at the width of the list, not of the screen: the list can also be a column */
-.list { container: list / inline-size; scroll-margin-top: 1rem; }
-article { margin-bottom: .75rem; padding: 1.15rem 1.35rem 1rem; }
-article:hover { border-color: color-mix(in srgb, var(--link) 45%, var(--line)); }
-article h2 a { text-decoration: none; }
-article h2 a:hover { text-decoration: underline; }
-.where { margin: .15rem 0 0; color: var(--muted); }
-.where strong { color: var(--text); font-weight: 600; }
 
 /* All, last 24 hours, last 7 days: one control with three positions */
-.period { display: inline-flex; margin-bottom: 1rem; padding: .2rem; border-radius: 10px; background: var(--soft); }
-.period a { padding: .4rem .9rem; border-radius: 8px; color: var(--muted); font-size: .9rem; font-weight: 500; text-decoration: none; }
+.period { display: inline-flex; padding: .15rem; border-radius: 9px; background: var(--soft); }
+.period a { padding: .25rem .8rem; border-radius: 7px; color: var(--muted); font-size: .85rem; font-weight: 500; text-decoration: none; }
 .period a:hover { color: var(--text); }
 .period a[aria-current] { background: var(--active); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 
-.hidden-jobs { margin-bottom: 1rem; padding: .85rem 1.1rem; border-radius: 10px; background: var(--soft); color: var(--muted); font-size: .9rem; }
-.hidden-jobs p { margin: 0; }
-.hidden-jobs ul { margin: 0; padding-left: 1.25rem; }
-.hidden-jobs strong { color: var(--text); }
-.empty { padding: 2.5rem 1rem; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
+/* A card is low, so many fit in the window: every line of it is one line. All of it can be clicked */
+.card { position: relative; padding: .5rem 1rem .55rem; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+.card h2 { font-size: 1rem; line-height: 1.25; }
+.card :is(h2, .where) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card h2 a { color: var(--text); text-decoration: none; }
+.card h2 a::after { content: ""; position: absolute; inset: 0; }
+.card h2 a:focus-visible { outline: none; }
+.card:hover { background: var(--soft); }
+.card:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -2px; }
+.card:has([aria-current]) { background: color-mix(in srgb, var(--link) 11%, var(--card)); box-shadow: inset 4px 0 var(--link); }
+.card:has([aria-current]) h2 a { color: var(--link); }
+.card .where { margin: 0; font-size: .88rem; line-height: 1.4; }
+.card .stack { flex-wrap: nowrap; margin: .2rem 0 0; overflow: hidden; }
+.card .stack li { flex: none; padding: .05rem .5rem; font-size: .78rem; }
+.card .stack li:last-child { flex: 0 1 auto; }
+.card:is(:hover, :has([aria-current])) .stack li { background: var(--card); }
+.where { margin: .1rem 0 0; color: var(--muted); }
+.where strong { color: var(--text); font-weight: 600; }
+
+/* Where the jobs that say too little start */
+.not-said { margin: 0; padding: .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--soft); color: var(--muted); font-size: .85rem; font-weight: 600; }
+
+/* The job just marked: one line where its card was */
+.just-marked { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--soft); color: var(--muted); font-size: .9rem; }
+.just-marked p { margin: 0; }
+.just-marked strong { color: var(--text); font-weight: 600; }
+
+.empty { margin: 0; padding: 3rem 1rem; color: var(--muted); text-align: center; }
 
 /* The pages of the list */
-.pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; margin-top: 1.25rem; font-size: .9rem; }
+.pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; padding: .85rem .5rem; font-size: .9rem; }
 .pages ul { display: contents; list-style: none; }
-.pages a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.5rem; min-height: 2.5rem; padding: .25rem .75rem; border: 1px solid var(--control); border-radius: 8px; color: var(--text); font-weight: 500; text-decoration: none; }
+.pages a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; padding: .2rem .6rem; border: 1px solid var(--control); border-radius: 8px; color: var(--text); font-weight: 500; text-decoration: none; }
 .pages a:hover { border-color: var(--link); color: var(--link); }
 .pages a[aria-current] { border-color: var(--link); background: var(--link); color: var(--card); }
 .pages span { color: var(--muted); }
 
-/* Filters: one block for each filter, choices big enough for a finger */
-.filters { margin-bottom: 1rem; }
-.filters > summary { display: flex; align-items: baseline; gap: .25rem .75rem; padding: .9rem 1.35rem; border-radius: 12px; font-weight: 600; list-style: none; cursor: pointer; }
-.filters > summary::-webkit-details-marker { display: none; }
-.filters > summary::after { content: ""; flex: none; align-self: center; width: .5rem; height: .5rem; margin-left: auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); }
-.filters[open] > summary::after { transform: translateY(25%) rotate(225deg); }
-.filters > summary span { color: var(--muted); font-size: .9rem; font-weight: 400; }
-.filters form { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; padding: .25rem 1.35rem 1.35rem; }
-.filters fieldset { display: flow-root; grid-column: 1 / -1; min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--line); border-radius: 10px; }
-.filters fieldset:nth-of-type(2), .filters fieldset:nth-of-type(3) { grid-column: auto; }
-.filters legend { float: left; width: 100%; margin-bottom: .6rem; padding: 0; font-size: .95rem; font-weight: 600; }
-.filters legend + * { clear: both; }
-.filters p { margin: 0; }
-.filters small { margin-top: .5rem; }
-.options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.choices, .choices.cities p { display: flex; flex-wrap: wrap; gap: .4rem; }
-.choices { margin: .75rem 0 0; font-size: .9rem; }
-.choices.languages { margin-top: 0; }
-.filters .more { margin-top: .75rem; }
-.filters .more summary { width: fit-content; padding: .3rem 0; color: var(--link); font-size: .9rem; cursor: pointer; }
-.filters .more input[type="search"] { display: block; width: 100%; max-width: 20rem; margin: .4rem 0 .75rem; }
-.filters .more [hidden] { display: none; }
-.choices.cities { display: block; max-height: 20rem; padding-right: .5rem; overflow-y: auto; }
-.choices.cities p { align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
-.choices.cities strong { flex: 0 0 8.5rem; color: var(--muted); font-weight: 500; }
+/* The five filters, in one row. The long ones open a menu over the page */
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1.25rem; margin-top: .9rem; }
+.filters .name { display: block; margin-bottom: .25rem; color: var(--muted); font-size: .8rem; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; }
+.options.lines { flex-direction: column; align-items: start; }
+.options strong { flex: 0 0 8.5rem; color: var(--muted); font-size: .9rem; font-weight: 500; }
+.menu { position: relative; }
+.menu > summary { display: flex; align-items: center; gap: .75rem; min-width: 9.5rem; min-height: 2.25rem; padding: .3rem .85rem; border: 1px solid var(--control); border-radius: 8px; font-size: .9rem; list-style: none; cursor: pointer; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: ""; width: .45rem; height: .45rem; margin-left: auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-25%) rotate(45deg); }
+.menu > summary:hover, .menu[open] > summary { border-color: var(--link); }
+.menu > div { position: absolute; z-index: 2; top: calc(100% + .35rem); left: 0; width: 25rem; max-width: 90vw; max-height: min(28rem, 60vh); padding: 1rem; overflow-y: auto; border: 1px solid var(--control); border-radius: 12px; background: var(--card); box-shadow: 0 8px 28px rgb(0 0 0 / .25); }
+.menu > .wide { width: 46rem; }
+.menu > .right { right: 0; left: auto; }
+.menu small { margin-top: .75rem; }
+.menu .options.countries, .menu .cities > .options { margin-top: .75rem; }
+.menu .cities > .options { padding-top: .75rem; border-top: 1px solid var(--line); }
+.more { margin-top: .75rem; }
+.more summary { width: fit-content; padding: .3rem 0; color: var(--link); font-size: .9rem; cursor: pointer; }
+.more input[type="search"] { display: block; width: 100%; margin: .4rem 0 .75rem; }
+[hidden] { display: none !important; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* only for who listens to the page */
 /* Only the list of the chosen kind of place is visible: countries and cities are never mixed */
 form:not(:has(#where-countries:checked)) .countries,
 form:not(:has(#where-cities:checked)) .cities,
@@ -169,15 +175,10 @@ label:has(> :checked) { border-color: var(--link); background: var(--link); colo
 label:has(> :focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
 label > :is([type="checkbox"], [type="radio"]) { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 
-.filters .mode { flex-basis: 100%; margin-top: .75rem; color: var(--muted); font-size: .9rem; }
-.options > .mode:only-child { margin-top: 0; }
-.options:has(> .mode:only-child) { margin-top: .75rem; }
-.filters legend + .options:has(> .mode:only-child) { margin-top: 0; }
-select, input:is([type="number"], [type="search"]) { min-height: 2.25rem; max-width: 100%; padding: .3rem .6rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: .9rem; }
-input[type="number"] { width: 4.5rem; }
-.filters .actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; gap: .5rem 1.25rem; margin-top: .25rem; }
+input[type="search"] { min-height: 2.25rem; max-width: 100%; padding: .3rem .6rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: .9rem; }
 button { min-height: 2.5rem; padding: .5rem 1.4rem; border: 1px solid var(--link); border-radius: 8px; background: var(--link); color: var(--card); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 button:hover { filter: brightness(1.1); }
+button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; color: var(--link); font-size: .85rem; font-weight: 500; text-decoration: underline; }
 
 /* ---------- Pages to read: a job, how JobFinder works, contact ---------- */
 
@@ -187,31 +188,45 @@ button:hover { filter: brightness(1.1); }
 .posting section > :where(ul:not([class])) { padding-left: 1.25rem; }
 .posting section > ul:not([class]) li + li { margin-top: .3rem; }
 .posting section > :last-child { margin-bottom: 0; }
-.posting section > footer { align-items: center; padding-top: .75rem; border-top: 1px solid var(--line); }
-.posting section > footer a { margin-left: auto; }
 .posting > .warning { padding: .75rem 1.1rem; border-radius: 10px; }
 .beta strong { margin-right: .35rem; }
 :is(.beta strong, .badge) { padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 999px; font-size: .8rem; }
 .badge { margin-left: .35rem; color: var(--warn); font-weight: 600; text-decoration: none; }
 
-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-th, td { padding: .7rem 1.25rem .7rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
-:is(th, td):last-child { padding-right: 0; }
-tbody tr:last-child > * { padding-bottom: 0; }
-thead th { padding-top: 0; border-top: 0; color: var(--muted); font-size: .8rem; font-weight: 400; }
-tbody th { font-weight: 600; }
-td small { margin-top: .15rem; }
-/* Fixed widths: the result can be one word or a whole sentence */
-.matches { table-layout: fixed; }
-.matches thead th:nth-child(1) { width: 14%; }
-.matches thead th:nth-child(2) { width: 22%; }
-.matches thead th:nth-child(4) { width: 24%; }
-.matches.facts tbody tr:first-child > * { padding-top: 0; border-top: 0; }
-.matches.facts tbody th { width: 18%; }
-.answer-yes { color: var(--good); font-weight: 600; }
-.answer-no { color: var(--warn); font-weight: 600; }
-.answer-not_used { color: var(--muted); }
-.modes { margin: 1rem 0; }
+/* An ad: one block, next to the list or on a page of its own */
+.ad { padding: 1.25rem 1.6rem 1.5rem; }
+.open > .ad { border: 0; box-shadow: none; }
+.ad > :is(h1, h2) { font-size: 1.45rem; line-height: 1.25; }
+.ad > h2:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; border-radius: 2px; }
+.ad > .where { font-size: 1.02rem; }
+.ad > .warning { margin: .85rem 0 0; }
+.dates { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: .25rem 0 0; color: var(--muted); font-size: .85rem; }
+.ad > .actions { margin-top: .9rem; }
+.ad > .stack { margin: 1rem 0 0; }
+.ad > .similar { width: fit-content; margin: .9rem 0 0; font-size: .9rem; }
+.facts { width: 100%; margin-top: 1.1rem; border-collapse: collapse; font-size: .95rem; }
+.facts :is(th, td) { padding: .5rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.facts th { width: 8.5rem; padding-right: 1rem; color: var(--muted); font-size: .9rem; font-weight: 400; }
+.facts td > span { font-weight: 600; }
+.facts td > .unknown { font-weight: 400; }
+.not-stated { margin: 0; padding: .5rem 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+
+/* The places of the job. The first look is like "Apply", because it opens the buttons to apply */
+.places { margin-top: .9rem; }
+.places > summary { width: fit-content; padding: .4rem 1rem; border: 1px solid var(--link); border-radius: 8px; color: var(--link); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.places:not(.facts ~ *) > summary { background: var(--link); color: var(--card); }
+.places > summary:hover { filter: brightness(1.1); }
+.places ul { margin: .6rem 0 0; padding: 0; list-style: none; }
+.places li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; padding: .4rem 0; border-top: 1px solid var(--line); }
+.places p { flex: 1 1 12rem; margin: 0; }
+.places p a { margin-right: .4rem; font-weight: 500; text-decoration: none; }
+.places p a:hover { text-decoration: underline; }
+.places small { display: inline; margin: 0; }
+.places .needs-login > form { right: 0; left: auto; }
+/* "Hide all" is on the right, over the column of the "Hide" of each place */
+.many { position: relative; }
+.many > .mark.all { position: absolute; top: 0; right: 0; }
+.many > .all .needs-login > form { right: 0; left: auto; }
 
 .contacts { margin: 1rem 0 0; padding: 0; list-style: none; }
 .contacts li { display: grid; grid-template-columns: 6rem 1fr; align-items: center; border-top: 1px solid var(--line); color: var(--muted); }
@@ -220,18 +235,19 @@ td small { margin-top: .15rem; }
 .contacts a { justify-self: start; padding: .7rem 0; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
 .contacts a:hover { text-decoration: underline; }
 
-/* The ad is HTML written by the company: here it gets one look, whatever they used */
-.ad > div { max-width: 44rem; line-height: 1.65; overflow-wrap: anywhere; }
-.ad > div :is(h1, h2, h3, h4, h5, h6) { margin: 1.5rem 0 .4rem; font-size: 1rem; line-height: 1.4; letter-spacing: 0; }
-.ad > div :is(p, ul, ol) { margin: 0 0 .8rem; }
-.ad > div :is(ul, ol) { padding-left: 1.25rem; }
-.ad > div li { margin-bottom: .3rem; }
-.ad > div li > p { margin: 0; }
-.ad > div > :first-child { margin-top: 0; }
+/* The text of the ad is HTML written by the company: here it gets one look, whatever they used */
+.ad > .text { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); line-height: 1.65; overflow-wrap: anywhere; }
+.ad > .text :is(h1, h2, h3, h4, h5, h6) { margin: 1.5rem 0 .4rem; font-size: 1rem; line-height: 1.4; letter-spacing: 0; }
+.ad > .text :is(p, ul, ol) { margin: 0 0 .8rem; }
+.ad > .text :is(ul, ol) { padding-left: 1.25rem; }
+.ad > .text li { margin-bottom: .3rem; }
+.ad > .text li > p { margin: 0; }
+.ad > .text > * { max-width: 46rem; }
+.ad > .text > :first-child { margin-top: 0; }
 
 /* ---------- Login and marked jobs ---------- */
 
-.top .last { margin-left: auto; }
+.home > .bottom { max-width: var(--wide); width: 100%; padding-bottom: .75rem; }
 .bottom { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; max-width: var(--width); margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .85rem; }
 .bottom a { color: var(--muted); }
 
@@ -248,7 +264,6 @@ button.danger { border-color: var(--danger); background: var(--danger); }
 .logins { display: flex; flex-wrap: wrap; gap: .75rem; }
 
 .mark { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.posting > .actions > small { flex-basis: 100%; margin: 0; }
 
 /* "Hide" without a login: the reason opens under the buttons, over what is below */
 .mark:has(> .needs-login) { position: relative; }
@@ -258,26 +273,9 @@ button.danger { border-color: var(--danger); background: var(--danger); }
 .needs-login > form p { margin: 0 0 .7rem; font-size: .85rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .actions p { margin: 0; font-size: .9rem; }
-article > .actions { margin-top: .85rem; }
-article > .actions:not(:has(*)) { display: none; }
-.places { margin: .85rem 0 0; padding: 0; list-style: none; }
-.places li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; padding: .45rem 0; border-top: 1px solid var(--line); }
-.places p { flex: 1 1 12rem; margin: 0; }
-.places p a { margin-right: .4rem; font-weight: 600; text-decoration: none; }
-.places p a:hover, .places .original:hover { text-decoration: underline; }
-.places small { display: inline; margin: 0; }
-.places .late { color: var(--warn); }
-.places .original { font-size: .85rem; font-weight: 500; text-decoration: none; }
-.posting > .actions { margin-bottom: .75rem; }
 .similar { padding: .3rem .75rem; border-radius: 8px; background: var(--warn-back); color: var(--warn); }
 .similar a { color: inherit; }
 .done { color: var(--good); font-weight: 600; }
-
-/* The job just marked: one line where its card was. The page opens there, with some of the list still visible above */
-article, .just-marked, .places li { scroll-margin-top: 30vh; }
-.just-marked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; padding: .6rem 1.35rem; border: 1px dashed var(--control); border-radius: 12px; color: var(--muted); font-size: .9rem; }
-.just-marked p { margin: 0; }
-.just-marked strong { color: var(--text); font-weight: 600; }
 
 .marked { margin: 0; padding: 0; list-style: none; }
 .marked li { display: flex; align-items: center; gap: .5rem; padding: .7rem 0; border-top: 1px solid var(--line); }
@@ -290,82 +288,25 @@ article, .just-marked, .places li { scroll-margin-top: 30vh; }
 .confirm summary::-webkit-details-marker { display: none; }
 .confirm form { margin-top: .85rem; }
 
-/* ---------- Wide list: dates and link in a column on the right, so the cards are shorter ---------- */
-@container list (min-width: 36rem) {
-    article { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5rem; }
-    article > .warning { grid-row: 1; grid-column: 1 / -1; } /* only when there is one */
-    article > h2 { grid-row: 2; }
-    article > .where { grid-row: 3; }
-    article > dl { grid-row: 4; }
-    article > .stack { grid-row: 5; }
-    article > .places { grid-row: 6; grid-column: 1 / -1; }
-    article > .actions { grid-row: 7; }
-    article > footer { grid-row: 2 / span 5; grid-column: 2; flex-flow: column; align-items: flex-end; gap: .3rem; }
-    article > footer a { margin-top: auto; }
-    article > .stack, article:not(:has(> .stack)) > dl { margin-bottom: 0; }
-    .places .needs-login > form { right: 0; left: auto; }
+/* ---------- Narrow window: only the list, and a card opens the page of the ad ---------- */
+@media (max-width: 59.99rem) {
+    .columns { display: block; height: auto; }
+    .columns > .list { overflow: visible; }
+    .columns > .open { display: none; }
+    .menu > .right { right: auto; left: 0; }
 }
 
-/* ---------- Narrow list: the phone, or a column ---------- */
-@container list (max-width: 35.99rem) {
-    article { padding: .95rem 1rem .8rem; }
-    article h2 { font-size: 1.05rem; }
-    .places small { display: block; }
-    dl { gap: .2rem 1.25rem; margin: .7rem 0; }
-    dl::before { margin-top: 0; }
-    .stack { margin-bottom: .7rem; }
-    article > footer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding-top: .35rem; border-top: 1px solid var(--line); }
-    article > footer a { grid-row: 1; grid-column: 2; padding: .35rem 0; }
-    .period { display: flex; }
-    .period a { flex: 1; padding: .55rem .3rem; text-align: center; }
-}
-
-/* ---------- Phone ---------- */
+/* ---------- Phone: nothing must break ---------- */
 @media (max-width: 40rem) {
-    body > header { padding-bottom: 1.1rem; }
-    body > header p { font-size: 1rem; }
-    .top { gap: 0 1.1rem; margin-bottom: 1rem; }
-    .top .last { margin-left: 0; }
-    h1 { font-size: 1.6rem; }
-    .posting section { padding: 1.1rem 1rem; }
-
-    dl { gap: .2rem 1.25rem; margin: .7rem 0; }
-    dl::before { margin-top: 0; }
-    dl:has(.unknown) > div:not(:has(.unknown)) { margin-right: .25rem; }
-    .stack { margin-bottom: .7rem; }
-    .posting section > footer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding-top: .35rem; border-top: 1px solid var(--line); }
-    .posting section > footer a { grid-row: 1; grid-column: 2; padding: .35rem 0; }
-
-    .filters > summary { position: relative; flex-wrap: wrap; padding: .9rem 2.5rem .9rem 1rem; }
-    .filters > summary::after { position: absolute; top: 1.35rem; right: 1.1rem; }
-    .filters form { grid-template-columns: 1fr; gap: 0; padding: 0 1rem 1rem; }
-    .filters fieldset, .filters fieldset:nth-of-type(n) { grid-column: 1; padding: 1rem 0; border-width: 1px 0 0; border-radius: 0; }
-    .choices.cities strong { flex-basis: 100%; }
-    label:has(> [type="checkbox"], > [type="radio"]) { min-height: 2.5rem; }
-    .mode select { display: block; width: 100%; margin-top: .3rem; }
-    select, input:is([type="number"], [type="search"]) { min-height: 2.75rem; font-size: 1rem; } /* under 16px the iPhone zooms in on its own */
-    button:not(.quiet) { flex: 1 0 100%; min-height: 2.9rem; }
-    :is(a, button, summary).quiet { min-height: 2.5rem; }
-    .button { flex: 1 0 100%; }
+    .top { gap: 0 1.1rem; }
+    .top span { flex: 1 0 40%; }
+    h1, .home > header h1 { font-size: 1.5rem; }
+    .promises { grid-template-columns: 1fr; }
+    .menu > div, .menu > .wide { width: 88vw; }
+    .options strong { flex-basis: 100%; }
+    .ad, .posting section { padding: 1.1rem 1rem; }
     .marked li { flex-wrap: wrap; }
     .marked li > div:first-child { flex-basis: 100%; }
-
-    /* The columns of a table do not fit: every row becomes a block, and each value carries the name of its column */
-    table, tbody, tr, tbody th, td { display: block; }
-    thead { display: none; }
-    tr { padding: .8rem 0; border-top: 1px solid var(--line); }
-    tr:first-child { padding-top: 0; border-top: 0; }
-    tr:last-child { padding-bottom: 0; }
-    tbody th, td { padding: 0 0 .25rem; border: 0; }
-    .modes td[data-mode]::before { content: attr(data-mode) " \2192  "; color: var(--muted); }
-    /* Name of the filter and result on the first line. A long result goes on its own line */
-    .matches tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; }
-    .matches tbody :is(th, td) { padding: 0; }
-    .matches.facts tr { gap: .1rem 1rem; }
-    .matches.facts :is(th, td) { flex-basis: 100%; width: auto; }
-    .matches td[data-label] { flex-basis: 100%; order: 1; }
-    .matches td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .75rem; }
-
     .contacts li { grid-template-columns: 5rem 1fr; }
 }
 

@@ -1,43 +1,57 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <th:block th:replace="~{head :: tags('JobFinder - Developer jobs in Europe', 'AI reads every job ad in full, so you only see the ones that really match you. Developer jobs in Europe where an EU citizen needs no visa.')}"></th:block>
+    <th:block th:with="opened = ${job != null and page.open != null}"><th:block th:replace="~{head :: tags(${opened ? page.open.card.title + ' - JobFinder' : 'JobFinder - Developer jobs in Europe'}, 'We read developer job ads all over Europe and show you only the ones that fit you.')}"></th:block></th:block>
     <script th:src="@{/apply.js}" defer></script>
     <script th:src="@{/filters.js}" defer></script>
+    <script th:src="@{/jobs.js}" defer></script>
 </head>
-<body>
+<body class="home">
+<nav th:replace="~{top :: links('/')}"></nav>
 <header>
-    <nav th:replace="~{top :: links('/')}"></nav>
-    <h1>JobFinder</h1>
-    <p class="lead">AI reads every job ad in full, so you only see the ones that really match you.</p>
-    <p>Developer jobs in Europe where an EU citizen needs no visa</p>
+    <!-- Who logged in knows what the site does: only the filters and the list -->
+    <h1 class="unseen" th:if="${visitor.loggedIn}">Developer jobs</h1>
+    <h1 th:unless="${visitor.loggedIn}">Spend your time applying, not scrolling.</h1>
+    <p th:unless="${visitor.loggedIn}">We read developer job ads all over Europe and show you only the ones that fit you.</p>
+    <ul class="promises" th:unless="${visitor.loggedIn}">
+
+        <li><strong>One place</strong> Jobs straight from the companies' own pages, checked twice a day.</li>
+        <li><strong>Filters that work</strong> AI reads the whole ad, not just the title. Ask for junior, get junior.</li>
+        <li><strong>No surprises</strong> Half of the ads never say how many years they want. We tell you the level before you apply.</li>
+    </ul>
+    <form th:replace="~{filters :: form(${page.filters}, ${page.list.days}, ${choices})}"></form>
 </header>
 <main>
-    <p class="scanned" th:if="${scanned != null}" th:text="${scanned}">12,000+ openings from 150+ tech companies, scanned twice a day</p>
-    <p class="counts"><strong th:text="${#numbers.formatInteger(page.shown, 1, 'COMMA')}">97</strong>
-        <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span>
-        <span th:if="${page.shown < page.beforeFilters}">of <span th:text="${#numbers.formatInteger(page.beforeFilters, 1, 'COMMA')}">97</span> match your filters</span>
-        <a class="badge" th:if="${beta}" th:href="@{/how-jobfinder-works}" title="What is still missing">Beta</a></p>
-    <p class="login-hint" th:if="${!visitor.loggedIn and visitor.loginPossible}"><a th:href="@{/login}">Log in</a> to keep track of your applications</p>
-
-    <p class="warning" th:if="${expired}">Not saved: this page was open for too long. Please try again.</p>
-    <p class="warning" th:if="${filterError}">Filters not saved: the minimum years of experience are more than the maximum.</p>
-    <details th:replace="~{filters :: form(${page.filters}, ${page.filtersInUse}, ${choices})}"></details>
-    <div class="hidden-jobs" th:if="${page.hidden.total > 0}">
-        <p><strong th:text="${page.hidden.total}">71</strong>
-            <span th:text="${page.hidden.total == 1 ? 'job is' : 'jobs are'}">jobs are</span> hidden only because
-            <span th:text="${page.hidden.total == 1 ? 'the ad does' : 'the ads do'}">the ads do</span> not say something you asked for:</p>
-        <ul>
-            <li th:each="missing : ${page.hidden.byFilter}"><strong th:text="${missing.value}">71</strong>
-                <span th:text="${missing.value == 1 ? 'does' : 'do'}">do</span> not say
-                <span th:text="${missing.key.missing()}">the years of experience</span></li>
-        </ul>
-        <p>To see them, choose "Show also jobs that don't say it" in <span th:text="${page.hidden.byFilter.size() == 1 ? 'that filter' : 'those filters'}">that filter</span>.</p>
+    <p class="warning" th:if="${expired}">This page was open for too long, so your last click was not saved. Please try again.</p>
+    <div class="counts">
+        <p id="count" role="status"><strong th:text="${#numbers.formatInteger(page.shown, 1, 'COMMA')}">97</strong>
+            <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.updatedToday}"> · updated today</span></p>
+        <nav class="period" aria-label="New jobs">
+            <a th:href="@{${page.list.period(null)}}" th:attr="aria-current=${page.list.days == null ? 'page' : null}">All</a>
+            <!-- Until the new jobs are read on their own, this one is always empty -->
+            <a th:href="@{${page.list.period(1)}}" th:if="${!beta or page.list.days == 1}" th:attr="aria-current=${page.list.days == 1 ? 'page' : null}">Last 24 hours</a>
+            <a th:href="@{${page.list.period(7)}}" th:attr="aria-current=${page.list.days == 7 ? 'page' : null}">Last 7 days</a>
+        </nav>
+        <form method="post" id="clear" th:action="@{/filters}" th:hidden="${!page.filters.inUse()}">
+            <input type="hidden" name="days" th:if="${page.list.days != null}" th:value="${page.list.days}">
+            <button class="link">Clear filters</button>
+        </form>
+        <!-- What the filters leave out only because the ad does not say it. A line of its own, filters.js puts the new one here -->
+        <p id="unsure"><th:block th:if="${page.unsure != null and page.unsure.jobs > 0}" th:with="one = ${page.unsure.jobs == 1}, number = ${#numbers.formatInteger(page.unsure.jobs, 1, 'COMMA')}">
+            <th:block th:unless="${page.list.more}"><span th:text="|${number} more ${one ? 'job doesn\'t' : 'jobs don\'t'} say ${page.unsure.facts}.|">34 more jobs don't say the work mode.</span>
+                <a th:href="@{${page.list.more(true)}}" th:text="${one ? 'Show it' : 'Show them'}">Show them</a></th:block>
+            <th:block th:if="${page.list.more}"><a th:href="@{|${page.unsure.firstPage}#not-said|}" th:text="|${number} more ${one ? 'job' : 'jobs'} at the end|">34 more jobs at the end</a>
+                <span th:text="|${one ? 'doesn\'t' : 'don\'t'} say ${page.unsure.facts}.|">don't say the work mode.</span>
+                <a th:href="@{${page.list.more(false)}}">Leave <th:block th:text="${one ? 'it' : 'them'}">them</th:block> out</a></th:block>
+        </th:block></p>
     </div>
-
-    <section th:replace="~{list :: jobs(${page})}"></section>
+    <div class="columns">
+        <section th:replace="~{list :: jobs(${page})}"></section>
+        <section class="open" id="open" aria-label="The ad">
+            <th:block th:if="${page.open != null}"><article th:replace="~{ad :: next-to-the-list(${page.open}, ${page.list}, ${page.justMarked})}"></article></th:block>
+        </section>
+    </div>
 </main>
 <footer th:replace="~{top :: bottom}"></footer>
-
 </body>
 </html>

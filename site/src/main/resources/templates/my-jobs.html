@@ -5,8 +5,8 @@
     <script th:src="@{/apply.js}" defer></script>
 </head>
 <body>
+<nav th:replace="~{top :: links('/my-jobs')}"></nav>
 <header>
-    <nav th:replace="~{top :: links('/my-jobs')}"></nav>
     <h1>My jobs</h1>
     <p>The jobs you marked. They are no longer in the list.</p>
 </header>

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -19,9 +20,8 @@ import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.company.Company;
-import io.github.luigiiorio.jobfinder.filter.FilterMode;
-import io.github.luigiiorio.jobfinder.filter.FilterName;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
@@ -37,9 +37,9 @@ class ResultsServiceTest {
     private static final Instant LAST_EVENING = Instant.parse("2026-12-09T18:03:00Z");
 
     private final AnalysisRepository repository = mock(AnalysisRepository.class);
-    private final FilterSettings filters = new FilterSettings();
+    private FilterSettings filters = FilterSettings.NONE;
     private final ResultsService service = new ResultsService(repository,
-            new SyncSchedule(List.of("07:00", "19:00"), "Europe/Berlin"), "Europe/Berlin");
+            new SyncSchedule(List.of("07:00", "19:00"), "Europe/Berlin"), "Europe/Berlin", Duration.ZERO);
 
     @Test
     void theCardSaysTheFactsInWords() {
@@ -48,9 +48,10 @@ class ResultsServiceTest {
 
         JobCard card = onlyCard(posting(facts, AnalysisStatus.DONE));
 
-        assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026", null,
+        assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026",
                 new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior",
-                "English, French", "Hybrid", "Possible", "Fixed term", List.of("Java"), 0));
+                "English, French", "Hybrid", "Open to relocation", "Fixed term"));
+        assertThat(card.getInShort()).containsExactly("Junior", "2+ years", "English, French", "Hybrid");
     }
 
     /** An ad with London, Montreal, Singapore and Warsaw: only Warsaw is for who needs no visa. */
@@ -67,40 +68,28 @@ class ResultsServiceTest {
     }
 
     @Test
-    void aSentenceThatNamesAnotherPlaceIsNotShown() {
-        assertThat(location("Warsaw, Poland", "GB", "PL")).satisfies(row -> {
-            assertThat(row.origin().evidence()).isEqualTo("Warsaw, Poland");
-            assertThat(row.placesLeftOut()).isTrue();
-        });
-        assertThat(location("London, Montreal, Singapore, Warsaw", "GB", "CA", "SG", "PL")).satisfies(row -> {
-            assertThat(row.says()).isEqualTo("Poland");
-            assertThat(row.origin()).isNull();
-            assertThat(row.placesLeftOut()).isTrue();
-        });
-        assertThat(location("Join us in Warsaw", "PL")).satisfies(row -> {
-            assertThat(row.origin().evidence()).isEqualTo("Join us in Warsaw");
-            assertThat(row.placesLeftOut()).isFalse();
-        });
+    void aSentenceThatNamesAPlaceWhereAVisaIsNeededIsNotShown() {
+        Facts facts = new Facts(true, List.of("PL", "GB"), List.of(), null, null, List.of(), true, null, null, List.of(),
+                Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland")));
+
+        assertThat(AdFact.of("Relocation", "For people already living there", facts, Fact.RESIDENCE))
+                .isEqualTo(new AdFact("Relocation", "For people already living there", null, null));
+        assertThat(Words.leavesOutPlaces(analysis(facts))).isTrue();
+        assertThat(Words.leavesOutPlaces(analysis(facts(true, "PL")))).isFalse();
     }
 
     @Test
-    void theOtherSentencesDoNotNameOutsidePlacesEither() {
-        FilterRow relocation = FilterRow.of(posting(new Facts(true, List.of("PL", "GB"), List.of(), null, null, List.of(), null, null, null, List.of(),
-                Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland"))), AnalysisStatus.DONE), null, filters)
-                .getLast();
+    void aFactSaysTheSentenceItComesFromOrThatItIsEstimated() {
+        Facts facts = new Facts(true, List.of("PL"), List.of(), 3, Seniority.SENIOR, List.of(), null, null, null, List.of(),
+                Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "3+ years with Java"), Fact.SENIORITY, new Origin(Origin.Source.INFERRED, "Leads the team.")));
 
-        assertThat(relocation.filter()).isEqualTo("Relocation");
-        assertThat(relocation.origin()).isNull();
-        assertThat(relocation.placesLeftOut()).isTrue();
+        assertThat(AdFact.of("Years", "3+ years", facts, Fact.MIN_YEARS)).isEqualTo(new AdFact("Years", "3+ years", "3+ years with Java", null));
+        assertThat(AdFact.of("Level", "Senior", facts, Fact.SENIORITY)).isEqualTo(new AdFact("Level", "Senior", null, "Estimated by AI: Leads the team."));
+        assertThat(AdFact.of("Contract", null, facts, Fact.CONTRACT_TYPE)).isEqualTo(new AdFact("Contract", null, null, null));
     }
 
     private static String place(List<String> countries, String... cities) {
         return Words.place(analysis(new Facts(true, countries, List.of(cities), null, null, List.of(), null, null, null, List.of(), Map.of())));
-    }
-
-    private FilterRow location(String sentence, String... countries) {
-        return FilterRow.of(posting(new Facts(true, List.of(countries), List.of(), null, null, List.of(), null, null, null, List.of(),
-                Map.of(Fact.PLACE, new Origin(Origin.Source.STATED, sentence))), AnalysisStatus.DONE), null, filters).getFirst();
     }
 
     @Test
@@ -127,39 +116,9 @@ class ResultsServiceTest {
                 posting(facts(null, "IT"), AnalysisStatus.DONE), // unknown role
                 posting(facts(true, "IT"), AnalysisStatus.FAILED)); // the new text could not be analyzed
 
-        ResultsPage page = service.page(NOW, null, 1, filters, Marks.NONE, null);
+        ResultsPage page = service.page(NOW, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of());
 
         assertThat(page.cards()).extracting(job -> job.card().place()).containsExactly("Italy");
-    }
-
-    /** Only the jobs that weak mode would give back are counted. */
-    @Test
-    void countsTheJobsHiddenOnlyBecauseTheAdDoesNotSaySomething() {
-        filters.filterYears(null, 3, FilterMode.STRICT);
-        filters.filterRelocation(FilterMode.STRICT);
-        filters.filterLanguages(List.of("English"));
-        postings(
-                posting(asks(2, false, "English"), AnalysisStatus.DONE), // shown
-                posting(asks(2, false), AnalysisStatus.DONE), // no languages: shown, this filter has no strict mode
-                posting(asks(null, false, "English"), AnalysisStatus.DONE), // no years
-                posting(asks(3, null, "English"), AnalysisStatus.DONE), // no relocation
-                posting(asks(null, null, "English"), AnalysisStatus.DONE), // neither: once in the total
-                posting(asks(8, null, "English"), AnalysisStatus.DONE), // rejected by the years anyway
-                posting(asks(null, null, "Polish"), AnalysisStatus.DONE)); // rejected by the languages anyway
-
-        ResultsPage page = service.page(NOW, null, 1, filters, Marks.NONE, null);
-
-        assertThat(page.cards()).hasSize(2);
-        assertThat(page.beforeFilters()).isEqualTo(7);
-        assertThat(page.hidden()).isEqualTo(new HiddenJobs(3, Map.of(FilterName.YEARS, 2L, FilterName.RELOCATION, 2L)));
-    }
-
-    @Test
-    void theTableSaysWhenAJobIsFoundOnlyBecauseItIsRemote() {
-        filters.searchCities(List.of("Milan"), FilterMode.STRICT);
-
-        assertThat(locationOutcome("Rome")).isEqualTo("Matches: it is remote, you can do it from there");
-        assertThat(locationOutcome("Milan")).isEqualTo("Matches");
     }
 
     @Test
@@ -172,20 +131,11 @@ class ResultsServiceTest {
         assertThat(onlyCard(posting(hybrid, AnalysisStatus.DONE, WorkMode.REMOTE)).workMode()).isEqualTo("Hybrid");
 
         // The same for the filter: a job in Barcelona is good for Madrid only if it is remote
-        filters.searchCities(List.of("Madrid"), FilterMode.STRICT);
+        filters = new FilterSettings(Where.CITIES, null, List.of("Madrid"), null, null, null, null);
         assertThat(onlyCard(posting(silent, AnalysisStatus.DONE, WorkMode.REMOTE)).workMode()).isEqualTo("Remote");
         postings(posting(silent, AnalysisStatus.DONE), posting(silent, AnalysisStatus.DONE, WorkMode.ONSITE),
                 posting(hybrid, AnalysisStatus.DONE, WorkMode.REMOTE));
-        assertThat(service.page(NOW, null, 1, filters, Marks.NONE, null).cards()).isEmpty();
-    }
-
-    private String locationOutcome(String city) {
-        return FilterRow.of(posting(new Facts(true, List.of("IT"), List.of(city), null, null, List.of(), null, WorkMode.REMOTE,
-                null, List.of(), Map.of()), AnalysisStatus.DONE), null, filters).getFirst().outcome();
-    }
-
-    private static Facts asks(Integer years, Boolean residence, String... languages) {
-        return new Facts(true, List.of("IT"), List.of(), years, null, List.of(languages), residence, null, null, List.of(), Map.of());
+        assertThat(service.page(NOW, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).cards()).isEmpty();
     }
 
     /** New means found recently by the app: a company can reuse an ad with a very old date. */
@@ -213,14 +163,8 @@ class ResultsServiceTest {
         assertThat(titles(1)).containsExactly("New job of a new company");
     }
 
-    @Test
-    void theCardSaysWhenTheJobWasFoundUnlessItWasThereFromTheStart() {
-        assertThat(onlyCard(posting("Later", FIRST_SYNC, LAST_EVENING, FIRST_SYNC)).found()).isEqualTo("9 Dec 2026");
-        assertThat(onlyCard(posting("From the start", FIRST_SYNC, FIRST_SYNC, FIRST_SYNC)).found()).isNull();
-    }
-
     private List<String> titles(Integer days) {
-        return service.page(NOW, days, 1, filters, Marks.NONE, null).cards().stream().map(job -> job.card().title()).toList();
+        return service.page(NOW, new ListAddress(days, null, false), filters, Marks.NONE, null, List.of()).cards().stream().map(job -> job.card().title()).toList();
     }
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
@@ -232,6 +176,19 @@ class ResultsServiceTest {
     void aChangedPostingStaysVisibleWithAWarning() {
         assertThat(onlyCard(posting(facts(true, "IT"), AnalysisStatus.WAITING)).textChanged()).isTrue();
         assertThat(onlyCard(posting(facts(true, "IT"), AnalysisStatus.DONE)).textChanged()).isFalse();
+    }
+
+    @Test
+    void updatedTodayIsSaidOnlyIfItIsTrue() {
+        postings(posting(facts(true, "IT"), AnalysisStatus.DONE));
+        assertThat(updatedToday(NOW)).isTrue();
+        assertThat(updatedToday(NOW.plus(Duration.ofDays(1)))).isFalse();
+        postings();
+        assertThat(updatedToday(NOW)).isFalse();
+    }
+
+    private boolean updatedToday(Instant now) {
+        return service.page(now, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).updatedToday();
     }
 
     @Test
@@ -254,12 +211,12 @@ class ResultsServiceTest {
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
                 "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
-        return service.page(now, null, 1, filters, Marks.NONE, null).cards().getFirst().card().freshness();
+        return service.page(now, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).cards().getFirst().card().freshness();
     }
 
     private JobCard onlyCard(AnalyzedPosting posting) {
         postings(posting);
-        List<JobGroup> cards = service.page(NOW, null, 1, filters, Marks.NONE, null).cards();
+        List<JobGroup> cards = service.page(NOW, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).cards();
         assertThat(cards).hasSize(1);
         return cards.getFirst().card();
     }

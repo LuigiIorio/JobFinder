@@ -1,72 +1,15 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <th:block th:replace="~{head :: tags(|${page.card.title} - JobFinder|, |${page.card.company}, ${page.card.place}: what the ad really asks for, and the sentences that say it.|)}"></th:block>
+    <th:block th:replace="~{head :: tags(|${ad.card.title} - JobFinder|, |${ad.card.company}, ${ad.card.place}: what the ad really asks for, and the sentences that say it.|)}"></th:block>
     <!-- The original ad, on the company site, is the one that search engines must show -->
     <meta name="robots" content="noindex">
     <script th:src="@{/apply.js}" defer></script>
 </head>
 <body>
-<header>
-    <nav th:replace="~{top :: links(null)}"></nav>
-    <h1 th:text="${page.card.title}">Backend Developer</h1>
-    <p><strong th:text="${page.card.company}">N26</strong> · <span th:text="${page.card.place}">Berlin (Germany)</span></p>
-</header>
+<nav th:replace="~{top :: links(null)}"></nav>
 <main class="posting">
-    <p class="warning" th:if="${page.closed}">This job is no longer on the company site.</p>
-    <p class="warning" th:if="${page.card.textChanged}">The text of this ad has changed, and the new one is not analyzed yet.
-        The table is about the old one.</p>
-
-    <div class="actions">
-        <p class="done" th:if="${page.mark != null}"><span th:text="${page.mark.status.name() == 'HIDDEN' ? 'Hidden' : 'Marked as applied'}">Marked as applied</span>
-            on <span th:text="${page.mark.markedOn}">28 Dec 2026</span><span th:if="${page.mark.status.name() != 'HIDDEN'}">. Did not apply?</span></p>
-        <th:block th:if="${page.similar != null}"><p th:replace="~{marks :: similar(${page.similar})}"></p></th:block>
-        <th:block th:if="${page.mark == null or page.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${page.card.id}, ${page.closed ? null : page.card.url}, 'POSTING', null, ${page.mark == null})}"></div></th:block>
-        <th:block th:if="${page.mark != null}"><form th:replace="~{marks :: undo(${page.card.id}, 'POSTING', null)}"></form></th:block>
-        <small th:if="${page.mark == null and !page.closed and !visitor.loggedIn and visitor.loginPossible}"><a th:href="@{/login}">Log in</a> to keep track of your applications</small>
-    </div>
-
-    <section>
-        <h2 th:text="${page.compared ? 'How it matches your filters' : 'What the ad says'}">How it matches your filters</h2>
-        <table class="matches" th:classappend="${page.compared} ? '' : 'facts'">
-            <thead>
-            <tr th:if="${page.compared}"><th>Filter</th><th>You asked</th><th>The ad says</th><th>Result</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="row : ${page.rows}">
-                <th scope="row" th:text="${row.filter}">Experience</th>
-                <td data-label="You asked" th:if="${page.compared}" th:text="${row.asked ?: '—'}" th:classappend="${row.asked == null} ? 'unknown'">At most 3 years</td>
-                <td th:data-label="${page.compared ? 'The ad says' : null}">
-                    <span th:text="${row.says ?: 'Not stated'}" th:classappend="${row.says == null} ? 'unknown'">2+ years</span>
-                    <small th:if="${row.placesLeftOut}">The ad also names places where a visa is needed: they are left out here.</small>
-                    <small th:if="${row.origin != null and row.origin.source.name() == 'STATED'}">Stated:
-                        <q th:text="${row.origin.evidence}">2+ years of experience with Java</q></small>
-                    <small th:if="${row.origin != null and row.origin.source.name() == 'INFERRED'}">Inferred, it can be wrong:
-                        <span th:text="${row.origin.evidence}">Leads the team.</span></small>
-                </td>
-                <td th:if="${page.compared}" th:text="${row.outcome}" th:classappend="|answer-${#strings.toLowerCase(row.answer.name())}|">Matches</td>
-            </tr>
-            </tbody>
-        </table>
-    </section>
-
-    <section>
-        <h2>Other facts</h2>
-        <dl>
-            <div th:replace="~{list :: fact('Work mode', ${page.card.workMode})}"></div>
-            <div th:replace="~{list :: fact('Contract', ${page.card.contract})}"></div>
-        </dl>
-        <p th:if="${page.workModeOnlyOnTheBoard}"><small>The text of the ad does not say the work mode: it comes from the form the company filled in on its job board.</small></p>
-        <ul class="stack" th:unless="${page.techStack.isEmpty()}" aria-label="Tech stack">
-            <li th:each="technology : ${page.techStack}" th:text="${technology}">Java</li>
-        </ul>
-        <footer th:replace="~{list :: facts-footer(${page.card}, ${visitor.loggedIn or page.closed})}"></footer>
-    </section>
-
-    <section class="ad">
-        <h2>The ad</h2>
-        <div th:utext="${page.text}">Text of the ad, already made safe</div>
-    </section>
+    <article th:replace="~{ad :: own-page(${ad})}"></article>
 </main>
 <footer th:replace="~{top :: bottom}"></footer>
 </body>

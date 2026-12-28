@@ -86,13 +86,11 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("AI reads every job ad in full", "<strong>3</strong>", "jobs", "Beta",
-                        "The text of this ad has changed", "Changed Developer",
-                        "Go Developer", "N26", "Berlin (Germany)", "2+ years", "Kotlin",
-                        "Published", "5 Dec 2026", "https://example.com/2", "Java &lt;Developer&gt;")))
+                .andExpect(content().string(stringContainsInOrder("JobFinder", "Beta", "Spend your time applying, not scrolling.", "One place", "Filters that work", "No surprises",
+                        "<strong>3</strong>", "jobs", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "2+ years", "Java &lt;Developer&gt;",
+                        "class=\"ad\"", "Changed Developer", "the AI has not read the new text yet")))
                 .andExpect(content().string(not(containsString("Waiting Developer"))))
                 .andExpect(content().string(not(containsString("waiting for analysis"))))
-                .andExpect(content().string(not(containsString("Not stated")))) // only on the page of the job
                 .andExpect(content().string(not(containsString("Last 24 hours")))) // always empty while the new jobs are not read
                 .andExpect(content().string(not(containsString("Closed Developer"))));
     }
@@ -104,7 +102,7 @@ class ResultsControllerTest {
         analyzed(posting);
         for (String page : List.of("/", "/postings/" + posting.id())) {
             mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>")))
-                    .andExpect(content().string(not(containsString("to keep track")))).andExpect(content().string(not(containsString(">Hide<"))));
+                    .andExpect(content().string(not(containsString(">Hide<"))));
         }
     }
 
@@ -134,35 +132,52 @@ class ResultsControllerTest {
 
     @Test
     void eachBrowserKeepsItsOwnFilters() throws Exception {
-        analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z")); // 2+ years, no languages
+        analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z")); // no level, no languages
 
         Cookie mine = mockMvc.perform(post("/filters").with(csrf()).param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
-                        .param("locationMode", "WEAK").param("minYears", "").param("maxYears", "3").param("yearsMode", "STRICT")
-                        .param("levels", "JUNIOR", "MID").param("languages", "English").param("relocationMode", "STRICT"))
+                        .param("levels", "JUNIOR", "MID").param("languages", "English").param("workModes", "REMOTE")
+                        .param("relocation", "OPEN_TO_RELOCATION"))
                 .andExpect(redirectedUrl("/"))
                 .andExpect(cookie().httpOnly("filters", true)).andExpect(cookie().secure("filters", false))
                 .andReturn().getResponse().getCookie("filters");
         assertThat(mine.getMaxAge()).isEqualTo(365 * 24 * 3600);
 
-        mockMvc.perform(get("/").cookie(mine)).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "of", "1", "match your filters",
-                "Berlin, or only the country · At most 3 years · Junior, Mid · English · Relocation possible<", "hidden only because", "<strong>1</strong>", "not say", "if you can move there for the job", "No job matches your filters")));
+        mockMvc.perform(get("/").cookie(mine)).andExpect(content().string(stringContainsInOrder(">Berlin</span></summary>",
+                "value=\"MID\" checked", ">English</span></summary>", "value=\"REMOTE\" checked", ">Open to relocation</span></summary>",
+                "<strong>0</strong>", "Clear filters", "No jobs with these filters")));
         // Another visitor, with another browser: nothing of mine
-        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
-                "All countries", "Berlin Developer")));
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("All countries</span></summary>", "<strong>1</strong>", "Berlin Developer")));
+    }
+
+    /** The list in front of the visitor stays the one of the last 7 days. */
+    @Test
+    void aFilterDoesNotChangeThePeriod() throws Exception {
+        mockMvc.perform(post("/filters").with(csrf()).param("days", "7").param("levels", "JUNIOR")).andExpect(redirectedUrl("/?days=7"));
+        mockMvc.perform(get("/?days=7")).andExpect(content().string(stringContainsInOrder("id=\"filters\"", "name=\"days\" value=\"7\"", "id=\"clear\"", "name=\"days\" value=\"7\"")));
     }
 
     @Test
-    void anOldLinkWithAModeForLevelAndLanguagesStillWorks() throws Exception {
-        analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z")); // no level, no languages
+    void saysHowManyJobsDoNotSayWhatIsAsked() throws Exception {
+        analyzed(save(1, "Junior Developer", "2026-12-01T10:00:00Z"), Seniority.JUNIOR);
+        analyzed(save(2, "Silent Developer", "2026-12-01T10:00:00Z"));
+        Cookie junior = mockMvc.perform(post("/filters").with(csrf()).param("levels", "JUNIOR")).andReturn().getResponse().getCookie("filters");
 
-        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("levels", "JUNIOR").param("levelMode", "OFF")
-                        .param("languages", "English").param("languagesMode", "STRICT"))
+        mockMvc.perform(get("/?days=36500").cookie(junior)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
+                        "1 more job doesn&#39;t say the level.", "href=\"/?days=36500&amp;more=true\">Show it</a>")))
+                .andExpect(content().string(not(containsString("Silent Developer"))));
+        mockMvc.perform(get("/?more=true").cookie(junior)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
+                "href=\"/?more=true#not-said\"", "Leave", "Junior Developer", "id=\"not-said\"", "Silent Developer")));
+    }
+
+    /** A page opened before the update of December 2026. */
+    @Test
+    void theOldFiltersStillWork() throws Exception {
+        analyzed(save(1, "Berlin Developer", "2026-12-01T10:00:00Z"), Seniority.JUNIOR, "Java");
+
+        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("where", "EVERYWHERE").param("locationMode", "STRICT").param("minYears", "5")
+                        .param("maxYears", "").param("yearsMode", "WEAK").param("levels", "JUNIOR").param("relocationMode", "OFF"))
                 .andExpect(redirectedUrl("/")).andReturn().getResponse().getCookie("filters");
-        mockMvc.perform(get("/").param("levelMode", "STRICT").param("languagesMode", "OFF").cookie(filters))
-                .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("All countries · Junior · English<", "Berlin Developer")))
-                .andExpect(content().string(not(containsString("levelMode"))))
-                .andExpect(content().string(not(containsString("languagesMode"))));
+        mockMvc.perform(get("/").cookie(filters)).andExpect(status().isOk()).andExpect(content().string(stringContainsInOrder("<strong>1</strong>", "Berlin Developer")));
     }
 
     @Test
@@ -171,58 +186,44 @@ class ResultsControllerTest {
     }
 
     @Test
-    void doesNotSaveAnImpossibleRangeOfYears() throws Exception {
-        mockMvc.perform(post("/filters").with(csrf()).param("where", "EVERYWHERE").param("locationMode", "STRICT")
-                        .param("minYears", "5").param("maxYears", "3").param("yearsMode", "WEAK").param("relocationMode", "OFF"))
-                .andExpect(redirectedUrl("/?filterError")).andExpect(cookie().doesNotExist("filters"));
-
-        mockMvc.perform(get("/").param("filterError", ""))
-                .andExpect(content().string(containsString("Filters not saved")));
-    }
-
-    @Test
-    void thePageOfAPostingSaysHowItMatchesAndShowsTheAdWithoutScripts() throws Exception {
-        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("maxYears", "3").param("languages", "English"))
-                .andReturn().getResponse().getCookie("filters");
+    void theAdIsOneBlockWithTheFactsTheirSentencesAndTheTextWithoutScripts() throws Exception {
         MadeUpAd posting = MadeUpAd.of(1, "Go <Developer>", Instant.parse("2026-12-01T10:00:00Z"))
                 .withText("<h2>About</h2><p onclick=\"x()\">Good <b>job</b></p><script>alert(1)</script><img src=\"x\">")
                 .arrivesIn(siteCopy);
-        analyzed(posting, "A1", "A2", "A3", "A4", "A5", "A6", "A7");
+        analyzed(posting, Seniority.MID, "A1", "A2", "A3", "A4", "A5", "A6", "A7");
 
-        mockMvc.perform(get("/postings/" + posting.id()).cookie(filters))
-                .andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("noindex", "Go &lt;Developer&gt;",
-                        "Location", "All countries", "Berlin (Germany)", "No filter",
-                        "Experience", "At most 3 years, or not stated", "2+ years", "Stated:", "Matches",
-                        "Level", "Not stated", "No filter",
-                        "Languages", "English", "Not stated",
-                        "The ad does not say the languages: shown anyway",
-                        "A7", "<p>Good <b>job</b></p>")))
-                .andExpect(content().string(not(containsString("alert(1)"))))
-                .andExpect(content().string(not(containsString("<img"))));
+        for (String page : List.of("/", "/postings/" + posting.id())) {
+            mockMvc.perform(get(page)).andExpect(status().isOk())
+                    .andExpect(content().string(stringContainsInOrder("class=\"ad\"", "Go &lt;Developer&gt;", "N26", "Berlin (Germany)", "Apply",
+                            "Level", "Mid", "Years", "2+ years", "<q>2+ years</q>",
+                            "Not stated: ", "languages, work mode, relocation, contract", "A7", "<p>Good <b>job</b></p>")))
+                    .andExpect(content().string(not(containsString("alert(1)"))))
+                    .andExpect(content().string(not(containsString("<img"))));
+        }
+        mockMvc.perform(get("/postings/" + posting.id())).andExpect(content().string(containsString("noindex")));
         mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.id() + "\"")));
     }
 
     @Test
-    void withoutFiltersThePageOfAPostingOnlySaysWhatIsInTheAd() throws Exception {
-        MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
-        analyzed(posting);
-        mockMvc.perform(get("/postings/" + posting.id()))
-                .andExpect(content().string(stringContainsInOrder("What the ad says", "Experience", "2+ years", "Stated:")))
-                .andExpect(content().string(not(containsString("You asked")))).andExpect(content().string(not(containsString("No filter"))));
+    void theYearsAreAlwaysInTheTable() throws Exception {
+        MadeUpAd silent = save(1, "Go Developer", "2026-12-01T10:00:00Z");
+        siteCopy.receive(silent.read(new Facts(true, List.of("DE"), List.of(), null, null, List.of("English"), null, null, null, List.of(), Map.of()), NOW));
+
+        mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(stringContainsInOrder(">Years</th>", "Not stated</span>",
+                ">Languages</th>", "Not stated: ", "level, work mode, relocation, contract")));
     }
 
-    /** Or a job shown by the filter would say "Does not match" on its page. */
+    /** Every place is an ad: the page of one of them names the others. */
     @Test
-    void thePageOfAPostingHasTheSameLevelAsItsCard() throws Exception {
+    void thePageOfAnAdHasTheSameLevelAsItsCard() throws Exception {
         MadeUpAd berlin = save(1, "Go Developer", "2026-12-01T10:00:00Z");
         analyzed(berlin, Seniority.MID, "Go");
-        analyzed(save(2, "Go Developer", "2026-12-02T10:00:00Z"), Seniority.SENIOR, "Go");
-        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("levels", "SENIOR")).andReturn().getResponse().getCookie("filters");
+        MadeUpAd other = save(2, "Go Developer", "2026-12-02T10:00:00Z");
+        analyzed(other, Seniority.SENIOR, "Go");
 
-        mockMvc.perform(get("/").cookie(filters)).andExpect(content().string(stringContainsInOrder("2 places", "Senior", "/postings/" + berlin.id())));
-        mockMvc.perform(get("/postings/" + berlin.id()).cookie(filters)).andExpect(content().string(
-                stringContainsInOrder("Level", "Senior", "Senior", "the same job in its other places", "Matches")));
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("2 places", "Senior")));
+        mockMvc.perform(get("/postings/" + berlin.id())).andExpect(content().string(
+                stringContainsInOrder("Level", "Senior", "Estimated by AI, from the ads of the same job", "Also in", "/postings/" + other.id())));
     }
 
     /** What a visitor sees after a wrong address. MockMvc does not go there on its own. */
@@ -268,14 +269,13 @@ class ResultsControllerTest {
         MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
         mockMvc.perform(get("/"))
-                .andExpect(content().string(stringContainsInOrder(link, "href=\"/how-jobfinder-works#filters\"")));
+                .andExpect(content().string(stringContainsInOrder(link)));
         mockMvc.perform(get("/postings/" + posting.id())).andExpect(content().string(containsString(link)));
 
         mockMvc.perform(get("/how-jobfinder-works"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("Beta", "the AI has not read them all yet", "07:00 and 19:00",
-                        "Stated", "Inferred", "Not stated", "id=\"filters\"",
-                        "Location", "Years", "Relocation", "Level:", "Languages:")));
+                        "Estimated by AI", "Not stated", "id=\"filters\"", "Where", "Level", "Languages", "Work mode", "Relocation")));
     }
 
     @Test
@@ -294,7 +294,7 @@ class ResultsControllerTest {
 
     @Test
     void saysThatThereIsNothingToShowYet() throws Exception {
-        mockMvc.perform(get("/")).andExpect(content().string(containsString("No jobs to show yet")));
+        mockMvc.perform(get("/")).andExpect(content().string(containsString("No new jobs here at the moment")));
         mockMvc.perform(get("/jobfinder.css")).andExpect(status().isOk());
     }
 
@@ -305,24 +305,11 @@ class ResultsControllerTest {
                 .arrivesIn(siteCopy);
         analyzed(silent);
         analyzed(hybrid);
-        String note = "The text of the ad does not say the work mode";
+        String note = "The company chose it on its job page";
 
-        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Hybrid Developer", "<dd>Hybrid</dd>", "Silent Developer")));
-        mockMvc.perform(get("/postings/" + hybrid.id())).andExpect(content().string(stringContainsInOrder("<dd>Hybrid</dd>", note)));
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Hybrid Developer", "<li>Hybrid</li>", "Silent Developer")));
+        mockMvc.perform(get("/postings/" + hybrid.id())).andExpect(content().string(stringContainsInOrder("Work mode", "Hybrid", note)));
         mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(not(containsString(note))));
-    }
-
-    @Test
-    void showsOnlyTheFirstSixTechnologies() throws Exception {
-        analyzed(save(1, "Six Developer", "2026-12-01T10:00:00Z"), "A1", "A2", "A3", "A4", "A5", "A6");
-        mockMvc.perform(get("/"))
-                .andExpect(content().string(stringContainsInOrder("A1", "A6")))
-                .andExpect(content().string(not(containsString("more in the ad"))));
-
-        analyzed(save(2, "Eight Developer", "2026-12-02T10:00:00Z"), "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8");
-        mockMvc.perform(get("/"))
-                .andExpect(content().string(stringContainsInOrder("B1", "B6", "2 more in the ad", "+2")))
-                .andExpect(content().string(not(containsString("B7"))));
     }
 
     private MadeUpAd save(long id, String title, String publishedAt) {

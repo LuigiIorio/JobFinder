@@ -28,4 +28,8 @@ interface SavedJobRepository extends JpaRepository<SavedJob, Long> {
     @Modifying
     @Query("delete from SavedJob s where s.accountId = :accountId and s.jobPostingId = :jobPostingId")
     void unmark(Long accountId, Long jobPostingId);
+
+    @Modifying
+    @Query("delete from SavedJob s where s.accountId = :accountId and s.jobPostingId in :jobPostingIds and s.status = HIDDEN")
+    void unhide(Long accountId, List<Long> jobPostingIds);
 }

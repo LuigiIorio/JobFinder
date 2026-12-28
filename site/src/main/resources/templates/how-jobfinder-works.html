@@ -4,8 +4,8 @@
     <th:block th:replace="~{head :: tags('How JobFinder works - JobFinder', 'Where the jobs come from, what the AI reads in each ad, what it can get wrong and how the filters work.')}"></th:block>
 </head>
 <body>
+<nav th:replace="~{top :: links('/how-jobfinder-works')}"></nav>
 <header>
-    <nav th:replace="~{top :: links('/how-jobfinder-works')}"></nav>
     <h1>How JobFinder works</h1>
 </header>
 <main class="posting">
@@ -22,15 +22,15 @@
         <h2>How often they are updated</h2>
         <p>Every day at <span th:text="${syncTimes}">07:00 and 19:00</span> (Berlin). New jobs are added, closed ones disappear.</p>
         <p><span class="fresh">Checked today</span>: today the job was still on the company's page.</p>
-        <p><span class="fresh late">Checked yesterday</span>, in orange: the last check did not work, so the job may be closed.</p>
+        <p><span class="fresh late">Checked yesterday</span>, in orange: we could not open the company's page the last time, so the job may be closed.</p>
     </section>
 
     <section>
         <h2>What the AI does</h2>
         <p>It reads each ad once and takes out the facts: years, level, languages, place and more.</p>
         <ul>
-            <li><strong>Stated</strong>: the ad says it. "2+ years with Java" is 2+ years.</li>
-            <li><strong>Inferred</strong>: the AI works it out. "You will lead the team" is senior.</li>
+            <li>"2+ years with Java" is 2+ years. Under the answer you read the sentence of the ad.</li>
+            <li>"You will lead the team" is senior, but the ad does not say the word: you read <strong>Estimated by AI</strong>, and why.</li>
             <li><strong>Not stated</strong>: the ad does not say it, and the AI does not guess.</li>
         </ul>
     </section>
@@ -41,55 +41,26 @@
             <li>The level is an estimate: the same ad can be read as mid or as senior.</li>
             <li>An ad that contradicts itself can be misread: one said Paris at the top and London in the text.</li>
         </ul>
-        <p>So click a job: you see where each answer comes from, and the original ad is one click away.</p>
+        <p>So every answer has the sentence it comes from, and under it there is the whole ad.</p>
     </section>
 
     <section id="filters">
         <h2>How the filters work</h2>
-        <p>An ad that matches your filters is shown. An ad that says the opposite is hidden.</p>
-        <p>For location, years and relocation you also choose what happens to the ads that <strong>do not say it</strong>:</p>
-        <table class="modes">
-            <thead>
-            <tr><th>Filter</th><th>Example</th><th>Hide jobs that don't say it</th><th>Show also jobs that don't say it</th><th>Don't filter</th></tr>
-            </thead>
-            <tbody>
-            <tr>
-                <th scope="row">Location</th>
-                <td>You choose Madrid. The ad says only "Spain", in an office</td>
-                <td data-mode="Hide"><b class="answer-no">Hidden</b>: it could be Barcelona</td>
-                <td data-mode="Show also"><b class="answer-yes">Shown</b>: it could be Madrid</td>
-                <td data-mode="Don't filter">Choose "All countries"</td>
-            </tr>
-            <tr>
-                <th scope="row">Years</th>
-                <td>You choose at most 3. The ad does not say the years</td>
-                <td data-mode="Hide"><b class="answer-no">Hidden</b>: it could ask for 8</td>
-                <td data-mode="Show also"><b class="answer-yes">Shown</b>: it could ask for 2</td>
-                <td data-mode="Don't filter"><b class="answer-yes">Shown</b>, even if the ad asks for 8</td>
-            </tr>
-            <tr>
-                <th scope="row">Relocation</th>
-                <td>You would move there. The ad does not say if you can</td>
-                <td data-mode="Hide"><b class="answer-no">Hidden</b>: it could want somebody who already lives there</td>
-                <td data-mode="Show also"><b class="answer-yes">Shown</b>: it could be fine</td>
-                <td data-mode="Don't filter"><b class="answer-yes">Shown</b>, even if the ad wants somebody who already lives there</td>
-            </tr>
-            </tbody>
-        </table>
-        <p>For the <strong>level</strong> and the <strong>languages</strong> you only choose. Choose none to see all the jobs.</p>
+        <p>One rule for all: <strong>if you choose something, you see only the jobs that say it</strong>. If you choose nothing, you see them all.
+            Above the list you read how many other jobs don't say it, and you can add them at the end.</p>
         <ul>
-            <li>Level: choose junior, and you see the jobs that the AI estimates as junior.</li>
-            <li>Languages: choose the ones you speak, and you see the jobs for which they are enough.</li>
-            <li>"English and German": you need both. "English or German": one is enough.</li>
-            <li>If the ad does not ask for a language, the AI takes the one it is written in.</li>
+            <li><strong>Where</strong>: some countries, or some cities. A job open to the whole EU is in every EU country.
+                With Madrid you also see the remote jobs you can do from Spain. A job in an office that says only "Spain" is not there: it could be in Barcelona.</li>
+            <li><strong>Level</strong>: ask for junior, and you see the jobs that are for juniors. The level is an estimate of the AI.</li>
+            <li><strong>Languages I speak</strong>: you see the jobs for which they are enough. "English and German": you need both.
+                "English or German": one is enough. If the ad does not ask for a language, the AI takes the one it is written in.</li>
+            <li><strong>Work mode</strong>: remote, hybrid or office.</li>
+            <li><strong>Relocation</strong>: "Only jobs open to relocation" shows the jobs that say it. "Hide jobs for people already living there" is
+                the only choice that hides instead: the jobs that say nothing about it stay.</li>
         </ul>
-        <p>Good to know:</p>
-        <ul>
-            <li>Your filters are saved only in your browser<span th:if="${visitor.loginPossible}">, or in your account if you log in</span>.</li>
-            <li>With Madrid you also see the remote jobs you can do from Spain.</li>
-            <li>If you choose the years too, the level counts only for the ads that do not say the years.</li>
-        </ul>
+        <p>Your filters are saved only in your browser<span th:if="${visitor.loginPossible}">, or in your account if you log in</span>.</p>
     </section>
+
 
     <section>
         <h2>Apply and hide</h2>
@@ -101,7 +72,8 @@
                     if you did not apply, click "Undo".</li>
                 <li><strong>Hide</strong>: you do not want it. It never comes back in the list.</li>
                 <li>"Original ad" opens the ad without marking it.</li>
-                <li>The same job can be published more than once, for example in several countries. If you applied to one, the others stay in the list with a note.</li>
+                <li>A job in many places is one card. Open its places to apply to the one you want.
+                    "Hide all" hides all the places you see there, with one click.</li>
             </ul>
         </th:block>
     </section>

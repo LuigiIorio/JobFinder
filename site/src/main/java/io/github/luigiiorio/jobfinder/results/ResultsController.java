@@ -1,12 +1,12 @@
 package io.github.luigiiorio.jobfinder.results;
 
 import java.time.Instant;
+import java.util.List;
 
 import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
 import io.github.luigiiorio.jobfinder.filter.VisitorFilters;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -16,50 +16,52 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The home page, with one card for each posting that passed, and the page of one posting. */
+/** The home page, with the list on the left and an ad on the right, and the page of one ad. */
 @Controller
 class ResultsController {
 
     private final ResultsService resultsService;
     private final VisitorFilters visitorFilters;
     private final MarksService marks;
-    private final ScanLine scanLine;
-    private final boolean beta;
 
-    ResultsController(ResultsService resultsService, VisitorFilters visitorFilters, MarksService marks,
-                      ScanLine scanLine, @Value("${jobfinder.beta}") boolean beta) {
+    ResultsController(ResultsService resultsService, VisitorFilters visitorFilters, MarksService marks) {
         this.resultsService = resultsService;
         this.visitorFilters = visitorFilters;
         this.marks = marks;
-        this.scanLine = scanLine;
-        this.beta = beta;
     }
 
     /**
-     * @param days        show only the jobs that are new in the last days
-     * @param number      which page of the list, from 1
-     * @param filterError there if the filters just sent could not be saved
-     * @param expired     there if what was just sent was refused, because the page was too old
-     * @param marked      the job marked with the last click
-     * @param account     null without a login
+     * @param list    the point of the list to show
+     * @param job     the ad open next to the list, null for the first one
+     * @param marked  the jobs marked with the last click
+     * @param expired there if what was just sent was refused, because the page was too old
+     * @param account null without a login
      */
     @GetMapping("/")
-    String results(@RequestParam(required = false) Integer days, @RequestParam(name = "page", defaultValue = "1") int number,
-                   @RequestParam(required = false) String filterError, @RequestParam(required = false) String expired,
-                   @RequestParam(required = false) Long marked,
+    String results(ListAddress list, @RequestParam(required = false) Long job, @RequestParam(defaultValue = "") List<Long> marked,
+                   @RequestParam(required = false) String expired,
                    @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
-        model.addAttribute("page", resultsService.page(Instant.now(), days, number, visitorFilters.of(account, request), marks.of(account), marked));
-        model.addAttribute("scanned", scanLine.inWords());
-        model.addAttribute("beta", beta);
+        model.addAttribute("page", resultsService.page(Instant.now(), list, visitorFilters.of(account, request),
+                marks.of(account), job, marked));
         model.addAttribute("choices", FilterChoices.all());
-        model.addAttribute("filterError", filterError != null);
+        model.addAttribute("job", job);
         model.addAttribute("expired", expired != null);
         return "results";
     }
 
+    /** Only the ad, to open it next to the list without loading the page again (jobs.js). The parameters are the ones of the list. */
+    @GetMapping("/postings/{id}/panel")
+    String panel(@PathVariable Long id, ListAddress list,
+                 @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
+        model.addAttribute("ad", resultsService.ad(id, Instant.now(), list, visitorFilters.of(account, request), marks.of(account))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        model.addAttribute("list", list);
+        return "ad :: panel";
+    }
+
     @GetMapping("/postings/{id}")
-    String posting(@PathVariable Long id, @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
-        model.addAttribute("page", resultsService.posting(id, Instant.now(), visitorFilters.of(account, request), marks.of(account))
+    String posting(@PathVariable Long id, @AuthenticationPrincipal LoggedInAccount account, Model model) {
+        model.addAttribute("ad", resultsService.ad(id, Instant.now(), marks.of(account))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         return "posting";
     }

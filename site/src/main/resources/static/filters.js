@@ -1,12 +1,74 @@
-// The menu "More languages": a search, and a chosen language goes up with the ones always in sight.
-// Without this script the menu shows all the languages, and the chosen ones go up when the filters are saved.
+// The list changes as soon as a filter is chosen. Without this script there is a button.
+const filters = document.getElementById('filters');
+let updating = false;
+let changedAgain = false;
+
+const update = async () => {
+    if (updating) { // one at a time, or an old answer could arrive after a new one
+        changedAgain = true;
+        return;
+    }
+    updating = true;
+    try {
+        do {
+            changedAgain = false;
+            const answer = await fetch(filters.action, {method: 'POST', body: new URLSearchParams(new FormData(filters))});
+            if (!answer.ok || new URL(answer.url).searchParams.has('expired')) {
+                location.assign(answer.ok ? answer.url : '/');
+                return;
+            }
+            const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+            if (changedAgain) {
+                continue;
+            }
+            for (const id of ['count', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen', 'relocation-chosen']) {
+                document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
+            }
+            document.getElementById('list').dataset.list = page.getElementById('list').dataset.list;
+            document.getElementById('clear').hidden = page.getElementById('clear').hidden;
+            document.getElementById('list').scrollTop = 0;
+            document.getElementById('open').scrollTop = 0;
+            history.replaceState(null, '', answer.url);
+            document.title = page.title;
+        } while (changedAgain);
+    } catch { // no connection: the browser says it better than we can
+        filters.submit();
+    } finally {
+        updating = false;
+    }
+};
+
+filters.addEventListener('change', event => {
+    if (event.target.name) { // not the search of a language
+        update();
+    }
+});
+
+// An open menu closes with Esc, or with a click outside
+document.addEventListener('keydown', event => {
+    const menu = filters.querySelector('.menu[open]');
+    if (event.key === 'Escape' && menu) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+        event.stopImmediatePropagation();
+    }
+});
+document.addEventListener('click', event => {
+    for (const menu of filters.querySelectorAll('.menu[open]')) {
+        if (!menu.contains(event.target)) {
+            menu.open = false;
+        }
+    }
+});
+
+// "More languages": a search, and a chosen language goes up with the ones always in sight
 const search = document.getElementById('find-language');
-const menu = document.getElementById('more-languages');
+const others = document.getElementById('more-languages');
 
 const find = () => {
     const text = search.value.trim().toLowerCase();
     let found = 0;
-    for (const label of menu.children) {
+    for (const label of others.children) {
         label.hidden = !label.textContent.trim().toLowerCase().includes(text);
         found += label.hidden ? 0 : 1;
     }
@@ -16,11 +78,11 @@ const find = () => {
 search.hidden = false;
 search.addEventListener('input', find);
 search.addEventListener('keydown', event => {
-    if (event.key === 'Enter') { // it would save the filters
+    if (event.key === 'Enter') { // it would send the filters
         event.preventDefault();
     }
 });
-menu.addEventListener('change', event => {
+others.addEventListener('change', event => {
     document.getElementById('languages').append(event.target.closest('label'));
     event.target.focus({preventScroll: true});
     search.value = '';

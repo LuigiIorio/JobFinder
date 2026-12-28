@@ -87,7 +87,7 @@ class ResultsServiceTest {
     @Test
     void theOtherSentencesDoNotNameOutsidePlacesEither() {
         FilterRow relocation = FilterRow.of(posting(new Facts(true, List.of("PL", "GB"), List.of(), null, null, List.of(), null, null, null, List.of(),
-                Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland"))), AnalysisStatus.DONE), filters)
+                Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland"))), AnalysisStatus.DONE), null, filters)
                 .getLast();
 
         assertThat(relocation.filter()).isEqualTo("Relocation");
@@ -101,7 +101,7 @@ class ResultsServiceTest {
 
     private FilterRow location(String sentence, String... countries) {
         return FilterRow.of(posting(new Facts(true, List.of(countries), List.of(), null, null, List.of(), null, null, null, List.of(),
-                Map.of(Fact.PLACE, new Origin(Origin.Source.STATED, sentence))), AnalysisStatus.DONE), filters).getFirst();
+                Map.of(Fact.PLACE, new Origin(Origin.Source.STATED, sentence))), AnalysisStatus.DONE), null, filters).getFirst();
     }
 
     @Test
@@ -182,7 +182,7 @@ class ResultsServiceTest {
 
     private String locationOutcome(String city) {
         return FilterRow.of(posting(new Facts(true, List.of("IT"), List.of(city), null, null, List.of(), null, WorkMode.REMOTE,
-                null, List.of(), Map.of()), AnalysisStatus.DONE), filters).getFirst().outcome();
+                null, List.of(), Map.of()), AnalysisStatus.DONE), null, filters).getFirst().outcome();
     }
 
     private static Facts asks(Integer years, Boolean residence, String... languages) {

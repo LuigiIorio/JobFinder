@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 
@@ -26,7 +27,8 @@ record JobCard(Long id, String title, String company, String url, String publish
 
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
-    static JobCard of(AnalyzedPosting posting, Freshness freshness, ZoneId zone) {
+    /** @param level not always the one of the ad: SameJob.level */
+    static JobCard of(AnalyzedPosting posting, Seniority level, Freshness freshness, ZoneId zone) {
         Analysis facts = posting.analysis();
         return new JobCard(posting.id(), posting.title(), posting.company(), posting.url(),
                 DATE.format(posting.publishedAt().atZone(zone)),
@@ -36,7 +38,7 @@ record JobCard(Long id, String title, String company, String url, String publish
                 Words.place(facts),
                 posting.boardLocation(),
                 Words.years(facts),
-                Words.of(facts.getSeniority()),
+                Words.of(level),
                 Words.languages(facts),
                 Words.of(posting.workMode()),
                 Words.relocation(facts),

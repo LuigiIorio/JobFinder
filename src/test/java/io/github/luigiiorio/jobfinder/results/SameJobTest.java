@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
@@ -80,6 +81,34 @@ class SameJobTest {
                 .containsExactly(List.of(), List.of("5+ years of experience"), List.of("3+ years of experience"));
     }
 
+    /** The level is an estimate: the most frequent one is for all the places, and the highest one if they are equal. */
+    @Test
+    void theJobHasOneLevelInAllThePlaces() {
+        ads(level(ad(1, "Go Developer", "BE", 3, "Go"), Seniority.MID), level(ad(2, "Go Developer", "FR", 3, "Go"), Seniority.SENIOR),
+                level(ad(3, "Go Developer", "DE", 3, "Go"), Seniority.SENIOR), ad(4, "Go Developer", "ES", 3, "Go"));
+
+        JobGroup job = page(Marks.NONE, null).cards().getFirst();
+        assertThat(job.card().level()).isEqualTo("Senior");
+        assertThat(job.places()).hasSize(4).allMatch(place -> place.differences().isEmpty());
+        // Two places left after a mark, one Mid and one Senior: the level is still the one of the whole job
+        assertThat(page(marks(2L, SavedJobStatus.HIDDEN), null).cards().getFirst().card().level()).isEqualTo("Senior");
+
+        filters.filterLevels(List.of(Seniority.SENIOR));
+        assertThat(page(Marks.NONE, null).cards().getFirst().places()).hasSize(4);
+        filters.filterLevels(List.of(Seniority.MID));
+        assertThat(page(Marks.NONE, null).cards()).isEmpty();
+    }
+
+    @Test
+    void ifTwoLevelsAreEquallyFrequentTheHighestCounts() {
+        AnalyzedPosting mid = level(ad(1, "Go Developer", "BE", 3, "Go"), Seniority.MID);
+        AnalyzedPosting senior = level(ad(2, "Go Developer", "FR", 3, "Go"), Seniority.SENIOR);
+
+        assertThat(SameJob.level(List.of(mid, senior))).isEqualTo(Seniority.SENIOR);
+        assertThat(SameJob.level(List.of(senior, mid))).isEqualTo(Seniority.SENIOR);
+        assertThat(SameJob.level(List.of(ad(3, "Go Developer", "DE", 3, "Go")))).isNull();
+    }
+
     /** Elastic writes "Spain, Portugal or Greece" in all the three ads. */
     @Test
     void ifTheAdsNameTheSamePlacesTheJobBoardSaysWhichOneIsIt() {
@@ -131,6 +160,13 @@ class SameJobTest {
 
     private void ads(AnalyzedPosting... ads) {
         when(repository.findOpenPostings()).thenReturn(List.of(ads));
+    }
+
+    private static AnalyzedPosting level(AnalyzedPosting ad, Seniority level) {
+        Facts facts = ad.analysis().facts();
+        ad.analysis().update(new Facts(true, facts.countries(), facts.cities(), facts.minYears(), level, facts.requiredLanguages(), null,
+                facts.workMode(), null, facts.techStack(), Map.of()), "claude-opus-5-6", NOW);
+        return ad;
     }
 
     private static AnalyzedPosting ad(long id, String title, String country, Integer years, String... technologies) {

@@ -80,13 +80,18 @@ public class FilterSettings {
      * @param workMode not always the one of the facts: when the text does not say it, the job board can
      */
     public List<FilterResult> check(Analysis facts, WorkMode workMode) {
+        return check(facts, workMode, facts.getSeniority());
+    }
+
+    /** @param level not always the one of the facts: the same job in many places has one level */
+    public List<FilterResult> check(Analysis facts, WorkMode workMode, Seniority level) {
         List<FilterResult> results = new ArrayList<>();
         results.add(new FilterResult(FilterName.LOCATION, location(facts, workMode), locationMode == FilterMode.STRICT));
         boolean yearsChosen = minYears != null || maxYears != null;
         results.add(result(FilterName.YEARS, yearsMode, yearsChosen, () -> years(facts.getMinYears())));
         // The years are a fact, the level is an estimate: when the years already judge the ad, the level does not count
         boolean judgedByYears = yearsChosen && yearsMode != FilterMode.OFF && facts.getMinYears() != null;
-        results.add(new FilterResult(FilterName.LEVEL, judgedByYears ? Answer.NOT_USED : level(facts.getSeniority()), false));
+        results.add(new FilterResult(FilterName.LEVEL, judgedByYears ? Answer.NOT_USED : level(level), false));
         results.add(new FilterResult(FilterName.LANGUAGES, languages(facts), false));
         results.add(result(FilterName.RELOCATION, relocationMode, true,
                 () -> facts.getResidenceRequired() == null ? Answer.UNKNOWN : answer(!facts.getResidenceRequired())));

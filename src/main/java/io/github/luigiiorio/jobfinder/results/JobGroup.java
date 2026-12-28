@@ -59,7 +59,6 @@ record JobGroup(JobCard card, List<Place> places, MarkedJob similar) {
     private static List<String> differences(JobCard ad, List<JobCard> ads) {
         List<String> differences = new ArrayList<>();
         addIfDifferent(differences, "%s of experience", ad, ads, JobCard::years);
-        addIfDifferent(differences, "%s", ad, ads, JobCard::level);
         addIfDifferent(differences, "%s", ad, ads, JobCard::languages);
         addIfDifferent(differences, "%s", ad, ads, JobCard::workMode);
         addIfDifferent(differences, "Relocation: %s", ad, ads, JobCard::relocation);

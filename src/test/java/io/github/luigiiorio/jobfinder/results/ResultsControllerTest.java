@@ -18,6 +18,7 @@ import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
@@ -211,6 +212,19 @@ class ResultsControllerTest {
                 .andExpect(content().string(not(containsString("You asked")))).andExpect(content().string(not(containsString("No filter"))));
     }
 
+    /** Or a job shown by the filter would say "Does not match" on its page. */
+    @Test
+    void thePageOfAPostingHasTheSameLevelAsItsCard() throws Exception {
+        JobPosting berlin = save("1", "Go Developer", "2026-12-01T10:00:00Z");
+        analyzed(berlin, Seniority.MID, "Go");
+        analyzed(save("2", "Go Developer", "2026-12-02T10:00:00Z"), Seniority.SENIOR, "Go");
+        Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("levels", "SENIOR")).andReturn().getResponse().getCookie("filters");
+
+        mockMvc.perform(get("/").cookie(filters)).andExpect(content().string(stringContainsInOrder("2 places", "Senior", "/postings/" + berlin.getId())));
+        mockMvc.perform(get("/postings/" + berlin.getId()).cookie(filters)).andExpect(content().string(
+                stringContainsInOrder("Level", "Senior", "Senior", "the same job in its other places", "Matches")));
+    }
+
     /** What a visitor sees after a wrong address. MockMvc does not go there on its own. */
     @Test
     void anErrorHasAPageOfTheSite() throws Exception {
@@ -330,8 +344,12 @@ class ResultsControllerTest {
     }
 
     private void analyzed(JobPosting posting, String... techStack) {
+        analyzed(posting, null, techStack);
+    }
+
+    private void analyzed(JobPosting posting, Seniority level, String... techStack) {
         Analysis analysis = new Analysis(posting);
-        analysis.update(new Facts(true, List.of("DE"), List.of("Berlin"), 2, null, List.of(), null, null, null,
+        analysis.update(new Facts(true, List.of("DE"), List.of("Berlin"), 2, level, List.of(), null, null, null,
                 List.of(techStack), Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "2+ years"))), "claude-opus-5-6", NOW);
         analysisRepository.save(analysis);
         posting.analysisDone();

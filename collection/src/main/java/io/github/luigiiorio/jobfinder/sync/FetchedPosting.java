@@ -8,7 +8,7 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
 /**
  * A posting as a job board returns it. Any field can be missing: the sync checks it before saving.
  * country is the ISO code of the first place. Only Lever sends it, and it is used only to filter, never saved.
- * Only Lever sends the work mode too: this one is saved.
+ * Greenhouse does not send the work mode. This one is saved.
  */
 public record FetchedPosting(String externalId, String title, String location, String country, String description,
                              String url, Instant publishedAt, WorkMode workMode) {

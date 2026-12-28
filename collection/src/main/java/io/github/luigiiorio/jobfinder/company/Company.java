@@ -1,5 +1,6 @@
 package io.github.luigiiorio.jobfinder.company;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
@@ -30,6 +31,7 @@ public class Company {
     private Instant failingSince; // null while the sync works
     private Instant lastFailedAt;
     private int failedAttempts; // since the last scheduled sync time
+    private Instant switchedOffAt; // null while it is synced. After that only somebody can switch it on again
     private Integer openings; // on its job board at the last sync, before leaving any out. Null if never counted
     private int changes; // how many times there was something to tell the site
     private int changesSent; // the last of them that was sent (Outbox)
@@ -39,13 +41,13 @@ public class Company {
     }
 
     /**
-     * True if the company was not synced since the last scheduled sync time and it still has attempts left.
+     * True if the company is switched on, was not synced since the last scheduled sync time and still has attempts left.
      *
      * @param syncTime the most recent scheduled sync time
      */
     public boolean needsSync(Instant syncTime, int maxAttempts) {
         boolean upToDate = lastSyncedAt != null && openings != null && !lastSyncedAt.isBefore(syncTime);
-        return !upToDate && failedAttemptsSince(syncTime) < maxAttempts;
+        return !isSwitchedOff() && !upToDate && failedAttemptsSince(syncTime) < maxAttempts;
     }
 
     /** @param found all the openings on the job board, before leaving any out */
@@ -71,8 +73,15 @@ public class Company {
         changes++;
     }
 
+    /** Its job board is not there any more. */
+    public void switchOff(Instant now) {
+        switchedOffAt = now;
+        changes++;
+    }
+
     public CompanyMessage message() {
-        return new CompanyMessage(id, name, atsType, boardSlug, firstSyncedAt, lastSyncedAt, failingSince, lastFailedAt, openings);
+        return new CompanyMessage(id, name, atsType, boardSlug, firstSyncedAt, lastSyncedAt, failingSince, lastFailedAt, openings,
+                switchedOffAt);
     }
 
     /** For how many full days the sync has been failing, 0 if it works. */
@@ -80,8 +89,17 @@ public class Company {
         return failingSince == null ? 0 : ChronoUnit.DAYS.between(failingSince, now);
     }
 
+    /** A company that was never synced is not behind: it was just added. */
+    public boolean isBehindBy(Duration time, Instant now) {
+        return lastSyncedAt != null && lastSyncedAt.isBefore(now.minus(time));
+    }
+
     private int failedAttemptsSince(Instant syncTime) {
         return lastFailedAt == null || lastFailedAt.isBefore(syncTime) ? 0 : failedAttempts;
+    }
+
+    public boolean isSwitchedOff() {
+        return switchedOffAt != null;
     }
 
     public Long getId() {

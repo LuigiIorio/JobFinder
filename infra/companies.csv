@@ -1,0 +1,246 @@
+# The choices made by hand about the companies, read by infra/find-companies.ps1.
+#   add: it is not in the public lists     keep: it looked doubtful, and it is fine     leave_out: never
+# The name is the one that the site shows. The same name on two job boards is the same company. Empty: the one on its page
+job_board,slug,decision,name,why
+ASHBY,seqera.io,add,Seqera,not in the lists
+ASHBY,workhuman,add,Workhuman,not in the lists
+ASHBY,ecosia.org,add,Ecosia,not in the lists
+ASHBY,getyourguide,add,GetYourGuide,not in the lists
+ASHBY,parloa,add,Parloa,not in the lists
+GREENHOUSE,dkbcodefactory,keep,DKB Code Factory,
+GREENHOUSE,tripactions,keep,Navan,its old name is in the address
+ASHBY,onhires,leave_out,,recruiting agency: the ads are for its clients
+ASHBY,pragmatike,leave_out,,recruiting agency
+ASHBY,clera,leave_out,,recruiting agency
+ASHBY,gt-hq,leave_out,,outstaffing: the ads are for its clients
+ASHBY,goodmaven,leave_out,,recruiting agency
+ASHBY,hirehangar,leave_out,,outstaffing
+ASHBY,newxel,leave_out,,outstaffing
+ASHBY,anyone-ai,leave_out,,freelance work as AI trainer
+ASHBY,10xteam,leave_out,,freelance work as AI trainer
+ASHBY,ndeavour,keep,Mobile Wave Solutions,consulting company: the developers are its own
+GREENHOUSE,amoriabond,leave_out,,recruiting agency
+GREENHOUSE,liquidpersonnel,leave_out,,recruiting agency
+GREENHOUSE,pulse,leave_out,,recruiting agency
+GREENHOUSE,mthreerecruitingportal,leave_out,,body rental: trains people and lends them to its clients
+LEVER_EUROPE,stellar,leave_out,,the ads are for its clients
+GREENHOUSE,mojorank,leave_out,,test page
+GREENHOUSE,imcsandbox33,leave_out,,test page
+GREENHOUSE,encorem,leave_out,,NL and SK are Canada: no job in our countries
+GREENHOUSE,mdbgeneralreferrals,leave_out,,second page of MongoDB
+GREENHOUSE,ssreferrals,leave_out,,second page of Sprout Social
+GREENHOUSE,singlestore-linkedin,leave_out,,second page of SingleStore
+GREENHOUSE,artefactjobs,leave_out,,second page of Artefact
+GREENHOUSE,artefactlinkedin,leave_out,,second page of Artefact
+GREENHOUSE,teneolinkedin,leave_out,,second page of Teneo
+GREENHOUSE,cfoinsights,leave_out,,second page of United Media
+GREENHOUSE,privateequityinsights,leave_out,,second page of United Media
+GREENHOUSE,retailinsights,leave_out,,second page of United Media
+GREENHOUSE,setsales,leave_out,,second page of United Media
+GREENHOUSE,presidentssummit,leave_out,,second page of United Media
+GREENHOUSE,indiecampers-linkedin,leave_out,,second page of Indie Campers
+GREENHOUSE,precisionmedicinegroup,leave_out,,second page of Precision for Medicine
+GREENHOUSE,whalar,leave_out,,second page of Whalar
+GREENHOUSE,cloudbedsthirdpartyboard,leave_out,,second page of Cloudbeds
+GREENHOUSE,thequalitygroupgmbh2,leave_out,,second page of The Quality Group
+GREENHOUSE,oneoncology,leave_out,,this Berlin is in Maryland
+GREENHOUSE,uug,leave_out,,this Berlin is in Maryland
+GREENHOUSE,spain,keep,capSpire,the address is the country
+GREENHOUSE,switzerland,keep,capSpire,the address is the country
+LEVER,jobgether,leave_out,,the ads are of its partner companies
+LEVER,bee-talents,leave_out,,recruiting agency
+LEVER,leverdemo-8,leave_out,,test page
+LEVER,hophr,leave_out,,recruiting agency: the ads are of other companies
+LEVER,weloglobal,leave_out,,freelance work as AI trainer
+LEVER,gojob,keep,,a temporary work agency but these jobs are its own
+LEVER,qualysoft,keep,,consulting company
+ASHBY,true-talent-solutions-partners,leave_out,,recruiting agency
+GREENHOUSE,sustainabletalent,leave_out,,recruiting agency
+ASHBY,the-global-talent-co,leave_out,,recruiting agency
+LEVER,softworld,leave_out,,recruiting agency
+GREENHOUSE,remotewoman,leave_out,,recruiting agency
+LEVER,rws,leave_out,,freelance work as AI trainer
+LEVER,leverdemo50000,leave_out,,test page
+LEVER,leverdemo193,leave_out,,test page
+GREENHOUSE,workleapfr,leave_out,,second page of Workleap
+GREENHOUSE,workleap,keep,Workleap,
+GREENHOUSE,thequalitygroupgmbh1,keep,The Quality Group,
+GREENHOUSE,teneo,keep,Teneo,
+GREENHOUSE,venncity,keep,Venn City,not the Venn on Ashby
+ASHBY,venn,keep,Venn,not the Venn on Greenhouse
+ASHBY,lovable,keep,Lovable,also on Greenhouse
+ASHBY,deliveroo,keep,Deliveroo,also on Greenhouse
+LEVER,makpar,leave_out,,no job in our countries: the town has the same name
+LEVER,osedea,leave_out,,no job in our countries: the town has the same name
+LEVER,boxlunch,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,proof,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,stone,leave_out,,no job in our countries: the town has the same name
+LEVER,aogarciaagency,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,c6bank,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,vanleeuwenicecream,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,effectiveschoolsolutions,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,thesciongroupllc,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,aoti,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,storycannabis,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,curaleaf,leave_out,,no job in our countries: the town has the same name
+LEVER,scismic,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,agibank,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,svetness,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,hrpliving,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,bestversionmedia,leave_out,,no job in our countries: the town has the same name
+GREENHOUSE,plscareers,leave_out,,no job in our countries: the town has the same name
+LEVER,wwprosolutions,leave_out,,no job in our countries: the town has the same name
+ASHBY,aptible,leave_out,,no job in our countries: the town has the same name
+ASHBY,aaru,keep,,looked at by hand
+ASHBY,airapps,keep,,looked at by hand
+ASHBY,bitvavo,keep,,looked at by hand
+ASHBY,clearbank,keep,,looked at by hand
+ASHBY,coframe,keep,,looked at by hand
+ASHBY,composio,keep,,looked at by hand
+ASHBY,deepjudge,keep,,looked at by hand
+ASHBY,dune,keep,,looked at by hand
+ASHBY,ekumenlabs,keep,,looked at by hand
+ASHBY,ethyca,keep,,looked at by hand
+ASHBY,inductive-bio,keep,,looked at by hand
+ASHBY,jua,keep,,looked at by hand
+ASHBY,junction,keep,,looked at by hand
+ASHBY,kyra,keep,,looked at by hand
+ASHBY,quantexa,keep,,looked at by hand
+ASHBY,river,keep,,looked at by hand
+ASHBY,scalemath,keep,,looked at by hand
+ASHBY,st-labs,keep,,looked at by hand
+ASHBY,talos-trading,keep,,looked at by hand
+ASHBY,tasman,keep,,looked at by hand
+ASHBY,techtorch,keep,,looked at by hand
+ASHBY,testgorilla,keep,,looked at by hand
+ASHBY,toms,keep,,looked at by hand
+ASHBY,tremendous,keep,,looked at by hand
+GREENHOUSE,3redpartners,keep,,looked at by hand
+GREENHOUSE,addepar1,keep,,looked at by hand
+GREENHOUSE,akqa,keep,,looked at by hand
+GREENHOUSE,insurance,keep,Alpha FMC,
+GREENHOUSE,andurilindustries,keep,,looked at by hand
+GREENHOUSE,appian,keep,,looked at by hand
+GREENHOUSE,aptoslabs,keep,,looked at by hand
+GREENHOUSE,axicorpfinancialservicesptyltd,keep,,looked at by hand
+GREENHOUSE,b12,keep,,looked at by hand
+GREENHOUSE,baringa,keep,,looked at by hand
+GREENHOUSE,btgpactual,keep,,looked at by hand
+GREENHOUSE,bursonglobalcareers,keep,,looked at by hand
+GREENHOUSE,charles,keep,,looked at by hand
+GREENHOUSE,clearstreet,keep,,looked at by hand
+GREENHOUSE,concentric,keep,,looked at by hand
+GREENHOUSE,e2openllc,keep,,looked at by hand
+GREENHOUSE,edb,keep,,looked at by hand
+GREENHOUSE,fareharbor,keep,,looked at by hand
+GREENHOUSE,genscript,keep,,looked at by hand
+GREENHOUSE,getnet,keep,,looked at by hand
+GREENHOUSE,globalaccelerator,keep,,looked at by hand
+GREENHOUSE,globalli,keep,,looked at by hand
+GREENHOUSE,guidepoint,keep,,looked at by hand
+GREENHOUSE,hasbro,keep,,looked at by hand
+GREENHOUSE,heygen,keep,,looked at by hand
+GREENHOUSE,humansignal,keep,,looked at by hand
+GREENHOUSE,inizio,keep,,looked at by hand
+GREENHOUSE,intellishoredk,keep,,looked at by hand
+GREENHOUSE,interbrand,keep,,looked at by hand
+GREENHOUSE,iterativehealth,keep,,looked at by hand
+GREENHOUSE,jensenhughes,keep,,looked at by hand
+GREENHOUSE,kensingtontours,keep,,looked at by hand
+GREENHOUSE,landor,keep,,looked at by hand
+GREENHOUSE,lokainc,keep,,looked at by hand
+GREENHOUSE,lucidsoftware,keep,,looked at by hand
+GREENHOUSE,lumimeds,keep,,looked at by hand
+GREENHOUSE,navvis,keep,,looked at by hand
+GREENHOUSE,openfx,keep,,looked at by hand
+GREENHOUSE,orkes,keep,,looked at by hand
+GREENHOUSE,pqshield,keep,,looked at by hand
+GREENHOUSE,prophet,keep,,looked at by hand
+GREENHOUSE,radixuniversity,keep,Radix Trading,
+GREENHOUSE,range,keep,,looked at by hand
+GREENHOUSE,remotepeople,keep,,looked at by hand
+GREENHOUSE,rubrik,keep,Rubrik,
+GREENHOUSE,spauldingridge,keep,,looked at by hand
+GREENHOUSE,testlio,keep,,looked at by hand
+GREENHOUSE,thebrattlegroup,keep,,looked at by hand
+GREENHOUSE,theknotworldwide,keep,,looked at by hand
+GREENHOUSE,traderepublicbank,keep,,looked at by hand
+GREENHOUSE,ultragenyxpharmaceutical,keep,,looked at by hand
+GREENHOUSE,veramed,keep,,looked at by hand
+GREENHOUSE,verisign,keep,,looked at by hand
+GREENHOUSE,versaterm,keep,,looked at by hand
+GREENHOUSE,vmlenterprisesolutions,keep,VML Enterprise Solutions,
+GREENHOUSE,agencywithin,keep,,looked at by hand
+GREENHOUSE,xdesign,keep,,looked at by hand
+GREENHOUSE,burnt,keep,,looked at by hand
+GREENHOUSE,yesenergy,keep,,looked at by hand
+GREENHOUSE,yld,keep,,looked at by hand
+LEVER,blue,keep,BlueCloud,
+LEVER,brafton,keep,,looked at by hand
+LEVER,cagents,keep,,looked at by hand
+LEVER,cic,keep,,looked at by hand
+LEVER,keboola,keep,,looked at by hand
+LEVER,metasite,keep,,looked at by hand
+LEVER,openx,keep,,looked at by hand
+LEVER,propellerhead,keep,,looked at by hand
+LEVER,provectus,keep,,looked at by hand
+LEVER,toptal,keep,,looked at by hand
+LEVER,truv,keep,Truv,
+LEVER,valiantys,keep,,looked at by hand
+LEVER,viseven,keep,,looked at by hand
+LEVER_EUROPE,westernacher,keep,,looked at by hand
+LEVER_EUROPE,creatio,keep,,looked at by hand
+GREENHOUSE,aspenviewtech,keep,,looked at by hand
+GREENHOUSE,podean,keep,,looked at by hand
+LEVER_EUROPE,efficioconsulting,keep,,looked at by hand
+ASHBY,palo-it,keep,,looked at by hand
+GREENHOUSE,pvminc,keep,,looked at by hand
+LEVER_EUROPE,silverfin,keep,,looked at by hand
+LEVER_EUROPE,supercharge,keep,,looked at by hand
+ASHBY,augmodo,keep,,looked at by hand
+GREENHOUSE,nuvolar,keep,,looked at by hand
+GREENHOUSE,thedotcollective,keep,,looked at by hand
+GREENHOUSE,kadmos3,keep,,looked at by hand
+GREENHOUSE,controlplane,keep,,looked at by hand
+GREENHOUSE,ultratendency,keep,,looked at by hand
+GREENHOUSE,indiciumai,keep,,looked at by hand
+GREENHOUSE,clevr,keep,,looked at by hand
+GREENHOUSE,altamiratechnologies,keep,,looked at by hand
+ASHBY,faculty-fellowship,keep,,looked at by hand
+GREENHOUSE,bearingpoint,keep,BearingPoint,
+ASHBY,helsing,add,Helsing,also on Greenhouse
+GREENHOUSE,referralsuseonly,leave_out,,page of Elastic for its own people
+GREENHOUSE,monzoreferrals,leave_out,,page of Monzo for its own people
+GREENHOUSE,h2lp0ei2nf3oz4ydk7,leave_out,,page of Ocado for its own people
+GREENHOUSE,4lu44n1n37w012k,leave_out,,page of HelloFresh for who worked there
+GREENHOUSE,converted,leave_out,,test page
+GREENHOUSE,541,leave_out,,recruiting agency
+ASHBY,hirehire,leave_out,,recruiting agency
+ASHBY,scale army careers,leave_out,,recruiting agency
+LEVER,usasurveyjob,leave_out,,paid surveys and not jobs
+GREENHOUSE,unitedmedia,leave_out,,volunteers for conferences and not jobs
+GREENHOUSE,creativefabrica,keep,Creative Fabrica,
+GREENHOUSE,radixexperienced,keep,Radix Trading,
+GREENHOUSE,stage,keep,KKR,
+GREENHOUSE,staged,keep,KKR,second page for students
+GREENHOUSE,eucalyptus,keep,Eucalyptus,
+GREENHOUSE,nlcventures,keep,NLC,
+GREENHOUSE,broadsign,keep,Broadsign,
+GREENHOUSE,efihr,keep,OMP,
+GREENHOUSE,ompexternaljobboards,keep,OMP,second page
+GREENHOUSE,alphafmcroles,keep,Alpha FMC,
+GREENHOUSE,alphafmcrolesearlycareers,keep,Alpha FMC,second page for students
+GREENHOUSE,finanzcheck,keep,FINANZCHECK,
+GREENHOUSE,smavagmbh,keep,smava,
+GREENHOUSE,fiveringsllc,keep,Five Rings,
+GREENHOUSE,kaseya,keep,Kaseya,
+GREENHOUSE,preciselyinternationaljobs,keep,Precisely,
+GREENHOUSE,redwirespaceeurope,keep,Redwire Space,
+GREENHOUSE,sonymusicentertainment,keep,Sony Music,
+GREENHOUSE,sonymusiccareersfrance,keep,Sony Music,page of France
+GREENHOUSE,sonymusiccareerspoland,keep,Sony Music,page of Poland
+GREENHOUSE,sonymusicde,keep,Sony Music,page of Germany
+GREENHOUSE,decathlontechnology,keep,Decathlon Digital,
+GREENHOUSE,decathlontechnologyen,keep,Decathlon Digital,second page in English
+GREENHOUSE,constructortech,keep,Constructor Tech,not the Constructor on Ashby
+GREENHOUSE,pia,keep,WePractice,

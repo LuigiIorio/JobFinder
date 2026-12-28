@@ -403,7 +403,7 @@ class BlockReaderTest {
     }
 
     private long waiting() {
-        return readingRepository.countByOpenTrueAndStatus(AnalysisStatus.WAITING);
+        return readingRepository.findWaiting().size();
     }
 
     private void save(int postings) {

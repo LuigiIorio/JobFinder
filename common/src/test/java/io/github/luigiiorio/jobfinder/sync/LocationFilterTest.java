@@ -24,7 +24,7 @@ class LocationFilterTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "London", "London, UK", "Remote (UK)", "Cardiff, London or Remote (UK)", "Belfast, Northern Ireland",
-            "Remote US", "US-Remote", "Austin, TX", "New York City", "Ohio", "Toronto", "Remote, Brasil", "Bengaluru, India",
+            "Remote US", "US-Remote", "Remote (United States)", "Austin, TX", "New York City", "Ohio", "Toronto", "Remote, Brasil", "Bengaluru, India",
             "Singapore", "Belgrade, Serbia", "Kyiv, Ukraine", "Istanbul, Turkey", "Home Based - APAC"})
     void placesWhereAVisaIsNeededAreDropped(String location) {
         assertThat(LocationFilter.matches(location, null)).isFalse();

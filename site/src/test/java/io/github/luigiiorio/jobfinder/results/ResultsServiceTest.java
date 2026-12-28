@@ -225,7 +225,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
         return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
-                publishedAt, foundAt, THIS_MORNING, "N26", firstSync, THIS_MORNING, null, null, null);
+                publishedAt, foundAt, THIS_MORNING, 1L, "N26", firstSync, THIS_MORNING, null, null, null);
     }
 
     @Test
@@ -253,7 +253,7 @@ class ResultsServiceTest {
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
-                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
+                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, 1L, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
         return service.page(now, null, filters, Marks.NONE, null).cards().getFirst().card().freshness();
     }
 
@@ -271,7 +271,7 @@ class ResultsServiceTest {
     }
 
     private static AnalyzedPosting withTitle(AnalyzedPosting p, String title) {
-        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), p.company(),
+        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), p.companyId(), p.company(),
                 p.companyFirstSyncedAt(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
     }
 
@@ -281,7 +281,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status, WorkMode boardWorkMode) {
         return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
-                FIRST_SYNC, THIS_MORNING, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode, null);
+                FIRST_SYNC, THIS_MORNING, 1L, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode, null);
     }
 
     private static Analysis analysis(Facts facts) {

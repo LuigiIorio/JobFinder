@@ -115,6 +115,17 @@ public final class LocationFilter {
                 || AllowedCountries.CODES.contains(country.toUpperCase(Locale.ROOT));
     }
 
+    /** Is one of our countries, or one of their towns, in this text? */
+    public static boolean namesAllowedPlace(String text) {
+        return ALLOWED.matcher(simplified(text)).find();
+    }
+
+    /** Does this text tell where the job is, in or out of the allowed countries? "Remote", "Headquarter" or an unknown town do not. */
+    public static boolean saysWhere(String place) {
+        String text = simplified(place);
+        return ALLOWED.matcher(text).find() || WORLDWIDE.matcher(text).find() || OUTSIDE.matcher(text).find();
+    }
+
 /** Does this text name a place where a visa is needed? It can be a city or a whole sentence. */
 public static boolean namesOutsidePlace(String text) {
     // "Join us" is not the United States

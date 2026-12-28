@@ -47,7 +47,7 @@ class ResultsService {
     ResultsPage page(Instant now, Integer days, FilterSettings filters, Marks marks, Long justMarked) {
         MarkedJob lastClick = justMarked == null ? null : marks.of(justMarked);
         List<SameLevel> jobs = jobs().stream()
-                .map(ads -> new SameLevel(SameJob.level(ads), ads.stream()
+                .map(ads -> new SameLevel(SameJob.level(ads), SameJob.withoutCopies(ads, marks).stream()
                         .filter(ad -> marks.of(ad.id()) == null || isOf(lastClick, ad))
                         .filter(ad -> days == null || !ad.newSince().isBefore(now.minus(Duration.ofDays(days))))
                         .toList()))

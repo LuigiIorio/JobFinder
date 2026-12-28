@@ -1,13 +1,18 @@
 package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
+import io.github.luigiiorio.jobfinder.company.AtsType;
+import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
@@ -22,6 +27,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.web.client.RestClientException;
 
 /** Runs the sync on a real PostgreSQL, with fake job board answers. Companies come from the migrations. */
@@ -44,16 +50,30 @@ class SyncServiceTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @MockitoSpyBean
+    SyncSchedule schedule;
+
     @MockitoBean
     GreenhouseClient greenhouseClient; // boards we don't set up return an empty list
 
     @MockitoBean
     LeverClient leverClient; // same here
 
+    @MockitoBean
+    LeverEuropeClient leverEuropeClient; // same here
+
+    @MockitoBean
+    AshbyClient ashbyClient; // same here
+
     @BeforeEach
     void emptyDatabase() {
+        isA(greenhouseClient, AtsType.GREENHOUSE);
+        isA(leverClient, AtsType.LEVER);
+        isA(leverEuropeClient, AtsType.LEVER_EUROPE);
+        isA(ashbyClient, AtsType.ASHBY);
         jobPostingRepository.deleteAll();
-        jdbcTemplate.update("UPDATE company SET last_synced_at = NULL, failing_since = NULL, last_failed_at = NULL, failed_attempts = 0");
+        jdbcTemplate.update("UPDATE company SET last_synced_at = NULL, failing_since = NULL, last_failed_at = NULL, failed_attempts = 0, "
+                + "switched_off_at = NULL WHERE board_slug <> 'researchgate'");
     }
 
     @Test
@@ -177,16 +197,64 @@ class SyncServiceTest {
         assertThat(syncDue()).isEmpty();
     }
 
+    /** It closed its page, or it changed system: nobody has to be called for that. */
     @Test
-    void alertIsLoggedOnlyAfterThreeDaysOfFailures(CapturedOutput output) {
-        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("Greenhouse is down"));
+    void aCompanyThatIsNotThereIsSwitchedOffAfterSevenDays(CapturedOutput output) {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+        when(greenhouseClient.fetchPostings("n26")).thenThrow(new RestClientException("404"));
+
+        failingFor(6, "n26");
+        assertThat(syncN26().error()).isEqualTo("404");
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(n26().isSwitchedOff()).isFalse();
+
+        failingFor(7, "n26");
+        syncN26();
+        assertThat(n26().isSwitchedOff()).isTrue();
+        assertThat(n26().message().switchedOffAt()).isNotNull();
+        assertThat(stored("1").isOpen()).isFalse();
+        assertThat(output).contains("Sync n26: switched off after 7 days").doesNotContain(" ERROR ");
+
+        assertThat(syncService.syncAll()).extracting(CompanySyncResult::company).doesNotContain("n26");
+    }
+
+    /** Then the problem is not the companies: switching them all off would empty the site. */
+    @Test
+    void noCompanyIsSwitchedOffWhenItsWholeJobBoardFails(CapturedOutput output) {
+        when(greenhouseClient.fetchPostings(anyString())).thenThrow(new RestClientException("Greenhouse is down"));
+        jdbcTemplate.update("UPDATE company SET failing_since = now() - INTERVAL '8 days', last_synced_at = now() - INTERVAL '8 days' "
+                + "WHERE ats_type = 'GREENHOUSE'");
+        doReturn(Instant.now().minusSeconds(60)).when(schedule).lastSyncTime(any());
 
         syncDue();
-        assertThat(output).doesNotContain("FAILING FOR");
 
-        jdbcTemplate.update("UPDATE company SET failing_since = now() - INTERVAL '4 days' WHERE board_slug = 'n26'");
+        assertThat(switchedOff()).containsExactly("researchgate");
+        assertThat(output).contains(" ERROR ").contains("GREENHOUSE: " + companiesOn("GREENHOUSE") + " COMPANIES WITHOUT A SYNC");
+    }
+
+    /** One email for each scheduled sync, not one every hour. */
+    @Test
+    void theLaterStartsDoNotRepeatTheAlert(CapturedOutput output) {
+        when(greenhouseClient.fetchPostings(anyString())).thenThrow(new RestClientException("Greenhouse is down"));
+        jdbcTemplate.update("UPDATE company SET last_synced_at = now() - INTERVAL '8 days'");
+        doReturn(Instant.now().minusSeconds(7200)).when(schedule).lastSyncTime(any());
+
         syncDue();
-        assertThat(output).contains("Sync n26: FAILING FOR 4 DAYS");
+
+        assertThat(output).doesNotContain(" ERROR ");
+    }
+
+    @Test
+    void postingsThatCannotBeSavedForThreeDaysAreAnAlert(CapturedOutput output) {
+        boardReturns(posting("1", "Java Developer \0", "Berlin"));
+        syncDue();
+        assertThat(output).doesNotContain(" ERROR ");
+
+        failingFor(8, "n26");
+        syncDue();
+        assertThat(output).contains("Sync n26: ITS POSTINGS CANNOT BE SAVED FOR 8 DAYS");
+        assertThat(n26().isSwitchedOff()).isFalse();
     }
 
     @Test
@@ -231,6 +299,25 @@ class SyncServiceTest {
         assertThat(stored("1").getClosedAt()).isNotNull();
     }
 
+    /** The title filter became stricter on 28 December 2026: what was saved before stays until the company takes it away. */
+    @Test
+    void aPostingSavedWithAWiderFilterStays() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+        jdbcTemplate.update("UPDATE job_posting SET title = 'Data Engineer'");
+
+        boardReturns(posting("1", "Data Engineer", "Berlin"), posting("2", "Data Engineer", "Berlin"));
+        CompanySyncResult result = syncN26();
+
+        assertThat(result.closed()).isZero();
+        assertThat(result.filtered()).isEqualTo(1);
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(jobPostingRepository.findAll()).hasSize(1);
+
+        boardReturns();
+        assertThat(syncN26().closed()).isEqualTo(1);
+    }
+
     @Test
     void rolesWhereAVisaIsNeededAreNeverSaved() {
         boardReturns(posting("1", "Java Developer", "London; Berlin"), posting("2", "Java Developer", "New York"),
@@ -264,6 +351,39 @@ class SyncServiceTest {
         assertThat(stored("a-1").isOpen()).isTrue();
     }
 
+    @Test
+    void ashbyCompaniesAreSyncedToo() {
+        when(ashbyClient.fetchPostings("n8n")).thenReturn(List.of(posting("b-1", "Java Developer", "Berlin")));
+
+        syncService.syncAll();
+
+        assertThat(stored("b-1").isOpen()).isTrue();
+        assertThat(stored("b-1").getCompany().getBoardSlug()).isEqualTo("n8n");
+    }
+
+    /** It does not answer, or its answer has changed: the other job boards go on, and it gets only a few requests. */
+    @Test
+    void aJobBoardThatIsDownDoesNotStopTheOthers(CapturedOutput output) {
+        when(ashbyClient.fetchPostings(anyString())).thenThrow(new RestClientException("Ashby is down"));
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        when(leverClient.fetchPostings("pigment")).thenReturn(List.of(posting("a-1", "Java Developer", "Paris")));
+
+        List<String> tried = syncDue();
+
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(stored("a-1").isOpen()).isTrue();
+        // Two requests at a time: when the fifth one fails another one can be on its way
+        int asked = (int) mockingDetails(ashbyClient).getInvocations().stream().filter(call -> call.getMethod().getName().equals("fetchPostings")).count();
+        assertThat(asked).isBetween(5, 6);
+        assertThat(tried).hasSize(allCompanies() - companiesOn("ASHBY") + asked);
+        assertThat(output).contains("ASHBY does not answer: " + (companiesOn("ASHBY") - asked) + " of its companies wait");
+
+        // It works again: at the next start all of its companies are synced, also the ones that were left out
+        doReturn(List.of()).when(ashbyClient).fetchPostings(anyString());
+        assertThat(syncDue()).hasSize(companiesOn("ASHBY"));
+        assertThat(syncDue()).isEmpty();
+    }
+
     /** The number for the README: also the postings that are left out, but not the ones of a company that failed. */
     @Test
     void theEndOfTheSyncSaysHowManyPostingsWereDownloaded(CapturedOutput output) {
@@ -279,7 +399,28 @@ class SyncServiceTest {
     }
 
     private int allCompanies() {
-        return (int) companyRepository.count();
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM company WHERE switched_off_at IS NULL", Integer.class);
+    }
+
+    private int companiesOn(String jobBoard) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM company WHERE ats_type = ? AND switched_off_at IS NULL", Integer.class, jobBoard);
+    }
+
+    private static void isA(JobBoard jobBoard, AtsType type) {
+        when(jobBoard.type()).thenReturn(type);
+        when(jobBoard.requestsTogether()).thenReturn(2);
+    }
+
+    private void failingFor(int days, String slug) {
+        jdbcTemplate.update("UPDATE company SET failing_since = now() - make_interval(days => ?) WHERE board_slug = ?", days, slug);
+    }
+
+    private Company n26() {
+        return companyRepository.findAll().stream().filter(company -> company.getBoardSlug().equals("n26")).findFirst().orElseThrow();
+    }
+
+    private List<String> switchedOff() {
+        return jdbcTemplate.queryForList("SELECT board_slug FROM company WHERE switched_off_at IS NOT NULL", String.class);
     }
 
     private void boardReturns(FetchedPosting... postings) {

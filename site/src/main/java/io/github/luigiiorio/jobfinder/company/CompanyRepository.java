@@ -23,8 +23,8 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     Company findToChange(Long id);
 
     @Query("""
-            select new io.github.luigiiorio.jobfinder.company.Scanned(count(c), sum(c.openings))
-            from Company c where c.openings is not null
+            select new io.github.luigiiorio.jobfinder.company.Scanned(count(distinct c.name), sum(c.openings))
+            from Company c where c.openings is not null and c.switchedOffAt is null
             """)
     Scanned countScanned();
 }

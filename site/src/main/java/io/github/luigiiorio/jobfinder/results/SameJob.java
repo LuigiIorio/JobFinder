@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.results;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +42,29 @@ final class SameJob {
             job.add(ad);
         }
         return jobs;
+    }
+
+    /**
+     * A company can publish the same job on two job boards, for example while it moves from one to the other. In our list it is there
+     * twice with the same name, and here each place of the job stays once. Of two copies the marked one wins, so a job already hidden or
+     * applied to does not come back with the other copy. Then the one that the app found first, so the link does not change.
+     * Two ads of the same job board are never copies: the company wants both.
+     */
+    static List<AnalyzedPosting> withoutCopies(List<AnalyzedPosting> job, Marks marks) {
+        if (job.stream().map(AnalyzedPosting::companyId).distinct().count() < 2) {
+            return job;
+        }
+        List<AnalyzedPosting> kept = new ArrayList<>();
+        job.stream().sorted(Comparator.comparing((AnalyzedPosting ad) -> marks.of(ad.id()) == null).thenComparing(AnalyzedPosting::id))
+                .filter(ad -> kept.stream().noneMatch(other -> !other.companyId().equals(ad.companyId()) && places(other).equals(places(ad))))
+                .forEach(kept::add);
+        return job.stream().filter(kept::contains).toList();
+    }
+
+    private static Set<String> places(AnalyzedPosting ad) {
+        Set<String> places = new HashSet<>(ad.analysis().getCountries());
+        places.addAll(ad.analysis().getCities());
+        return places;
     }
 
     /**

@@ -95,6 +95,6 @@ class LeverClientTest {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo("https://api.lever.co/v0/postings/acme?mode=json")).andRespond(answer);
-        return new LeverClient(builder).fetchPostings("acme");
+        return new LeverClient(builder, "https://api.lever.co/v0/postings").fetchPostings("acme");
     }
 }

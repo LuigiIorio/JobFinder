@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface CompanyRepository extends JpaRepository<Company, Long> {
 
+    List<Company> findByAtsTypeAndSwitchedOffAtIsNull(AtsType type);
+
     /** The companies with something new to tell. */
     @Query("select c.id from Company c where c.changes > c.changesSent order by c.id")
     List<Long> findToSend();

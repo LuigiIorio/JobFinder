@@ -1,27 +1,40 @@
 package io.github.luigiiorio.jobfinder.sync;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
+import io.github.luigiiorio.jobfinder.company.AtsType;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.HtmlUtils;
 
 @Component
-public class LeverClient {
+public class LeverClient implements JobBoard {
 
     private final RestClient restClient;
 
     public LeverClient() {
-        this(JobBoardHttp.clientBuilder());
+        this(JobBoardHttp.clientBuilder(), "https://api.lever.co/v0/postings");
     }
 
-    LeverClient(RestClient.Builder builder) {
-        this.restClient = builder.baseUrl("https://api.lever.co/v0/postings").build();
+    LeverClient(RestClient.Builder builder, String address) {
+        this.restClient = builder.baseUrl(address).build();
     }
 
-    /** Downloads all open postings of one board. Throws an exception if the board cannot be read. */
+    @Override
+    public AtsType type() {
+        return AtsType.LEVER;
+    }
+
+    /** Its robots.txt asks for one request every second. */
+    @Override
+    public Duration pause() {
+        return Duration.ofSeconds(1);
+    }
+
+    @Override
     public List<FetchedPosting> fetchPostings(String board) {
         LeverPosting[] postings = restClient.get()
                 .uri("/{board}?mode=json", board)

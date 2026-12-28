@@ -13,11 +13,14 @@ public record FailingCompany(
         @Schema(example = "2") long daysFailing,
         @Schema(example = "2026-12-27T06:00:15Z") Instant lastFailedAt,
         @Schema(description = "The last sync that worked. Null if none ever did", example = "2026-12-24T18:00:13Z")
-        Instant lastSyncedAt) {
+        Instant lastSyncedAt,
+        @Schema(description = "Since when it is not synced any more, because its job board is not there. Null while it is still tried",
+                example = "2026-12-31T06:00:15Z")
+        Instant switchedOffAt) {
 
     static FailingCompany from(Company company, Instant now) {
         return new FailingCompany(company.getName(), company.getAtsType(), company.getBoardSlug(),
                 company.getFailingSince(), company.daysFailing(now), company.getLastFailedAt(),
-                company.getLastSyncedAt());
+                company.getLastSyncedAt(), company.getSwitchedOffAt());
     }
 }

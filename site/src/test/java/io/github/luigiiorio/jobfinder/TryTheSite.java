@@ -53,7 +53,7 @@ public class TryTheSite {
                 String[][] places = {{"DE", "Berlin"}, {"ES", "Madrid"}, {"NL", "Amsterdam"}, {"IT", "Milan"}, {"IE", "Dublin"}};
                 for (int i = 0; i < companies.length; i++) {
                     site.receive(new CompanyMessage((long) i + 1, companies[i], AtsType.GREENHOUSE, companies[i].toLowerCase(Locale.ROOT),
-                            Instant.EPOCH, Instant.now(), null, null, 1900));
+                            Instant.EPOCH, Instant.now(), null, null, 1900, null));
                 }
                 if (postings.count() == 0) {
                     for (int i = 0; i < 24; i++) {

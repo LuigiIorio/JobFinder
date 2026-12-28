@@ -62,6 +62,7 @@ A job that says something else (hybrid, when I ask for remote) is not among them
 - Level (junior, mid, senior): estimated by Claude from responsibilities, years and title together, and shown with its explanation. "Lead the team" or "design the architecture" means senior even without a number.
   The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
 - Why the level and not the years: half of the ads do not say the years (51 of the 97 in the trial), and all of them have a level.
+  With all the old ads read (29 December 2026): 1,065 jobs of 2,384 do not say the years (45%), and 37 have no level.
   Until 28 December 2026 there was a filter on the years too, and they won over the level. Two filters on the same question were hard to explain.
   Accepted downside: the level is an estimate, and it can be wrong for an ad that says the years. Both are on the card, so I can see when they do not agree.
 

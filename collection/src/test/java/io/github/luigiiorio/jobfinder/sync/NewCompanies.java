@@ -153,7 +153,7 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
 
     /** "2,000+ companies" becomes "2,300+ companies", everywhere in the README. Rounded down, because some companies leave. */
     static String readme(String readme, int companies) {
-        return NUMBER_OF_COMPANIES.matcher(readme).replaceAll("%,d".formatted(companies / 100 * 100));
+        return NUMBER_OF_COMPANIES.matcher(readme).replaceAll(number(companies / 100 * 100));
     }
 
     static boolean saysHowManyCompanies(String readme) {
@@ -182,13 +182,18 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
     }
 
     private static String count(long number, String one, String many) {
-        return number == 1 ? "1 " + one : "%,d %s".formatted(number, many);
+        return number == 1 ? "1 " + one : number(number) + " " + many;
+    }
+
+    /** "2,300" also on a computer in Italian. */
+    private static String number(long number) {
+        return String.format(Locale.US, "%,d", number);
     }
 
     /** The companies and their ads are written by others: here everything they write is only text (see text()). */
     String summary() {
         StringBuilder summary = new StringBuilder("**%s in our countries today have %s for a developer, and %s of any kind.**\n\n"
-                .formatted(count(toAdd.size(), "new company that hires", "new companies that hire"), count(developerAds(), "ad", "ads"), "%,d".formatted(ads())));
+                .formatted(count(toAdd.size(), "new company that hires", "new companies that hire"), count(developerAds(), "ad", "ads"), number(ads())));
         summary.append("| Job board | New companies | With a developer job | Ads for a developer | All their ads here |\n|---|---|---|---|---|\n");
         toAdd.stream().collect(Collectors.groupingBy(company -> company.address().type(), TreeMap::new, Collectors.toList()))
                 .forEach((type, companies) -> summary.append(row(type, companies)));
@@ -218,8 +223,8 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
     }
 
     private static String row(AtsType type, List<Found> companies) {
-        return "| %s | %,d | %,d | %,d | %,d |\n".formatted(type, companies.size(), companies.stream().filter(company -> company.developerAds() > 0).count(),
-                sum(companies, Found::developerAds), sum(companies, company -> company.here().size()));
+        return "| %s | %s | %s | %s | %s |\n".formatted(type, number(companies.size()), number(companies.stream().filter(company -> company.developerAds() > 0).count()),
+                number(sum(companies, Found::developerAds)), number(sum(companies, company -> company.here().size())));
     }
 
     /** As many as fit, and then how many are left. */
@@ -227,7 +232,7 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
         StringBuilder fitting = new StringBuilder();
         for (int i = 0; i < rows.size(); i++) {
             if (fitting.length() + rows.get(i).length() > LONGEST_LIST) {
-                return fitting.append("\nAnd %,d more.\n".formatted(rows.size() - i)).toString();
+                return fitting.append("\nAnd " + number(rows.size() - i) + " more.\n").toString();
             }
             fitting.append(rows.get(i));
         }

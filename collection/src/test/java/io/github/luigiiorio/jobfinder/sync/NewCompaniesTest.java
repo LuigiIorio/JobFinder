@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -107,8 +108,14 @@ class NewCompaniesTest {
     void theReadmeSaysHowManyCompaniesThereAre() {
         String readme = "**2,000+** companies checked twice a day, **100,000+** ads. The pages of 2,000+ companies. It took 7 minutes.";
 
-        assertThat(NewCompanies.readme(readme, 2_399))
-                .isEqualTo("**2,300+** companies checked twice a day, **100,000+** ads. The pages of 2,300+ companies. It took 7 minutes.");
+        Locale ofThisComputer = Locale.getDefault();
+        Locale.setDefault(Locale.ITALY); // it writes 2.300
+        try {
+            assertThat(NewCompanies.readme(readme, 2_399))
+                    .isEqualTo("**2,300+** companies checked twice a day, **100,000+** ads. The pages of 2,300+ companies. It took 7 minutes.");
+        } finally {
+            Locale.setDefault(ofThisComputer);
+        }
         assertThat(NewCompanies.saysHowManyCompanies("Many companies")).isFalse();
     }
 

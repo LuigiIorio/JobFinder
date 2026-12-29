@@ -2381,7 +2381,6 @@ INSERT INTO company (name, ats_type, board_slug) VALUES
     ('WOHN-UNION Immobilienmanagement', 'PERSONIO', 'wohn-union'),
     ('wohnvoll', 'PERSONIO', 'wohnvoll-ag'),
     ('Woodmark Group', 'PERSONIO', 'woodmark-consulting-ag'),
-    ('workidentity', 'PERSONIO', 'workidentity'),
     ('workingwell', 'PERSONIO', 'workingwell'),
     ('Workist', 'PERSONIO', 'workist-gmbh'),
     ('World Data Lab', 'PERSONIO', 'world-data-lab'),

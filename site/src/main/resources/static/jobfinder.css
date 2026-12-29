@@ -239,6 +239,9 @@ button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; col
 .posting section > :where(ul:not([class])) { padding-left: 1.25rem; }
 .posting section > ul:not([class]) li + li { margin-top: .3rem; }
 .posting section > :last-child { margin-bottom: 0; }
+.job-lists { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .35rem 2rem; margin: 0; padding: 0; list-style: none; }
+.job-lists li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+.job-lists span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .posting > .warning { padding: .75rem 1.1rem; border-radius: 10px; }
 .beta strong { margin-right: .35rem; }
 :is(.beta strong, .badge) { padding: .1rem .55rem; border: 1px solid currentColor; border-radius: 999px; font-size: .8rem; }

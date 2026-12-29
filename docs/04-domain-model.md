@@ -17,7 +17,7 @@ openings: how many the job board had at the last sync, before leaving any out. E
 The last six are the memory of the sync. first_synced_at tells which postings were already there when the company was added (R5). failing_since is empty while the sync works, and switched_off_at while the company is synced.
 Unique: (ats_type, board_slug)
 The company list lives only in the database. It is inserted by Flyway
-migrations (V2, then a new migration for every change), never kept in app config. Once a month a command writes the next one
+migrations (V2, then a new migration for every change), never kept in app config. Every week GitHub proposes the next one
 ([how the companies are chosen](03-v1-scope.md#job-boards-and-companies-decisions-28-december-2026)).
 A company with two job boards has two rows with the same name: for who uses the site it is one company.
 The allowed values of ats_type are only in the code (AtsType). Why: a new job board is one new class, one new name and the companies, and nothing else changes.

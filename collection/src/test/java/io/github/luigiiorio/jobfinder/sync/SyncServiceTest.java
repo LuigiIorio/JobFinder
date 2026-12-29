@@ -334,9 +334,9 @@ class SyncServiceTest {
     void aPostingSavedWithAWiderFilterStays() {
         boardReturns(posting("1", "Java Developer", "Berlin"));
         syncN26();
-        jdbcTemplate.update("UPDATE job_posting SET title = 'Data Engineer'");
+        jdbcTemplate.update("UPDATE job_posting SET title = 'Data Scientist'");
 
-        boardReturns(posting("1", "Data Engineer", "Berlin"), posting("2", "Data Engineer", "Berlin"));
+        boardReturns(posting("1", "Data Scientist", "Berlin"), posting("2", "Data Scientist", "Berlin"));
         CompanySyncResult result = syncN26();
 
         assertThat(result.closed()).isZero();

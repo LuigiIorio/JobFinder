@@ -157,6 +157,36 @@ class LocationFieldTest {
         assertThat(once.countries().contains("EU")).isEqualTo(evidence.contains("Europe"));
     }
 
+    /** Real ads of 29 December 2026: the page has the city where the company looks for people, or its other offices. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Munich                      | NZ       | Auckland  | We welcome who is looking to relocate to Auckland, New Zealand. The job is hybrid.",
+            "Bratislava, Slovakia        | HU       | Budapest  | (Relocation to Budapest, HU)",
+            "Barcelona, Barcelona, Spain | DE       | Berlin    | Please note this role would require relocation to Berlin, Germany.",
+            "Munich, Bavaria, Germany    | DE       | Bremen    | This role is based at our daughter company Krause Automation in Bremen.",
+            "Zurich; Stuttgart           | CH       | Zurich    | This role is based in our Zurich office, offering a vibrant ecosystem.",
+            "Shenzhen; Madrid            | CN       | Shenzhen  | This full-time position is based in our Ultralytics office in Shenzhen, China.",
+            "Malmö                       | GB,CZ,IT |           | We are aiming to hire someone in the the UK, Czechia or Italy.",
+            "Croatia; Cyprus; Ireland    | BG,HR,GR |           | We accept candidates residing in the following countries: Bulgaria, Croatia, Greece."})
+    void whatTheTextSaysPlainlyIsEnough(String location, String countries, String city, String sentence) {
+        Facts facts = facts(sentence, List.of(countries.split(",")), city == null ? List.of() : List.of(city));
+
+        assertThat(LocationField.correct(facts, new JobText("Developer", location, sentence))).isSameAs(facts);
+        assertThat(LocationField.correct(facts, new JobText("Developer " + sentence, location, "We build payments."))).isSameAs(facts);
+    }
+
+    /** The field is more precise than the text, or the text does not say plainly that the job is only there. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Milan, Italy  | IT |           | We want to hire someone in Italy.            | Milan",
+            "Paris, France | FR | Levallois | Location: Levallois. Hybrid work setup.      | Levallois,Paris",
+            "Paris, France | FR | Lille     | The team works for the warehouses of Lille.  | Lille,Paris"})
+    void inTheSameCountryTheCityOfTheFieldIsStillAdded(String location, String country, String city, String sentence, String expected) {
+        Facts facts = facts(sentence, List.of(country), city == null ? List.of() : List.of(city));
+
+        assertThat(LocationField.correct(facts, new JobText("Developer", location, sentence)).cities()).containsExactly(expected.split(","));
+    }
+
     @Test
     void anUnknownPlaceStaysUnknown() {
         Facts facts = facts("", List.of(), List.of());

@@ -15,8 +15,10 @@ import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
+import io.github.luigiiorio.jobfinder.analysis.Side;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
@@ -127,9 +129,31 @@ class SameJobTest {
         AnalyzedPosting mid = level(ad(1, "Go Developer", "BE", 3, "Go"), Seniority.MID);
         AnalyzedPosting senior = level(ad(2, "Go Developer", "FR", 3, "Go"), Seniority.SENIOR);
 
-        assertThat(SameJob.level(List.of(mid, senior))).isEqualTo(Seniority.SENIOR);
-        assertThat(SameJob.level(List.of(senior, mid))).isEqualTo(Seniority.SENIOR);
-        assertThat(SameJob.level(List.of(ad(3, "Go Developer", "DE", 3, "Go")))).isNull();
+        assertThat(SameJob.levels(List.of(mid, senior))).containsExactly(Seniority.SENIOR);
+        assertThat(SameJob.levels(List.of(senior, mid))).containsExactly(Seniority.SENIOR);
+        assertThat(SameJob.levels(List.of(ad(3, "Go Developer", "DE", 3, "Go")))).isEmpty();
+    }
+
+    /** "Work mode not clear" is near the place that says it, or near the job if all its places say it. */
+    @Test
+    void whatIsNotClearIsOfAPlaceOrOfTheWholeJob() {
+        ads(notClear(ad(1, "Go Developer", "BE", 3, "Go")), notClear(ad(2, "Go Developer", "FR", 3, "Go")));
+        JobGroup everywhere = page(Marks.NONE, null).cards().getFirst();
+        assertThat(everywhere.card().getNotClear()).containsExactly("Work mode not clear");
+        assertThat(everywhere.places()).allMatch(place -> place.differences().isEmpty());
+
+        ads(notClear(ad(1, "Go Developer", "BE", 3, "Go")), ad(2, "Go Developer", "FR", 3, "Go"));
+        JobGroup inOnePlace = page(Marks.NONE, null).cards().getFirst();
+        assertThat(inOnePlace.card().getNotClear()).isEmpty();
+        assertThat(inOnePlace.places()).extracting(Place::differences).contains(List.of("Work mode not clear"));
+    }
+
+    private static AnalyzedPosting notClear(AnalyzedPosting ad) {
+        Facts facts = ad.analysis().facts();
+        ad.analysis().update(new Facts(true, facts.countries(), facts.cities(), facts.minYears(), null, List.of(), null, null, null,
+                facts.techStack(), Map.of()).withDoubts(null, Map.of(Fact.WORK_MODE, List.of(new Side(List.of("REMOTE"), "Fully remote", false),
+                new Side(List.of("HYBRID"), "3 days a week in the office", false)))), "claude-opus-5-6", NOW);
+        return ad;
     }
 
     /** Elastic writes "Spain, Portugal or Greece" in all the three ads. */

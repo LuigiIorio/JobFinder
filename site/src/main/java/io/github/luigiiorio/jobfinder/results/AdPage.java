@@ -36,20 +36,20 @@ record AdPage(JobCard card, boolean closed, List<AdFact> facts, List<String> not
     private static final String YEARS = "Years";
 
     /**
-     * @param level not always the one of the ad: SameJob.level
+     * @param levels not always the ones of the ad: SameJob.levels
      * @param card  the same ad, already in words
      */
-    static AdPage of(Analysis analysis, AnalyzedPosting posting, Seniority level, JobCard card, MarkedJob mark, MarkedJob similar,
+    static AdPage of(Analysis analysis, AnalyzedPosting posting, List<Seniority> levels, JobCard card, MarkedJob mark, MarkedJob similar,
                      List<Place> places, List<Place> otherPlaces) {
         List<JobCard> ads = places.isEmpty() ? List.of(card) : places.stream().map(Place::ad).toList();
         // One line for each row of the table, in this order
         List<AdFact> facts = Stream.of(
-                level(level, analysis),
+                level(levels, analysis),
                 fact(YEARS, JobCard::years, card, ads, analysis, Fact.MIN_YEARS),
                 fact("Programming language", JobCard::programmingLanguages, card, ads, analysis, Fact.PROGRAMMING_LANGUAGES),
-                fact("Languages", JobCard::languages, card, ads, analysis, Fact.LANGUAGES),
+                fact(Words.LANGUAGES, JobCard::languages, card, ads, analysis, Fact.LANGUAGES),
                 workMode(posting, card, ads, analysis),
-                fact("Relocation", JobCard::relocation, card, ads, analysis, Fact.RESIDENCE),
+                fact(Words.RELOCATION, JobCard::relocation, card, ads, analysis, Fact.RESIDENCE),
                 fact("Contract", JobCard::contract, card, ads, analysis, Fact.CONTRACT_TYPE)).toList();
         return new AdPage(card, !analysis.getJobPosting().isOpen(),
                 facts.stream().filter(fact -> fact.says() != null || fact.name().equals(YEARS)).toList(),
@@ -68,18 +68,19 @@ record AdPage(JobCard card, boolean closed, List<AdFact> facts, List<String> not
     }
 
     private static AdFact fact(String name, Function<JobCard, String> says, JobCard card, List<JobCard> ads, Analysis analysis, Fact fact) {
-        boolean sameEverywhere = ads.stream().allMatch(ad -> Objects.equals(says.apply(ad), says.apply(card)));
-        return sameEverywhere ? AdFact.of(name, says.apply(card), analysis.facts(), fact)
-                : new AdFact(name, "Depends on the place", null, null); // the answers are next to the places
+        boolean notClear = card.unclear().contains(name);
+        boolean sameEverywhere = ads.stream().allMatch(ad -> Objects.equals(says.apply(ad), says.apply(card)) && ad.unclear().contains(name) == notClear);
+        return sameEverywhere && notClear ? AdFact.notClear(name, fact, analysis.sidesOf(fact)) : sameEverywhere ? AdFact.of(name, says.apply(card), analysis.facts(), fact)
+                : new AdFact(name, "Depends on the place", null, null, List.of()); // the answers are next to the places
     }
 
-    private static AdFact level(Seniority level, Analysis analysis) {
-        AdFact fact = AdFact.of("Level", Words.of(level), analysis.facts(), Fact.SENIORITY);
-        return level == analysis.getSeniority() ? fact : fact.withNote("Estimated by AI, from the ads of the same job in its other places");
+    private static AdFact level(List<Seniority> levels, Analysis analysis) {
+        AdFact fact = AdFact.of("Level", Words.levels(levels), analysis.facts(), Fact.SENIORITY);
+        return levels.equals(analysis.getLevels()) ? fact : fact.withNote("Estimated by AI, from the ads of the same job in its other places");
     }
 
     private static AdFact workMode(AnalyzedPosting posting, JobCard card, List<JobCard> ads, Analysis analysis) {
-        AdFact fact = fact("Work mode", JobCard::workMode, card, ads, analysis, Fact.WORK_MODE);
+        AdFact fact = fact(Words.WORK_MODE, JobCard::workMode, card, ads, analysis, Fact.WORK_MODE);
         return posting.workModeOnlyOnTheBoard() && Objects.equals(fact.says(), card.workMode())
                 ? fact.withNote("The company chose it on its job page, the text does not say it") : fact;
     }

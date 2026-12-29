@@ -201,6 +201,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Tried on 28 December 2026 on all the 35,000 real titles in our countries: the old filter let 8,500 of them pass, the new one 3,060. Some doubtful ones:
   out "AI Engineer", "Forward Deployed Engineer", "Data Engineer (Python & Cloud)", "Backend QA Engineer", "Engineering Manager - Backend", "Software Support Engineer";
   in "Software/Data Engineer", "Backend & Platform Engineer", "Full Stack AI Engineer", "Member of Technical Staff", "Salesforce Developer", "Founding Engineer".
+- Architects: the title passes, and Claude keeps only the ones whose ad says that they also write code (29 December 2026). Before, an architect who only designs was shown as a developer.
 - The ads already read stay on the site. The ones not read yet that do not pass any more leave the reading queue.
 - Accepted downside: some developer jobs with an unusual title are lost ("AI Engineer", "Integration Engineer", "Application Engineer"). Rejected: keeping the wide filter, because about two readings
   out of three would be paid for nothing.

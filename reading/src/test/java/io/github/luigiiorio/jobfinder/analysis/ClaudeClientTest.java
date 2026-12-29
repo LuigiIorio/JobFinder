@@ -14,6 +14,7 @@ import java.util.Map;
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.sun.net.httpserver.HttpServer;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,6 +81,21 @@ class ClaudeClientTest {
 
         assertThat(request).contains("\"claude-opus-5-6\"", "Fluent English is required", "You read job ads",
                 "\"json_schema\"", "\"NOT_STATED\"", "residenceRequired", "\"cache_control\"");
+    }
+
+    /** The two answers of an ad that contradicts itself go through the real SDK too. */
+    @Test
+    void sendsTheWorkModeOfTheJobPageAndReadsBothSides() {
+        claudeAnswers(200, message("end_turn", FACTS.replace("\"workMode\": {\"source\": \"NOT_STATED\", \"evidence\": \"\"}", """
+                "workMode": {"source": "UNCLEAR", "evidence": "", "sides": [{"says": "HYBRID", "evidence": "Hybrid"},
+                    {"says": "REMOTE", "evidence": "Fully remote"}]}""")));
+        JobText text = new JobText("Backend Developer", "Berlin, Germany", WorkMode.HYBRID, "Fully remote. 2+ years of experience with Java");
+
+        ClaudeClient.Answer answer = claude.read(text, ClaudeModel.OPUS);
+
+        assertThat(json.readTree(request).path("messages").get(0).path("content").asString()).contains("</location>\n<work_mode>Hybrid</work_mode>\n<text>");
+        assertThat(answer.problem()).isNull();
+        assertThat(AnswerChecker.check(answer.facts(), text).unclear()).containsOnlyKeys(Fact.WORK_MODE);
     }
 
     @Test

@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -79,16 +80,19 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
      * What the visitor asked for and the ad does not say. Empty if the job is for them.
      * No answer at all (Optional.empty) if the ad says something else. The place of the job must be known.
      *
-     * @param workMode not always the one of the facts: when the text does not say it, the job board can
-     * @param level    not always the one of the facts: the same job in many places has one level
+     * If the ad contradicts itself, one of its answers is enough: the job is in the list of who looks for hybrid and of who looks for
+     * remote, and says there that it is not clear.
+     *
+     * @param possibleModes  not always the ones of the facts: when the text does not say it, the job board can. Empty if nobody says it
+     * @param possibleLevels not always the ones of the facts: the same job in many places has one answer
      */
-    public Optional<Set<Question>> unanswered(Analysis facts, WorkMode workMode, Seniority level) {
+    public Optional<Set<Question>> unanswered(Analysis facts, List<WorkMode> possibleModes, List<Seniority> possibleLevels) {
         Map<Question, Boolean> answers = new EnumMap<>(Question.class);
-        answers.put(Question.CITY, placeMatches(facts, workMode));
-        answers.put(Question.LEVEL, levels.isEmpty() ? YES : level == null ? null : (Boolean) levels.contains(level));
+        answers.put(Question.CITY, placeMatches(facts, possibleModes));
+        answers.put(Question.LEVEL, oneIsAmong(levels, possibleLevels));
         answers.put(Question.LANGUAGES, languages.isEmpty() ? YES : languagesMatch(facts));
-        answers.put(Question.WORK_MODE, workModes.isEmpty() ? YES : workMode == null ? null : (Boolean) workModes.contains(workMode));
-        answers.put(Question.RELOCATION, relocationMatches(facts.getResidenceRequired()));
+        answers.put(Question.WORK_MODE, oneIsAmong(workModes, possibleModes));
+        answers.put(Question.RELOCATION, relocationMatches(facts));
         if (answers.containsValue(false)) {
             return Optional.empty();
         }
@@ -97,8 +101,14 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
     }
 
     /** Null if the ad does not say it, like the ones below. */
-    private Boolean relocationMatches(Boolean residenceRequired) {
-        if (relocation.isEmpty() || Boolean.FALSE.equals(residenceRequired)) {
+    private static <T> Boolean oneIsAmong(List<T> chosen, List<T> possible) {
+        return chosen.isEmpty() ? YES : possible.isEmpty() ? null : (Boolean) possible.stream().anyMatch(chosen::contains);
+    }
+
+    private Boolean relocationMatches(Analysis facts) {
+        Boolean residenceRequired = facts.getResidenceRequired();
+        // Not clear means that one of the two answers is "you can move there"
+        if (relocation.isEmpty() || Boolean.FALSE.equals(residenceRequired) || !facts.sidesOf(Fact.RESIDENCE).isEmpty()) {
             return true;
         }
         if (residenceRequired != null) {
@@ -107,7 +117,7 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         return relocation.contains(Relocation.OPEN_TO_RELOCATION) ? null : YES;
     }
 
-    private Boolean placeMatches(Analysis facts, WorkMode workMode) {
+    private Boolean placeMatches(Analysis facts, List<WorkMode> possibleModes) {
         boolean anywhere = facts.getCountries().contains(AllowedCountries.ANYWHERE);
         if (!countries.isEmpty()) {
             return anywhere || countries.stream().anyMatch(facts.getCountries()::contains);
@@ -120,16 +130,17 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         }
         // A remote job can be done living in that city. Another one can still be there, if the ad names only the country, or only a city
         // outside: "San Francisco or Europe" does not say where in Europe
-        return workMode == WorkMode.REMOTE ? YES : facts.citiesWithoutVisa().isEmpty() ? null : (Boolean) false;
+        return possibleModes.contains(WorkMode.REMOTE) ? YES : facts.citiesWithoutVisa().isEmpty() ? null : (Boolean) false;
     }
 
     /** All the languages of the ad are needed, but only one where the ad gives a choice. */
     private Boolean languagesMatch(Analysis facts) {
-        List<String> choice = facts.getAlternativeLanguages();
-        if (facts.getRequiredLanguages().isEmpty()) {
-            return null;
-        }
-        return facts.getRequiredLanguages().stream().allMatch(language -> languages.contains(language) || choice.contains(language))
+        List<Analysis.Languages> possible = facts.possibleLanguages();
+        return possible.isEmpty() ? null : (Boolean) possible.stream().anyMatch(all -> areEnough(all.required(), all.choice()));
+    }
+
+    private boolean areEnough(List<String> required, List<String> choice) {
+        return required.stream().allMatch(language -> languages.contains(language) || choice.contains(language))
                 && (choice.isEmpty() || choice.stream().anyMatch(languages::contains));
     }
 

@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.PostingMessage;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -26,6 +27,8 @@ public class Reading {
     private String description;
     private String contentHash;
     private String url;
+    @Enumerated(EnumType.STRING)
+    private WorkMode boardWorkMode; // null if the job board does not say it
     private Instant publishedAt;
     private boolean open;
 
@@ -67,6 +70,7 @@ public class Reading {
         description = posting.description();
         contentHash = posting.contentHash();
         url = posting.url();
+        boardWorkMode = posting.boardWorkMode();
         publishedAt = posting.publishedAt();
         open = posting.open();
     }
@@ -138,6 +142,10 @@ public class Reading {
 
     String getLocation() {
         return location;
+    }
+
+    WorkMode getBoardWorkMode() {
+        return boardWorkMode;
     }
 
     String getDescription() {

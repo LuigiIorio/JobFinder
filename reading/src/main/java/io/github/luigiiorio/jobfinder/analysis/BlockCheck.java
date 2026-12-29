@@ -51,8 +51,12 @@ public class BlockCheck {
     public record Sample(int block, String task, List<Ad> ads) {
     }
 
-    /** Only what the app gave to Claude. Not one word about the answers. */
-    public record Ad(Long id, String title, String location, String text) {
+    /**
+     * Only what the app gave to Claude. Not one word about the answers.
+     *
+     * @param workMode what the company chose on the job page, null if there is nothing
+     */
+    public record Ad(Long id, String title, String location, String workMode, String text) {
     }
 
     /**
@@ -81,7 +85,7 @@ public class BlockCheck {
                 .filter(chosen -> chosen.ad.getContentHash().equals(chosen.hash))
                 .map(chosen -> {
                     JobText text = JobText.of(chosen.ad);
-                    return new Ad(chosen.ad.getPostingId(), text.title(), text.location(), text.description());
+                    return new Ad(chosen.ad.getPostingId(), text.title(), text.location(), text.workModeInWords(), text.description());
                 }).toList();
         if (ads.isEmpty()) {
             throw new BlockRefused("Block " + block + " has no ad to check");

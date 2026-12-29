@@ -11,6 +11,7 @@ import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.Side;
 import io.github.luigiiorio.jobfinder.login.FakeProviders;
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import io.github.luigiiorio.jobfinder.company.CompanyMessage;
@@ -82,9 +83,13 @@ public class TryTheSite {
             Instant published = Instant.now().minus(Duration.ofHours(10L * i + 1));
             MadeUpAd ad = MadeUpAd.of(i + 1, title, published).of(companyId, company)
                     .withText("<h3>About the job</h3><p>A made-up ad, only to try the site.</p>").arrivesIn(site);
+            boolean contradiction = i % 12 == 1; // in all the places of the job
+            Map<Fact, List<Side>> unclear = !contradiction ? Map.of() : Map.of(Fact.WORK_MODE, List.of(new Side(List.of("HYBRID"), "Hybrid", true),
+                    new Side(List.of("REMOTE"), "This is a fully remote role, open to everyone in the EU", false)));
             site.receive(ad.read(new Facts(true, List.of(place[0]), List.of(place[1]), i % 3 == 0 ? null : i % 6, Seniority.values()[i % 3],
-                    List.of("English"), null, i % 2 == 0 ? WorkMode.HYBRID : null, i % 4 == 0 ? ContractType.PERMANENT : null,
-                    List.of("Java", "Spring", "PostgreSQL"), Map.of(Fact.LANGUAGES, new Origin(Origin.Source.INFERRED, "The ad is in English."))),
+                    List.of("English"), null, i % 2 == 0 && !contradiction ? WorkMode.HYBRID : null, i % 4 == 0 ? ContractType.PERMANENT : null,
+                    List.of("Java", "Spring", "PostgreSQL"), Map.of(Fact.LANGUAGES, new Origin(Origin.Source.INFERRED, "The ad is in English.")))
+                    .withDoubts(contradiction ? Seniority.SENIOR : null, unclear),
                     published));
         }
     }

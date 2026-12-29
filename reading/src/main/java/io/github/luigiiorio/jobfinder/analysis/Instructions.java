@@ -6,6 +6,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.springframework.core.io.ClassPathResource;
 
@@ -23,8 +27,12 @@ public final class Instructions {
     /** The rule of one fact, word for word. */
     public static String ruleOf(Fact fact) {
         String start = "- " + nameOf(fact) + ": ";
-        String rule = TEXT.lines().filter(line -> line.startsWith(start)).findFirst().orElseThrow()
-                .substring(start.length()).replace("`", "");
+        List<String> lines = TEXT.lines().toList();
+        int first = IntStream.range(0, lines.size()).filter(i -> lines.get(i).startsWith(start)).findFirst().orElseThrow();
+        // The lines under a rule are its cases
+        String rule = Stream.concat(Stream.of(lines.get(first).substring(start.length())),
+                lines.stream().skip(first + 1L).takeWhile(line -> line.startsWith("  - ")).map(line -> line.substring(4)))
+                .collect(Collectors.joining(" ")).replace("`", "");
         return Character.toUpperCase(rule.charAt(0)) + rule.substring(1);
     }
 

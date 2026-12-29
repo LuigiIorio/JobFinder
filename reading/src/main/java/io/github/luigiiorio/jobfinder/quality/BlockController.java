@@ -79,16 +79,16 @@ class BlockController {
         return blockReader.approve(number);
     }
 
-    /** The ads read with older instructions. */
+    /** The ads read with older instructions. With doubtful=true only the ones where they were wrong most often. */
     @GetMapping("/again")
-    ReadAgain.Status toReadAgain() {
-        return readAgain.status();
+    ReadAgain.Status toReadAgain(@RequestParam(defaultValue = "false") boolean doubtful) {
+        return readAgain.status(doubtful);
     }
 
     /** Spends real money, up to jobfinder.analysis.again.max-dollars. */
     @PostMapping("/again")
-    ReadAgain.Status readAgain() {
-        return readAgain.start();
+    ReadAgain.Status readAgain(@RequestParam(defaultValue = "false") boolean doubtful) {
+        return readAgain.start(doubtful);
     }
 
     /** The ads that the app stopped trying to read, with the reason. */

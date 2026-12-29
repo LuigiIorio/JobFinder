@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -329,6 +330,27 @@ class ResultsControllerTest {
                     .andExpect(status().is(error.getKey()))
                     .andExpect(content().string(stringContainsInOrder("<img src=\"/favicon.svg\"", "href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
         }
+    }
+
+    /**
+     * Light or dark: the script is in the head and does not wait, so it runs before the page is drawn. The button is hidden until
+     * the script shows it. The page is the same for everybody, because the choice stays in the browser (ThemeTest has the rest).
+     */
+    @Test
+    void everyPageHasTheButtonForLightOrDark() throws Exception {
+        MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
+        analyzed(posting);
+        String[] button = {"<script src=\"/theme.js\"></script>", "</head>", "<nav class=\"top\"",
+                "<button type=\"button\" class=\"theme\" id=\"theme\" aria-label=\"Dark theme\" aria-pressed=\"false\" hidden>", "</nav>"};
+
+        for (String page : List.of("/", "/postings/" + posting.id(), "/how-jobfinder-works", "/contact", "/feedback", "/privacy")) {
+            mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(content().string(stringContainsInOrder(button)))
+                    .andExpect(content().string(not(containsString("data-theme"))));
+        }
+        mockMvc.perform(get("/error").accept(MediaType.TEXT_HTML).requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404))
+                .andExpect(content().string(stringContainsInOrder(button)));
+        mockMvc.perform(get("/theme.js")).andExpect(status().isOk()).andExpect(header().string("Content-Type", containsString("javascript")));
+        mockMvc.perform(get("/privacy")).andExpect(content().string(stringContainsInOrder("<strong>theme</strong>", "never sent to us")));
     }
 
     @Test

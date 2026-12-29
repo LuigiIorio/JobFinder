@@ -11,6 +11,7 @@
     <span></span>
     <a th:href="@{/how-jobfinder-works}">How it works</a>
     <a th:href="@{/contact}">Contact</a>
+    <button th:replace="~{top :: theme}"></button>
 </nav>
 <header>
     <h1 th:text="${status == 404 ? 'This page does not exist' : status < 500 ? 'This page cannot be opened' : 'Something went wrong'}">This page does not exist</h1>

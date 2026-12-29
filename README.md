@@ -72,7 +72,7 @@ I split it this way so that a failure stays where it happens. If a job board, Cl
 
 ## Decisions and trade-offs
 
-**Model choice.** I ran the same ads through three Claude models, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I pay up to 81 cents a day more for the safer one.
+**Model choice.** I ran the same ads through three Claude models, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I pay about 27 cents a day more for the safer one.
 
 **What the model is allowed to do.** Claude only extracts facts. Each fact the ad states comes with the sentence it was taken from, and the app checks that the sentence really is in the ad. If a sentence that a filter depends on isn't there, the answer is rejected and the ad is read again, up to three times in all. Estimates, like the level, are labelled as estimates. I also keep checking the answers. In the last check, 93 ads out of 100 had no clear mistake in any fact, and level, years and contract had none at all. Matching jobs against your filters is ordinary Java with tests.
 

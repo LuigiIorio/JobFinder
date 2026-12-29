@@ -78,7 +78,7 @@ A job that says something else (hybrid, when I ask for remote) is not among them
   Why: a company that wants another language usually writes it. Of the 97 ads of the trial 71 say nothing about languages, and none of them asks for another one anywhere.
   Accepted downside: an ad in English that forgets to say that it wants German passes for who speaks only English.
 - An ad that asks for German and English is hidden to who speaks only English: all the languages are needed.
-- An ad that accepts one or the other ("English or German") is shown to who speaks one of them.
+- An ad that accepts one or the other ("English or German", "Ukrainian/Russian") is shown to who speaks one of them. In "German/English, both fluent" all of them are needed.
   The choice is read in the sentence copied from the ad, when it names the languages in English. Otherwise all of them are needed.
 - In sight there are only English, German, French, Spanish, Italian and Dutch. The others are in the menu "More languages", with a search.
   A chosen language is always in sight.

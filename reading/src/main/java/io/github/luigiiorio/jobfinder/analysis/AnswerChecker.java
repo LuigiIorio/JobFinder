@@ -30,7 +30,7 @@ final class AnswerChecker {
     }
 
     static Facts check(PostingAnswer answer, JobText text) {
-        return LocationField.correct(new AnswerChecker(text).toFacts(answer), text);
+        return Corrections.correct(new AnswerChecker(text).toFacts(answer), text);
     }
 
     private Facts toFacts(PostingAnswer answer) {

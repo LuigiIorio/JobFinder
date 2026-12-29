@@ -3,13 +3,13 @@
 #   read-old-ads.ps1 -Start             reads the next block, or goes on with the one that stopped. IT SPENDS REAL MONEY
 #   read-old-ads.ps1 -Again             reads again the ads read with older instructions. IT SPENDS REAL MONEY
 #   read-old-ads.ps1 -Failed            gives one more try to the ads that failed. IT SPENDS REAL MONEY
-#   read-old-ads.ps1 -Places            shows the ads whose place would be corrected. It changes nothing
-#   read-old-ads.ps1 -CorrectPlaces     corrects them, also on the site. It is free
+#   read-old-ads.ps1 -Corrections       shows the ads with a mistake that the app can correct on its own. It changes nothing
+#   read-old-ads.ps1 -Correct           corrects them, also on the site. It is free
 #   read-old-ads.ps1 -Prepare 1         writes the ads of block 1 (50 at most) in the folder blocks, without the answers of the app
 #   read-old-ads.ps1 -Compare 1         compares the answers of the other model, and writes only the differences
 #   read-old-ads.ps1 -Approve 1         block 1 went well: the next one can start
 # -Yes: do not ask before spending. It works on the live site. With -Local it works on the reading on my PC.
-param([switch]$Start, [switch]$Again, [switch]$Failed, [switch]$Places, [switch]$CorrectPlaces, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
+param([switch]$Start, [switch]$Again, [switch]$Failed, [switch]$Corrections, [switch]$Correct, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
       [string]$LocalAddress = 'http://localhost:8083')
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding($false)
@@ -103,12 +103,12 @@ if ($Start) {
     $ads | ForEach-Object { Write-Host "  $($_.postingId)  $($_.company), $($_.title): $($_.error)" }
     if (-not $ads.Count -or -not (Confirm-Spending)) { return }
     Show-Again (Invoke-App POST '/analysis/blocks/failed' '')
-} elseif ($Places -or $CorrectPlaces) {
-    $changes = @(Invoke-App $(if ($CorrectPlaces) { 'POST' } else { 'GET' }) '/analysis/blocks/places' '' | ForEach-Object { $_ })
-    Write-Host "$($changes.Count) ads $(if ($CorrectPlaces) { 'corrected' } else { 'would change. Nothing was changed' })"
+} elseif ($Corrections -or $Correct) {
+    $changes = @(Invoke-App $(if ($Correct) { 'POST' } else { 'GET' }) '/analysis/blocks/corrections' '' | ForEach-Object { $_ })
+    Write-Host "$($changes.Count) ads $(if ($Correct) { 'corrected' } else { 'would change. Nothing was changed' })"
     foreach ($change in $changes) {
         Write-Host "  $($change.postingId)  $($change.company), $($change.title) [$($change.location)]"
-        Write-Host "      $($change.countries -join ',') / $($change.cities -join ',')  ->  $($change.newCountries -join ',') / $($change.newCities -join ',')"
+        $change.changes | ForEach-Object { Write-Host "      $_" }
     }
 } elseif ($Prepare) {
     $sample = Invoke-App POST "/analysis/blocks/$Prepare/sample" ''

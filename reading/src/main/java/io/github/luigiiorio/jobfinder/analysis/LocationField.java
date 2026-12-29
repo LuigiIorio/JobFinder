@@ -2,113 +2,100 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 
 /**
- * Compares the place Claude found with the location field of the ad. When the two texts of an ad do not agree Claude trusts the
- * more precise one, and so it can lose a city that is only in the field, or let a sentence about the whole company win over
- * "Remote (Germany)". Only the clear cases are corrected: when in doubt the answer of Claude stays.
+ * Puts the place Claude found and the location field of the ad together. When the two do not agree, both are kept: the company wrote
+ * both, and a place that is missing hides the job from who looks for it there. Only "Remote (Germany)" takes something away.
  */
 final class LocationField {
-
-    /** The longest sentence the site shows as the reason of a fact. */
-    private static final int LONGEST_EVIDENCE = 200;
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
     private static final Pattern PLACES = Pattern.compile("[;|/\\n]|\\bor\\b", FLAGS);
     private static final Pattern REMOTE = Pattern.compile("\\bremote\\b", FLAGS);
-    private static final Pattern NOT_A_NAME = Pattern.compile("\\([^)]*\\)|\\b(office|hq|hub|hybrid|on-?site)\\b", FLAGS);
-    /** The text itself says where the job is: "Location: Vienna (remote within Austria)". */
-    private static final Pattern LOCATION_LINE = Pattern.compile("^\\W*(?:(?:job|work|office)\\s+)?locations?\\s*:\\s*(\\S.*)$", FLAGS | Pattern.MULTILINE);
     /** With one of these the place is wider than a country. */
     private static final Pattern WIDE = Pattern.compile(
             "\\b(europe|european|eu|eea|emea|dach|nordics|benelux|cet|world|worldwide|global|globally|anywhere|international|countries)\\b", FLAGS);
 
-    /** Other names of the cities the user can choose. */
+    /** Other names of the countries, and of the cities the user can choose. The last one is a town, not Bergen. */
     private static final Map<String, String> OTHER_NAMES = Map.ofEntries(
             Map.entry("münchen", "Munich"), Map.entry("köln", "Cologne"), Map.entry("nürnberg", "Nuremberg"), Map.entry("hannover", "Hanover"),
             Map.entry("wien", "Vienna"), Map.entry("milano", "Milan"), Map.entry("roma", "Rome"), Map.entry("torino", "Turin"),
             Map.entry("lisboa", "Lisbon"), Map.entry("sevilla", "Seville"), Map.entry("praha", "Prague"), Map.entry("warszawa", "Warsaw"),
             Map.entry("cracow", "Krakow"), Map.entry("den haag", "The Hague"), Map.entry("göteborg", "Gothenburg"),
-            Map.entry("københavn", "Copenhagen"), Map.entry("genève", "Geneva"), Map.entry("gent", "Ghent"), Map.entry("cluj", "Cluj-Napoca"));
+            Map.entry("københavn", "Copenhagen"), Map.entry("genève", "Geneva"), Map.entry("gent", "Ghent"), Map.entry("cluj", "Cluj-Napoca"),
+            Map.entry("bruxelles", "Brussels"), Map.entry("brussel", "Brussels"), Map.entry("antwerpen", "Antwerp"), Map.entry("genf", "Geneva"),
+            Map.entry("napoli", "Naples"), Map.entry("mailand", "Milan"), Map.entry("bucurești", "Bucharest"), Map.entry("frankfurt am main", "Frankfurt"),
+            Map.entry("czech republic", "Czechia"), Map.entry("slovak republic", "Slovakia"), Map.entry("deutschland", "Germany"),
+            Map.entry("österreich", "Austria"), Map.entry("schweiz", "Switzerland"), Map.entry("españa", "Spain"), Map.entry("polska", "Poland"),
+            Map.entry("bergen op zoom", "Zoom"));
 
     private LocationField() {
     }
 
-    /** @return the same facts, if the location field has nothing to correct */
+    /**
+     * The sentence of Claude stays as the reason of the place, also when the field adds something. So a second run finds what the first
+     * one found, and changes nothing.
+     *
+     * @return the same facts, if the location field has nothing to correct
+     */
     static Facts correct(Facts facts, JobText text) {
         if (facts.countries().isEmpty()) {
             return facts; // the place is unknown, and a field that is not clear for Claude is not clear for us
         }
-        String location = text.location();
+        String location = inEnglish(text.location());
         List<String> countries = new ArrayList<>(facts.countries());
         List<String> cities = new ArrayList<>(facts.cities());
-        if (!saysWhere(text.description(), cities)) {
-            addMissingCities(location, countries, cities);
-        }
-        if (isOnlyFor(location, facts)) {
+        PLACES.splitAsStream(location).forEach(place -> add(place, countries, cities));
+        if (isOnlyFor(location, countries, facts.origins().get(Fact.PLACE))) {
             countries.remove(AllowedCountries.ANYWHERE);
         }
         if (countries.equals(facts.countries()) && cities.equals(facts.cities())) {
             return facts;
         }
-        Map<Fact, Origin> origins = new EnumMap<>(Fact.class);
-        origins.putAll(facts.origins());
-        if (location.strip().length() <= LONGEST_EVIDENCE) {
-            origins.put(Fact.PLACE, new Origin(Origin.Source.STATED, location.strip()));
-        }
-        return new Facts(facts.softwareDeveloper(), List.copyOf(countries), List.copyOf(cities), facts.minYears(), facts.seniority(),
-                facts.requiredLanguages(), facts.residenceRequired(), facts.workMode(), facts.contractType(), facts.techStack(),
-                facts.programmingLanguages(), origins);
+        return facts.withPlace(countries, cities);
     }
 
-    /**
-     * Has the text a line "Location: ..." with a city of Claude? Then the text is clear, and the field is often about all the jobs of
-     * the company (SumUp and pplwise, 29 December 2026).
-     */
-    private static boolean saysWhere(String description, List<String> cities) {
-        return LOCATION_LINE.matcher(description).results().anyMatch(line -> cities.stream().anyMatch(city -> names(line.group(1), city)));
-    }
-
-    /**
-     * Only if Claude has at least one city of the field: otherwise the text is about another place, and there Claude is right to
-     * trust it.
-     */
-    private static void addMissingCities(String location, List<String> countries, List<String> cities) {
-        List<String> inTheField = PLACES.splitAsStream(location).map(LocationField::city).flatMap(Optional::stream).distinct().toList();
-        if (inTheField.stream().noneMatch(city -> has(cities, city))) {
+    /** One place of the field: its cities with their country, or only a country. */
+    private static void add(String place, List<String> countries, List<String> cities) {
+        if (LocationFilter.namesOutsidePlace(place)) {
             return;
         }
-        for (String city : inTheField) {
-            if (!has(cities, city)) {
-                cities.add(city);
-                String country = Cities.countryOf(city);
-                if (!countries.contains(country)) {
-                    countries.add(country);
-                }
-            }
-        }
+        // In "Madrid (remote)" one works from home, in Spain
+        List<String> named = citiesIn(place).stream().filter(city -> !isAnotherOne(city, place, countries, cities)).toList();
+        named.stream().filter(city -> !REMOTE.matcher(place).find() && !has(cities, city)).forEach(cities::add);
+        Stream<String> ofTheCities = named.stream().map(Cities::countryOf);
+        Stream<String> byName = AllowedCountries.CODES.stream().filter(country -> names(place, AllowedCountries.nameOf(country))).sorted();
+        Stream.concat(ofTheCities, byName).distinct().filter(country -> !countries.contains(country)).forEach(countries::add);
     }
 
-    /** The city of one place of the field, with its English name. Empty if we do not know it, or if one can only work from home there. */
-    private static Optional<String> city(String place) {
-        if (REMOTE.matcher(place).find() || LocationFilter.namesOutsidePlace(place)) {
-            return Optional.empty();
-        }
-        String first = nameOf(NOT_A_NAME.matcher(place).replaceAll(" ").split(",")[0]);
+    /**
+     * "CA - Valencia" is in California. For Claude, who read the whole ad, the job is in the United States, or this city is in another
+     * country: then the name alone does not take the job to Spain.
+     */
+    private static boolean isAnotherOne(String city, String place, List<String> countries, List<String> cities) {
+        String country = Cities.countryOf(city);
+        List<String> known = countries.stream().filter(code -> !code.equals(AllowedCountries.ANYWHERE)).toList();
+        return !known.isEmpty() && !known.contains(country) && !names(place, AllowedCountries.nameOf(country))
+                && (has(cities, city) || known.contains("US"));
+    }
+
+    /** The cities the user can choose, wherever they are: "Berlin, Munich", "Germany - Berlin", "Headquarters (Eindhoven, Netherlands)". */
+    private static List<String> citiesIn(String place) {
+        String plain = Cities.plain(place);
         return Cities.all().entrySet().stream()
-                .filter(country -> !AllowedCountries.nameOf(country.getKey()).equalsIgnoreCase(first)) // Luxembourg is also the country
                 .filter(country -> isIn(country.getKey(), place))
-                .flatMap(country -> country.getValue().stream()).filter(known -> Cities.same(known, first)).findFirst();
+                .flatMap(country -> country.getValue().stream()
+                        .filter(city -> !AllowedCountries.nameOf(country.getKey()).equals(city) || place.strip().toLowerCase(Locale.ROOT).startsWith("luxembourg,")))
+                .filter(city -> names(plain, Cities.plain(city))).toList();
     }
 
     /** "Valencia, Venezuela" is not in Spain: after the comma there can only be a region we do not know, or the right country. */
@@ -121,10 +108,9 @@ final class LocationField {
      * "Remote (Germany)": one works from home, but only there. If the sentence of Claude does not speak of Europe or of the world,
      * "choose where you live" is not enough to say that it can be done from anywhere.
      */
-    private static boolean isOnlyFor(String location, Facts facts) {
-        Origin origin = facts.origins().get(Fact.PLACE);
-        List<String> countries = facts.countries().stream().filter(country -> !country.equals(AllowedCountries.ANYWHERE)).toList();
-        return countries.size() < facts.countries().size() && !countries.isEmpty()
+    private static boolean isOnlyFor(String location, List<String> all, Origin origin) {
+        List<String> countries = all.stream().filter(country -> !country.equals(AllowedCountries.ANYWHERE)).toList();
+        return countries.size() < all.size() && !countries.isEmpty()
                 && origin != null && !WIDE.matcher(origin.evidence()).find() && !WIDE.matcher(location).find()
                 && Arrays.stream(PLACES.split(location)).allMatch(place -> REMOTE.matcher(place).find()
                         && countries.stream().anyMatch(country -> names(place, AllowedCountries.nameOf(country))));
@@ -135,11 +121,15 @@ final class LocationField {
     }
 
     private static boolean has(List<String> cities, String city) {
-        return cities.stream().anyMatch(known -> Cities.same(nameOf(known), city));
+        return cities.stream().anyMatch(known -> Cities.same(inEnglish(known), city));
     }
 
-    private static String nameOf(String city) {
-        String name = city.strip();
-        return OTHER_NAMES.getOrDefault(name.toLowerCase(Locale.ROOT), name);
+    private static String inEnglish(String place) {
+        String english = place.strip();
+        for (Map.Entry<String, String> name : OTHER_NAMES.entrySet()) {
+            // Not inside a longer name: "Cluj-Napoca" is already the right one
+            english = Pattern.compile("(?<![\\w-])" + Pattern.quote(name.getKey()) + "(?![\\w-])", FLAGS).matcher(english).replaceAll(name.getValue());
+        }
+        return english;
     }
 }

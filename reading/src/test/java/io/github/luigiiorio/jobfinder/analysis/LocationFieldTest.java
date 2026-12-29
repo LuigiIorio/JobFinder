@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 
+import io.github.luigiiorio.jobfinder.filter.Cities;
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -19,7 +21,7 @@ class LocationFieldTest {
 
         assertThat(facts.countries()).containsExactly("DE", "GB", "RO", "IE");
         assertThat(facts.cities()).containsExactly("Berlin", "London", "Iasi", "Dublin");
-        assertThat(facts.origins().get(Fact.PLACE).evidence()).isEqualTo("Berlin Office; Iasi Office; London Office; Dublin");
+        assertThat(facts.origins().get(Fact.PLACE).evidence()).isEqualTo("our Berlin HQ, the London office, or the Iasi hub");
     }
 
     /** Axelera, 28 December 2026: remote in many countries, and offices that the text does not name. */
@@ -29,7 +31,7 @@ class LocationFieldTest {
                 "Work fully remotely from any European country", List.of("EU", "IT"), List.of("Milan"));
 
         assertThat(facts.cities()).containsExactly("Milan", "Paris", "Athens", "Munich");
-        assertThat(facts.countries()).containsExactly("EU", "IT", "FR", "GR", "DE");
+        assertThat(facts.countries()).containsExactly("EU", "IT", "LU", "ES", "FR", "GR", "DE");
     }
 
     /** Constructor, 28 December 2026: the sentence is about the whole company. */
@@ -38,7 +40,6 @@ class LocationFieldTest {
         Facts facts = correct("Remote (Germany)", "Fully remote team - choose where you live", List.of("DE", "EU"), List.of());
 
         assertThat(facts.countries()).containsExactly("DE");
-        assertThat(facts.origins().get(Fact.PLACE)).isEqualTo(new Origin(Origin.Source.STATED, "Remote (Germany)"));
     }
 
     @ParameterizedTest
@@ -47,7 +48,7 @@ class LocationFieldTest {
             "Remote - Europe  | choose where you live",
             "Berlin           | choose where you live",
             "Remote; Germany  | choose where you live",
-            "Remote (Spain)   | choose where you live"})
+            "Remote (DE)      | choose where you live"})
     void whenInDoubtAnywhereStays(String location, String evidence) {
         assertThat(correct(location, evidence, List.of("DE", "EU"), List.of()).countries()).containsExactly("DE", "EU");
     }
@@ -58,8 +59,8 @@ class LocationFieldTest {
             "Berlin; Valencia, Venezuela",
             "Berlin; London",
             "Berlin; a town nobody knows",
-            "Berlin; Paris - Remote",
-            "München; Paris (remote)",
+            "München; Dortmund (remote)",
+            "Deutschland",
             "Berlin, Germany"})
     void whatIsNotSurelyAnOfficeIsNotAdded(String location) {
         Facts facts = facts("Berlin and Munich", List.of("DE"), List.of("Berlin", "Munich"));
@@ -67,30 +68,92 @@ class LocationFieldTest {
         assertThat(LocationField.correct(facts, text(location))).isSameAs(facts);
     }
 
-    @Test
-    void ifTheTextIsAboutAnotherPlaceTheTextWins() {
-        Facts facts = facts("The office is in Hamburg", List.of("DE"), List.of("Hamburg"));
-
-        assertThat(LocationField.correct(facts, text("Berlin; Paris"))).isSameAs(facts);
-    }
-
-    /** pplwise and SumUp, 29 December 2026: the field has the offices of the company, the text the one of this job. */
+    /** Doctolib and Blockchain.com, 29 December 2026: the page of the company says Paris, the text a town next to it, or London. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "Munich; Vienna  | Vienna  | AT | 📍 Location: Vienna preferred (remote within Austria)",
-            "Berlin; Sofia   | Berlin  | DE | Location: Berlin, Germany",
-            "Berlin; Sofia   | Berlin  | DE | Job location:Berlin"})
-    void ifTheTextSaysTheLocationTheTextWins(String location, String city, String country, String line) {
-        Facts facts = facts(city, List.of(country), List.of(city));
+            "Paris, France  | FR | Levallois | FR    | Levallois,Paris",
+            "Paris          | GB | London    | GB,FR | London,Paris",
+            "Munich; Vienna | AT | Vienna    | AT,DE | Vienna,Munich",
+            "Germany        | AT | Vienna    | AT,DE | Vienna"})
+    void ifTheTextIsAboutAnotherPlaceBothAreKept(String location, String country, String city, String countries, String cities) {
+        Facts facts = correct(location, "Location: " + city, List.of(country), List.of(city));
 
-        assertThat(LocationField.correct(facts, new JobText("Developer", location, "We build payments.\n" + line + "\nJava"))).isSameAs(facts);
+        assertThat(facts.countries()).containsExactly(countries.split(","));
+        assertThat(facts.cities()).containsExactly(cities.split(","));
+    }
+
+    /** The ways of writing a place found in the ads. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Berlin, Munich, Hamburg              | Berlin,Hamburg,Munich",
+            "Germany - Berlin                     | Berlin",
+            "Hybrid - Köln, NRW                   | Cologne",
+            "Headquarters (Eindhoven, Netherlands) | Eindhoven",
+            "Switzerland (Lausanne)               | Lausanne",
+            "Kraków Office                        | Krakow",
+            "Luxembourg                           | ''",
+            "Luxembourg, Luxembourg               | Luxembourg",
+            "Bergen op Zoom, Netherlands          | ''",
+            "Bergen op Zoom                       | ''",
+            "Bruxelles                            | Brussels"})
+    void theCitiesAreFoundWhereverTheyAre(String location, String cities) {
+        assertThat(correct(location, "anywhere in Europe", List.of("EU"), List.of()).cities())
+                .containsExactlyInAnyOrder(cities.isEmpty() ? new String[0] : cities.split(","));
+    }
+
+    /** Real fields of 29 December 2026: they are in California. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "CA - Valencia                          | US | Valencia",
+            "Valencia: McBean Pkwy / Town Center Dr | US | Santa Clarita",
+            "Valencia                               | VE | Valencia"})
+    void aCityWithTheSameNameInAnotherCountryAddsNothing(String location, String country, String city) {
+        Facts facts = facts("The office is in " + city, List.of(country), List.of(city));
+
+        assertThat(LocationField.correct(facts, text(location))).isSameAs(facts);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Frankfurt, Germany    | DE | Frankfurt am Main",
+            "Brussels              | BE | Bruxelles",
+            "Prague, Czech Republic | CZ | Prague"})
+    void theSameCityWithAnotherNameIsNotAddedTwice(String location, String country, String city) {
+        Facts facts = facts("The office is in " + city, List.of(country), List.of(city));
+
+        assertThat(LocationField.correct(facts, text(location))).isSameAs(facts);
     }
 
     @Test
-    void aLocationLineAboutAnotherPlaceDoesNotCount() {
-        Facts facts = facts("our Berlin HQ", List.of("DE"), List.of("Berlin"));
+    void noneOfTheCitiesOfTheFilterIsAddedTwice() {
+        Cities.all().forEach((country, cities) -> cities.forEach(city -> {
+            Facts facts = facts("The office is in " + city, List.of(country), List.of(city));
+            for (String location : List.of(city, city + ", " + AllowedCountries.nameOf(country), AllowedCountries.nameOf(country) + " - " + city)) {
+                assertThat(LocationField.correct(facts, text(location))).as(location).isSameAs(facts);
+            }
+        }));
+    }
 
-        assertThat(LocationField.correct(facts, new JobText("Developer", "Berlin; Dublin", "Location: Europe")).cities()).containsExactly("Berlin", "Dublin");
+    @Test
+    void aCountryCanHaveAnotherName() {
+        assertThat(correct("Remote, Czech Republic", "Vienna", List.of("AT"), List.of("Vienna")).countries()).containsExactly("AT", "CZ");
+    }
+
+    /** The command can run again on the ads that are already correct. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Remote (Germany)               | Work from anywhere in Europe | EU",
+            "Remote - Spain                 | choose where you live        | EU",
+            "Remote, Germany; Remote, Poland | Work from anywhere in Europe | EU",
+            "Remote (Germany)               | choose where you live        | DE,EU",
+            "Berlin; Paris                  | our London office            | GB",
+            "San Francisco; Dublin; Berlin, Germany | our office           | US",
+            "Madrid (remote); Milan         | our offices                  | IT"})
+    void aSecondTimeNothingChanges(String location, String evidence, String countries) {
+        Facts once = correct(location, evidence, List.of(countries.split(",")), List.of());
+
+        assertThat(LocationField.correct(once, text(location))).isSameAs(once);
+        assertThat(once.countries().contains("EU")).isEqualTo(evidence.contains("Europe"));
     }
 
     @Test

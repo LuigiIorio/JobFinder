@@ -40,7 +40,8 @@ public final class Cities {
         return plain(city).equals(plain(other));
     }
 
-    private static String plain(String city) {
+    /** Small letters without accents: "Kraków" is "krakow". */
+    public static String plain(String city) {
         return Normalizer.normalize(city, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
                 .replace('ł', 'l').replace('Ł', 'L').replace('ø', 'o').strip().toLowerCase(Locale.ROOT);
     }

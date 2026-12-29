@@ -108,7 +108,7 @@ class AnswerCheckerTest {
         Place anywhere = new Place(AnswerSource.INFERRED, "Remote in Europe.", List.of("eu"), List.of());
 
         assertThat(AnswerChecker.check(TestAnswers.withPlace(anywhere), TestAnswers.TEXT).countries())
-                .containsExactly("EU");
+                .containsExactly("EU", "DE");
     }
 
     /** 10 ads were lost on 28 December 2026, because Claude also gave the code of Kosovo. */

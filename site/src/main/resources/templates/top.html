@@ -3,7 +3,7 @@
 <body>
 <!-- The line at the top of every page. current: the path of the page that is open, null if it has no link here -->
 <nav class="top" aria-label="Pages" th:fragment="links(current)">
-    <a class="logo" th:href="@{/}" th:attr="aria-current=${current == '/' ? 'page' : null}">JobFinder</a>
+    <a class="logo" th:href="@{/}" th:attr="aria-current=${current == '/' ? 'page' : null}"><img th:src="@{/favicon.svg}" alt="" width="24" height="24">JobFinder</a>
     <a class="badge" th:if="${beta}" th:href="@{/how-jobfinder-works}" title="JobFinder is new">Beta</a>
     <span></span>
     <a th:if="${visitor.loggedIn}" th:href="@{/my-jobs}" th:attr="aria-current=${current == '/my-jobs' ? 'page' : null}">My jobs</a>

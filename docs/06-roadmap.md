@@ -57,6 +57,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - Five filters with one rule: place, level, languages, work mode, relocation. One line says how many jobs do not say what was asked ([logic](02-requirements.md#filter-logic)).
 - Login with Google and GitHub, tried by me with both. Three states for each ad: available, Applied, Hidden ([rules](02-requirements.md#login-r17)).
 - A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages for Google. The pictures and the video for the LinkedIn post are ready, not published.
+- The logo is a white "j" with a green dot on blue: at the top of every page, on the tab of the browser, in the picture for shared links and in the README.
 - "How JobFinder works", "Contact" and "Privacy" pages, light and dark. Made for the computer: on the phone it must only not break.
 - A public page with the [REST API](https://jobfinderfordevs.com/swagger-ui.html).
 - The site is fast also for the first visitor after an update: it opens its own pages before it gets visitors.

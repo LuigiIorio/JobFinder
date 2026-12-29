@@ -53,7 +53,7 @@ body {
 .top a { padding: .8rem 0 .65rem; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 500; text-decoration: none; }
 .top a:hover { color: var(--text); }
 .top a[aria-current] { border-color: var(--link); color: var(--text); }
-.top .logo { border: 0; color: var(--text); font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; }
+.top .logo { display: flex; align-items: center; gap: .5rem; border: 0; color: var(--text); font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; }
 .top .badge { margin-left: -1rem; padding: .05rem .5rem; border: 1px solid currentColor; border-radius: 999px; color: var(--warn); font-size: .75rem; font-weight: 600; }
 .top span { flex: 1; }
 body > header { padding: .75rem max(1rem, calc((100% - var(--width)) / 2 + 1rem)) 1.5rem; background: var(--card); border-bottom: 1px solid var(--line); }

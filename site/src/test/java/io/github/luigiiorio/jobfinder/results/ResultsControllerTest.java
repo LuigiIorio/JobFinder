@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.results;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -221,7 +222,7 @@ class ResultsControllerTest {
                             "Level", "Mid", "Years", "2+ years", "<q>2+ years</q>",
                             "Not stated: ", "programming language, languages, work mode, relocation, contract", "A7", "<p>Good <b>job</b></p>")))
                     .andExpect(content().string(not(containsString("alert(1)"))))
-                    .andExpect(content().string(not(containsString("<img"))));
+                    .andExpect(content().string(not(matchesPattern("(?s).*<img(?! src=\"/favicon\\.svg\").*")))); // only the logo
         }
         mockMvc.perform(get("/postings/" + posting.id())).andExpect(content().string(containsString("noindex")));
         mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.id() + "\"")));
@@ -271,14 +272,14 @@ class ResultsControllerTest {
         for (var error : Map.of(404, "This page does not exist", 400, "This page cannot be opened", 500, "Something went wrong").entrySet()) {
             mockMvc.perform(get("/error").accept(MediaType.TEXT_HTML).requestAttr(RequestDispatcher.ERROR_STATUS_CODE, error.getKey()))
                     .andExpect(status().is(error.getKey()))
-                    .andExpect(content().string(stringContainsInOrder("href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
+                    .andExpect(content().string(stringContainsInOrder("<img src=\"/favicon.svg\"", "href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
         }
     }
 
     @Test
     void aSharedLinkHasATitleADescriptionAndAPicture() throws Exception {
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<title>JobFinder - Developer jobs in Europe</title>",
-                "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon")));
+                "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon", "<img src=\"/favicon.svg\"")));
         for (String file : List.of("/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/preview.png")) {
             mockMvc.perform(get(file)).andExpect(status().isOk());
         }

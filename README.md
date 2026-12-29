@@ -1,3 +1,5 @@
+<img src="site/src/main/resources/static/favicon.svg" alt="" width="72" height="72">
+
 # JobFinder
 
 [![CI](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml)

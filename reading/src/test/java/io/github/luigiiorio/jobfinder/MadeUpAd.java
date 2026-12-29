@@ -12,7 +12,11 @@ public final class MadeUpAd {
 
     /** An open ad of N26 in Berlin. The hash says which version of the text this is. */
     public static PostingMessage of(long id, String title, String html, Instant publishedAt) {
-        return new PostingMessage(id, 1L, "N26", title, "Berlin, Germany", html, Integer.toHexString((title + html).hashCode()),
+        return of(id, title, "Berlin, Germany", html, publishedAt);
+    }
+
+    public static PostingMessage of(long id, String title, String location, String html, Instant publishedAt) {
+        return new PostingMessage(id, 1L, "N26", title, location, html, Integer.toHexString((title + html).hashCode()),
                 "https://example.com/" + id, null, publishedAt, publishedAt, publishedAt, null);
     }
 

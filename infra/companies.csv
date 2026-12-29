@@ -263,6 +263,7 @@ GREENHOUSE,arsys,keep,arsys,
 GREENHOUSE,mirakllabs,keep,Mirakl,
 GREENHOUSE,spacexglobal,keep,SpaceX,
 LEVER,swingdev,keep,SwingDev,
+LEVER,veeva,keep,Veeva,its page writes the name in small letters
 ASHBY,lilt-production,keep,LILT,
 ASHBY,maintainx,keep,MaintainX,
 ASHBY,hawkeyeinnovations,keep,Hawk-Eye Innovations,
@@ -274,6 +275,9 @@ GREENHOUSE,ionos2,keep,IONOS,page in English
 GREENHOUSE,xebiadach,keep,Xebia,second page
 ASHBY,lilt-corporate,keep,LILT,second page
 GREENHOUSE,prolificacademicltd,leave_out,,freelance work as AI trainer
+GREENHOUSE,careersday,leave_out,,sign-in pages for the events of Cloudflare
+GREENHOUSE,hrtechx,leave_out,,hundreds of ads for event volunteers
+GREENHOUSE,private_board,leave_out,,a page that does not name the company
 ASHBY,bjakcareer,leave_out,,the same jobs repeated in every country
 GREENHOUSE,freenow,add,FreeNow,my exception: it stays also without ads
 TEAMTAILOR,agitosverige.teamtailor.com,leave_out,,it lends or recruits people for other companies

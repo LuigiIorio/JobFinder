@@ -227,7 +227,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Its terms are for its customers. Neither of them talks about a site that shows the whole ad. The choice to include these companies is ours.
   If Teamtailor or a company asks to stop, it stops: `jobfinder.sync.without=TEAMTAILOR` in the settings of the collection closes all its ads at the next start, and without it they come back.
   One company alone is a migration that switches it off.
-- `robots.txt` is read at every sync, for each site. A site that forbids its jobs is not read: it counts as a failure, and after 7 days the company is switched off.
+- `robots.txt` is read at every sync, for each site. A site that forbids its jobs is not read, and the ones that we have are closed.
   About 180 sites forbid it, and are not in the list. SmartRecruiters stays out for the same reason.
   A page that asks the search engines to leave it out (`noindex`) is not read either.
 - Few requests: one for each page, so the 4 a second are counted on the pages and not on the companies. To open few of them the title is judged first in the address: "senior-java-developer" is opened, "chef-de-partie" is not.
@@ -239,10 +239,11 @@ The smallest version that works end to end: it collects real postings, analyzes 
   The weekly search looks at the ones in the public lists. The search in the DNS is not part of it: it is done again by hand.
 
 ## Personio: decisions (29 December 2026)
-- Many small and medium companies in Germany, Austria and Spain use it. It has one file for each company (`/xml`), made for other sites to show the jobs, with the whole text.
+- Many small and medium companies in Germany, Austria and Spain use it. It has one file for each company (`/xml`), made for other sites to show the jobs.
   So it needs its own connection: of 11 companies checked, only 4 describe the jobs on the pages in the way that the reader of job pages needs.
-- An ad written only in English has an empty text in that file: a second file, in English, has it. It is downloaded only if a developer job needs it.
-- Every company chooses if programs can read its jobs: `robots.txt` is read before the file, at every sync, and who says no is left alone.
+- That file is not the whole ad: the text about the company, that often says how many days are in the office, and the salary are only on the page of the job.
+  So the list of the jobs comes from the file, and the text comes from the page, that is opened only for the jobs of a developer.
+- Every company chooses if programs can read its jobs: `robots.txt` is read before the file, at every sync. Who says no is left alone, and the jobs that we have are closed.
 - The place is the name of the office, in the words of the company ("Headquarter", "Remote Germany"). When it does not say a city, the city comes from the text, as for the others.
 - Which companies: the same rule as the others. The addresses come from the two lists and from Common Crawl. Left out: test pages and recruiting agencies.
   The file does not say the country of an office, so a few companies have ads only outside our countries: their ads do not pass the place filter.

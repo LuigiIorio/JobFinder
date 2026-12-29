@@ -4,15 +4,15 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.parser.Parser;
 import org.springframework.stereotype.Component;
@@ -20,18 +20,25 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.HtmlUtils;
 
-/** Every company has a public file with all its jobs and their whole text: https://developer.personio.de/docs/retrieving-open-job-positions */
+/**
+ * Every company has a public file with all its jobs: https://developer.personio.de/docs/retrieving-open-job-positions
+ * It does not have the whole ad: the text about the company, that often says how many days are in the office, and the salary are only
+ * on the page of the job. So the list comes from the file, and the text of the jobs for a developer from their pages.
+ */
 @Component
 public class PersonioClient implements JobBoard {
 
     private final RestClient restClient;
+    private final Turns turns;
 
     public PersonioClient() {
-        this(JobBoardHttp.clientBuilder());
+        // Two requests for each company, and one for each job of a developer: the pause has to be between these
+        this(JobBoardHttp.clientBuilder(), Duration.ofMillis(250));
     }
 
-    PersonioClient(RestClient.Builder builder) {
+    PersonioClient(RestClient.Builder builder, Duration pause) {
         this.restClient = builder.build();
+        this.turns = new Turns(pause);
     }
 
     @Override
@@ -41,43 +48,67 @@ public class PersonioClient implements JobBoard {
 
     @Override
     public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
-        // Every company chooses if programs can read its page: some of them say no
-        if (!robots(board).allows("/xml")) {
-            throw new IllegalStateException("The robots.txt of " + board + " on Personio does not let us read its jobs");
+        // Every company chooses if programs can read its page. A clear no: an empty list closes the jobs that we have
+        RobotsTxt robots = robots(board);
+        if (!robots.allows("/xml") || !robots.allows("/job/1")) {
+            return List.of();
         }
-        List<Element> jobs = jobs("https://{board}.jobs.personio.de/xml", board);
-        // An ad written only in English has an empty text here: the file in English has it
-        Map<String, Element> inEnglish = new HashMap<>();
-        if (jobs.stream().anyMatch(job -> fullText(job) == null && textNeeded.test(text(job, "name")))) {
-            jobs("https://{board}.jobs.personio.de/xml?language=en", board).forEach(job -> inEnglish.put(text(job, "id"), job));
+        List<FetchedPosting> postings = new ArrayList<>();
+        int opened = 0;
+        int withoutText = 0;
+        for (Element job : jobs(board)) {
+            FetchedPosting posting = toFetchedPosting(board, job);
+            if (posting.externalId() == null || !textNeeded.test(posting.title())) {
+                postings.add(posting);
+                continue;
+            }
+            String text;
+            try {
+                text = fullText(Jsoup.parse(get("https://{board}.jobs.personio.de/job/{id}", board, posting.externalId())));
+            } catch (HttpClientErrorException.NotFound | HttpClientErrorException.Gone e) {
+                continue; // closed a moment ago
+            }
+            opened++;
+            if (text == null) {
+                withoutText++;
+            }
+            // Without a title the sync does not save it, but it does not close the one that we have either
+            postings.add(new FetchedPosting(posting.externalId(), text == null ? null : posting.title(), posting.location(), null, text,
+                    posting.url(), posting.publishedAt(), null));
         }
-        return jobs.stream().map(job -> fullText(job) == null ? inEnglish.getOrDefault(text(job, "id"), job) : job)
-                .map(job -> toFetchedPosting(board, job))
-                .map(posting -> textNeeded.test(posting.title()) ? posting : posting.withoutText()).toList();
+        if (opened > 0 && withoutText == opened) {
+            throw new IllegalStateException("None of the " + opened + " pages opened on Personio for " + board + " has the text of the job: the site has changed");
+        }
+        return postings;
     }
 
     private RobotsTxt robots(String board) {
         try {
-            return RobotsTxt.of(JobBoardHttp.text(restClient.get().uri("https://{board}.jobs.personio.de/robots.txt", board)));
+            return RobotsTxt.of(get("https://{board}.jobs.personio.de/robots.txt", board));
         } catch (HttpClientErrorException.NotFound e) {
             return RobotsTxt.of(""); // no rules
         }
     }
 
-    /** Each company takes two or three requests: this makes 4 a second at most. */
+    /** Turns already waits before every request. */
     @Override
     public Duration pause() {
-        return Duration.ofMillis(700);
+        return Duration.ZERO;
     }
 
-    /** With this pause it takes about half an hour. */
+    /** It takes about half an hour. */
     @Override
     public boolean isSlow() {
         return true;
     }
 
-    private List<Element> jobs(String address, String board) {
-        String answer = JobBoardHttp.text(restClient.get().uri(address, board));
+    private String get(String address, Object... values) {
+        turns.waitForMine();
+        return JobBoardHttp.text(restClient.get().uri(address, values));
+    }
+
+    private List<Element> jobs(String board) {
+        String answer = get("https://{board}.jobs.personio.de/xml", board);
         // A cut answer has no end: an error, and not a short list
         if (!answer.contains("</workzag-jobs>") && !answer.contains("<workzag-jobs/>")) {
             throw new IllegalStateException("Personio returned no job list for board " + board);
@@ -87,7 +118,7 @@ public class PersonioClient implements JobBoard {
 
     private static FetchedPosting toFetchedPosting(String board, Element job) {
         String id = text(job, "id");
-        return new FetchedPosting(id, text(job, "name"), location(job), null, fullText(job),
+        return new FetchedPosting(id, text(job, "name"), location(job), null, null,
                 id == null ? null : "https://" + board + ".jobs.personio.de/job/" + id, publishedAt(text(job, "createdAt")), null);
     }
 
@@ -98,36 +129,29 @@ public class PersonioClient implements JobBoard {
         return all.isEmpty() ? null : all;
     }
 
-    /** The text is in parts, each one with its title. Then what the page shows next to the title of the job. Null if there is no text. */
-    private static String fullText(Element job) {
+    /**
+     * What a person reads: the parts of the ad, the one about the company, and the short facts next to the title ("Full-time",
+     * "60,000 - 80,000 € per year"). Not the place, that is in the file with all the offices. Null if there is no text.
+     */
+    private static String fullText(Document page) {
         StringBuilder html = new StringBuilder();
-        for (Element part : job.select("> jobDescriptions > jobDescription")) {
-            String text = part.select("> value").text();
-            if (!text.isBlank()) {
-                String title = text(part, "name");
-                if (title != null) {
+        for (Element part : page.select(".jb-description-item, .detail-content-block-about-us")) {
+            String title = part.select(".detail-block-title").text();
+            Element text = part.selectFirst(".rich-text-content");
+            if (text != null && !text.text().isBlank()) {
+                if (!title.isBlank()) {
                     html.append("<h3>").append(HtmlUtils.htmlEscape(title, "UTF-8")).append("</h3>\n");
                 }
-                html.append(text.strip()).append('\n');
+                html.append(text.html().strip()).append('\n');
             }
         }
         if (html.isEmpty()) {
             return null;
         }
-        appendLine(html, "Employment type", words(text(job, "employmentType")));
-        appendLine(html, "Schedule", words(text(job, "schedule")));
-        return html.toString();
-    }
-
-    private static void appendLine(StringBuilder html, String label, String value) {
-        if (value != null) {
-            html.append("<p>").append(label).append(": ").append(HtmlUtils.htmlEscape(value, "UTF-8")).append("</p>\n");
+        for (Element fact : page.select(".job-header .jb-attribute > :not([class*=Location])")) {
+            html.append("<p>").append(HtmlUtils.htmlEscape(fact.text(), "UTF-8")).append("</p>\n");
         }
-    }
-
-    /** "working_student" -> "working student" */
-    private static String words(String code) {
-        return code == null ? null : code.replaceAll("[_-]", " ");
+        return html.toString();
     }
 
     private static Instant publishedAt(String date) {

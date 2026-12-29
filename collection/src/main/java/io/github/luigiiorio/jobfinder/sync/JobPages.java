@@ -40,17 +40,16 @@ final class JobPages {
 
     private final RestClient client;
     private final Pattern jobAddress;
-    private final long pause;
-    private long nextStart = System.nanoTime();
+    private final Turns turns;
 
     /**
      * @param jobAddress how the path of a job is made, with two groups: "id", its number, and "words", its title
-     * @param pause      the least time between the start of two requests, all the companies together
+     * @param pause      the least time between the start of two requests (Turns)
      */
     JobPages(RestClient.Builder builder, Pattern jobAddress, Duration pause) {
         this.client = builder.defaultHeader(HttpHeaders.USER_AGENT, RobotsTxt.OUR_NAME).build();
         this.jobAddress = jobAddress;
-        this.pause = pause.toNanos();
+        this.turns = new Turns(pause);
     }
 
     private record Job(String id, String url, String words) {
@@ -78,8 +77,10 @@ final class JobPages {
             JobPage page = JobPage.of(html).orElse(null);
             if (page == null) {
                 withoutJob++;
-                // Without a title the sync does not save it, but it does not close the one that we have either
-                postings.add(new FetchedPosting(job.id(), null, null, null, null, job.url(), null, null));
+                // Without a title the sync does not save it, but it does not close the one that we have either. "noindex" does close it
+                if (!JobPage.asksNotToBeShown(html)) {
+                    postings.add(new FetchedPosting(job.id(), null, null, null, null, job.url(), null, null));
+                }
             } else if (!page.isOver(Instant.now())) {
                 FetchedPosting posting = page.posting(job.id(), job.url());
                 postings.add(textNeeded.test(posting.title() == null ? "" : posting.title()) ? posting : posting.withoutText());
@@ -108,7 +109,7 @@ final class JobPages {
 
     private List<Job> jobs(String site, RobotsTxt robots) {
         if (!robots.allows("/sitemap.xml")) {
-            throw new IllegalStateException("The robots.txt of " + site + " does not let us read the list of its pages");
+            return List.of(); // a clear no: an empty list closes the jobs that we have
         }
         String sitemap = get(site + "/sitemap.xml");
         if (!sitemap.contains("<urlset")) {
@@ -116,7 +117,6 @@ final class JobPages {
         }
         Map<String, Job> jobs = new LinkedHashMap<>(); // a page in two languages is one job
         int elsewhere = 0;
-        int forbidden = 0;
         Matcher address = ADDRESS.matcher(sitemap);
         while (address.find()) {
             String url = Parser.unescapeEntities(address.group(1), false);
@@ -127,39 +127,20 @@ final class JobPages {
             }
             if (!url.startsWith(site + "/")) {
                 elsewhere++;
-            } else if (!robots.allows(path)) {
-                forbidden++;
-            } else {
+            } else if (robots.allows(path)) {
                 String words = job.group("words") == null ? "" : job.group("words").replaceAll("[-_/]+", " ").strip();
                 jobs.putIfAbsent(job.group("id"), new Job(job.group("id"), url, words));
             }
         }
         // An empty list would close all its jobs, as if there were none
-        if (jobs.isEmpty() && elsewhere + forbidden > 0) {
-            throw new IllegalStateException(forbidden > 0 ? "The robots.txt of " + site + " does not let us read its jobs"
-                    : "The jobs of " + site + " are on another site");
+        if (jobs.isEmpty() && elsewhere > 0) {
+            throw new IllegalStateException("The jobs of " + site + " are on another site");
         }
         return List.copyOf(jobs.values());
     }
 
     private String get(String url) {
-        waitForMyTurn();
+        turns.waitForMine();
         return JobBoardHttp.text(client.get().uri(URI.create(url)));
-    }
-
-    private void waitForMyTurn() {
-        long wait;
-        synchronized (this) {
-            long now = System.nanoTime();
-            long start = Math.max(now, nextStart);
-            nextStart = start + pause;
-            wait = start - now;
-        }
-        try {
-            Thread.sleep(Duration.ofNanos(wait));
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(e);
-        }
     }
 }

@@ -3,15 +3,13 @@ package io.github.luigiiorio.jobfinder.sync;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** What a site lets programs open (RFC 9309). The rules for JobFinder if there are any, otherwise the ones for everybody. */
 final class RobotsTxt {
 
     static final String OUR_NAME = "JobFinder";
 
-    private record Rule(boolean allow, String path, Pattern pattern) {
+    private record Rule(boolean allow, String path) {
     }
 
     private final List<Rule> rules;
@@ -46,7 +44,7 @@ final class RobotsTxt {
             } else if (field.equals("allow") || field.equals("disallow")) {
                 inNames = false;
                 if (!value.isEmpty()) { // an empty "Disallow" forbids nothing
-                    Rule rule = new Rule(field.equals("allow"), value, pattern(value));
+                    Rule rule = new Rule(field.equals("allow"), value);
                     if (us) {
                         forUs.add(rule);
                     }
@@ -59,23 +57,33 @@ final class RobotsTxt {
         return new RobotsTxt(namesUs ? forUs : forEverybody);
     }
 
-    /** In a path "*" is anything, and "$" at the end is the end of the address. */
-    private static Pattern pattern(String path) {
-        boolean whole = path.endsWith("$");
-        String start = whole ? path.substring(0, path.length() - 1) : path;
-        StringBuilder regex = new StringBuilder();
-        for (String part : start.split("\\*+", -1)) {
-            regex.append(regex.isEmpty() ? "" : ".*").append(part.isEmpty() ? "(?:)" : Pattern.quote(part));
+    /**
+     * In a rule "*" is anything, and "$" at the end is the end of the address. The pieces between the stars are looked for one after the
+     * other, and not with a regular expression: the text comes from another site, and with many stars it could take minutes.
+     */
+    private static boolean matches(String rule, String path) {
+        boolean whole = rule.endsWith("$");
+        String[] pieces = (whole ? rule.substring(0, rule.length() - 1) : rule).split("\\*", -1);
+        if (!path.startsWith(pieces[0])) {
+            return false;
         }
-        return Pattern.compile(regex + (whole ? "$" : ""));
+        int end = pieces[0].length();
+        for (int i = 1; i < pieces.length; i++) {
+            boolean lastOfAll = whole && i == pieces.length - 1;
+            int start = lastOfAll ? path.length() - pieces[i].length() : path.indexOf(pieces[i], end);
+            if (start < end || !path.startsWith(pieces[i], start)) {
+                return false;
+            }
+            end = start + pieces[i].length();
+        }
+        return !whole || end == path.length();
     }
 
     /** The longest rule wins, and "allow" if two are as long. */
     boolean allows(String path) {
         Rule strongest = null;
         for (Rule rule : rules) {
-            Matcher matcher = rule.pattern().matcher(path);
-            if (matcher.lookingAt() && (strongest == null || rule.path().length() > strongest.path().length()
+            if (matches(rule.path(), path) && (strongest == null || rule.path().length() > strongest.path().length()
                     || rule.path().length() == strongest.path().length() && rule.allow())) {
                 strongest = rule;
             }

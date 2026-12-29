@@ -228,7 +228,7 @@ JobPosting 1 -> many SavedJob, only by number
   Rejected: one global "sync done" date (failed companies stay old until the next day,
   and nobody notices) and never retrying again (a company would stay lost after it is fixed).
 - Few requests: the job boards are downloaded at the same time, each one with 2 requests together and 4 a second at most (1 a second on Lever).
-  Teamtailor needs one request for each job, and Personio two or three for each company, so they go after the others: what those found is sent to the site before.
+  Teamtailor and Personio need one request for each job of a developer, so they go after the others: what those found is sent to the site before.
   "Too many requests" is not a failure of the company: the job board is left in peace for a minute, then the same company is tried again.
 - Job board that is down: after 5 failures in a row its other companies are not tried, and they wait for the next start. They did not fail, so they keep their attempts.
   The other job boards go on. "Not found" does not count: the job board works, it is that company that is not there.
@@ -268,7 +268,7 @@ JobPosting 1 -> many SavedJob, only by number
   special copy that does the syncs (two kinds of copies to run and to pay).
 - Sync and analysis are two separate processes: the sync does its job even when Claude is down,
   and a failed analysis never counts as a failure of the company.
-- When the analysis runs: only for new postings, once the old ones are read and the setting is on. 40 minutes after each download it sends, in one batch, the open postings
+- When the analysis runs: only for new postings, once the old ones are read and the setting is on. 75 minutes after each download starts it sends, in one batch, the open postings
   that need it (never analyzed, or content changed). It does not know the downloads, only their times: the postings arrive as messages ([how](07-services.md#how-it-works)).
   Accepted downside: a new posting is on the site one or two hours after the download, not some minutes after.
   Rejected: analyzing during the sync (it mixes two processes, and a Claude outage would block new postings), and reading them one at a time every hour (twice the price).

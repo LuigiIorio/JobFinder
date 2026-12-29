@@ -68,7 +68,8 @@ The rule behind all of them: spend little, and between two valid solutions take 
 - **The order of the messages does not matter for the site.** Ads and answers are on different topics, so an answer can arrive before its ad, or before the new text of the ad.
   The site keeps what it cannot show yet (`reading_status`) and joins it when the rest arrives. The result is the same in any order, and also if everything arrives twice.
 - **An open ad sends no message at every sync.** It would be 1,600 messages twice a day to say "still there". The company says when its last good sync was, and that holds for all its open ads.
-- **When it reads.** The reading sends the new ads to Claude 40 minutes after each download. It does not know when a sync ends.
+- **When it reads.** The reading sends the new ads to Claude at 08:15 and 20:15, 75 minutes after each download starts. It does not know when a sync ends,
+  and with Teamtailor and Personio it takes about 45 minutes.
 - **If Kafka is lost with its disk, nothing is lost.** Every Kafka has an id. The collection and the reading keep in their database the id of the one that got their messages. When another one
   answers, it is empty: they create the topics and send everything again, at their next check, within an hour. The databases are the truth, Kafka only carries.
   Why: so the disk needs no copies, and "delete the server and make it again" solves every problem. Accepted downside: some thousands of messages that the site already knows, twice.

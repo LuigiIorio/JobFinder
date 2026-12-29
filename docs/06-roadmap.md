@@ -46,9 +46,10 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 
 **Reading them**
 - Claude (Opus 5.6) reads an ad once and saves its facts, each one with the sentence it comes from ([choice of the model](05-tech-stack.md#comparison-of-the-models-27-december-2026)).
-- Quality check passed: 50 ads out of 50 without a mistake ([how, and what it does not prove](03-v1-scope.md#quality-check-the-rules-28-december-2026)).
+- Quality check passed: 200 readings checked, 3 real mistakes, all about the place and now corrected. The first 50 had none ([how, and what it does not prove](03-v1-scope.md#quality-check-the-rules-28-december-2026)),
+  the other 150 come from the three blocks of old ads ([the mistakes](04-domain-model.md#rules)).
 - 100 ads read online, and read again with the last rules (1.91 dollars).
-- The old ads read in blocks, the first one checked by a second AI. The new ones are read on their own after each download.
+- The old ads read in blocks, for about 30 dollars, with 50 ads of each block checked by a second AI. The new ones are read on their own after each download.
 
 **The site**
 - The list on the left and the ad on the right, 25 jobs at a time. One card for the same job in many places, with "Hide all" ([R14, R20, R21](02-requirements.md#user-stories)).

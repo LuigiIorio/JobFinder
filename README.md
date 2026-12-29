@@ -87,7 +87,7 @@ and the site reaches the same result in any order. An ad whose facts are saved i
 ## Engineering decisions
 
 **Cheap filters first, AI last.**
-Reading all the ads once with AI would cost about 2,500 dollars. Plain code first drops what is clearly not for us, so it costs about 70.
+Reading all the ads once with AI, one at a time, would cost about 2,500 dollars. Plain code first drops what is clearly not for us, and the ads that are left go to the AI in batches, at half price: it cost about 30.
 One round, on 28 December 2026 (rounded numbers):
 
 | Step | Ads left |
@@ -101,8 +101,8 @@ One round, on 28 December 2026 (rounded numbers):
 **Every quoted sentence is checked against the ad.**
 The app searches each quote in the text. If the AI made up one that a filter uses, the whole answer is rejected and the ad is read again, at most 3 times:
 an invented requirement would hide a good job, and nobody would notice.
-*Trade-off:* the check proves that the sentence exists, not that the AI understood it. For that there is a [quality check](docs/03-v1-scope.md#quality-check-the-rules-28-december-2026): 50 ads, no mistakes found.
-I judged 13 of them, a second AI judged 37 without seeing the answers, and I decided the doubtful cases.
+*Trade-off:* the check proves that the sentence exists, not that the AI understood it. For that there is a [quality check](docs/03-v1-scope.md#quality-check-the-rules-28-december-2026): 200 readings checked, 3 real mistakes, all about the place of the job, and now corrected.
+I judged 13 of them, a second AI judged 187 without seeing the answers, and where it did not agree with the app the ad was read again.
 
 **The same job is one card.**
 Companies publish one ad for each city, and sometimes on two job boards. JobFinder puts them together, and you choose the place.
@@ -115,7 +115,7 @@ So a bug cannot become a surprise bill.
 
 **Updates without stopping the site.**
 The AWS setup is written in CloudFormation, and every push with green tests goes online on its own. The new version of the site starts next to the old one,
-opens its own pages to warm up, and only then gets the visitors. In two real updates, with one request a second, the site answered 1,076 times out of 1,076.
+opens its own pages to warm up, and only then gets the visitors. I followed eight real updates by calling the site every few seconds or less: 4,000+ requests, all answered.
 *Trade-off:* everything together costs about 84 dollars a month, about four times as much as a single server.
 
 The other decisions, with the options I rejected and their prices: [scope, companies and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),
@@ -129,7 +129,7 @@ The other decisions, with the options I rejected and their prices: [scope, compa
 | Messages | Kafka |
 | Database | PostgreSQL, Flyway |
 | AI | Claude API |
-| Tests | 500+ automated tests: JUnit, Mockito, Testcontainers (on a real PostgreSQL and a real Kafka) |
+| Tests | 600+ automated tests: JUnit, Mockito, Testcontainers (on a real PostgreSQL and a real Kafka) |
 | Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, EC2, RDS, load balancer, EventBridge Scheduler, CloudFormation) |
 | Kubernetes | Online it runs on ECS, not on Kubernetes. The same three services also run on [Kubernetes](docs/07-services.md#on-kubernetes), on my computer and in an automated check |
 | Structure | Three services in one Maven repository, with packages by feature |

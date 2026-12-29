@@ -82,6 +82,8 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - The level is different in 2 ads that ask for "2+ years": junior for the app, mid for the second AI. I agree with the app.
 - What this does not prove: 50 ads out of 50 does not mean that the app never makes mistakes. The ads are few, 47 were judged by somebody who had seen
   the answers of the app or by an AI, and the new sentence on where one must live was added at the end. So the old ads are read in blocks, and each block is checked.
+- After that, 150 more readings were checked, 50 for each block of old ads: 3 real mistakes, all about the place, now corrected ([which ones and why](04-domain-model.md#rules)).
+  In all 200 readings, of 198 different ads: 2 ads of the first 50 came out again in the last block.
 
 ## Online: decisions (27 December 2026)
 - Commands and service pages are behind a password, with Spring Security: `POST /analysis`, `POST /analysis/comparison`,

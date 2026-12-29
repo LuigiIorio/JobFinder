@@ -50,12 +50,12 @@ flowchart LR
     B[Company job boards<br>Greenhouse, Lever, Ashby] -->|twice a day| C[<b>Collection</b><br>finds the ads]
     C -->|ads| K[[<b>Kafka</b>]]
     K -->|ads| R[<b>Reading</b><br>finds the facts]
+    R --- D2[(PostgreSQL)]
     R <-->|text / facts| A[Claude]
     R -->|facts| K
     K -->|ads and facts| S[<b>Site</b><br>filters and shows]
     S <--> V[Visitor]
     C --- D1[(PostgreSQL)]
-    R --- D2[(PostgreSQL)]
     S --- D3[(PostgreSQL)]
 ```
 

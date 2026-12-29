@@ -1,156 +1,133 @@
-<img src="site/src/main/resources/static/favicon.svg" alt="" width="72" height="72">
+<img src="site/src/main/resources/static/favicon.svg" alt="" width="64" height="64">
 
 # JobFinder
 
 [![CI](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml)
 
-## Spend your time applying, not scrolling.
+**A job site for developers who want to work in Europe. It reads each job ad in full, so the filters work on what the job actually asks for.**
 
-**JobFinder reads developer job ads all over Europe and shows you only the ones that fit you.**
+Live at **[jobfinderfordevs.com](https://jobfinderfordevs.com)**, no sign-up needed.
 
-**2,000+** companies · **100,000+** job ads scanned twice a day · **3** sources: Greenhouse, Lever and Ashby
+Designed, built and run by Luigi Iorio, a backend developer with 2+ years in Java · [LinkedIn](https://www.linkedin.com/in/luigiiorio) · [Contact](https://jobfinderfordevs.com/contact)
 
-### Live at [jobfinderfordevs.com](https://jobfinderfordevs.com)
+Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes · Claude API
 
-Made by Luigi Iorio, Java backend developer · [Get in touch](https://jobfinderfordevs.com/contact)
+**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$30 instead of $2,500**
 
-Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Claude API
+<a href="https://jobfinderfordevs.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
+    <img alt="The JobFinder home page: filters at the top, the job list on the left, and the selected ad with its summary on the right" src="docs/images/home-light.png">
+  </picture>
+</a>
 
-[![The home page: the filters, the list of the jobs on the left, and the open ad on the right with its facts](docs/images/home.png)](https://jobfinderfordevs.com)
+## Why I built it
 
-## The problem
+Anyone who has looked for a developer job in Europe knows how much time goes on reading ads for jobs you can't apply for.
 
-I looked for a developer job in Europe, and I met the same three problems every day. So I built JobFinder.
+Job sites let you filter by title and city, but what decides whether you can apply is buried in the text: the seniority, the years of experience, the languages you need, whether the job is remote, whether you must already live in the country. You read hundreds of ads to find a few that fit, so I built something that reads them for you.
 
-| The problem | How JobFinder solves it |
+## What it does
+
+| The problem | What JobFinder does |
 |---|---|
-| **Too many sites.** Every company has its own job page, and nobody can visit them all. | **One place.** The jobs come straight from the companies' own pages. New ones are added and closed ones disappear, twice a day. |
-| **Filters that don't work.** You ask for junior, and you get senior. | **Filters that work.** AI reads the whole ad, not just the title. You filter on what the ad really asks for: level, languages, work mode, relocation. |
-| **Ads that are not clear.** What decides if you can apply is hidden in the text, or it is not there at all. | **No surprises.** Every ad becomes the same short table, and under each answer there is the sentence it comes from, or the reason if the AI estimated it. If the ad doesn't say something, you read "Not stated". |
+| Every company has its own careers page, and nobody can check them all. | The jobs come straight from the careers pages of 2,000+ companies, in one list. Twice a day, new ones are added and closed ones are removed. |
+| Most job sites filter on title and city. You ask for junior and get senior. | Claude reads the whole ad, so you can filter by level, languages, work mode, relocation and location, as the ad states them. |
+| The detail that rules you out is in the sixth paragraph, or missing. | Every ad gets the same short summary, and each field shows the sentence it came from. If the ad doesn't say, you see "Not stated". |
 
-And only in countries where an EU citizen needs no visa.
+It lists only jobs in countries where EU citizens need no visa or work permit.
 
-### A real ad, in five seconds
+Here is a real ad. The title says "Software Engineer" and the location says Warsaw. Only the long description tells you that the role is senior, requires C1 Polish and is a freelance contract. On JobFinder you see all of that before you click ([open this ad on the site](https://jobfinderfordevs.com/postings/1075)):
 
-The title says only "Software Engineer". The text is long, and what matters is spread all over it: the job is for a senior,
-you must speak Polish, and the contract is freelance. JobFinder puts it all in one table ([see it live](https://jobfinderfordevs.com/postings/1075)):
+<a href="https://jobfinderfordevs.com/postings/1075">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ad-dark.png">
+    <img alt="The summary of the RTB House ad: level Senior, languages English and Polish, work mode Remote, contract Freelance, each with the sentence in the ad it comes from" src="docs/images/ad-light.png">
+  </picture>
+</a>
 
-[![The table of an ad: level, years, languages, work mode and contract, each one with the sentence it comes from](docs/images/ad.png)](https://jobfinderfordevs.com/postings/1075)
+## Results
 
-### Java in the title does not mean you need Java
+- **I cut the AI bill from $2,500 to $30.** Plain code throws out everything that isn't a developer job in Europe, and only the 3% left goes to Claude, in batches at half price.
+- **100,000+ ads scanned in 7 minutes**, twice a day, straight from the careers pages of 2,000+ companies.
+- **Filters that are right.** I had 5,596 searches on the live site checked against a separate implementation. Every one returned the right jobs.
+- **Releases nobody notices.** The site answered all 4,213 requests sent to it during eight production deployments.
+- **A home page 10x faster**, from 3.9 seconds to 0.4 with 2,000 jobs on a machine as small as the one in production.
+- **In production about 30 hours after the first commit.** The split into three services with Kafka came the next day, with the site up the whole time.
 
-[Java Software Engineer](https://job-boards.greenhouse.io/purestorage/jobs/8378714) at Pure Storage (now Everpure), in Prague. You write Go, so you skip it. But the text asks for
-*"a modern backend programming language (Java is preferred, Python/Go nice to have)"*. Java is a preference, not a requirement: **you can apply.**
+## How it works
 
-That is why the programming language is one of the facts. JobFinder shows only the languages you **must** know, with the years if the ad asks for them,
-and never the ones that are just nice to have. It is there to inform you: no job is hidden because of it.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img alt="Collection downloads the ads from the job boards and sends them to Kafka. Reading picks them up, has the Claude API extract the facts and sends the facts back to Kafka. Site receives ads and facts and shows them to developers. Each service has its own PostgreSQL database. Everything runs on AWS." src="docs/images/architecture-light.png">
+</picture>
 
-## Architecture
+There are three Spring Boot services, each with its own PostgreSQL database. They never call each other and talk only through Kafka.
 
-```mermaid
-flowchart LR
-    B[Company job boards<br>Greenhouse, Lever, Ashby] -->|twice a day| C[<b>Collection</b><br>finds the ads]
-    C -->|ads| K[[<b>Kafka</b>]]
-    K -->|ads| R[<b>Reading</b><br>finds the facts]
-    R --- D2[(PostgreSQL)]
-    R <-->|text / facts| A[Claude]
-    R -->|facts| K
-    K -->|ads and facts| S[<b>Site</b><br>filters and shows]
-    S <--> V[Visitor]
-    C --- D1[(PostgreSQL)]
-    S --- D3[(PostgreSQL)]
-```
+- [Collection](collection) downloads the open ads, keeps the developer jobs in Europe and works out what is new, changed or closed. It runs for a few minutes and exits.
+- [Reading](reading) queues the ads, sends them to Claude, checks the answers and stores the facts.
+- [Site](site) keeps its own copy of ads and facts, serves the pages and is the only one that knows about users.
 
-Three Spring Boot services, each with its own database. They never call each other: they talk only through Kafka.
+I split it this way so that a failure stays where it happens. If a job board, Claude or Kafka is down, visitors can still browse the jobs already there. The price is one more system to run.
 
-- **Collection** downloads the open jobs, drops the ones that are clearly not for us, and notices what is new, changed or closed.
-  It works for a few minutes, then turns itself off.
-- **Reading** keeps the list of the ads to read. Claude reads each one and returns the facts.
-- **Site** keeps its own copy of ads and facts, and compares them with your filters. It is the only one that knows the visitors.
+## Decisions and trade-offs
 
-**Why three services?** They fail for different reasons, and visitors should not notice. If a job board, Claude or Kafka is down,
-the site still shows the jobs it has. It started as one app.
-*Trade-off:* the site can be some seconds behind, and there are three things to watch instead of one.
+**Model choice.** I ran the same ads through three Claude models, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I pay about 27 cents a day more for the safer one.
 
-**Why Kafka?** A service can be updated, stopped and restarted without touching the others: its messages wait for it,
-and it goes on from where it was. And a new service can read all the ads again from the beginning.
-*Trade-off:* one more system to run. Online it is one small server: if it stops, the new ads wait.
+**What the model is allowed to do.** Claude only extracts facts. Each fact the ad states comes with the sentence it was taken from, and the app checks that the sentence really is in the ad. If a sentence that a filter depends on isn't there, the answer is rejected and the ad is read again, up to three times in all. Estimates, like the level, are labelled as estimates. I also keep checking the answers. In the last check, 93 ads out of 100 had no clear mistake in any fact, and level, years and contract had none at all. Matching jobs against your filters is ordinary Java with tests.
 
-**What if Kafka is down?** No ad is lost. Each service saves first in its own database, and marks a message as sent only when Kafka has it
-(outbox pattern). What is left goes at the next check, within an hour.
-If the Kafka server is lost with its disk, the services notice that the new one is empty, and send everything again.
+**Kafka.** I wanted a managed Kafka, but Confluent Cloud wasn't accepting new sign-ups that day, so the broker runs on a small EC2 server of my own. Since it was now my problem when it broke, I made sure losing it would do no damage. Collection and Reading each save to their own database first and mark a row as sent only after Kafka acknowledges it (the outbox pattern, with two columns instead of a separate table). If a new, empty broker answers, they send everything again. I tested that on a local replica of the production broker by deleting the server and its disk, and the databases ended up identical.
 
-**What if a message arrives twice, or in the wrong order?** Nothing changes. A message is a full picture of the ad, not "what changed",
-and the site reaches the same result in any order. An ad whose facts are saved is not paid for again.
+The rest, with the options I rejected: [scope](docs/03-v1-scope.md), [data model](docs/04-domain-model.md), [tech choices](docs/05-tech-stack.md), [services and Kafka](docs/07-services.md), [AWS](infra/README.md).
 
-**Why a database for each service?** Changing a table can break only the service that owns it. To spend less, the three databases are on the same machine.
-*Trade-off:* if that machine stops, all three stop.
+## How I built it
 
-## Engineering decisions
+The product and architecture decisions are mine: what the app does, the data model, how the services talk, what happens when something fails and which trade-offs to accept. I write each choice down in [docs](docs) before the code. [Claude Code](https://claude.com/claude-code) wrote most of the code from those decisions, in small steps. 700+ automated tests run on every push, against a real PostgreSQL and a real Kafka, and a failing test blocks the deployment.
 
-**Cheap filters first, AI last.**
-Reading all the ads once with AI, one at a time, would cost about 2,500 dollars. Plain code first drops what is clearly not for us, and the ads that are left go to the AI in batches, at half price: it cost about 30.
-One round, on 28 December 2026 (rounded numbers):
+It's in beta, and every page has a Feedback link. What comes next is in the [roadmap](docs/06-roadmap.md).
 
-| Step | Ads left |
-|---|---|
-| Downloaded from 2,000+ companies | 108,000 |
-| In a country where an EU citizen needs no visa | 35,000 |
-| With a developer title: only these are read by the AI | 3,000 |
-
-*Trade-off:* a developer job with an unusual title can be lost.
-
-**Every quoted sentence is checked against the ad.**
-The app searches each quote in the text. If the AI made up one that a filter uses, the whole answer is rejected and the ad is read again, at most 3 times:
-an invented requirement would hide a good job, and nobody would notice.
-*Trade-off:* the check proves that the sentence exists, not that the AI understood it. For that there is a [quality check](docs/03-v1-scope.md#quality-check-the-rules-28-december-2026): 200 readings checked, 3 real mistakes, all about the place of the job, and now corrected.
-I judged 13 of them, a second AI judged 187 without seeing the answers, and where it did not agree with the app the ad was read again.
-
-**The same job is one card.**
-Companies publish one ad for each city, and sometimes on two job boards. JobFinder puts them together, and you choose the place.
-*Trade-off:* the title alone is not enough to know that two ads are the same job, so half of the technologies must match too.
-
-**The spending limit lives in the database.**
-At most 50 paid readings a day, even after a restart or with more copies of the app. The old ads are read in blocks, each with its own maximum in dollars.
-So a bug cannot become a surprise bill.
-*Trade-off:* when many new ads arrive together, some wait for the next day.
-
-**Updates without stopping the site.**
-The AWS setup is written in CloudFormation, and every push with green tests goes online on its own. The new version of the site starts next to the old one,
-opens its own pages to warm up, and only then gets the visitors. I followed eight real updates by calling the site every few seconds or less: 4,000+ requests, all answered.
-*Trade-off:* everything together costs about 84 dollars a month, about four times as much as a single server.
-
-The other decisions, with the options I rejected and their prices: [scope, companies and hosting](docs/03-v1-scope.md), [data model and rules](docs/04-domain-model.md),
-[tech choices](docs/05-tech-stack.md), [services and Kafka](docs/07-services.md), [AWS setup](infra/README.md).
-
-## Stack
+<details>
+<summary>Tech stack</summary>
 
 | | |
 |---|---|
 | Backend | Java 25, Spring Boot 4 (Web MVC, Data JPA, Security, Actuator), Thymeleaf |
-| Messages | Kafka |
-| Database | PostgreSQL, Flyway |
-| AI | Claude API |
-| Tests | 600+ automated tests: JUnit, Mockito, Testcontainers (on a real PostgreSQL and a real Kafka) |
-| Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, EC2, RDS, load balancer, EventBridge Scheduler, CloudFormation) |
-| Kubernetes | Online it runs on ECS, not on Kubernetes. The same three services also run on [Kubernetes](docs/07-services.md#on-kubernetes), on my computer and in an automated check |
-| Structure | Three services in one Maven repository, with packages by feature |
+| Messaging | Kafka with Spring for Apache Kafka: three compacted topics, one partition each |
+| Database | PostgreSQL, one database per service, Flyway migrations |
+| LLM | Claude API, batch requests |
+| Login | OAuth2 with Google and GitHub, sessions in PostgreSQL |
+| Testing | JUnit, Mockito, Testcontainers |
+| Cloud | AWS: ECS Fargate, EC2, RDS, Application Load Balancer, EventBridge Scheduler, all defined in [CloudFormation](infra) |
+| Containers | Docker, and [Kubernetes](docs/07-services.md#on-kubernetes): the whole system also runs on a local cluster, with plain manifests in [`k8s/`](k8s) and a GitHub Actions workflow that checks the site keeps responding during a rolling update |
+| CI/CD | GitHub Actions: tests, CodeQL, Dependabot, automatic deployment |
+| Security | Content Security Policy, per-client rate limiting, back-off after failed logins ([details](docs/05-tech-stack.md#security-29-december-2026)) |
 
-## Status
-
-In production since 27 December 2026, still with a **beta** label: it is new, and every page has a "Feedback" link. Twice a day the new ads arrive, and the AI usually reads them within two hours.
-What comes next is in the [roadmap](docs/06-roadmap.md).
-
-## Built with an AI agent
-
-I made the product and architecture decisions: what the app does, the data model, what happens when something fails, which trade-offs to accept.
-They are in [docs](docs), each with its reasons. [Claude Code](https://claude.com/claude-code) wrote most of the code from those decisions, in small steps,
-with automated tests on every push.
+</details>
 
 <details>
-<summary><b>Run it on your computer</b></summary>
+<summary>When something fails</summary>
 
-You need Java 25, and Docker running: the first service starts PostgreSQL and Kafka. One terminal for each service:
+| What fails | What happens |
+|---|---|
+| A job board | That company is retried later. The rest of the sync carries on |
+| Claude | The ads wait in Reading's queue. The site keeps showing what it has |
+| Kafka | Ads and facts wait in the databases and go out when it's back, within an hour |
+| Kafka, lost for good | One command creates a new broker, and Collection and Reading resend everything on their own |
+| Reading or Site | The messages wait in Kafka and the service picks up where it left off |
+| PostgreSQL | Everything that needs it stops. The three databases share one server to keep the cost down |
+
+Every message carries the full current state of an ad, so a duplicate changes nothing, and facts that arrive before their ad are parked until it shows up. One partition keeps each topic in order.
+
+One small broker and one partition per topic are enough for these volumes. They also mean that new ads are delayed while the broker is down, and that only one instance of a service consumes a topic at a time.
+
+Other trade-offs: the whole setup costs about $84 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 50 a day by a counter in PostgreSQL, so the cap survives a restart, and an alarm emails me if a day's spend goes over $5.
+
+</details>
+
+<details>
+<summary>Run it locally</summary>
+
+You need Java 25 and Docker. Start each service in its own terminal, Site first, because it also starts PostgreSQL and Kafka.
 
 ```
 ./mvnw -pl site -am spring-boot:run
@@ -160,13 +137,15 @@ You need Java 25, and Docker running: the first service starts PostgreSQL and Ka
 
 Then open http://localhost:8080.
 
-- **Jobs:** the collection downloads them from the job boards, sends them and turns itself off. Start it again to look for new ones.
-- **Reading the ads:** the page shows only the ads already read by Claude, so at first it is empty. Set the environment variable
-  `ANTHROPIC_API_KEY` before starting the reading, then send the first request in [http/analysis.http](http/analysis.http).
-  **It spends real money:** about 2 cents an ad, and the answer says the total.
-- **Password:** commands and service pages ask for one. On your computer it is user `admin`, password `local`.
-- **Tests:** `./mvnw -T 1C verify`, with Docker running.
-- **A database from before the three services:** once, run `docker exec -i jobfinder-postgres-1 psql -U jobfinder < infra/local-databases.sql`,
-  start the reading, start the collection with `-Dspring-boot.run.arguments=--jobfinder.sync.automatic=false`, then run `infra/move-data.sh --local`.
+- Collection downloads the ads, sends them to Kafka and shuts down. Run it again to look for new ones.
+- The site shows only ads that Claude has read, so it starts empty. Set `ANTHROPIC_API_KEY` before starting Reading, then send the first request in [http/analysis.http](http/analysis.http). This costs real money: about 2 cents per ad.
+- Admin pages on your machine: user `admin`, password `local`.
+- Tests: `./mvnw -T 1C verify`, with Docker running.
 
 </details>
+
+## About me
+
+I'm Luigi, a backend developer with 2+ years of professional experience in Java and Spring Boot. I currently work on the credit-approval platform at one of Italy's largest banks. JobFinder is the product I took from idea to production on my own: the requirements, the architecture, the infrastructure and everything that keeps it running.
+
+[Get in touch](https://jobfinderfordevs.com/contact) or find me on [LinkedIn](https://www.linkedin.com/in/luigiiorio).

@@ -12,6 +12,7 @@ import java.util.Set;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.AnswerSource;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Sourced;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 
 /**
  * Turns Claude's answer into facts the app can show. Every sentence Claude says it copied must really be in the ad:
@@ -24,6 +25,7 @@ final class AnswerChecker {
 
     private final JobText text;
     private final Map<Fact, Origin> origins = new EnumMap<>(Fact.class);
+    private final Map<Fact, List<Side>> unclear = new EnumMap<>(Fact.class);
 
     private AnswerChecker(JobText text) {
         this.text = text;
@@ -41,6 +43,7 @@ final class AnswerChecker {
         if (!placeKnown) {
             origins.remove(Fact.PLACE);
         }
+        checkSides(answer);
         return new Facts(
                 value(Fact.SOFTWARE_DEVELOPER, answer.softwareDeveloper(), answer.softwareDeveloper().value()),
                 placeKnown ? countries : List.of(),
@@ -50,14 +53,56 @@ final class AnswerChecker {
                 known(Fact.LANGUAGES, answer.requiredLanguages(), !answer.requiredLanguages().languages().isEmpty())
                         ? clean(answer.requiredLanguages().languages()) : List.of(),
                 value(Fact.RESIDENCE, answer.residenceRequired(), answer.residenceRequired().value()),
-                value(Fact.WORK_MODE, answer.workMode(), answer.workMode().value()),
+                workMode(answer.workMode()),
                 value(Fact.CONTRACT_TYPE, answer.contractType(), answer.contractType().value()),
                 // Only on the card, never in a filter: a name that is not in the ad is dropped, the rest is good
                 // In the order of the ad, because the card shows only the first ones
                 clean(answer.techStack()).stream().filter(text::contains)
                         .sorted(Comparator.comparingInt(text::positionOf)).toList(),
                 programmingLanguages(answer.requiredProgrammingLanguages()),
-                origins);
+                origins, otherLevel(answer.seniority()), unclear);
+    }
+
+    /** What the company chose on the job page is not what the text says: the site already knows it, and says where it comes from. */
+    private WorkMode workMode(PostingAnswer.Mode answer) {
+        boolean onlyOnTheJobPage = answer.source() == AnswerSource.STATED && text.isTheWorkModeOfTheJobPage(answer.evidence())
+                && !text.contains(answer.evidence());
+        return onlyOnTheJobPage ? null : value(Fact.WORK_MODE, answer, answer.value());
+    }
+
+    /** Only the level next to the first one: "Junior or Senior" helps nobody. */
+    private static Seniority otherLevel(PostingAnswer.Level answer) {
+        return answer.value().flatMap(level -> answer.otherValue().filter(other -> Math.abs(other.ordinal() - level.ordinal()) == 1)).orElse(null);
+    }
+
+    /** Where the ad contradicts itself there is no value, and the page shows both sentences: they must be in the ad like the others. */
+    private void checkSides(PostingAnswer answer) {
+        addSides(Fact.WORK_MODE, answer.workMode(), answer.workMode().sides().stream()
+                .map(side -> side(List.of(side.says().name()), side.evidence())).toList());
+        addSides(Fact.LANGUAGES, answer.requiredLanguages(), answer.requiredLanguages().sides().stream()
+                .map(side -> side(clean(side.says()), side.evidence())).toList());
+        addSides(Fact.RESIDENCE, answer.residenceRequired(), answer.residenceRequired().sides().stream()
+                .map(side -> side(List.of(String.valueOf(side.says())), side.evidence())).toList());
+    }
+
+    private Side side(List<String> says, String evidence) {
+        return text.isTheWorkModeOfTheJobPage(evidence) ? new Side(says, text.workModeInWords(), true)
+                : new Side(says, evidence.strip(), !text.isInTheText(evidence));
+    }
+
+    private void addSides(Fact fact, Sourced answer, List<Side> sides) {
+        if (answer.source() != AnswerSource.UNCLEAR) {
+            return;
+        }
+        if (sides.stream().map(Side::says).distinct().count() < 2 || sides.stream().anyMatch(side -> side.says().isEmpty())) {
+            throw new UnusableAnswerException(fact + " is not clear but has not two different answers");
+        }
+        for (Side side : sides) {
+            if (!text.contains(side.evidence()) && !(fact == Fact.WORK_MODE && text.isTheWorkModeOfTheJobPage(side.evidence()))) {
+                throw new UnusableAnswerException(fact + ": this sentence is not in the ad: " + side.evidence());
+            }
+        }
+        unclear.put(fact, sides);
     }
 
     /**
@@ -98,9 +143,9 @@ final class AnswerChecker {
         return value.orElse(null);
     }
 
-    /** True if the posting says it or lets us understand it. */
+    /** True if the posting says it or lets us understand it. A fact that is not clear is in "unclear", if it has its sides. */
     private boolean known(Fact fact, Sourced answer, boolean hasValue) {
-        if (answer.source() == AnswerSource.NOT_STATED) {
+        if (answer.source() == AnswerSource.NOT_STATED || answer.source() == AnswerSource.UNCLEAR) {
             return false;
         }
         if (!hasValue) {

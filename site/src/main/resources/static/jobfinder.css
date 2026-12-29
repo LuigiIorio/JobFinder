@@ -110,6 +110,7 @@ a:focus-visible { border-radius: 2px; }
 
 .stack { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .85rem; padding: 0; list-style: none; }
 .stack li { padding: .15rem .6rem; border-radius: 6px; background: var(--soft); font-size: .8rem; }
+.stack .unclear { background: var(--warn-back); color: var(--warn); }
 
 /* ---------- Home: the filters, then the list on the left and an ad on the right ---------- */
 
@@ -165,6 +166,7 @@ a:focus-visible { border-radius: 2px; }
 .card .stack li { flex: none; padding: .05rem .5rem; font-size: .78rem; }
 .card .stack li:last-child { flex: 0 1 auto; }
 .card:is(:hover, :has([aria-current])) .stack li { background: var(--card); }
+.card:is(:hover, :has([aria-current])) .stack .unclear { background: var(--warn-back); }
 .where { margin: .1rem 0 0; color: var(--muted); }
 .where strong { color: var(--text); font-weight: 600; }
 
@@ -272,6 +274,11 @@ button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; col
 .facts dd > span { font-weight: 600; }
 .facts dd > .unknown { font-weight: 400; }
 .facts small { font-size: .82rem; line-height: 1.4; }
+/* The ad says two different things: both are under the notice */
+.facts dd > .unclear { color: var(--warn); }
+.facts .unclear::before { content: "!"; display: inline-block; width: 1.05rem; margin-right: .4rem; border-radius: 50%; background: var(--warn-back); font-size: .75rem; line-height: 1.05rem; text-align: center; font-weight: 700; }
+.facts .sides { margin: .2rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.facts .sides b { color: var(--text); font-weight: 600; }
 .not-stated { margin: 0; padding: .5rem 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
 
 /* "Summary" and "Full ad": the visitor can close them (ad.js) */

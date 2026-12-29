@@ -88,6 +88,7 @@ class LocationFieldTest {
             "Berlin, Munich, Hamburg              | Berlin,Hamburg,Munich",
             "Germany - Berlin                     | Berlin",
             "Hybrid - Köln, NRW                   | Cologne",
+            "Köln-Ost                             | Cologne",
             "Headquarters (Eindhoven, Netherlands) | Eindhoven",
             "Switzerland (Lausanne)               | Lausanne",
             "Kraków Office                        | Krakow",

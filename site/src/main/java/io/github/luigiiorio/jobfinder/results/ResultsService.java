@@ -112,11 +112,11 @@ class ResultsService {
             AnalyzedPosting posting = AnalyzedPosting.of(analysis);
             // A closed ad is not among the open jobs, and keeps its own level
             List<AnalyzedPosting> all = openJobs().stream().filter(ads -> ads.stream().anyMatch(ad -> ad.id().equals(id))).findFirst().orElse(List.of());
-            Seniority level = all.isEmpty() ? analysis.getSeniority() : SameJob.level(all);
+            List<Seniority> levels = all.isEmpty() ? analysis.getLevels() : SameJob.levels(all);
             List<AnalyzedPosting> sameJob = SameJob.withoutCopies(all, ad -> ad.id().equals(id));
-            List<Place> others = sameJob.size() < 2 ? List.of() : JobGroup.of(cards(sameJob, level, now)).places().stream()
+            List<Place> others = sameJob.size() < 2 ? List.of() : JobGroup.of(cards(sameJob, levels, now)).places().stream()
                     .filter(place -> !place.ad().id().equals(id)).toList();
-            return AdPage.of(analysis, posting, level, card(posting, level, now), marks.of(id), marks.similarApplication(nameOf(posting)),
+            return AdPage.of(analysis, posting, levels, card(posting, levels, now), marks.of(id), marks.similarApplication(nameOf(posting)),
                     List.of(), others);
         });
     }
@@ -125,7 +125,7 @@ class ResultsService {
         List<Place> places = card(job, now).places();
         return analysisRepository.findToShow(id).map(analysis -> {
             AnalyzedPosting posting = AnalyzedPosting.of(analysis);
-            return AdPage.of(analysis, posting, job.level(), card(posting, job.level(), now), marks.of(id), marks.similarApplication(nameOf(posting)),
+            return AdPage.of(analysis, posting, job.levels(), card(posting, job.levels(), now), marks.of(id), marks.similarApplication(nameOf(posting)),
                     places.size() > 1 ? places : List.of(), List.of());
         });
     }
@@ -139,19 +139,19 @@ class ResultsService {
                 .map(ads -> toShow(SameJob.withoutCopies(ads, ad -> marks.of(ad.id()) != null).stream()
                         .filter(ad -> list.days() == null || !ad.publishedAt().isBefore(now.minus(Duration.ofDays(list.days()))))
                         .filter(ad -> marks.of(ad.id()) == null || lastClick.containsKey(ad.id()))
-                        .toList(), SameJob.level(ads), list, filters, lastClick))
+                        .toList(), SameJob.levels(ads), list, filters, lastClick))
                 .filter(job -> !job.ads().isEmpty())
                 .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(job -> job.ads().getFirst().publishedAt()).reversed())
                 .toList();
     }
 
     /** Without ads if the filters leave them all out. The places that say too little count only if no other place is good for sure. */
-    private static JobToShow toShow(List<AnalyzedPosting> ads, Seniority level, ListAddress list, FilterSettings filters, Map<Long, MarkedJob> lastClick) {
+    private static JobToShow toShow(List<AnalyzedPosting> ads, List<Seniority> levels, ListAddress list, FilterSettings filters, Map<Long, MarkedJob> lastClick) {
         List<AnalyzedPosting> sure = new ArrayList<>();
         List<AnalyzedPosting> unsure = new ArrayList<>();
         Set<Question> unanswered = EnumSet.noneOf(Question.class);
         for (AnalyzedPosting ad : ads) {
-            Set<Question> questions = filters.unanswered(ad.analysis(), ad.workMode(), level).orElse(null);
+            Set<Question> questions = filters.unanswered(ad.analysis(), ad.possibleWorkModes(), levels).orElse(null);
             boolean inTheList = questions != null && (questions.isEmpty() || list.more());
             // The job just marked stays whatever the filters are: after the first login they can be other ones
             if (questions != null && questions.isEmpty() || !inTheList && lastClick.containsKey(ad.id())) {
@@ -161,7 +161,7 @@ class ResultsService {
                 unanswered.addAll(questions);
             }
         }
-        return sure.isEmpty() ? new JobToShow(level, unsure, unanswered) : new JobToShow(level, sure, Set.of());
+        return sure.isEmpty() ? new JobToShow(levels, unsure, unanswered) : new JobToShow(levels, sure, Set.of());
     }
 
     /** After a mark the job is still open if it has other places, otherwise the next one is. */
@@ -183,11 +183,11 @@ class ResultsService {
     /**
      * A job of the list.
      *
-     * @param level counts all its ads, also the ones that are not shown, so it does not change after a mark
+     * @param levels count all its ads, also the ones that are not shown, so they do not change after a mark
      * @param ads   the ones to show, the newest first
      * @param unanswered what the filters ask and these ads do not say
      */
-    private record JobToShow(Seniority level, List<AnalyzedPosting> ads, Set<Question> unanswered) {
+    private record JobToShow(List<Seniority> levels, List<AnalyzedPosting> ads, Set<Question> unanswered) {
 
         boolean isSure() {
             return unanswered.isEmpty();
@@ -204,15 +204,15 @@ class ResultsService {
     }
 
     private JobGroup card(JobToShow job, Instant now) {
-        return JobGroup.of(cards(job.ads(), job.level(), now));
+        return JobGroup.of(cards(job.ads(), job.levels(), now));
     }
 
-    private List<JobCard> cards(List<AnalyzedPosting> ads, Seniority level, Instant now) {
-        return ads.stream().map(ad -> card(ad, level, now)).toList();
+    private List<JobCard> cards(List<AnalyzedPosting> ads, List<Seniority> levels, Instant now) {
+        return ads.stream().map(ad -> card(ad, levels, now)).toList();
     }
 
-    private JobCard card(AnalyzedPosting ad, Seniority level, Instant now) {
-        return JobCard.of(ad, level, freshness(ad, now), now, zone);
+    private JobCard card(AnalyzedPosting ad, List<Seniority> levels, Instant now) {
+        return JobCard.of(ad, levels, freshness(ad, now), now, zone);
     }
 
     /**

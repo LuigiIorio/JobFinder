@@ -194,10 +194,11 @@ public class ClaudeClient {
                 .outputConfig(PostingAnswer.class)
                 .addUserMessage("""
                         <title>%s</title>
-                        <location>%s</location>
+                        <location>%s</location>%s
                         <text>
                         %s
-                        </text>""".formatted(text.title(), text.location(), text.description()))
+                        </text>""".formatted(text.title(), text.location(),
+                        text.workMode() == null ? "" : "\n<work_mode>" + text.workModeInWords() + "</work_mode>", text.description()))
                 .build();
     }
 

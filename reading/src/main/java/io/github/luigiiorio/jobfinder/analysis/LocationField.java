@@ -127,8 +127,8 @@ final class LocationField {
     private static String inEnglish(String place) {
         String english = place.strip();
         for (Map.Entry<String, String> name : OTHER_NAMES.entrySet()) {
-            // Not inside a longer name: "Cluj-Napoca" is already the right one
-            english = Pattern.compile("(?<![\\w-])" + Pattern.quote(name.getKey()) + "(?![\\w-])", FLAGS).matcher(english).replaceAll(name.getValue());
+            // "Cluj-Napoca" is already the right one
+            english = Pattern.compile("\\b" + Pattern.quote(name.getKey()) + "\\b(?!-Napoca)", FLAGS).matcher(english).replaceAll(name.getValue());
         }
         return english;
     }

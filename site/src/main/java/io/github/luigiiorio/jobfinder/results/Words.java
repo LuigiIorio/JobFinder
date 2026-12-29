@@ -1,7 +1,9 @@
 package io.github.luigiiorio.jobfinder.results;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -10,6 +12,7 @@ import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
+import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
@@ -17,7 +20,17 @@ import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 /** The facts of a posting in words. Null means that the ad does not say it. */
 final class Words {
 
+    static final String LANGUAGES = "Languages";
+    static final String WORK_MODE = "Work mode";
+    static final String RELOCATION = "Relocation";
+
     private Words() {
+    }
+
+    /** The names of the facts about which the ad contradicts itself. */
+    static List<String> unclear(Analysis facts) {
+        Map<Fact, String> names = new EnumMap<>(Map.of(Fact.LANGUAGES, LANGUAGES, Fact.WORK_MODE, WORK_MODE, Fact.RESIDENCE, RELOCATION));
+        return names.entrySet().stream().filter(name -> !facts.sidesOf(name.getKey()).isEmpty()).map(Map.Entry::getValue).toList();
     }
 
     /** "Paris, Berlin (France, Germany)". Only the allowed places: from "London, Warsaw" it says "Warsaw (Poland)". */
@@ -83,7 +96,16 @@ final class Words {
         if (facts.getResidenceRequired() == null) {
             return null;
         }
-        return facts.getResidenceRequired() ? "For people already living there" : "Open to relocation";
+        return relocation(facts.getResidenceRequired());
+    }
+
+    static String relocation(boolean residenceRequired) {
+        return residenceRequired ? "For people already living there" : "Open to relocation";
+    }
+
+    /** "Senior", or "Mid or Senior". */
+    static String levels(List<Seniority> levels) {
+        return levels.isEmpty() ? null : levels.stream().map(Words::of).collect(Collectors.joining(" or "));
     }
 
     static String workMode(WorkMode workMode) {

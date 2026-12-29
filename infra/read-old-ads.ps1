@@ -116,7 +116,7 @@ if ($Start) {
     New-Item -ItemType Directory -Force "$folder\ads", "$folder\answers" | Out-Null
     [IO.File]::WriteAllText("$folder\TASK.md", $sample.task, $utf8)
     foreach ($ad in $sample.ads) {
-        [IO.File]::WriteAllText("$folder\ads\$($ad.id).md", "Title: $($ad.title)`nLocation: $($ad.location)`n`n$($ad.text)`n", $utf8)
+        [IO.File]::WriteAllText("$folder\ads\$($ad.id).md", "Title: $($ad.title)`nLocation: $($ad.location)`n$(if ($ad.workMode) { "Work mode on the job page: $($ad.workMode)`n" })`n$($ad.text)`n", $utf8)
     }
     Write-Host "$($sample.ads.Count) ads are ready in $folder"
     Write-Host 'Now open a new session of Claude Code, choose a model different from the one of the app, and write:'

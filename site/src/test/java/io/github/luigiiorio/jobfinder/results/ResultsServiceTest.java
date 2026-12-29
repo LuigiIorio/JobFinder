@@ -14,6 +14,7 @@ import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.ContractType;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.Side;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
@@ -25,6 +26,7 @@ import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
+import io.github.luigiiorio.jobfinder.results.AdFact.SideInWords;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +53,7 @@ class ResultsServiceTest {
 
         assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026", new Age("Today", "Published 10 Dec 2026"),
                 new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior", null,
-                "English, French", "Hybrid", "Open to relocation", "Fixed term"));
+                "English, French", "Hybrid", "Open to relocation", "Fixed term", List.of()));
         assertThat(card.getInShort()).containsExactly("Junior", "2+ years", "English, French", "Hybrid");
     }
 
@@ -74,7 +76,7 @@ class ResultsServiceTest {
                 Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland")));
 
         assertThat(AdFact.of("Relocation", "For people already living there", facts, Fact.RESIDENCE))
-                .isEqualTo(new AdFact("Relocation", "For people already living there", null, null));
+                .isEqualTo(new AdFact("Relocation", "For people already living there", null, null, List.of()));
         assertThat(Words.leavesOutPlaces(analysis(facts))).isTrue();
         assertThat(Words.leavesOutPlaces(analysis(facts(true, "PL")))).isFalse();
     }
@@ -84,9 +86,23 @@ class ResultsServiceTest {
         Facts facts = new Facts(true, List.of("PL"), List.of(), 3, Seniority.SENIOR, List.of(), null, null, null, List.of(),
                 Map.of(Fact.MIN_YEARS, new Origin(Origin.Source.STATED, "3+ years with Java"), Fact.SENIORITY, new Origin(Origin.Source.INFERRED, "Leads the team.")));
 
-        assertThat(AdFact.of("Years", "3+ years", facts, Fact.MIN_YEARS)).isEqualTo(new AdFact("Years", "3+ years", "3+ years with Java", null));
-        assertThat(AdFact.of("Level", "Senior", facts, Fact.SENIORITY)).isEqualTo(new AdFact("Level", "Senior", null, "Estimated by AI: Leads the team."));
-        assertThat(AdFact.of("Contract", null, facts, Fact.CONTRACT_TYPE)).isEqualTo(new AdFact("Contract", null, null, null));
+        assertThat(AdFact.of("Years", "3+ years", facts, Fact.MIN_YEARS)).isEqualTo(new AdFact("Years", "3+ years", "3+ years with Java", null, List.of()));
+        assertThat(AdFact.of("Level", "Senior", facts, Fact.SENIORITY)).isEqualTo(new AdFact("Level", "Senior", null, "Estimated by AI: Leads the team.", List.of()));
+        assertThat(AdFact.of("Contract", null, facts, Fact.CONTRACT_TYPE)).isEqualTo(new AdFact("Contract", null, null, null, List.of()));
+    }
+
+    @Test
+    void anAdThatContradictsItselfShowsWhatItSaysOnEachSide() {
+        Side page = new Side(List.of("HYBRID"), "Hybrid", true);
+        Side text = new Side(List.of("REMOTE"), "This is a fully remote role", false);
+        Side abroad = new Side(List.of("ONSITE"), "In our office in London", false);
+
+        assertThat(AdFact.notClear("Work mode", Fact.WORK_MODE, List.of(page, text, abroad))).isEqualTo(new AdFact("Work mode",
+                "The ad is not clear", null, null, List.of(new SideInWords("The job page says", "hybrid", null),
+                new SideInWords("The text says", "remote", "This is a fully remote role"),
+                new SideInWords("The text also says", "office", null)))); // a place where a visa is needed is never shown
+        assertThat(AdFact.notClear("Languages", Fact.LANGUAGES, List.of(new Side(List.of("English"), "English is enough", false))).sides())
+                .containsExactly(new SideInWords("The text says", null, "English is enough"));
     }
 
     @Test

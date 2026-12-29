@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.DeveloperTitleFilter;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -35,8 +36,15 @@ public interface ReadingRepository extends JpaRepository<Reading, Long> {
             """)
     List<WaitingPosting> findNotReadYet();
 
-    /** The last reading of exactly this text (title, place and description) by this model with these instructions, whatever the posting. */
-    Optional<Reading> findFirstByReadHashAndModelAndInstructionsHashOrderByReadAtDesc(String readHash, String model, String instructionsHash);
+    /** The last reading of exactly this text (title, place, work mode of the job page and description) by this model with these instructions, whatever the posting. */
+    @Query("""
+            select r from Reading r
+            where r.readHash = :readHash and r.model = :model and r.instructionsHash = :instructionsHash
+              and r.boardWorkMode is not distinct from :boardWorkMode
+            order by r.readAt desc
+            limit 1
+            """)
+    Optional<Reading> findSameRead(String readHash, String model, String instructionsHash, WorkMode boardWorkMode);
 
     /** The open postings to read again, the newest first. The ones with a new text are not here: they are already waiting. */
     @Query("""

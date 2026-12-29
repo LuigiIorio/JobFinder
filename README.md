@@ -12,7 +12,7 @@ Designed, built and run by Luigi Iorio, backend developer · [LinkedIn](https://
 
 Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes · Claude API
 
-**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$30** instead of an estimated $2,500
+**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$30 instead of ~$2,500**
 
 <a href="https://jobfinderfordevs.com">
   <picture>

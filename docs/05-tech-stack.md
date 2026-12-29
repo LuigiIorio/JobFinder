@@ -6,7 +6,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 
 | Part | Technology | Why |
 |---|---|---|
-| Language | Java 25 | Latest LTS, and the language I know best |
+| Language | Java 25 | Latest LTS, and the language I already work with |
 | Backend | Spring Boot 4 (REST API) | The standard for Java backends in Europe |
 | Code structure | Three services in one repository, each a Maven module (`collection`, `reading`, `site`), plus `common` for what they share. Packages by feature inside each (company, posting, sync), with controller, service, repository and entity | It started as a modular monolith, and the modules became services ([why](07-services.md)). One repository: a change in a message is one commit |
 | Build | Maven (wrapper pinned to 3.9) | IntelliJ cannot import Maven 3.10 reliably yet |
@@ -15,7 +15,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Data access | Spring Data JPA (Hibernate) | Less boilerplate for simple entities |
 | Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...). During an update the old and the new version of the app run together for a while, so a migration must not break the old one |
 | Automatic sync | EventBridge Scheduler of AWS starts the collection every hour | The collection is paid only for the minutes it works. The reading and the site, always on, use the scheduler of Spring |
-| Frontend | Thymeleaf | Simple server-side pages are enough |
+| Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device, or as the visitor chooses with a button ([how](#light-or-dark-the-button-29-december-2026)) |
 | API docs | Swagger (OpenAPI), with springdoc: `/swagger-ui.html` | API documentation generated from the code. Behind the password, like the addresses it describes: since 29 December 2026 they are all for the administrator. A test checks that the locks are where the password is really asked |
 | AI | Claude API, with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |

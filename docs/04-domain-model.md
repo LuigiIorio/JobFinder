@@ -300,9 +300,9 @@ JobPosting 1 -> many SavedJob, only by number
   A day goes from midnight to midnight, Berlin time.
   Accepted downside: with about 1,630 postings waiting, 50 a day take more than a month. The limit can be raised after the trial.
   Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays at 50.
+  A very long ad is cut at 60,000 characters, because the limit counts the ads and not their length.
   Only on my PC: online the parameter is not accepted, and the limit changes only in the settings. Why: the command is on the internet,
   so even with the password it must not be able to spend more than one day of limit.
-  A very long ad is cut at 60,000 characters, because the limit counts the ads and not their length.
   The blocks of old postings do not count here: they have limits of their own (next rule).
 - Old postings: they are read in 3 blocks of 50, 100, and then all the others together with the ones to read again (jobfinder.analysis.blocks). A block starts only by my command,
   after the previous one was read, checked and approved. Until the last one is approved, the automatic analysis reads nothing, even if it is on.
@@ -325,7 +325,8 @@ JobPosting 1 -> many SavedJob, only by number
   There were 4 blocks: with the first one checked and half the price, the one of 200 was joined to the last one.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
-  Nobody can go beyond the maximum of a block without an approval, and the credit on the Claude account is always the last limit.
+  Accepted downside: before, whoever found the password online could spend one day of limit at most. Now they could also start the next block.
+  They cannot go beyond the maximum of a block without an approval, and the credit on the Claude account is always the last limit.
   If a block stops halfway (maximum reached, no credit), the same command goes on from there and pays nothing twice. After a restart it goes on by itself.
 - Known mistakes: what Claude gets wrong in the same way more than once is corrected by the code (`Corrections`), after every answer. A check on 100 ads (29 December 2026) found 7 wrong, and these are the causes.
   - Place: if the location field and the text say different places, both are kept. The job page of Doctolib says Paris and the text Levallois: who looks for Paris must find it.

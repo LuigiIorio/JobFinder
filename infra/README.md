@@ -4,6 +4,8 @@ Everything the app needs on AWS is written in these files, so it can be deleted 
 Nothing here is a secret: passwords and the Claude key never enter the repository. Who gets the alarms is given at launch, not written here.
 Why these services: "Online: decisions" in [docs/03-v1-scope.md](../docs/03-v1-scope.md).
 
+The first version, with one app. Today there are three services, with Kafka between them: [the diagram](../docs/07-services.md#online).
+
 ```mermaid
 flowchart LR
     V[Visitor] -->|https| LB[Load balancer]
@@ -74,7 +76,7 @@ Nothing is deleted from the old one, and nobody pays Claude. With PostgreSQL on:
 | 3 public addresses | 11.0 |
 | Database (machine 11.7, 20 GB of disk 2.4) | 14.1 |
 | Domain addresses | 0.5 |
-| **Total** | **about 59** |
+| **Total**, without the other two services and Kafka (about 25 more) | **about 59** |
 
 Log, images and backups should stay under 1 dollar. Each extra copy costs about 20 dollars a month (with its address), only for the time it is on.
 
@@ -96,8 +98,8 @@ The key lasts 30 days. Anthropic sends an email to who created it, before it exp
 1. Create a new key in the Claude Console.
 2. Run `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1 -NewClaudeKey`: it checks the key, saves it and restarts the reading.
 
-If it expires anyway, the site stays on but new jobs are not read. When the automatic reading is on, after 5 postings in a row without
-an answer the app writes an ERROR, and the ERROR sends me an email.
+If it expires anyway, the site stays on but new jobs are not read. When Claude refuses the new ads
+the app writes an ERROR, and the ERROR sends me an email.
 
 ## What was checked, and what was not
 

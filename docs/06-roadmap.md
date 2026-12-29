@@ -8,7 +8,7 @@
 | **Missing to close v1** | Delete the old tables of the site, in early January 2027 |
 | **After** | A cheaper setup on AWS · v2: a filter by programming language, maybe Personio |
 
-After that v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
+After that v1 is closed. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
 
 ## v1: what is missing
 
@@ -65,6 +65,6 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - The three services run also on Kubernetes, on my PC and in a check on GitHub. Online they stay on ECS ([why](07-services.md#on-kubernetes)).
 - A security check of the site, the libraries and the updates from GitHub, with what it changed, a limit to the requests of one computer included ([what protects the site](05-tech-stack.md#security-29-december-2026)).
 - A trial to break the site on a local copy, on 29 December 2026: 30 made-up visitors in a real browser that clicked at random more than 10,000 times, up to 200 made-up users together, the database stopped, slow lines.
-  What broke is corrected, with a test for each thing except a few lines of the scripts in the page, tried by hand. One copy of the site holds about 75 people who click all the time.
+  What broke is corrected, with a test for each thing except a few lines of the scripts in the page, tried by hand.
 - Alarms by email if a service, Kafka, the collection or the money goes wrong.
 - One test on GitHub failed once, on 28 December 2026, and passed the second time with the same code. Not found yet: if it happens again, the page of the run names it.

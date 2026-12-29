@@ -7,7 +7,7 @@ import io.github.luigiiorio.jobfinder.analysis.Block;
 import io.github.luigiiorio.jobfinder.analysis.BlockCheck;
 import io.github.luigiiorio.jobfinder.analysis.BlockReader;
 import io.github.luigiiorio.jobfinder.analysis.BlockRefused;
-import io.github.luigiiorio.jobfinder.analysis.PlaceCorrection;
+import io.github.luigiiorio.jobfinder.analysis.FactsCorrection;
 import io.github.luigiiorio.jobfinder.analysis.ReadAgain;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -32,16 +32,16 @@ class BlockController {
     private final BlockReader blockReader;
     private final BlockCheck blockCheck;
     private final ReadAgain readAgain;
-    private final PlaceCorrection placeCorrection;
+    private final FactsCorrection factsCorrection;
     private final String site;
 
-    BlockController(BlockReader blockReader, BlockCheck blockCheck, ReadAgain readAgain, PlaceCorrection placeCorrection,
+    BlockController(BlockReader blockReader, BlockCheck blockCheck, ReadAgain readAgain, FactsCorrection factsCorrection,
                     @Value("${jobfinder.site.address}") String site) {
         this.site = site;
         this.blockReader = blockReader;
         this.blockCheck = blockCheck;
         this.readAgain = readAgain;
-        this.placeCorrection = placeCorrection;
+        this.factsCorrection = factsCorrection;
     }
 
     /** @param same how many ads have the same answers, out of the ones that can be compared */
@@ -103,16 +103,16 @@ class BlockController {
         return readAgain.startFailed();
     }
 
-    /** The ads already read whose place does not agree with their location field. Changes nothing. */
-    @GetMapping("/places")
-    List<PlaceCorrection.Change> placesToCorrect() {
-        return placeCorrection.preview();
+    /** The ads already read with a mistake that we know how to correct. Changes nothing. */
+    @GetMapping("/corrections")
+    List<FactsCorrection.Change> factsToCorrect() {
+        return factsCorrection.preview();
     }
 
     /** Corrects them, also on the site. Claude is not asked: it is free. */
-    @PostMapping("/places")
-    List<PlaceCorrection.Change> correctPlaces() {
-        return placeCorrection.save();
+    @PostMapping("/corrections")
+    List<FactsCorrection.Change> correctFacts() {
+        return factsCorrection.save();
     }
 
     @ExceptionHandler

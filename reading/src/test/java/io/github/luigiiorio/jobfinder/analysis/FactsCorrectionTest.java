@@ -34,17 +34,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** The place of the ads, compared with their location field, on a real PostgreSQL and with a made-up Claude. */
+/** The corrections of the ads, new and already read, on a real PostgreSQL and with a made-up Claude. */
 @SpringBootTest(properties = {"jobfinder.analysis.again.max-dollars=0.05", "jobfinder.analysis.batch.check-every=1h"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-class PlaceCorrectionTest {
+class FactsCorrectionTest {
 
     private static final Instant NOW = Instant.parse("2026-12-28T06:00:10Z");
     private static final String FOUR_CITIES = "Berlin Office; Iasi Office; London Office; Dublin";
 
     @Autowired
-    PlaceCorrection placeCorrection;
+    FactsCorrection factsCorrection;
 
     @Autowired
     BlockReader blockReader;
@@ -105,7 +105,7 @@ class PlaceCorrectionTest {
         assertThat(reading(1).getFacts().countries()).containsExactly("DE", "GB", "RO", "IE");
         assertThat(reading(1).getFacts().cities()).containsExactly("Berlin", "London", "Iasi", "Dublin");
         verify(messages).send(argThat((ReadingMessage message) -> message.facts().cities().contains("Dublin")));
-        assertThat(placeCorrection.preview()).isEmpty();
+        assertThat(factsCorrection.preview()).isEmpty();
     }
 
     @Test
@@ -116,15 +116,16 @@ class PlaceCorrectionTest {
         readingList.receive(MadeUpAd.closed(ad(3, FOUR_CITIES)));
         Reading before = reading(1);
 
-        mockMvc.perform(get("/analysis/blocks/places")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/analysis/blocks/places")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/analysis/blocks/places").with(httpBasic("admin", "local"))).andExpect(status().isOk())
+        mockMvc.perform(get("/analysis/blocks/corrections")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/analysis/blocks/corrections")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/analysis/blocks/corrections").with(httpBasic("admin", "local"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].postingId").value(1))
-                .andExpect(jsonPath("$[0].newCities[3]").value("Dublin"));
+                .andExpect(jsonPath("$[0].changes[0]").value(
+                        "place: DE, GB, RO / Berlin, London, Iasi -> DE, GB, RO, IE / Berlin, London, Iasi, Dublin"));
         assertThat(reading(1).getFacts()).isEqualTo(before.getFacts());
         verify(messages, never()).send(any(ReadingMessage.class));
 
-        mockMvc.perform(post("/analysis/blocks/places").with(httpBasic("admin", "local"))).andExpect(status().isOk())
+        mockMvc.perform(post("/analysis/blocks/corrections").with(httpBasic("admin", "local"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
         assertThat(reading(1).getFacts().cities()).containsExactly("Berlin", "London", "Iasi", "Dublin");
@@ -132,7 +133,7 @@ class PlaceCorrectionTest {
         assertThat(reading(1).isToRead(Instructions.HASH)).isFalse();
         verify(messages).send(argThat((ReadingMessage message) -> message.postingId() == 1 && message.facts().countries().contains("IE")
                 && message.readAt().equals(NOW)));
-        assertThat(placeCorrection.save()).isEmpty();
+        assertThat(factsCorrection.save()).isEmpty();
         verifyNoInteractions(claudeClient);
     }
 

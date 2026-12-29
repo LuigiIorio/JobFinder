@@ -12,7 +12,7 @@ Designed, built and run by Luigi Iorio, a backend developer with 2+ years in Jav
 
 Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes · Claude API
 
-**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$30 instead of $2,500**
+**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$50 instead of $2,500**
 
 <a href="https://jobfinderfordevs.com">
   <picture>
@@ -48,7 +48,7 @@ Here is a real ad. The title says "Software Engineer" and the location says Wars
 
 ## Results
 
-- **I cut the AI bill from $2,500 to $30.** Plain code throws out everything that isn't a developer job in Europe, and only the 3% left goes to Claude, in batches at half price.
+- **I cut the AI bill from $2,500 to $50.** Plain code throws out everything that isn't a developer job in Europe, and only the 4% left goes to Claude, in batches at half price.
 - **100,000+ ads scanned in 7 minutes**, twice a day, straight from the careers pages of 2,000+ companies.
 - **Filters that are right.** I had 5,596 searches on the live site checked against a separate implementation. Every one returned the right jobs.
 - **Releases nobody notices.** The site answered all 4,213 requests sent to it during eight production deployments.
@@ -72,7 +72,7 @@ I split it this way so that a failure stays where it happens. If a job board, Cl
 
 ## Decisions and trade-offs
 
-**Model choice.** I ran the same ads through three Claude models, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I pay about 27 cents a day more for the safer one.
+**Model choice.** I ran the same ads through three Claude models, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I pay up to 81 cents a day more for the safer one.
 
 **What the model is allowed to do.** Claude only extracts facts. Each fact the ad states comes with the sentence it was taken from, and the app checks that the sentence really is in the ad. If a sentence that a filter depends on isn't there, the answer is rejected and the ad is read again, up to three times in all. Estimates, like the level, are labelled as estimates. I also keep checking the answers. In the last check, 93 ads out of 100 had no clear mistake in any fact, and level, years and contract had none at all. Matching jobs against your filters is ordinary Java with tests.
 
@@ -120,7 +120,7 @@ Every message carries the full current state of an ad, so a duplicate changes no
 
 One small broker and one partition per topic are enough for these volumes. They also mean that new ads are delayed while the broker is down, and that only one instance of a service consumes a topic at a time.
 
-Other trade-offs: the whole setup costs about $84 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 50 a day by a counter in PostgreSQL, so the cap survives a restart, and an alarm emails me if a day's spend goes over $5.
+Other trade-offs: the whole setup costs about $84 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 150 a day by a counter in PostgreSQL, so the cap survives a restart, and an alarm emails me if a day's spend goes over $5.
 
 </details>
 

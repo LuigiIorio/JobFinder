@@ -85,6 +85,12 @@ public class Reading {
         results++;
     }
 
+    /** The same reading, with a mistake corrected by us: when, by whom and with which instructions it was read stay. */
+    void corrected(Facts facts) {
+        this.facts = facts;
+        results++;
+    }
+
     /** Counts one more failed attempt. After the last one the app stops trying until the text changes. */
     void failed(String textHash, String error, int maxAttempts) {
         if (!contentHash.equals(textHash)) {
@@ -96,6 +102,12 @@ public class Reading {
             status = AnalysisStatus.FAILED;
         }
         results++;
+    }
+
+    /** After a failure that was our fault: Claude reads this text once more. If that fails too, it is over again. */
+    void oneMoreTry(int maxAttempts) {
+        status = AnalysisStatus.WAITING;
+        attempts = maxAttempts - 1;
     }
 
     /** Open, and with a text that nobody read with these instructions: a new one, or one read with older instructions. */

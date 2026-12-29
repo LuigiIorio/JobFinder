@@ -104,14 +104,36 @@ class AnswerCheckerTest {
     }
 
     @Test
-    void onlyRealCountriesOrTheWholeEu() {
+    void theWholeEuIsNotACountryButIsAPlace() {
         Place anywhere = new Place(AnswerSource.INFERRED, "Remote in Europe.", List.of("eu"), List.of());
-        Place madeUp = new Place(AnswerSource.INFERRED, "Somewhere.", List.of("XX"), List.of());
 
         assertThat(AnswerChecker.check(TestAnswers.withPlace(anywhere), TestAnswers.TEXT).countries())
                 .containsExactly("EU");
-        assertThatThrownBy(() -> AnswerChecker.check(TestAnswers.withPlace(madeUp), TestAnswers.TEXT))
-                .isInstanceOf(UnusableAnswerException.class);
+    }
+
+    /** 10 ads were lost on 28 December 2026, because Claude also gave the code of Kosovo. */
+    @Test
+    void aCountryWeDoNotKnowIsLeftOutAndTheRestStays() {
+        Place withKosovo = new Place(AnswerSource.STATED, "Berlin, Germany", List.of("DE", "XK", "PL"), List.of("Berlin"));
+
+        Facts facts = AnswerChecker.check(TestAnswers.withPlace(withKosovo), TestAnswers.TEXT);
+
+        assertThat(facts.countries()).containsExactly("DE", "PL");
+        assertThat(facts.cities()).containsExactly("Berlin");
+        assertThat(facts.seniority()).isEqualTo(Seniority.JUNIOR);
+        assertThat(facts.origins()).containsKey(Fact.PLACE);
+    }
+
+    @Test
+    void withOnlyCountriesWeDoNotKnowThePlaceIsUnknown() {
+        Place kosovo = new Place(AnswerSource.INFERRED, "The office is in Pristina.", List.of("XK"), List.of("Pristina"));
+
+        Facts facts = AnswerChecker.check(TestAnswers.withPlace(kosovo), TestAnswers.TEXT);
+
+        assertThat(facts.countries()).isEmpty();
+        assertThat(facts.cities()).isEmpty();
+        assertThat(facts.origins()).doesNotContainKey(Fact.PLACE);
+        assertThat(facts.seniority()).isEqualTo(Seniority.JUNIOR);
     }
 
     @Test

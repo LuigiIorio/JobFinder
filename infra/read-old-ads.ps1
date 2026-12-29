@@ -2,11 +2,14 @@
 #   read-old-ads.ps1                    how far the blocks are, and what they cost. It changes nothing
 #   read-old-ads.ps1 -Start             reads the next block, or goes on with the one that stopped. IT SPENDS REAL MONEY
 #   read-old-ads.ps1 -Again             reads again the ads read with older instructions. IT SPENDS REAL MONEY
+#   read-old-ads.ps1 -Failed            gives one more try to the ads that failed. IT SPENDS REAL MONEY
+#   read-old-ads.ps1 -Places            shows the ads whose place would be corrected. It changes nothing
+#   read-old-ads.ps1 -CorrectPlaces     corrects them, also on the site. It is free
 #   read-old-ads.ps1 -Prepare 1         writes the ads of block 1 (50 at most) in the folder blocks, without the answers of the app
 #   read-old-ads.ps1 -Compare 1         compares the answers of the other model, and writes only the differences
 #   read-old-ads.ps1 -Approve 1         block 1 went well: the next one can start
 # -Yes: do not ask before spending. It works on the live site. With -Local it works on the reading on my PC.
-param([switch]$Start, [switch]$Again, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
+param([switch]$Start, [switch]$Again, [switch]$Failed, [switch]$Places, [switch]$CorrectPlaces, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
       [string]$LocalAddress = 'http://localhost:8083')
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding($false)
@@ -94,6 +97,19 @@ if ($Start) {
     if (-not (Confirm-Spending)) { return }
     Show-Again (Invoke-App POST '/analysis/blocks/again' '')
     Write-Host 'The ads went to Claude together. The answers usually arrive within an hour, in 24 hours at most. Run this script without parameters to see how far it is.'
+} elseif ($Failed) {
+    $ads = @(Invoke-App GET '/analysis/blocks/failed' | ForEach-Object { $_ })
+    Write-Host "Ads that failed: $($ads.Count). One command never spends more than 0.20 dollars"
+    $ads | ForEach-Object { Write-Host "  $($_.postingId)  $($_.company), $($_.title): $($_.error)" }
+    if (-not $ads.Count -or -not (Confirm-Spending)) { return }
+    Show-Again (Invoke-App POST '/analysis/blocks/failed' '')
+} elseif ($Places -or $CorrectPlaces) {
+    $changes = @(Invoke-App $(if ($CorrectPlaces) { 'POST' } else { 'GET' }) '/analysis/blocks/places' '' | ForEach-Object { $_ })
+    Write-Host "$($changes.Count) ads $(if ($CorrectPlaces) { 'corrected' } else { 'would change. Nothing was changed' })"
+    foreach ($change in $changes) {
+        Write-Host "  $($change.postingId)  $($change.company), $($change.title) [$($change.location)]"
+        Write-Host "      $($change.countries -join ',') / $($change.cities -join ',')  ->  $($change.newCountries -join ',') / $($change.newCities -join ',')"
+    }
 } elseif ($Prepare) {
     $sample = Invoke-App POST "/analysis/blocks/$Prepare/sample" ''
     $folder = Get-Folder $Prepare

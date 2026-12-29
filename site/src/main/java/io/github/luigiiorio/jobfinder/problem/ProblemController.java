@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** "Report a problem": linked at the bottom of every page and in every ad. */
+/** "Feedback": linked at the top and at the bottom of every page, and in every ad. */
 @Controller
 class ProblemController {
 
@@ -29,14 +29,14 @@ class ProblemController {
      * @param page the ad, when the visitor comes from one: next to the list the address of the page does not say which ad is open.
      *             Without it the browser says where the visitor was
      */
-    @GetMapping("/report-a-problem")
+    @GetMapping("/feedback")
     String form(@RequestParam(required = false) String page, @RequestParam(required = false) String sent, HttpServletRequest request, Model model) {
         model.addAttribute("sent", sent != null);
         return form(null, null, page == null ? pageBefore(request) : pageOfTheSite(page), null, model);
     }
 
     /** @param website a field that people do not see: only a program fills it in */
-    @PostMapping("/report-a-problem")
+    @PostMapping("/feedback")
     String send(@RequestParam(defaultValue = "") String message, @RequestParam(defaultValue = "") String email,
                 @RequestParam(required = false) String page, @RequestParam(defaultValue = "") String website,
                 HttpServletRequest request, Model model) {
@@ -46,9 +46,9 @@ class ProblemController {
         String problem = whatIsWrong(text, address);
         if (problem == null && website.isEmpty()
                 && !reports.save(text, address.isEmpty() ? null : address, from, request.getRemoteAddr(), Instant.now())) {
-            problem = "Too many reports right now, so this one was not saved. Please try again later, or write to me: the email is in Contact.";
+            problem = "Too many messages right now, so this one was not saved. Please try again later, or write to me: the email is in Contact.";
         }
-        return problem == null ? "redirect:/report-a-problem?sent" : form(text, address, from, problem, model);
+        return problem == null ? "redirect:/feedback?sent" : form(text, address, from, problem, model);
     }
 
     private static String form(String message, String email, String page, String problem, Model model) {
@@ -57,13 +57,13 @@ class ProblemController {
         model.addAttribute("page", page);
         model.addAttribute("problem", problem);
         model.addAttribute("longestMessage", LONGEST_MESSAGE);
-        return "report-a-problem";
+        return "feedback";
     }
 
     /** Null if all is well. */
     private static String whatIsWrong(String message, String email) {
         if (message.isEmpty()) {
-            return "Please write what went wrong.";
+            return "Please write what happened, or what you would like.";
         }
         if (message.length() > LONGEST_MESSAGE) {
             return "The text is too long: " + LONGEST_MESSAGE + " characters at most.";

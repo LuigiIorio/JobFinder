@@ -4,7 +4,7 @@
 
 | | What |
 |---|---|
-| **Done** | Site with filters, login, Applied and Hidden · "Report a problem" on every page · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
+| **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
 | **Missing to close v1** | Delete the old tables of the site, in early January 2027 · My CV |
 | **After** | Decide on AWS before 15 February 2027, when the credits run out · v2: a filter by programming language, maybe Personio, Kubernetes to decide at the end |
 
@@ -14,7 +14,6 @@ With the CV v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#
 
 - **The old tables of the site** are the way back after the move to three services, so they stay some more days ([details](07-services.md#after-the-launch)).
 - **My CV.**
-- To decide: how I know that a new report arrived. Until then I look at `/problem-reports`.
 
 ## v2
 

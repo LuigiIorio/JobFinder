@@ -336,10 +336,10 @@ class ResultsControllerTest {
         MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
         for (String page : List.of("/", "/postings/" + posting.id(), "/how-jobfinder-works", "/contact", "/privacy")) {
-            mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/report-a-problem\"")));
+            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder(">How it works</a>", ">Feedback</a>", ">Contact</a>", "href=\"/feedback\">Something wrong? Tell me</a>")));
         }
         for (String page : List.of("/", "/postings/" + posting.id())) {
-            mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/report-a-problem?page=/postings/" + posting.id() + "\"")));
+            mockMvc.perform(get(page)).andExpect(content().string(containsString("href=\"/feedback?page=/postings/" + posting.id() + "\"")));
         }
     }
 

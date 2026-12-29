@@ -20,7 +20,7 @@ class ReportedProblemsController {
     }
 
     @GetMapping("/problem-reports")
-    @Operation(summary = "List the problems reported by the visitors", description = "What the visitors wrote in \"Report a problem\", newest first.")
+    @Operation(summary = "List the problems reported by the visitors", description = "What the visitors wrote in \"Feedback\", newest first.")
     @SecurityRequirement(name = ApiDocs.PASSWORD)
     List<ReportedProblem> reported() {
         return reports.newestFirst().stream().map(ReportedProblem::from).toList();

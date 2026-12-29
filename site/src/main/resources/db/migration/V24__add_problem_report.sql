@@ -1,4 +1,4 @@
--- What a visitor writes in "Report a problem". It is not tied to an account, and the address of the computer is never saved.
+-- What a visitor writes in "Feedback". It is not tied to an account, and the address of the computer is never saved.
 CREATE TABLE problem_report (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     message     TEXT NOT NULL,

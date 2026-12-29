@@ -1,25 +1,27 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <th:block th:replace="~{head :: tags('Report a problem - JobFinder', 'Something looks wrong on JobFinder? Tell me.')}"></th:block>
+    <th:block th:replace="~{head :: tags('Feedback - JobFinder', 'Something wrong or missing on JobFinder? Tell me.')}"></th:block>
     <meta name="robots" content="noindex">
 </head>
 <body>
-<nav th:replace="~{top :: links('/report-a-problem')}"></nav>
+<nav th:replace="~{top :: links('/feedback')}"></nav>
 <header>
-    <h1>Report a problem</h1>
+    <h1>Something doesn't look right?</h1>
 </header>
 <main class="posting">
     <section th:if="${sent}">
-        <p class="done" role="status">Thank you, I got it.</p>
+        <p class="done" role="status">Thank you, this really helps. I read every message.</p>
         <p><a class="button" th:href="@{/}">See all the jobs</a></p>
     </section>
     <section th:unless="${sent}">
-        <p class="warning" role="alert" th:if="${problem != null}" th:text="${problem}">Please write what went wrong.</p>
+        <p><th:block th:if="${beta}">JobFinder is in beta and I work on it every day.</th:block>
+            Tell me what's wrong or what's missing: I read every message, and your feedback decides what I build next.</p>
+        <p class="warning" role="alert" th:if="${problem != null}" th:text="${problem}">Please write what happened, or what you would like.</p>
         <!-- page: where the visitor was, saved on its own -->
-        <form class="report" method="post" th:action="@{/report-a-problem}">
+        <form class="report" method="post" th:action="@{/feedback}">
             <input type="hidden" name="page" th:if="${page != null}" th:value="${page}">
-            <label for="message">What went wrong?</label>
+            <label for="message">What happened, or what would you like?</label>
             <textarea id="message" name="message" rows="6" required th:maxlength="${longestMessage}" th:text="${message}"></textarea>
             <label for="email">Your email, if you want an answer</label>
             <input type="email" id="email" name="email" maxlength="254" autocomplete="email" th:value="${email}">

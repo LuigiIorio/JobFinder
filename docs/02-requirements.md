@@ -24,7 +24,7 @@
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, and its places are in the ad. See "The same job in many places (R20)".
 - R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".
 - R22 Computer first: people use the site from a computer. On a phone it must only not break: there is the list, and a job opens its own page.
-- R23 Report a problem: a link at the bottom of every page and of every ad opens a short form: "What went wrong?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Report a problem (R23)".
+- R23 Feedback: "Feedback" at the top of every page, and "Something wrong? Tell me" at the bottom of every page and of every ad, open a short form: "What happened, or what would you like?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Feedback (R23)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The ad says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
@@ -109,14 +109,14 @@ If the text does not say the work mode but the job board does, the ad says that 
 One page, as easy to understand as possible, with as few words as possible: short sentences, no technical words, an example instead
 of a definition. If a sentence can go without losing anything, it goes.
 It is linked at the top of every page ("How it works").
-At the top, as long as the app is in beta: a "Beta" label and one line: "JobFinder is new. If something looks wrong, tell me: I fix it." It opens "Report a problem" (R23).
+At the top, as long as the app is in beta: a "Beta" label and one line: "JobFinder is new. If something looks wrong, tell me: I fix it." It opens "Feedback" (R23).
 The label stays after v1 is closed. It has its own setting in the site (`jobfinder.beta`), to turn off by hand.
 It speaks to who looks for a job, not to a technical person, and it can be read in about a minute. What it says, in this order:
 1. The three promises: "One place", "Filters that work", "No surprises".
 2. Why these filters are different, the most important part: for each filter what other sites do and what we do, with a short example. No other site is named.
    Then the one rule: I see only the jobs that say what I chose, and the others are one click away.
 3. Where the jobs come from, when we check them, and what an orange date means (R11).
-4. What the AI can get wrong, said openly: the sentence of the ad, "Estimated by AI" and "Not stated".
+4. What the AI can get wrong, said openly: the sentence of the ad when there is one, "Estimated by AI" and "Not stated". The page also says that a sentence with a place outside our countries is left out (R16).
 5. Apply and hide (R6).
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
@@ -124,7 +124,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 
 ## First look (R19)
 - The problem to say: who looks for a developer job visits too many sites, the filters do not work (ask for junior, get senior) and many ads are not clear.
-- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Contact, Log in (My jobs and Account after a login).
+- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Feedback, Contact, Log in (My jobs and Account after a login).
 - The big sentence: "Spend your time applying, not scrolling." Under it: "We read developer job ads all over Europe and show you only the ones that fit you."
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
@@ -142,7 +142,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 ## The ad (R14)
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.
 - "Summary": the facts two by two, one in a line if there is no room, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
-- What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because half of the ads do not say them.
+- What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because almost half of the ads do not say them.
 - Programming language: only the ones the candidate must know, with the years if the ad asks for them ("Java, 3+ years", "Java or Kotlin"). A language that is only a plus is not there.
   Example: "Java Software Engineer" at Pure Storage asks for "a modern backend programming language (Java is preferred, Python/Go nice to have)". Java is not required, so by the rule the line says "Not stated: programming language".
   It is only shown: there is no filter on it, and no job is hidden because of it ([the rule](04-domain-model.md)).
@@ -182,12 +182,12 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
 
-## Report a problem (R23)
+## Feedback (R23)
 - No login: who sees a mistake must be able to say it in ten seconds.
 - What is saved: the text (2,000 characters at most), the email if there is one, the page, the date. It is not tied to the account. After 12 months it is deleted.
 - Against spam, without paid services and without a CAPTCHA: 5 reports in an hour for each computer, 100 in a day for everybody, and a hidden field that only a program fills in. Over the limit nothing is saved, and the page says so without losing the text.
   The address of the computer stays only in memory, for about an hour. Accepted downside: with 100 false reports in a day the real ones wait until the day after, and the email in Contact still works.
-- I read them at `/problem-reports`, with the password of the administrator. For now nothing tells me that a new one arrived.
+- I read them at `/problem-reports`, with the password of the administrator. An alarm of AWS sends me an email when one arrives, without the text. If many arrive close together there is one email for all of them.
 
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.

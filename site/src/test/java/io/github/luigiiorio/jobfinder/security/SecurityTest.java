@@ -34,7 +34,7 @@ class SecurityTest {
     MockMvc mockMvc;
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/report-a-problem", "/jobs", "/jobfinder.css", "/actuator/health/readiness",
+    @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/feedback", "/jobs", "/jobfinder.css", "/actuator/health/readiness",
             "/swagger-ui/index.html", "/v3/api-docs"})
     void visitorsReadThePagesWithoutAPassword(String page) throws Exception {
         mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(cookie().doesNotExist("JSESSIONID"));

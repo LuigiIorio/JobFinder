@@ -26,13 +26,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** "Report a problem" on a real PostgreSQL. Every test sends from a computer of its own, because the limit is for each one. */
+/** "Feedback" on a real PostgreSQL. Every test sends from a computer of its own, because the limit is for each one. */
 @SpringBootTest(properties = "jobfinder.problem.per-day=8")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class ProblemControllerTest {
 
-    private static final String FORM = "/report-a-problem";
+    private static final String FORM = "/feedback";
 
     @Autowired
     MockMvc mockMvc;
@@ -50,7 +50,7 @@ class ProblemControllerTest {
     void savesTheReportWithThePage() throws Exception {
         send(report("10.0.0.1", " The level is wrong\r\nIt is senior ").param("email", " anna@example.com ").param("page", "/postings/7"))
                 .andExpect(redirectedUrl(FORM + "?sent"));
-        mockMvc.perform(get(FORM).param("sent", "")).andExpect(content().string(containsString("Thank you, I got it.")));
+        mockMvc.perform(get(FORM).param("sent", "")).andExpect(content().string(containsString("Thank you, this really helps. I read every message.")));
 
         ProblemReport saved = repository.findAll().getFirst();
         assertThat(saved.getMessage()).isEqualTo("The level is wrong\nIt is senior");
@@ -82,7 +82,7 @@ class ProblemControllerTest {
 
     @Test
     void aMistakeIsExplainedAndTheTextIsNotLost() throws Exception {
-        send(report("10.0.0.3", "  ")).andExpect(status().isOk()).andExpect(content().string(containsString("Please write what went wrong.")));
+        send(report("10.0.0.3", "  ")).andExpect(status().isOk()).andExpect(content().string(containsString("Please write what happened, or what you would like.")));
         send(report("10.0.0.3", "a".repeat(2001))).andExpect(content().string(containsString("too long")));
         send(report("10.0.0.3", "<b>Broken</b>").param("email", "anna").param("page", "/contact"))
                 .andExpect(content().string(containsString("does not look right")))
@@ -96,7 +96,7 @@ class ProblemControllerTest {
         for (int i = 0; i < 5; i++) {
             send(report("10.0.0.4", "Broken " + i)).andExpect(redirectedUrl(FORM + "?sent"));
         }
-        send(report("10.0.0.4", "Once more")).andExpect(status().isOk()).andExpect(content().string(containsString("Too many reports")))
+        send(report("10.0.0.4", "Once more")).andExpect(status().isOk()).andExpect(content().string(containsString("Too many messages")))
                 .andExpect(content().string(containsString("Once more</textarea>")));
         send(report("10.0.0.5", "Another person")).andExpect(redirectedUrl(FORM + "?sent"));
         assertThat(repository.count()).isEqualTo(6);
@@ -118,7 +118,7 @@ class ProblemControllerTest {
         for (int i = 0; i < 8; i++) {
             send(report("10.0.1." + i, "Spam")).andExpect(redirectedUrl(FORM + "?sent"));
         }
-        send(report("10.0.1.9", "Spam")).andExpect(content().string(containsString("Too many reports")));
+        send(report("10.0.1.9", "Spam")).andExpect(content().string(containsString("Too many messages")));
         assertThat(repository.count()).isEqualTo(8);
     }
 

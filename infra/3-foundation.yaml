@@ -231,6 +231,31 @@ Resources:
       ComparisonOperator: LessThanThreshold
       AlarmActions: [!Ref Alarms]
 
+  # An email when a visitor sends feedback. The email does not have the text: that is only in /problem-reports.
+  # Free: with this one the alarms are 10 (two belong to the automatic number of copies of the app), and AWS gives 10 for free. The next one costs
+  FeedbackInTheLog:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref Log
+      FilterPattern: '"New problem report about"'
+      MetricTransformations:
+        - {MetricNamespace: JobFinder, MetricName: Feedback, MetricValue: '1'}
+
+  FeedbackAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: jobfinder-new-feedback
+      AlarmDescription: Nothing is broken. A visitor wrote to you. Read it at https://jobfinderfordevs.com/problem-reports
+      Namespace: JobFinder
+      MetricName: Feedback
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Alarms]
+
 Outputs:
   NameServers:
     Description: The four addresses to write in the site where the domain was bought

@@ -177,7 +177,7 @@ Unique: (account_id, job_posting_id), so a job has one state. Available is the t
 job_posting_id is only a number, without a foreign key: Account, AccountIdentity, SavedJob and the sessions belong to the site, and the ads
 are only a copy, which comes from another service ([why](03-v1-scope.md#login-decisions-28-december-2026)). The site asks for titles and companies by number, in one place (PostingNames).
 
-### ProblemReport (one per "Report a problem")
+### ProblemReport (one for each "Feedback")
 message, email (empty: no answer wanted), page (empty: not known), reported_at
 
 It is not tied to an account: who reports a problem does not need one. After 12 months it is deleted (jobfinder.problem.months-kept).

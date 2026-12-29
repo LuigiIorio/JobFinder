@@ -367,8 +367,8 @@ class AnalysisServiceTest {
         save("1", "Developer");
         claudeAnswers(TestAnswers.good());
         analyze();
-        readingList.receive(MadeUpAd.of(1, "Data Engineer", TestAnswers.AD + "<p>New text</p>", NOW));
-        save("2", "Data Engineer");
+        readingList.receive(MadeUpAd.of(1, "Data Scientist", TestAnswers.AD + "<p>New text</p>", NOW));
+        save("2", "Data Scientist");
 
         assertThat(readingRepository.findWaiting()).extracting(WaitingPosting::id).containsExactly(1L);
         analyze();

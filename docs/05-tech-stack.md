@@ -94,7 +94,7 @@ They agree on 264 facts out of 270 (9 facts per posting, the tech stack is not c
 
 Why: the errors of Sonnet add requirements that the ad does not state (such as "must already live there"), so a filter would hide
 good postings and nobody would notice. The errors of Opus are harmless for the filters. The difference in cost is small:
-about 0.27 dollars a day with the limit of 50.
+about 0.27 dollars a day with the limit of 50, and 0.81 at most with the limit of 150 of 29 December 2026.
 Rejected: Sonnet 5.6 (a third cheaper, but see above) and Haiku 5.5 (almost free, but its errors are on country and languages,
 which are filters).
 Opus read as SENIOR an ad that asks for 2+ years (Pigment). This is one of the reasons why the years win over the level

@@ -116,7 +116,7 @@ Every message carries the full current state of an ad, so a duplicate changes no
 
 One small broker and one partition per topic are enough for these volumes. They also mean that new ads are delayed while the broker is down, and that only one instance of a service consumes a topic at a time.
 
-Other trade-offs: the whole setup costs about $85 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 50 a day by a counter in PostgreSQL, so the cap survives a restart, and AWS emails me if the costs go over what I expect.
+Other trade-offs: the whole setup costs about $85 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 150 a day by a counter in PostgreSQL, so the cap survives a restart, and AWS emails me if the costs go over what I expect.
 
 </details>
 

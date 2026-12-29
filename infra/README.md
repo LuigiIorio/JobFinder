@@ -117,9 +117,9 @@ the app writes an ERROR, and the ERROR sends me an email.
   The database stays on, and `deploy-app.sh` brings the app back.
 - To remove everything: first turn off the deletion protection of the database, then delete `jobfinder-foundation`. AWS keeps a last copy of the data.
 
-## Reading the old ads
+## Reading many ads in blocks
 
-The ads collected before the automatic reading are read in 3 blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
+The ads that arrive all together, like the old ones and the ones that a wider title filter lets in, are read in blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
 With `-Local` it works on the reading on my PC.
 
 On the live site it asks for the password, which does not appear while typing. The AWS user of the scripts cannot read it, on purpose:

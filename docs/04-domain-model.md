@@ -144,7 +144,7 @@ posting_id is only a number, not a link: the posting is in another database ([wh
 read_hash says which text the facts are about: different from content_hash, the new text is still to read. results and results_sent say if there is something to send to the site.
 Why the text is copied: the reading cannot look into the database of the collection. Accepted downside: the same text is saved twice.
 
-### ReadingBlock (one per block of old postings, at most 3) and ReadingBlockPosting (one per posting of a block)
+### ReadingBlock (one per block of postings that arrived together) and ReadingBlockPosting (one per posting of a block)
 number, started_at, max_dollars, dollars, paid_answers, stopped, finished_at, checked_at, approved_at
 block_number, job_posting_id, outcome (READ | FAILED | GONE, empty = still to read), sample_hash
 How far the blocks of old postings are ([rules](#rules), "Old postings"). The list of the postings is decided when the block starts.
@@ -292,19 +292,22 @@ JobPosting 1 -> many SavedJob, only by number
   The rule is simple: no answer does not count and costs nothing, an answer that cannot be used counts and is paid.
 - Analysis circuit breaker: after 5 failures in a row the reading by hand stops. A block stops if more than 10% of the answers of a batch cannot be used, or if Claude reads none.
   In a row, not in total: 5 failures spread over 1,630 postings are normal, 5 in a row mean a general problem.
-- Daily limit: Claude reads at most 50 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis, the
-  automatic analysis and the comparison of the models together (not the blocks of old postings). When the limit is reached the round stops, the other postings stay WAITING for the next day,
+- Daily limit: Claude reads at most 150 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis, the
+  automatic analysis and the comparison of the models together (not the blocks). When the limit is reached the round stops, the other postings stay WAITING for the next day,
   and the log says how many they are. The newest postings are always read first.
   Why: the app spends real money on its own, so a mistake (a bug, a wrong command) must never cost more than one day of limit.
   What counts: every answer that is paid, even if it cannot be used. No answer does not count, like for the attempts.
   A day goes from midnight to midnight, Berlin time.
-  Accepted downside: with about 1,630 postings waiting, 50 a day take more than a month. The limit can be raised after the trial.
-  Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays at 50.
+  Why 150 (decision of 29 December 2026, it was 50): with the wider title filter about 45 new ads come on a working day, sometimes 70, and other sources will come. A day costs about 1.60 dollars
+  at most in batches, about 15 dollars a month are expected. When thousands of ads arrive together they go in blocks, and I approve the maximum each time.
+  Rejected: 300 a day and no blocks (nothing to approve, but a mistake could cost about 95 dollars a month) and staying at 50 (the ads already open would almost never be read).
+  Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays the same.
   Only on my PC: online the parameter is not accepted, and the limit changes only in the settings. Why: the command is on the internet,
   so even with the password it must not be able to spend more than one day of limit.
   A very long ad is cut at 60,000 characters, because the limit counts the ads and not their length.
-  The blocks of old postings do not count here: they have limits of their own (next rule).
-- Old postings: they are read in 3 blocks of 50, 100, and then all the others together with the ones to read again (jobfinder.analysis.blocks). A block starts only by my command,
+  The blocks do not count here: they have limits of their own (next rule).
+- Blocks, for many postings that arrive together (jobfinder.analysis.blocks): first a few, then all the others. The old postings had 3: 50, 100, and all the others together with the ones to read again.
+  The ones that the wider title filter let in have 2: 50, and all the others that are waiting. The ones already read are not in them, also if the instructions have changed. Only an ad whose text was changed by the company waits again and is paid again, as always. A block starts only by my command,
   after the previous one was read, checked and approved. Until the last one is approved, the automatic analysis reads nothing, even if it is on.
   Why: a mistake in the instructions is found after 50 postings, not after 1,500.
   Limits of a block: a fixed list of postings, and a maximum in dollars. Before it is read, each ad counts as 0.02 dollars: a batch leaves only with the ads there is room for,
@@ -315,6 +318,12 @@ JobPosting 1 -> many SavedJob, only by number
   | 1 | 50, one at a time | cost 1.14 dollars | 1.50 dollars |
   | 2 | 100 | cost 1.12 dollars | 2 dollars |
   | 3 | the others, 2,727 with the ones to read again | cost 28.34 dollars | 37.50 dollars |
+  | 4 | 50 of the wider title filter | about 0.55 dollars | 1 dollar |
+  | 5 | the others, about 1,720 | about 18 dollars | 24 dollars |
+
+  Block 4 starts only after the first download that follows the update (07:00 or 19:00, Berlin time). Before it only about 265 ads saved long ago are waiting: the trial would check
+  the wrong ones, and if block 5 started then too, the other 1,500 would come at 150 a day.
+  Block 5 starts only if the check of block 4 finds no mistake. The app does not decide it: it asks for a complete check, and who approves must look at the mistakes. In the meantime the new ads of the day wait too, and they go in block 5 if they arrive before it starts.
 
   An ad cost 0.0228 dollars in block 1 and about 0.0104 in the last one, in a batch (28 December 2026). All the blocks were read that evening: 2,867 ads, 10 failed, 30.60 dollars.
   The 10 failed because Claude also gave the code of Kosovo (XK), which is not in the list of country codes of the app.

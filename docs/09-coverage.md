@@ -1,6 +1,6 @@
 # Coverage: how many of the jobs we have
 
-The goal is 9 developer jobs out of 10, in the countries of the app. This is how it is measured, and what each new source brings. It is measured again for every new source.
+The goal is 9 developer jobs out of 10, in the countries of the app. **After Teamtailor and Personio we stop adding sources (decided on 29 December 2026)**, also if we are below the goal: the rest of the table below says what is missing. This is how it is measured, and what each new source brings. It is measured again if a source is added.
 
 ## The measure (29 December 2026)
 
@@ -24,7 +24,7 @@ Points out of 10, with the title filter that also lets in DevOps, data and AI.
 |---|---|---|
 | Already here | 3.6 | 2.1 with the title filter before that one |
 | Teamtailor | 1.1 | [in](03-v1-scope.md#teamtailor-and-the-reader-of-job-pages-decisions-29-december-2026) |
-| Phenom and SuccessFactors, the careers sites of many big companies | 0.5 | next, with the same reader |
+| Phenom and SuccessFactors, the careers sites of many big companies | 0.5 | not now |
 | Ashby and Greenhouse, companies not in our list | 0.5 | the weekly search finds them |
 | Personio | 0.4 | [in](03-v1-scope.md#personio-decisions-29-december-2026) |
 | SmartRecruiters | 0.4 | no: its robots.txt forbids it |

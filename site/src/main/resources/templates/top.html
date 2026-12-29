@@ -12,9 +12,17 @@
     <a th:href="@{/contact}" th:attr="aria-current=${current == '/contact' ? 'page' : null}">Contact</a>
     <a th:if="${visitor.loggedIn}" th:href="@{/account}" th:attr="aria-current=${current == '/account' ? 'page' : null}">Account</a>
     <a th:if="${!visitor.loggedIn and visitor.loginPossible}" th:href="@{/login}" th:attr="aria-current=${current == '/login' ? 'page' : null}">Log in</a>
+    <button th:replace="~{top :: theme}"></button>
     <!--/* Here because the pages of the errors do not have this line: they are not visits */-->
     <script th:src="@{/seen.js}" defer></script>
 </nav>
+
+<!--/* Light or dark, at the top right of every page. Hidden until theme.js shows it: without scripts it could do nothing.
+     With the light there is the moon, to ask for the dark. With the dark there is the sun, to ask for the light */-->
+<button type="button" class="theme" id="theme" aria-label="Dark theme" aria-pressed="false" hidden th:fragment="theme">
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+</button>
 
 <!--/* The line at the bottom of every page */-->
 <footer class="bottom" th:fragment="bottom">

@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.message;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /** The messages can arrive in any order, and twice: the site shows the same thing. */
 @SpringBootTest
@@ -53,6 +56,9 @@ class SiteCopyTest {
     @Autowired
     ReadingStatusRepository readings;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     @BeforeEach
     @AfterEach
     void emptyDatabase() {
@@ -70,6 +76,25 @@ class SiteCopyTest {
         siteCopy.receive(AD.read(facts(2), FOUND));
 
         assertThatItIsShown();
+    }
+
+    /** V26, on ads that were already here: two of GR8_TECH ask for "English, B2+ Ukrainian/Russian". */
+    @Test
+    void theSlashBetweenLanguagesIsReadAlsoInTheAdsAlreadyHere() throws Exception {
+        assertThat(languagesAfterTheMigration("Upper-Intermediate+ English, B2+ Ukrainian/Russian.")).containsExactly("Ukrainian", "Russian");
+        assertThat(languagesAfterTheMigration("English, Russian / Ukrainian")).containsExactly("Ukrainian", "Russian");
+        assertThat(languagesAfterTheMigration("English, Ukrainian and Russian")).isEmpty();
+        assertThat(languagesAfterTheMigration("English, and both Ukrainian/Russian")).isEmpty();
+    }
+
+    private List<String> languagesAfterTheMigration(String sentence) throws Exception {
+        Facts facts = new Facts(true, List.of("PL"), List.of(), null, null, List.of("English", "Ukrainian", "Russian"), null, null, null, List.of(),
+                Map.of(Fact.LANGUAGES, new Origin(Origin.Source.STATED, sentence)));
+        siteCopy.receive(AD.message());
+        siteCopy.receive(AD.read(facts, FOUND));
+        jdbc.update("UPDATE analysis SET alternative_languages = '{}'"); // as the app read it before
+        jdbc.execute(new ClassPathResource("db/migration/V26__read_the_slash_between_languages.sql").getContentAsString(StandardCharsets.UTF_8));
+        return analyses.findByJobPostingId(AD.id()).orElseThrow().getAlternativeLanguages();
     }
 
     @Test

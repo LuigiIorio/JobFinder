@@ -29,7 +29,7 @@ class LocationFieldTest {
                 "Work fully remotely from any European country", List.of("EU", "IT"), List.of("Milan"));
 
         assertThat(facts.cities()).containsExactly("Milan", "Paris", "Athens", "Munich");
-        assertThat(facts.countries()).containsExactly("EU", "IT", "FR", "GR", "DE");
+        assertThat(facts.countries()).containsExactly("EU", "IT", "LU", "ES", "FR", "GR", "DE");
     }
 
     /** Constructor, 28 December 2026: the sentence is about the whole company. */
@@ -47,7 +47,7 @@ class LocationFieldTest {
             "Remote - Europe  | choose where you live",
             "Berlin           | choose where you live",
             "Remote; Germany  | choose where you live",
-            "Remote (Spain)   | choose where you live"})
+            "Remote (DE)      | choose where you live"})
     void whenInDoubtAnywhereStays(String location, String evidence) {
         assertThat(correct(location, evidence, List.of("DE", "EU"), List.of()).countries()).containsExactly("DE", "EU");
     }
@@ -58,8 +58,7 @@ class LocationFieldTest {
             "Berlin; Valencia, Venezuela",
             "Berlin; London",
             "Berlin; a town nobody knows",
-            "Berlin; Paris - Remote",
-            "München; Paris (remote)",
+            "München; Dortmund (remote)",
             "Berlin, Germany"})
     void whatIsNotSurelyAnOfficeIsNotAdded(String location) {
         Facts facts = facts("Berlin and Munich", List.of("DE"), List.of("Berlin", "Munich"));
@@ -67,30 +66,35 @@ class LocationFieldTest {
         assertThat(LocationField.correct(facts, text(location))).isSameAs(facts);
     }
 
-    @Test
-    void ifTheTextIsAboutAnotherPlaceTheTextWins() {
-        Facts facts = facts("The office is in Hamburg", List.of("DE"), List.of("Hamburg"));
-
-        assertThat(LocationField.correct(facts, text("Berlin; Paris"))).isSameAs(facts);
-    }
-
-    /** pplwise and SumUp, 29 December 2026: the field has the offices of the company, the text the one of this job. */
+    /** Doctolib and Blockchain.com, 29 December 2026: the page of the company says Paris, the text a town next to it, or London. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "Munich; Vienna  | Vienna  | AT | 📍 Location: Vienna preferred (remote within Austria)",
-            "Berlin; Sofia   | Berlin  | DE | Location: Berlin, Germany",
-            "Berlin; Sofia   | Berlin  | DE | Job location:Berlin"})
-    void ifTheTextSaysTheLocationTheTextWins(String location, String city, String country, String line) {
-        Facts facts = facts(city, List.of(country), List.of(city));
+            "Paris, France  | FR | Levallois | FR    | Levallois,Paris",
+            "Paris          | GB | London    | GB,FR | London,Paris",
+            "Munich; Vienna | AT | Vienna    | AT,DE | Vienna,Munich",
+            "Germany        | AT | Vienna    | AT,DE | Vienna"})
+    void ifTheTextIsAboutAnotherPlaceBothAreKept(String location, String country, String city, String countries, String cities) {
+        Facts facts = correct(location, "Location: " + city, List.of(country), List.of(city));
 
-        assertThat(LocationField.correct(facts, new JobText("Developer", location, "We build payments.\n" + line + "\nJava"))).isSameAs(facts);
+        assertThat(facts.countries()).containsExactly(countries.split(","));
+        assertThat(facts.cities()).containsExactly(cities.split(","));
     }
 
-    @Test
-    void aLocationLineAboutAnotherPlaceDoesNotCount() {
-        Facts facts = facts("our Berlin HQ", List.of("DE"), List.of("Berlin"));
-
-        assertThat(LocationField.correct(facts, new JobText("Developer", "Berlin; Dublin", "Location: Europe")).cities()).containsExactly("Berlin", "Dublin");
+    /** The ways of writing a place found in the ads. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Berlin, Munich, Hamburg              | Berlin,Hamburg,Munich",
+            "Germany - Berlin                     | Berlin",
+            "Hybrid - Köln, NRW                   | Cologne",
+            "Headquarters (Eindhoven, Netherlands) | Eindhoven",
+            "Switzerland (Lausanne)               | Lausanne",
+            "Kraków Office                        | Krakow",
+            "Luxembourg                           | ''",
+            "Luxembourg, Luxembourg               | Luxembourg",
+            "Bergen op Zoom, Netherlands          | ''"})
+    void theCitiesAreFoundWhereverTheyAre(String location, String cities) {
+        assertThat(correct(location, "anywhere in Europe", List.of("EU"), List.of()).cities())
+                .containsExactlyInAnyOrder(cities.isEmpty() ? new String[0] : cities.split(","));
     }
 
     @Test

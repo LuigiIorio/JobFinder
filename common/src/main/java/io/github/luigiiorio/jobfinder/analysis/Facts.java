@@ -1,5 +1,6 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -39,5 +40,27 @@ public record Facts(
                  List<String> techStack, Map<Fact, Origin> origins) {
         this(softwareDeveloper, countries, cities, minYears, seniority, requiredLanguages, residenceRequired, workMode, contractType,
                 techStack, List.of(), origins);
+    }
+
+    public Facts withPlace(List<String> countries, List<String> cities, Map<Fact, Origin> origins) {
+        return new Facts(softwareDeveloper, List.copyOf(countries), List.copyOf(cities), minYears, seniority, requiredLanguages, residenceRequired,
+                workMode, contractType, techStack, programmingLanguages, origins);
+    }
+
+    public Facts withRequiredLanguages(List<String> requiredLanguages) {
+        return new Facts(softwareDeveloper, countries, cities, minYears, seniority, List.copyOf(requiredLanguages), residenceRequired, workMode,
+                contractType, techStack, programmingLanguages, origins);
+    }
+
+    /** As if the ad did not say if one must already live there. */
+    public Facts withoutResidence() {
+        Map<Fact, Origin> others = new EnumMap<>(Fact.class);
+        origins.forEach((fact, origin) -> {
+            if (fact != Fact.RESIDENCE) {
+                others.put(fact, origin);
+            }
+        });
+        return new Facts(softwareDeveloper, countries, cities, minYears, seniority, requiredLanguages, null, workMode, contractType,
+                techStack, programmingLanguages, others);
     }
 }

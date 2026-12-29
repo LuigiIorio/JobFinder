@@ -22,8 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The commands to read the old postings in blocks. I use them with infra/read-old-ads.ps1. They all ask for the password.
- * They are needed only once: when the old postings are read they go away.
+ * The commands to read in blocks many postings that arrive together. I use them with infra/read-old-ads.ps1. They all ask for the password.
+ * They stay after the old postings: every time the title filter gets wider, the new ones are read in the same way.
  */
 @RestController
 @RequestMapping("/analysis/blocks")

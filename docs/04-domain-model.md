@@ -302,7 +302,7 @@ JobPosting 1 -> many SavedJob, only by number
   so even with the password it must not be able to spend more than one day of limit.
   The blocks do not count here: they have limits of their own (next rule).
 - Blocks, for many postings that arrive together (jobfinder.analysis.blocks): first a few, then all the others. The old postings had 3: 50, 100, and all the others together with the ones to read again.
-  The ones that the wider title filter let in have 2: 50, and all the others that are waiting. The ones already read are not in them, also if the instructions have changed. A block starts only by my command,
+  The ones that the wider title filter let in have 2: 50, and all the others that are waiting. The ones already read are not in them, also if the instructions have changed. Only an ad whose text was changed by the company waits again and is paid again, as always. A block starts only by my command,
   after the previous one was read, checked and approved. Until the last one is approved, the automatic analysis reads nothing, even if it is on.
   Why: a mistake in the instructions is found after 50 postings, not after 1,500.
   Limits of a block: a fixed list of postings, and a maximum in dollars. Before it is read, each ad counts as 0.02 dollars: a batch leaves only with the ads there is room for,
@@ -316,7 +316,9 @@ JobPosting 1 -> many SavedJob, only by number
   | 4 | 50 of the wider title filter | about 0.55 dollars | 1 dollar |
   | 5 | the others, about 1,720 | about 18 dollars | 24 dollars |
 
-  Block 5 starts only if the check of block 4 finds no mistake. In the meantime the new ads of the day wait too, and they go in block 5 if they arrive before it starts.
+  Block 4 starts only after the first download that follows the update (07:00 or 19:00, Berlin time). Before it only about 265 ads saved long ago are waiting: the trial would check
+  the wrong ones, and if block 5 started then too, the other 1,500 would come at 150 a day.
+  Block 5 starts only if the check of block 4 finds no mistake. The app does not decide it: it asks for a complete check, and who approves must look at the mistakes. In the meantime the new ads of the day wait too, and they go in block 5 if they arrive before it starts.
 
   An ad cost 0.0228 dollars in block 1 and about 0.0104 in the last one, in a batch (28 December 2026). All the blocks were read that evening: 2,867 ads, 10 failed, 30.60 dollars.
   The 10 failed because Claude also gave the code of Kosovo (XK), which is not in the list of country codes of the app.

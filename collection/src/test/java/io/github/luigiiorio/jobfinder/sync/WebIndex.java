@@ -38,11 +38,12 @@ class WebIndex implements CompanySource {
     /**
      * The sites where the companies of each job board are, one folder for each company. For a new job board: one line here.
      * The European Greenhouse is only another page: the ads are at the same address.
+     * Not jobs.lever.co: Common Crawl has nothing of it.
      */
     private static final Map<String, AtsType> SITES = Map.of(
             "boards.greenhouse.io", AtsType.GREENHOUSE, "job-boards.greenhouse.io", AtsType.GREENHOUSE,
             "boards.eu.greenhouse.io", AtsType.GREENHOUSE, "job-boards.eu.greenhouse.io", AtsType.GREENHOUSE,
-            "jobs.ashbyhq.com", AtsType.ASHBY, "jobs.lever.co", AtsType.LEVER, "jobs.eu.lever.co", AtsType.LEVER_EUROPE);
+            "jobs.ashbyhq.com", AtsType.ASHBY, "jobs.eu.lever.co", AtsType.LEVER_EUROPE);
     private static final Set<String> NOT_COMPANIES = Set.of("robots.txt", "embed", "favicon.ico", "sitemap.xml", "assets", "users", "api", "_next");
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -104,7 +105,7 @@ class WebIndex implements CompanySource {
         return slugs;
     }
 
-    /** In the index "jobs.lever.co" is "co,lever,jobs)/": from the end, so that the pages of a site are together. */
+    /** In the index "jobs.ashbyhq.com" is "com,ashbyhq,jobs)/": from the end, so that the pages of a site are together. */
     static String keyOf(String site) {
         List<String> parts = Arrays.asList(site.split("\\."));
         Collections.reverse(parts);
@@ -114,7 +115,7 @@ class WebIndex implements CompanySource {
     /** Where some thousands of addresses in order are, from the first one on. */
     private record Piece(String first, String file, long start, int length) {
 
-        /** "co,lever,jobs)/acme 20261206073050	cdx-00107.gz	711114904	681518	323560" */
+        /** "com,ashbyhq,jobs)/acme 20261206073050	cdx-00107.gz	711114904	681518	323560" */
         static Piece of(String line) {
             String[] cells = line.split("\t");
             return new Piece(cells[0], cells[1], Long.parseLong(cells[2]), Integer.parseInt(cells[3]));

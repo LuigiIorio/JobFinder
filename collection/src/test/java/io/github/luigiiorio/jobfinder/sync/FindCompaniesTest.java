@@ -58,14 +58,14 @@ class FindCompaniesTest {
         IntStream.range(0, 9_000).forEach(i -> web.add("com,a%05d)/ https://a%05d.com/".formatted(i, i)));
         IntStream.range(0, 9_000).forEach(i -> web.add("com,z%05d)/ https://z%05d.com/".formatted(i, i)));
         web.addAll(List.of("com,ashbyhq,jobs)/robots.txt https://jobs.ashbyhq.com/robots.txt", "com,ashbyhq,jobs)/%zz https://jobs.ashbyhq.com/%zz",
-                "co,lever,jobs)/first https://jobs.lever.co/first?lever-source=a", "io,greenhouse,job-boards)/last https://job-boards.greenhouse.io/last"));
+                "co,lever,eu,jobs)/first https://jobs.eu.lever.co/first?lever-source=a", "io,greenhouse,job-boards)/last https://job-boards.greenhouse.io/last"));
         WebIndex index = new WebIndex();
 
         Map<CompanyAddress, String> companies = index.companies(new SmallWeb(folder, web, "none"));
 
         assertThat(index.problems()).isEmpty();
         assertThat(companies).hasSize(1_502).containsKeys(CompanyAddress.of(AtsType.ASHBY, "company0000"), CompanyAddress.of(AtsType.ASHBY, "company1499"),
-                CompanyAddress.of(AtsType.LEVER, "first"), CompanyAddress.of(AtsType.GREENHOUSE, "last"));
+                CompanyAddress.of(AtsType.LEVER_EUROPE, "first"), CompanyAddress.of(AtsType.GREENHOUSE, "last"));
     }
 
     @Test

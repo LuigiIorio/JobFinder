@@ -47,6 +47,10 @@ public interface ReadingRepository extends JpaRepository<Reading, Long> {
             """)
     List<Long> findReadWithOtherInstructions(String today);
 
+    /** The open postings that the app stopped trying to read, the newest first. */
+    @Query("select r from Reading r where r.open and r.status = AnalysisStatus.FAILED order by r.publishedAt desc, r.postingId desc")
+    List<Reading> findOpenAndFailed();
+
     /** The open postings with the facts of a reading. */
     @Query("select r.postingId from Reading r where r.open and r.facts is not null order by r.postingId")
     List<Long> findOpenAndRead();

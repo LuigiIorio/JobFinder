@@ -127,6 +127,8 @@ Read-Host 'Password of the live site' -AsSecureString | ConvertFrom-SecureString
 |---|---|---|
 | How far it is | `powershell -ExecutionPolicy Bypass -File infra\read-old-ads.ps1` | nothing |
 | The instructions changed: read again the ads already read | the same with `-Again` | about 0.0115 dollars each, up to 2.60 dollars. It asks for a yes |
+| Some ads failed for a mistake of ours, now corrected: one more try | the same with `-Failed` | about 0.0115 dollars each, up to 0.20 dollars. It asks for a yes |
+| The place of the ads already read, compared with their location field | the same with `-Places`: only shows it. `-CorrectPlaces` corrects them | nothing |
 | 1. Read the next block | the same with `-Start` | the block, up to its maximum. It asks for a yes |
 | 2. Prepare the check of block 1 | `-Prepare 1`: writes the ads in the folder `blocks`, without the answers of the app | nothing |
 | 3. The other model answers | a new session of Claude Code with another model (Sonnet): `Read ...\TASK.md and do what it says`. Or Claude Code starts 3 helpers with that model, each on a third of the ads: they work only in that folder, and never see the answers of the app | the Claude Code plan |

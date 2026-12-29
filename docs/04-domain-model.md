@@ -298,6 +298,7 @@ JobPosting 1 -> many SavedJob, only by number
   Cause: the instructions say to trust the more precise of the two, so a city that is only in the field can be lost. Now the code compares the answer with the field
   (LocationField): it adds the cities of the field that Claude left out, if Claude has at least one of them, and "Remote (Germany)" is not "anywhere in the EU" when the sentence
   does not speak of Europe or of the world. In every other case the answer of Claude stays. On the 150 ads checked by the other model it changes no good answer.
+  The 10 get one more try with a command (POST /analysis/blocks/failed, at most 0.20 dollars each time). Only one: if it fails again the app stops again.
   The ads already read are corrected with a command, for free: GET /analysis/blocks/places shows what would change, POST saves it and sends it to the site.
   Rejected: changing the instructions (all the ads would have to be read again, about 30 dollars).
   Accepted downside: if the field has an office where this job cannot be done, the ad shows it.

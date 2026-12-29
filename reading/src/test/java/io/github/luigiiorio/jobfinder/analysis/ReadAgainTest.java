@@ -29,7 +29,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Reading again after a change of the instructions, on a real PostgreSQL, with fake answers of Claude. */
-@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.again.max-dollars=0.05",
+@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.again.max-dollars=0.05", "jobfinder.analysis.again.failed-max-dollars=0.05",
         "jobfinder.analysis.batch.check-every=1h"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -157,6 +157,41 @@ class ReadAgainTest {
         verifyNoInteractions(claudeClient);
     }
 
+    /** They failed for a mistake of ours, now corrected: one more try, and only one. The maximum here is 0.05, so two leave. */
+    @Test
+    void theAdsThatFailedGetOneMoreTry() throws Exception {
+        for (int number = 1; number <= 3; number++) {
+            fail(number);
+        }
+        readingList.receive(posting(4)); // waiting, not failed
+
+        mockMvc.perform(post("/analysis/blocks/failed")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/analysis/blocks/failed").with(httpBasic("admin", "local"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3)).andExpect(jsonPath("$[0].error").value("unknown country"));
+
+        claude.answers = text -> text.description().contains("Job 3") ? new ClaudeClient.Answer(TestAnswers.good(), null, MadeUpBatches.USAGE)
+                : new ClaudeClient.Answer(TestAnswers.withMadeUpSentence(), null, MadeUpBatches.USAGE);
+        mockMvc.perform(post("/analysis/blocks/failed").with(httpBasic("admin", "local"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.running").value(true));
+        blockReader.check();
+
+        assertThat(claude.adsSent()).isEqualTo(2);
+        assertThat(statusOf(3)).isEqualTo(AnalysisStatus.DONE);
+        assertThat(statusOf(2)).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(statusOf(1)).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(statusOf(4)).isEqualTo(AnalysisStatus.WAITING);
+        assertThat(readAgain.failed()).hasSize(2);
+        assertThat(analysisDayRepository.count()).isZero();
+    }
+
+    @Test
+    void withoutFailedAdsItSaysIt() {
+        readingList.receive(posting(1));
+
+        assertThatThrownBy(() -> readAgain.startFailed()).isInstanceOf(BlockRefused.class).hasMessage("No ad failed");
+        verifyNoInteractions(claudeClient);
+    }
+
     @Test
     void theCommandAsksForThePassword() throws Exception {
         read(1, null);
@@ -173,6 +208,19 @@ class ReadAgainTest {
         blockReader.check();
         assertThat(readAgain.status().running()).isFalse();
         return readAgain.status().last();
+    }
+
+    private void fail(int number) {
+        readingList.receive(posting(number));
+        Reading reading = readingRepository.findById((long) number).orElseThrow();
+        for (int attempt = 1; attempt <= AnalysisService.MAX_ATTEMPTS; attempt++) {
+            reading.failed(reading.getContentHash(), "unknown country", AnalysisService.MAX_ATTEMPTS);
+        }
+        readingRepository.save(reading);
+    }
+
+    private AnalysisStatus statusOf(long id) {
+        return readingRepository.findById(id).orElseThrow().getStatus();
     }
 
     /** An ad already read, with this version of the instructions. */

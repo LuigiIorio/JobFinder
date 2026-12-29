@@ -104,6 +104,12 @@ public class Reading {
         results++;
     }
 
+    /** After a failure that was our fault: Claude reads this text once more. If that fails too, it is over again. */
+    void oneMoreTry(int maxAttempts) {
+        status = AnalysisStatus.WAITING;
+        attempts = maxAttempts - 1;
+    }
+
     /** Open, and with a text that nobody read with these instructions: a new one, or one read with older instructions. */
     boolean isToRead(String instructionsOfToday) {
         return open && (status == AnalysisStatus.WAITING || status == AnalysisStatus.DONE && !instructionsOfToday.equals(instructionsHash));

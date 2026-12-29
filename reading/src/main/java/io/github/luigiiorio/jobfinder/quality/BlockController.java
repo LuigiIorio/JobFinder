@@ -91,6 +91,18 @@ class BlockController {
         return readAgain.start();
     }
 
+    /** The ads that the app stopped trying to read, with the reason. */
+    @GetMapping("/failed")
+    List<ReadAgain.Failed> failed() {
+        return readAgain.failed();
+    }
+
+    /** One more try for them. Spends real money, up to jobfinder.analysis.again.failed-max-dollars. */
+    @PostMapping("/failed")
+    ReadAgain.Status readFailed() {
+        return readAgain.startFailed();
+    }
+
     /** The ads already read whose place does not agree with their location field. Changes nothing. */
     @GetMapping("/places")
     List<PlaceCorrection.Change> placesToCorrect() {

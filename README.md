@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml)
 
-### Find a developer job anywhere in Europe, without reading hundreds of ads.
+### Find a developer job in Europe, without reading hundreds of ads.
 
 Other job sites mostly go by the title. JobFinder reads the whole ad with AI and shows you what the title doesn't say: the real seniority, the languages you need, and whether you must already live in the country. So you only open the jobs that really fit you.
 

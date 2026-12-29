@@ -86,7 +86,7 @@ final class JobPages {
             }
         }
         if (opened > 0 && withoutJob == opened) {
-            throw new IllegalStateException("None of the " + opened + " pages opened on " + host + " describes a job: the site has changed");
+            throw new IllegalStateException("None of the " + opened + " pages opened on " + host + " describes a job: the site has changed, or it does not want them on search engines");
         }
         return postings;
     }

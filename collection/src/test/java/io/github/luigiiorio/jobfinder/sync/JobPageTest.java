@@ -77,6 +77,13 @@ class JobPageTest {
         assertThat(JobPage.of(script("[{\"@type\": \"WebSite\"}]") + "<p>No job here</p>")).isEmpty();
     }
 
+    /** Knowit Sweden and Nexer do it with all their jobs (29 December 2026). */
+    @Test
+    void aPageThatDoesNotWantToBeFoundIsNotRead() {
+        assertThat(JobPage.of("<head><meta name=\"robots\" content=\"noindex\"></head>" + script(job(BERLIN)))).isEmpty();
+        assertThat(JobPage.of("<head><meta name=\"robots\" content=\"index, follow\"></head>" + script(job(BERLIN)))).isPresent();
+    }
+
     @Test
     void anAdIsOverAfterItsLastDay() {
         Instant noon = Instant.parse("2026-12-29T12:00:00Z");

@@ -49,10 +49,11 @@ class OriginalAdTest {
     @Test
     void anOpenAdOpens() {
         for (String url : List.of("https://job-boards.greenhouse.io/acme/jobs/1", "https://job-boards.eu.greenhouse.io/acme/jobs/1",
-                "https://jobs.ashbyhq.com/acme/a-1", "https://jobs.lever.co/acme/a-1", "https://jobs.eu.lever.co/acme/a-1")) {
+                "https://jobs.ashbyhq.com/acme/a-1", "https://jobs.lever.co/acme/a-1", "https://jobs.eu.lever.co/acme/a-1",
+                "https://acme.teamtailor.com/jobs/1-java-developer")) {
             assertThat(addressOf(url)).isEqualTo(url);
         }
-        assertThat(asked).hasSize(5);
+        assertThat(asked).hasSize(6);
     }
 
     @Test
@@ -61,10 +62,12 @@ class OriginalAdTest {
         answers.put("jobs.lever.co/acme/a-1", 404);
         answers.put("jobs.ashbyhq.com/acme/a-1", 404);
         answers.put("jobs.ashbyhq.com/acme/a-1?embed=js", 404);
+        answers.put("acme.teamtailor.com/jobs/1-java-developer", 404);
 
         assertThat(addressOf("https://job-boards.greenhouse.io/acme/jobs/1")).isNull();
         assertThat(addressOf("https://jobs.lever.co/acme/a-1")).isNull();
         assertThat(addressOf("https://jobs.ashbyhq.com/acme/a-1")).isNull();
+        assertThat(addressOf("https://acme.teamtailor.com/jobs/1-java-developer")).isNull();
     }
 
     /** Helsing, FTMO and Lemonade: their page on Ashby is off, but the ad is open. */

@@ -36,4 +36,9 @@ public interface JobBoard {
     default Duration pause() {
         return Duration.ofMillis(250);
     }
+
+    /** True if it takes one request for each job, and not one for each company: the others do not have to wait for it (Collection). */
+    default boolean isSlow() {
+        return false;
+    }
 }

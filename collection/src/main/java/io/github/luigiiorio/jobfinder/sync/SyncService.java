@@ -22,6 +22,7 @@ import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.PostingLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -46,34 +47,56 @@ public class SyncService {
     private final List<JobBoard> jobBoards;
     private final TransactionTemplate transactionTemplate;
     private final PostingLock postingLock;
+    private final Set<AtsType> turnedOff;
 
+    /** @param turnedOff the job boards to leave alone, for example because they asked it: their ads are closed at the next start */
     public SyncService(CompanyRepository companyRepository, JobPostingRepository jobPostingRepository,
                        SyncSchedule schedule, List<JobBoard> jobBoards,
-                       TransactionTemplate transactionTemplate, PostingLock postingLock) {
+                       TransactionTemplate transactionTemplate, PostingLock postingLock,
+                       @Value("${jobfinder.sync.without:}") Set<AtsType> turnedOff) {
         this.companyRepository = companyRepository;
         this.jobPostingRepository = jobPostingRepository;
         this.schedule = schedule;
         this.jobBoards = jobBoards;
         this.transactionTemplate = transactionTemplate;
         this.postingLock = postingLock;
+        this.turnedOff = turnedOff;
     }
 
-    /** Syncs every company, even the ones already up to date. */
-    public List<CompanySyncResult> syncAll() {
-        return sync(company -> !company.isSwitchedOff());
+    /** Syncs every company of these job boards, even the ones already up to date. */
+    public List<CompanySyncResult> syncAll(Predicate<JobBoard> onThese) {
+        return sync(onThese, company -> !company.isSwitchedOff());
     }
 
     /** Syncs only the companies that are behind: not synced since the last scheduled sync time, with attempts left. */
-    public List<CompanySyncResult> syncDue() {
-        return sync(company -> company.needsSync(schedule.lastSyncTime(Instant.now()), MAX_ATTEMPTS));
+    public List<CompanySyncResult> syncDue(Predicate<JobBoard> onThese) {
+        return sync(onThese, company -> company.needsSync(schedule.lastSyncTime(Instant.now()), MAX_ATTEMPTS));
     }
 
     /** One sync at a time: if another one is running, this one waits. */
-    private List<CompanySyncResult> sync(Predicate<Company> toSync) {
-        List<CompanySyncResult> results = postingLock.run(() ->
-                syncCompanies(companyRepository.findAll().stream().filter(toSync).toList()));
+    private List<CompanySyncResult> sync(Predicate<JobBoard> onThese, Predicate<Company> toSync) {
+        List<CompanySyncResult> results = postingLock.run(() -> {
+            closeTurnedOff();
+            return syncCompanies(companyRepository.findAll().stream()
+                    .filter(company -> !turnedOff.contains(company.getAtsType()) && onThese.test(jobBoard(company.getAtsType())))
+                    .filter(toSync).toList());
+        });
         logTotal(results);
         return results;
+    }
+
+    /** Its companies stay as they are: without the setting, the next sync downloads them and opens their ads again. */
+    private void closeTurnedOff() {
+        if (turnedOff.isEmpty()) {
+            return;
+        }
+        Integer closed = transactionTemplate.execute(status -> {
+            List<JobPosting> open = jobPostingRepository.findOpenOn(turnedOff);
+            Instant now = Instant.now();
+            open.forEach(posting -> posting.close(now));
+            return open.size();
+        });
+        log.info("Not synced, by our choice: {}. {} postings closed", turnedOff, closed);
     }
 
     /**

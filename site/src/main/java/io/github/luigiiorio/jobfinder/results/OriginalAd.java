@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Where "Apply" goes. The ads are checked twice a day, and some close in between: so at the click the site asks the job board if the ad
- * is still there. Only the three job boards are asked, never the site of a company: its address is written by somebody else.
+ * is still there. Only the job boards are asked, never the site of a company: its address is written by somebody else.
  * If the job board does not answer in time, or answers something else, the visitor goes on to the ad: only a clear "it is not here" counts.
  */
 @Component
@@ -34,7 +34,7 @@ class OriginalAd {
     private static final int MOST_KEPT = 1_000;
 
     private static final Pattern ON_A_JOB_BOARD = Pattern.compile(
-            "https://(?<host>job-boards(\\.eu)?\\.greenhouse\\.io|jobs\\.ashbyhq\\.com|jobs(\\.eu)?\\.lever\\.co)/(?<path>[\\w.%-]+(/[\\w.%-]+)+)/?");
+            "https://(?<host>job-boards(\\.eu)?\\.greenhouse\\.io|jobs\\.ashbyhq\\.com|jobs(\\.eu)?\\.lever\\.co|[\\w-]+\\.teamtailor\\.com)/(?<path>[\\w.%-]+(/[\\w.%-]+)+)/?");
     /** The page of the job is on the site of the company, and this is its number on Greenhouse. */
     private static final Pattern GREENHOUSE_NUMBER = Pattern.compile("[?&]gh_jid=(\\d+)");
     private static final Pattern BOARD = Pattern.compile("[\\w-]+");

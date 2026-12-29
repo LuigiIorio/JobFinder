@@ -1,9 +1,12 @@
 package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,15 +29,17 @@ class CollectionTest {
     private final SyncService syncService = mock(SyncService.class);
     private final Outbox outbox = mock(Outbox.class);
 
-    /** Also when no company is due: a message of the last time can still be here. */
+    /** Also when no company is due: a message of the last time can still be here. The slow job boards do not make the others wait. */
     @Test
     void firstItSyncsThenItSends(CapturedOutput output) {
-        when(syncService.syncDue()).thenReturn(List.of());
+        when(syncService.syncDue(any())).thenReturn(List.of());
 
         new Collection(syncService, outbox, false).run(null);
 
         var order = inOrder(syncService, outbox);
-        order.verify(syncService).syncDue();
+        order.verify(syncService).syncDue(argThat(boards -> boards.test(new AshbyClient()) && !boards.test(new TeamtailorClient())));
+        order.verify(outbox).sendChanged();
+        order.verify(syncService).syncDue(argThat(boards -> !boards.test(new AshbyClient()) && boards.test(new TeamtailorClient())));
         order.verify(outbox).sendChanged();
         assertThat(output).contains("Collection finished: 0 companies synced"); // the alarm counts it
     }
@@ -43,8 +48,8 @@ class CollectionTest {
     void byHandItCanSyncEverything() {
         new Collection(syncService, outbox, true).run(null);
 
-        verify(syncService).syncAll();
-        verify(syncService, never()).syncDue();
+        verify(syncService, times(2)).syncAll(any());
+        verify(syncService, never()).syncDue(any());
     }
 
     @Test

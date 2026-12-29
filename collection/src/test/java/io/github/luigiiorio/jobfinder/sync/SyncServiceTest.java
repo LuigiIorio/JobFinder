@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
@@ -20,6 +21,7 @@ import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
+import io.github.luigiiorio.jobfinder.posting.PostingLock;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClientException;
 
 /** Runs the sync on a real PostgreSQL, with fake job board answers. Companies come from the migrations. */
@@ -40,6 +43,7 @@ import org.springframework.web.client.RestClientException;
 @Import(TestcontainersConfiguration.class)
 class SyncServiceTest {
 
+    private static final Predicate<JobBoard> EVERY_JOB_BOARD = jobBoard -> true;
     private static final Instant PUBLISHED = Instant.parse("2026-12-01T10:00:00Z");
 
     @Autowired
@@ -53,6 +57,15 @@ class SyncServiceTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    List<JobBoard> jobBoards;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
+
+    @Autowired
+    PostingLock postingLock;
 
     @MockitoSpyBean
     SyncSchedule schedule;
@@ -69,12 +82,16 @@ class SyncServiceTest {
     @MockitoBean
     AshbyClient ashbyClient; // same here
 
+    @MockitoBean
+    TeamtailorClient teamtailorClient; // same here
+
     @BeforeEach
     void emptyDatabase() {
         isA(greenhouseClient, AtsType.GREENHOUSE);
         isA(leverClient, AtsType.LEVER);
         isA(leverEuropeClient, AtsType.LEVER_EUROPE);
         isA(ashbyClient, AtsType.ASHBY);
+        isA(teamtailorClient, AtsType.TEAMTAILOR);
         jobPostingRepository.deleteAll();
         jdbcTemplate.update("UPDATE company SET last_synced_at = NULL, failing_since = NULL, last_failed_at = NULL, failed_attempts = 0, "
                 + "switched_off_at = NULL WHERE board_slug <> 'researchgate'");
@@ -166,7 +183,7 @@ class SyncServiceTest {
         boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Java Developer \0", "Berlin"));
         when(greenhouseClient.fetchPostings(eq("monzo"), any())).thenReturn(List.of(posting("3", "Go Developer", "Paris")));
 
-        List<CompanySyncResult> results = syncService.syncAll();
+        List<CompanySyncResult> results = syncService.syncAll(EVERY_JOB_BOARD);
 
         assertThat(results).filteredOn(result -> result.error() != null)
                 .extracting(CompanySyncResult::company).containsExactly("n26");
@@ -220,7 +237,7 @@ class SyncServiceTest {
         assertThat(stored("1").isOpen()).isFalse();
         assertThat(output).contains("Sync n26: switched off after 7 days").doesNotContain(" ERROR ");
 
-        assertThat(syncService.syncAll()).extracting(CompanySyncResult::company).doesNotContain("n26");
+        assertThat(syncService.syncAll(EVERY_JOB_BOARD)).extracting(CompanySyncResult::company).doesNotContain("n26");
     }
 
     /** Then the problem is not the companies: switching them all off would empty the site. */
@@ -375,7 +392,7 @@ class SyncServiceTest {
     void leverCompaniesAreSyncedToo() {
         when(leverClient.fetchPostings(eq("pigment"), any())).thenReturn(List.of(posting("a-1", "Java Developer", "Paris; Lyon")));
 
-        syncService.syncAll();
+        syncService.syncAll(EVERY_JOB_BOARD);
 
         assertThat(stored("a-1").getLocation()).isEqualTo("Paris; Lyon");
         assertThat(stored("a-1").isOpen()).isTrue();
@@ -385,9 +402,33 @@ class SyncServiceTest {
     void ashbyCompaniesAreSyncedToo() {
         when(ashbyClient.fetchPostings(eq("n8n"), any())).thenReturn(List.of(posting("b-1", "Java Developer", "Berlin")));
 
-        syncService.syncAll();
+        syncService.syncAll(EVERY_JOB_BOARD);
 
         assertThat(stored("b-1").isOpen()).isTrue();
+    }
+
+    /** jobfinder.sync.without: for example because a job board asked to be left alone. The ads come back if it is taken away. */
+    @Test
+    void aJobBoardTurnedOffByUsIsNotAskedAndItsAdsAreClosed() {
+        String company = jdbcTemplate.queryForObject("SELECT min(board_slug) FROM company WHERE ats_type = 'TEAMTAILOR'", String.class);
+        when(teamtailorClient.fetchPostings(eq(company), any())).thenReturn(List.of(posting("c-1", "Java Developer", "Berlin")));
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        SyncService without = new SyncService(companyRepository, jobPostingRepository, schedule, jobBoards, transactionTemplate, postingLock,
+                Set.of(AtsType.TEAMTAILOR));
+
+        assertThat(without.syncAll(EVERY_JOB_BOARD)).extracting(CompanySyncResult::company).contains("n26").doesNotContain(company);
+        assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("1");
+
+        syncService.syncAll(EVERY_JOB_BOARD);
+        assertThat(stored("c-1").isOpen()).isTrue();
+
+        without.syncAll(EVERY_JOB_BOARD);
+        assertThat(stored("c-1").isOpen()).isFalse();
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(switchedOff()).containsExactly("researchgate");
+
+        syncService.syncAll(EVERY_JOB_BOARD);
+        assertThat(stored("c-1").isOpen()).isTrue();
     }
 
     /** It does not answer, or its answer has changed: the other job boards go on, and it gets only a few requests. */
@@ -421,7 +462,7 @@ class SyncServiceTest {
         when(leverClient.fetchPostings(eq("pigment"), any())).thenReturn(List.of(posting("a-1", "Java Developer", "Paris")));
         when(greenhouseClient.fetchPostings(eq("monzo"), any())).thenThrow(new RestClientException("Greenhouse is down"));
 
-        syncService.syncAll();
+        syncService.syncAll(EVERY_JOB_BOARD);
 
         assertThat(output).contains("Sync finished: 5 postings downloaded from " + (allCompanies() - 1)
                 + " companies before any filter, failed companies: 1");
@@ -476,11 +517,11 @@ class SyncServiceTest {
     }
 
     private List<String> syncDue() {
-        return syncService.syncDue().stream().map(CompanySyncResult::company).toList();
+        return syncService.syncDue(EVERY_JOB_BOARD).stream().map(CompanySyncResult::company).toList();
     }
 
     private CompanySyncResult syncN26() {
-        return syncService.syncAll().stream()
+        return syncService.syncAll(EVERY_JOB_BOARD).stream()
                 .filter(result -> result.company().equals("n26"))
                 .findFirst()
                 .orElseThrow();

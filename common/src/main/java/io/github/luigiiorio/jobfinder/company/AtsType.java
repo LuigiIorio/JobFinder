@@ -6,5 +6,7 @@ public enum AtsType {
     LEVER,
     /** The same Lever on its European server: other companies, another address. */
     LEVER_EUROPE,
-    ASHBY
+    ASHBY,
+    /** Its companies have no list of jobs for programs: their pages are read, one for each job. */
+    TEAMTAILOR
 }

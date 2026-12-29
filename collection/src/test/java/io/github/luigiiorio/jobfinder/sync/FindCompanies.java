@@ -95,7 +95,7 @@ public class FindCompanies {
     }
 
     private FindCompanies() {
-        for (JobBoard jobBoard : List.of(new GreenhouseClient(), new LeverClient(), new LeverEuropeClient(), new AshbyClient())) {
+        for (JobBoard jobBoard : List.of(new GreenhouseClient(), new LeverClient(), new LeverEuropeClient(), new AshbyClient(), new TeamtailorClient())) {
             jobBoards.put(jobBoard.type(), jobBoard);
         }
     }
@@ -192,7 +192,9 @@ public class FindCompanies {
         for (String line : lines(FIRST_LIST, "first-list.csv")) {
             List<String> cells = cells(line);
             String address = cells.size() < 3 ? "" : cells.get(2);
-            String slug = firstStep(pathOf(address));
+            // On Teamtailor every company has its own site: the name is the host
+            String slug = cells.size() > 1 && cells.get(1).equals("teamtailor") ? address.replaceFirst("^https?://", "").replaceFirst("/.*", "")
+                    : firstStep(pathOf(address));
             if (!slug.isEmpty()) {
                 boolean european = address.startsWith("https://jobs.eu.lever.co/");
                 jobBoardNamed(cells.get(1)).ifPresent(type ->
@@ -383,6 +385,7 @@ public class FindCompanies {
                 }
                 case LEVER -> title(get("https://jobs.lever.co/" + slug));
                 case LEVER_EUROPE -> title(get("https://jobs.eu.lever.co/" + slug));
+                case TEAMTAILOR -> null; // the name in the lists is enough
             };
         } catch (IOException | RuntimeException e) {
             return null;

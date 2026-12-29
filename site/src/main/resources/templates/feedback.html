@@ -3,6 +3,7 @@
 <head>
     <th:block th:replace="~{head :: tags('Feedback - JobFinder', 'Something wrong or missing on JobFinder? Tell me.')}"></th:block>
     <meta name="robots" content="noindex">
+    <script th:src="@{/once.js}" defer></script>
 </head>
 <body>
 <nav th:replace="~{top :: links('/feedback')}"></nav>

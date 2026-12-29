@@ -43,7 +43,7 @@
     <div class="counts">
         <p id="count" role="status"><strong th:text="${#numbers.formatInteger(page.shown, 1, 'COMMA')}">97</strong>
             <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.updatedToday}"> · updated today</span></p>
-        <nav class="period" aria-label="New jobs">
+        <nav class="period" id="period" aria-label="New jobs">
             <a th:href="@{${page.list.period(null)}}" th:attr="aria-current=${page.list.days == null ? 'page' : null}">All</a>
             <a th:href="@{${page.list.period(1)}}" th:attr="aria-current=${page.list.days == 1 ? 'page' : null}">Last 24 hours</a>
             <a th:href="@{${page.list.period(7)}}" th:attr="aria-current=${page.list.days == 7 ? 'page' : null}">Last 7 days</a>

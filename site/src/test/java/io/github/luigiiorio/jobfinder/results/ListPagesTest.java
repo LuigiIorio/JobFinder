@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,8 @@ import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
 import io.github.luigiiorio.jobfinder.savedjob.SavedJobStatus;
 import jakarta.servlet.http.Cookie;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The list, 25 jobs at a time: here there are 60, and job 60 is the newest. */
@@ -99,6 +103,25 @@ class ListPagesTest {
             assertThat(page.cards()).extracting(job -> job.card().id()).contains(20L);
         });
         assertThat(page(2, hidden, null).cards()).extracting(job -> job.card().id()).doesNotContain(20L).startsWith(35L).endsWith(10L);
+    }
+
+    /**
+     * When a filter is chosen, filters.js changes only some parts of the page. A link out of them would keep the filters of before: "Last 7
+     * days" was out, and it cancelled the choice.
+     */
+    @Test
+    void everyLinkWithTheFiltersIsInAPartThatChangesWithThem() throws Exception {
+        String script = new ClassPathResource("static/filters.js").getContentAsString(StandardCharsets.UTF_8);
+        String parts = script.substring(script.indexOf("CHANGES = [") + 11, script.indexOf("];", script.indexOf("CHANGES = [")));
+        Document page = Jsoup.parse(mockMvc.perform(get("/?where=CITIES&cities=Berlin&languages=German&days=36500&more=true"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(page.select("#period a[href*='cities=Berlin']")).hasSize(3);
+
+        for (String id : parts.replace("'", "").split(",")) {
+            page.select("#" + id.strip()).remove();
+        }
+
+        assertThat(page.select("[href*='cities='], [action*='cities='], input[type=hidden][name=cities]")).isEmpty();
     }
 
     @Test

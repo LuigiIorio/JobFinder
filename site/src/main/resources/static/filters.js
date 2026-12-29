@@ -3,6 +3,11 @@ const filters = document.getElementById('filters');
 let updating = false;
 let changedAgain = false;
 let topOfThePage = null;
+let period = -1; // "All", "Last 24 hours" or "Last 7 days", clicked while the list was changing
+
+// Everything in the page that has the filters in its address, or shows them. ListPagesTest fails if something is missing here: its links
+// would bring back the filters of before
+const CHANGES = ['count', 'period', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen', 'relocation-chosen'];
 
 // The example of the first visit goes away with the first filter. Not while a menu is open: it would move away from under the mouse
 const changeTheTop = () => {
@@ -46,7 +51,7 @@ const update = async () => {
             if (changedAgain) {
                 continue;
             }
-            for (const id of ['count', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen', 'relocation-chosen']) {
+            for (const id of CHANGES) {
                 document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
             }
             topOfThePage = page;
@@ -63,7 +68,20 @@ const update = async () => {
     } finally {
         updating = false;
     }
+    if (period >= 0) {
+        document.querySelectorAll('#period a')[period].click();
+        period = -1;
+    }
 };
+
+// Until the new list is here, these links still have the filters of before: the period waits for it, the others are about a list that goes away
+document.addEventListener('click', event => {
+    const link = event.target.closest('#period a, #unsure a, .pages a');
+    if (updating && link) {
+        event.preventDefault();
+        period = [...document.querySelectorAll('#period a')].indexOf(link);
+    }
+});
 
 filters.addEventListener('change', event => {
     if (event.target.name) { // not the search of a language

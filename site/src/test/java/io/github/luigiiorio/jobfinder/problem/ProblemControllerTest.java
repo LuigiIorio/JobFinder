@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.util.concurrent.Executors;
 import java.util.List;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
@@ -83,7 +84,7 @@ class ProblemControllerTest {
     @Test
     void aPageWithANewLineCannotWriteInTheLog() throws Exception {
         send(report("10.0.0.6", "Broken").param("page", "/x\n2026-12-29 ERROR 1 --- fake")).andExpect(redirectedUrl(FORM + "?sent"));
-        send(report("10.0.0.6", "Broken").param("page", "/x ERROR y")).andExpect(redirectedUrl(FORM + "?sent"));
+        send(report("10.0.0.6", "Broken again").param("page", "/x ERROR y")).andExpect(redirectedUrl(FORM + "?sent"));
         assertThat(repository.findAll()).hasSize(2).allSatisfy(report -> assertThat(report.getPage()).isNull());
     }
 
@@ -109,6 +110,37 @@ class ProblemControllerTest {
         assertThat(repository.count()).isEqualTo(6);
     }
 
+    /** The browser sends both when the answer to the first click is slow. The second one also says "Thank you", and does not count. */
+    @Test
+    void aDoubleClickOnSendSavesOneReport() throws Exception {
+        for (int i = 0; i < 7; i++) {
+            send(report("10.0.0.8", "Broken").param("page", "/postings/7")).andExpect(redirectedUrl(FORM + "?sent"));
+        }
+        assertThat(repository.count()).isEqualTo(1);
+        send(report("10.0.0.8", "Broken").param("page", "/postings/8")).andExpect(redirectedUrl(FORM + "?sent"));
+        send(report("10.0.0.8", "Broken")).andExpect(redirectedUrl(FORM + "?sent"));
+        assertThat(repository.count()).isEqualTo(3);
+    }
+
+    @Test
+    void twoClicksAtTheSameMomentSaveOneReport() {
+        Instant now = Instant.now();
+        try (var clicks = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 5; i++) {
+                clicks.submit(() -> service.save("Broken", null, null, "10.0.0.9", now));
+            }
+        }
+        assertThat(repository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void theSameReportLaterIsAnotherOne() {
+        Instant now = Instant.now();
+        service.save("Broken", null, null, "10.0.0.10", now.minusSeconds(601));
+        service.save("Broken", null, null, "10.0.0.10", now);
+        assertThat(repository.count()).isEqualTo(2);
+    }
+
     @Test
     void afterAnHourTheSameComputerCanSendAgain() {
         ReportLimit limit = new ReportLimit(1);
@@ -123,7 +155,7 @@ class ProblemControllerTest {
     @Test
     void manyComputersTogetherHaveALimitInADay() throws Exception {
         for (int i = 0; i < 8; i++) {
-            send(report("10.0.1." + i, "Spam")).andExpect(redirectedUrl(FORM + "?sent"));
+            send(report("10.0.1." + i, "Spam " + i)).andExpect(redirectedUrl(FORM + "?sent"));
         }
         send(report("10.0.1.9", "Spam")).andExpect(content().string(containsString("Too many messages")));
         assertThat(repository.count()).isEqualTo(8);

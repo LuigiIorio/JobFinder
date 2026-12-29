@@ -20,6 +20,8 @@ public class ProblemReportService {
 
     private static final Logger log = LoggerFactory.getLogger(ProblemReportService.class);
 
+    private static final Duration SAME_REPORT = Duration.ofMinutes(10);
+
     private final ProblemReportRepository reports;
     private final ReportLimit limit;
     private final int perDay;
@@ -34,11 +36,17 @@ public class ProblemReportService {
     }
 
     /**
+     * The same report again in a few minutes is a second click on "Send": it is already saved, and it does not count for the limits.
+     *
      * @param address of the computer that sends it, only for the limit
      * @return false if there are too many: nothing is saved
      */
     @Transactional
     boolean save(String message, String email, String page, String address, Instant now) {
+        reports.oneAtATime();
+        if (reports.isThere(message, email, page, now.minus(SAME_REPORT))) {
+            return true;
+        }
         if (reports.countByReportedAtAfter(now.minus(Duration.ofDays(1))) >= perDay || !limit.allows(address, now)) {
             log.warn("A problem report was refused: too many");
             return false;

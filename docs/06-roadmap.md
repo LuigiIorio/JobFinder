@@ -35,6 +35,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 
 **Collecting the ads**
 - About 2,080 companies with jobs in Europe, from Greenhouse, Lever and Ashby ([which ones](03-v1-scope.md#in-v1)). At the launch they were 154.
+- Every Monday GitHub looks for new companies and opens a pull request with them ([how](03-v1-scope.md#new-companies-every-week-decisions-29-december-2026)).
 - Every day at 07:00 and 19:00 (Berlin): new ads in, changed ones updated, closed ones out. A company that fails is tried again ([rules](04-domain-model.md#rules)).
 - Only developer jobs, only in countries where an EU citizen needs no visa.
 

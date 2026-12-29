@@ -43,7 +43,8 @@ public class ApiDocs {
                 .tags(List.of(
                         new Tag().name("Jobs").description("The jobs found so far"),
                         new Tag().name("Sync").description("How the collection of the jobs is going"),
-                        new Tag().name("Analysis").description("Claude reads the ads and extracts the facts")))
+                        new Tag().name("Analysis").description("Claude reads the ads and extracts the facts"),
+                        new Tag().name("Problems").description("What the visitors report")))
                 .components(new Components().addSecuritySchemes(PASSWORD,
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("basic")));
     }

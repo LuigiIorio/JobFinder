@@ -15,7 +15,7 @@
 - R9 How JobFinder works: as a user I can open a page that explains the app in the simplest words possible, linked at the top of every page. See "How JobFinder works (R9)".
 - R10 Location filter: for each search I choose one or more countries, or one or more cities, or all the allowed countries (R4). Countries and cities are never mixed in the same search. See "Location filter (R10)".
 - R11 Freshness label: every posting shows when the app last checked that it is still on the company's job board, in days, never hours ("Checked today", "Checked 3 days ago"). It is green when the last scheduled sync of that company (07:00 or 19:00) worked, or when it was checked today anyway. It is a warning (orange) when that sync did not work and today nobody could check it. So before 07:00 "Checked yesterday" is still green: nothing is late. Why: old or closed postings are a real problem on other job sites, so freshness is a reason to use this app. "Checked", not "updated": the company did not change the posting.
-- R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. The home page has a "Beta" label, and "How JobFinder works" explains it. The number of the waiting ones is not on the site.
+- R12 Waiting postings: a new posting is not shown until it is analyzed, because the filters cannot work without the analysis. After a download it takes one or two hours. The number of the waiting ones is not on the site.
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old facts and a warning ("The company has changed this ad, and the AI has not read the new text yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 The ad: one block, the same next to the list and on a page of its own (/postings/...). See "The ad (R14)".
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
@@ -24,6 +24,7 @@
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, and its places are in the ad. See "The same job in many places (R20)".
 - R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".
 - R22 Computer first: people use the site from a computer. On a phone it must only not break: there is the list, and a job opens its own page.
+- R23 Feedback: "Feedback" at the top of every page, and "Something wrong? Tell me" at the bottom of every page and of every ad, open a short form: "What happened, or what would you like?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Feedback (R23)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The ad says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
@@ -61,6 +62,7 @@ A job that says something else (hybrid, when I ask for remote) is not among them
 - Level (junior, mid, senior): estimated by Claude from responsibilities, years and title together, and shown with its explanation. "Lead the team" or "design the architecture" means senior even without a number.
   The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
 - Why the level and not the years: half of the ads do not say the years (51 of the 97 in the trial), and all of them have a level.
+  With all the old ads read (29 December 2026): 1,065 jobs of 2,384 do not say the years (45%), and 37 have no level.
   Until 28 December 2026 there was a filter on the years too, and they won over the level. Two filters on the same question were hard to explain.
   Accepted downside: the level is an estimate, and it can be wrong for an ad that says the years. Both are on the card, so I can see when they do not agree.
 
@@ -107,23 +109,22 @@ If the text does not say the work mode but the job board does, the ad says that 
 One page, as easy to understand as possible, with as few words as possible: short sentences, no technical words, an example instead
 of a definition. If a sentence can go without losing anything, it goes.
 It is linked at the top of every page ("How it works").
-At the top, as long as the app is in beta: a "Beta" label and one line that says it openly:
-"New jobs are collected every day, but for now they wait to be read, so you do not see them yet."
-The label is there while the automatic reading is off. With the three services it has its own setting in the site (jobfinder.beta): to change by hand when the automatic reading (jobfinder.analysis.automatic, in the reading) is turned on.
+At the top, as long as the app is in beta: a "Beta" label and one line: "JobFinder is new. If something looks wrong, tell me: I fix it." It opens "Feedback" (R23).
+The label stays after v1 is closed. It has its own setting in the site (`jobfinder.beta`), to turn off by hand.
 It speaks to who looks for a job, not to a technical person, and it can be read in about a minute. What it says, in this order:
 1. The three promises: "One place", "Filters that work", "No surprises".
 2. Why these filters are different, the most important part: for each filter what other sites do and what we do, with a short example. No other site is named.
    Then the one rule: I see only the jobs that say what I chose, and the others are one click away.
 3. Where the jobs come from, when we check them, and what an orange date means (R11).
-4. What the AI can get wrong, said openly: the sentence of the ad, "Estimated by AI" and "Not stated".
+4. What the AI can get wrong, said openly: the sentence of the ad when there is one, "Estimated by AI" and "Not stated". The page also says that a sentence with a place outside our countries is left out (R16).
 5. Apply and hide (R6).
 
 What the page says must be true on the day it is online: if a rule changes (times, filters, known mistakes), the page changes with it.
-The times of the updates and the Beta label are read from the settings, so they cannot be wrong. The rest is text, to change by hand.
+The times of the updates are read from the settings, so they cannot be wrong. The rest is text, to change by hand.
 
 ## First look (R19)
 - The problem to say: who looks for a developer job visits too many sites, the filters do not work (ask for junior, get senior) and many ads are not clear.
-- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Contact, Log in (My jobs and Account after a login).
+- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Feedback, Contact, Log in (My jobs and Account after a login).
 - The big sentence: "Spend your time applying, not scrolling." Under it: "We read developer job ads all over Europe and show you only the ones that fit you."
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
@@ -133,7 +134,7 @@ The times of the updates and the Beta label are read from the settings, so they 
 - After a login the big sentence, the line under it and the example are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
 - The only number is how many jobs I see. "updated today" is next to it only if it is true: at least 9 jobs out of 10 were checked today.
   Rejected: "12,000+ openings from 150+ tech companies". It is about the app, and the visitor looks for their jobs.
-- "Last 24 hours" is hidden while the new jobs are not read on their own, because it would always be empty.
+- "Last 24 hours" was hidden until the new jobs were read on their own, because it would always be empty. It has nothing to do with the "Beta" label.
 - At the bottom of every page: who made it and the link to the code.
 - A wrong address or an error has a page of the site, which needs neither the database nor the login.
 - A shared link has a title, a description and a picture.
@@ -141,7 +142,7 @@ The times of the updates and the Beta label are read from the settings, so they 
 ## The ad (R14)
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.
 - "Summary": the facts two by two, one in a line if there is no room, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
-- What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because half of the ads do not say them.
+- What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because almost half of the ads do not say them.
 - Programming language: only the ones the candidate must know, with the years if the ad asks for them ("Java, 3+ years", "Java or Kotlin"). A language that is only a plus is not there.
   Example: "Java Software Engineer" at Pure Storage asks for "a modern backend programming language (Java is preferred, Python/Go nice to have)". Java is not required, so by the rule the line says "Not stated: programming language".
   It is only shown: there is no filter on it, and no job is hidden because of it ([the rule](04-domain-model.md)).
@@ -180,6 +181,13 @@ The times of the updates and the Beta label are read from the settings, so they 
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
+
+## Feedback (R23)
+- No login: who sees a mistake must be able to say it in ten seconds.
+- What is saved: the text (2,000 characters at most), the email if there is one, the page, the date. It is not tied to the account. After 12 months it is deleted.
+- Against spam, without paid services and without a CAPTCHA: 5 reports in an hour for each computer, 100 in a day for everybody, and a hidden field that only a program fills in. Over the limit nothing is saved, and the page says so without losing the text.
+  The address of the computer stays only in memory, for about an hour. Accepted downside: with 100 false reports in a day the real ones wait until the day after, and the email in Contact still works.
+- I read them at `/problem-reports`, with the password of the administrator. An alarm of AWS sends me an email when one arrives, without the text. If many arrive close together there is one email for all of them.
 
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.

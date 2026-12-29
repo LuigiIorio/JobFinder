@@ -39,11 +39,11 @@ import org.springframework.util.Assert;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
-    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing");
+    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing", "/problem-reports");
     private static final RequestMatcher READS = request -> List.of("GET", "HEAD").contains(request.getMethod());
     private static final RequestMatcher ACTIONS_OF_THE_SITE = paths(HttpMethod.POST,
             "/filters", "/welcome/close", "/postings/*/mark", "/postings/*/apply", "/postings/*/unmark", "/postings/hide-all", "/postings/show-all",
-            "/logout", "/account/delete");
+            "/logout", "/account/delete", "/feedback");
 
     @Bean
     @Order(1)

@@ -50,12 +50,12 @@ flowchart LR
     B[Company job boards<br>Greenhouse, Lever, Ashby] -->|twice a day| C[<b>Collection</b><br>finds the ads]
     C -->|ads| K[[<b>Kafka</b>]]
     K -->|ads| R[<b>Reading</b><br>finds the facts]
+    R --- D2[(PostgreSQL)]
     R <-->|text / facts| A[Claude]
     R -->|facts| K
     K -->|ads and facts| S[<b>Site</b><br>filters and shows]
     S <--> V[Visitor]
     C --- D1[(PostgreSQL)]
-    R --- D2[(PostgreSQL)]
     S --- D3[(PostgreSQL)]
 ```
 
@@ -137,7 +137,7 @@ There is also a public [REST API](https://jobfinderfordevs.com/swagger-ui.html).
 
 ## Status
 
-In production since 27 December 2026. It is still called **beta** because the AI has not read all the ads yet, and the site shows only the ones it has read.
+In production since 27 December 2026, still with a **beta** label: it is new, and every page has a "Feedback" link. Twice a day the new ads arrive, and the AI usually reads them within two hours.
 What comes next is in the [roadmap](docs/06-roadmap.md).
 
 ## Built with an AI agent

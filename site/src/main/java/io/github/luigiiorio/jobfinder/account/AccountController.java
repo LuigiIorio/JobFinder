@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.account;
 
 import jakarta.servlet.http.HttpServletRequest;
+import io.github.luigiiorio.jobfinder.problem.ProblemReportService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,8 +14,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 class AccountController {
 
     private final AccountService accounts;
+    private final ProblemReportService reports;
 
-    AccountController(AccountService accounts) {
+    AccountController(AccountService accounts, ProblemReportService reports) {
+        this.reports = reports;
         this.accounts = accounts;
     }
 
@@ -36,6 +39,7 @@ class AccountController {
     String privacy(@RequestParam(required = false) String deleted, Model model) {
         model.addAttribute("deleted", deleted != null);
         model.addAttribute("monthsKept", accounts.getMonthsKept());
+        model.addAttribute("reportMonthsKept", reports.getMonthsKept());
         return "privacy";
     }
 }

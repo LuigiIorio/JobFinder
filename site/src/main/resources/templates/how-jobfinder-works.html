@@ -10,12 +10,12 @@
 </header>
 <main class="posting">
     <p class="warning beta" th:if="${beta}"><strong>Beta</strong>
-        New jobs are collected every day, but the AI has not read them all yet. You see only the ones it has read.</p>
+        JobFinder is new. If something looks wrong, <a th:href="@{/feedback}">tell me</a>: I fix it.</p>
 
     <ul class="promises">
         <li><strong>One place</strong> Jobs straight from the companies' own pages, checked twice a day.</li>
         <li><strong>Filters that work</strong> AI reads the whole ad, not just the title. Ask for junior, get junior.</li>
-        <li><strong>No surprises</strong> Half of the ads never say how many years they want. We tell you the level before you apply.</li>
+        <li><strong>No surprises</strong> Almost half of the ads never say how many years they want. We tell you the level before you apply.</li>
     </ul>
 
     <section id="filters">
@@ -54,8 +54,9 @@
 
     <section>
         <h2>Can the AI be wrong?</h2>
-        <p>Yes, sometimes. So under each answer you read the sentence of the ad.</p>
-        <p><strong>Estimated by AI</strong>: the ad doesn't say it clearly, so you read why the AI thinks so. The level is always like this.<br>
+        <p>Yes, sometimes. So under each answer you read the sentence of the ad, when there is one. If not, we tell you that it is an AI estimate.<br>
+            We leave out only the sentences that name places outside our countries.</p>
+        <p><strong>Estimated by AI</strong>: the ad doesn't say it clearly, so we tell you why the AI thinks so, when we can. The level is always like this.<br>
             <strong>Not stated</strong>: the ad doesn't say it.</p>
     </section>
 

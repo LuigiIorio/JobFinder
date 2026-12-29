@@ -88,6 +88,7 @@
     <summary>Full ad</summary>
     <div class="text" th:utext="${ad.text}">Text of the ad, already made safe</div>
     </details>
+    <p class="report-link"><a th:href="@{/feedback(page='/postings/' + ${ad.card.id})}">Something wrong? Tell me</a></p>
 </th:block>
 </body>
 </html>

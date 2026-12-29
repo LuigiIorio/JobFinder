@@ -360,3 +360,11 @@ button.danger { border-color: var(--danger); background: var(--danger); }
 @media (forced-colors: active) {
     label > :is([type="checkbox"], [type="radio"]) { position: static; margin-right: .4rem; opacity: 1; }
 }
+
+/* Feedback */
+.report { display: grid; gap: .4rem; justify-items: start; max-width: 36rem; }
+.report label { margin-top: .5rem; font-weight: 600; }
+.report :is(textarea, input[type="email"]) { width: 100%; padding: .5rem .7rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: .95rem; }
+.report textarea { resize: vertical; }
+.report button { margin-top: .6rem; }
+.report-link { margin: 1.25rem 0 0; font-size: .85rem; }

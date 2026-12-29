@@ -59,6 +59,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - "How JobFinder works", "Contact" and "Privacy" pages, light and dark. Made for the computer: on the phone it must only not break.
 - A public page with the [REST API](https://jobfinderfordevs.com/swagger-ui.html).
 - The site is fast also for the first visitor after an update: it opens its own pages before it gets visitors.
+- A private page counts the visitors, the ads opened and the clicks on "Apply", without cookies and without saving who they are ([rules](04-domain-model.md#visits)).
 
 **Under the hood**
 - Three services that talk through Kafka, each with its own database ([why, and what was checked](07-services.md)). The first download with all three, on 28 December 2026 at 19:00, went well.

@@ -182,6 +182,11 @@ message, email (empty: no answer wanted), page (empty: not known), reported_at
 
 It is not tied to an account: who reports a problem does not need one. After 12 months it is deleted (jobfinder.problem.months-kept).
 
+### The visits (visit_day, visit_origin, visit_secret, visitor_today)
+visit_day: day, visitors, pages, ads_opened, apply_clicks. One row for each day (Berlin), kept forever: only numbers.
+visit_origin: day, kind (SITE | COUNTRY), name, visitors. Who is not here came directly, or the browser did not say it.
+visit_secret and visitor_today: only for the day that is going on, then deleted. The rules are in [Visits](#visits).
+
 ### Sessions (spring_session, spring_session_attributes)
 Tables of Spring Session. A session has the number of the account and nothing else about the person.
 Before the login it lasts 10 minutes, and it has the job that waits to be marked. Who only reads the site has no session.
@@ -409,3 +414,19 @@ JobPosting 1 -> many SavedJob, only by number
   ("outside the allowed countries"), so I can add that place to the ones to drop. Known so far: Worksop (UK).
   If the analysis cannot tell either, the verdict is NEEDS_REVIEW, whatever the filters are.
   If a saved posting moves to a place that is not allowed, it is closed.
+
+## Visits
+How many people use the site, for me and for my CV, so the numbers must be true. They are at `/visits`, with the password of the administrator.
+- A small script (seen.js) says that a page was opened, that an ad was opened next to the list, or that "Apply" was clicked. Health checks, the
+  warm-up and most bots only download the page, so they are not counted. The bots that run the script are left out by their name.
+  Accepted downside: who blocks scripts is not counted. Counting the downloads on the server would count many hidden bots as people.
+- A visitor of a day is a code: HMAC of the address and the browser, with a random secret of that day. The address is never saved or logged.
+  The secret is in the database, so two copies of the site make the same code. Up to 10 minutes after the end of the day the secret and the codes are deleted.
+  The safety copies of the database keep them for 7 days at most, and the privacy page says it.
+- Two days cannot be compared, so 7 and 30 days are "the sum of the daily visitors", never "unique users of the month".
+- Not perfect in a day either: two people with the same network and browser are one visitor, a person with a phone and a computer is two.
+- The site and the country of a visitor are the ones of the first page of the day: after a login the site before would be Google or GitHub.
+  The country comes from the time zone of the browser (time-zone-countries.properties): free, and without the address. The apps of the phones often do not say the site.
+- The page answers first, the visit is counted after, one at a time. If the database does not answer or more than 1,000 wait, some visits are lost and the site goes on.
+- One visitor counts at most 1,000 times in a day, against programs that try to make the numbers grow.
+- My visits: opening `/visits` writes a note in that browser (localStorage), and from then on it is not counted.

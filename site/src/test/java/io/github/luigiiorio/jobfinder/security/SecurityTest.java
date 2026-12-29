@@ -55,7 +55,7 @@ class SecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/analyses", "/companies/failing", "/problem-reports"})
+    @ValueSource(strings = {"/analyses", "/companies/failing", "/problem-reports", "/visits"})
     void theServicePagesAskForThePassword(String page) throws Exception {
         mockMvc.perform(get(page)).andExpect(status().isUnauthorized());
         mockMvc.perform(get(page).with(httpBasic("admin", "local"))).andExpect(status().isUnauthorized());

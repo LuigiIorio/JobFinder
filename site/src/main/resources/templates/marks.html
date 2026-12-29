@@ -5,10 +5,11 @@
     What a visitor can do with a job. ad: the address of the original ad, null if the job is closed.
     from: the page the buttons are in (MarkController.From), list: the point of the list the visitor is at (ListAddress), null outside the list.
     With a login Apply opens the ad and marks the job (apply.js). Without one it is only a link: nobody needs an account to apply.
+    data-apply and data-ad also tell seen.js that it was clicked
     Hide without a login explains, next to the button, why it needs one
 -->
 <div class="mark" th:fragment="buttons(id, ad, from, list, canHide)">
-    <a class="quiet main" th:if="${ad != null and !visitor.loggedIn}" th:href="${ad}" target="_blank" rel="noopener">Apply</a>
+    <a class="quiet main" th:if="${ad != null and !visitor.loggedIn}" th:href="${ad}" data-apply target="_blank" rel="noopener">Apply</a>
     <form class="mark" method="post" th:if="${visitor.loggedIn}" th:action="@{/postings/{id}/mark(id=${id})}">
         <th:block th:replace="~{:: where(${from}, ${list})}"></th:block>
         <button class="quiet main" name="status" value="APPLIED" th:if="${ad != null}" th:data-ad="${ad}"

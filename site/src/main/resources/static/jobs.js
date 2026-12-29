@@ -52,10 +52,17 @@ list.addEventListener('click', async event => {
     }
     event.preventDefault();
     const id = card.dataset.job;
-    if (new URL(location).searchParams.get('job') !== id) {
+    const another = new URL(location).searchParams.get('job') !== id;
+    if (another) {
         history.pushState(null, '', addressOf(id));
     }
-    if (await show(id) && event.detail === 0) { // from the keyboard: the reader goes on in the ad
+    if (!await show(id)) {
+        return;
+    }
+    if (another) {
+        document.dispatchEvent(new Event('ad-opened')); // seen.js counts it
+    }
+    if (event.detail === 0) { // from the keyboard: the reader goes on in the ad
         open.querySelector('h2').focus({preventScroll: true});
     }
 });

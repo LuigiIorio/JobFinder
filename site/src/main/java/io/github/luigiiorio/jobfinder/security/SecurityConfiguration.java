@@ -39,11 +39,11 @@ import org.springframework.util.Assert;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
-    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing", "/problem-reports");
+    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing", "/problem-reports", "/visits");
     private static final RequestMatcher READS = request -> List.of("GET", "HEAD").contains(request.getMethod());
     private static final RequestMatcher ACTIONS_OF_THE_SITE = paths(HttpMethod.POST,
             "/filters", "/welcome/close", "/postings/*/mark", "/postings/*/apply", "/postings/*/unmark", "/postings/hide-all", "/postings/show-all",
-            "/logout", "/account/delete", "/feedback");
+            "/logout", "/account/delete", "/feedback", "/seen");
 
     @Bean
     @Order(1)
@@ -69,7 +69,9 @@ class SecurityConfiguration {
                 // After a login the visitor goes back to the job they clicked (PendingMark): nothing else to remember
                 .requestCache(AbstractHttpConfigurer::disable)
                 // The token of the forms is in a cookie: who only reads does not need a session in the database
-                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()).csrfTokenRequestHandler(csrfToken))
+                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()).csrfTokenRequestHandler(csrfToken)
+                        // It saves nothing in the name of the visitor, and a script cannot read the token (VisitController)
+                        .ignoringRequestMatchers("/seen"))
                 // A page left open too long, or a form sent by another site: nothing is saved, and the page says so
                 .exceptionHandling(refused -> refused.accessDeniedHandler((request, response, e) -> response.sendRedirect("/?expired")))
                 .build();

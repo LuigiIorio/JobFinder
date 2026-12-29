@@ -14,7 +14,7 @@
 
     <section>
         <h2>Without a login</h2>
-        <p>We save nothing about you, unless you send feedback. Your filters stay in your browser.</p>
+        <p>We save nothing that says who you are, unless you send feedback. Your filters stay in your browser. We only count the visits: see below.</p>
     </section>
 
     <section>
@@ -27,6 +27,18 @@
             <li>the day of your last visit</li>
         </ul>
         <p>Nothing else: no photo, no contacts, no code. GitHub lets us read all your emails, but we save only the main one.</p>
+    </section>
+
+    <section>
+        <h2>How we count the visits</h2>
+        <p>We want to know how many people use JobFinder, not who they are. This is the same with and without a login. We do it on our own, without other companies and without cookies. For each day we save only totals:</p>
+        <ul>
+            <li>how many visitors, how many pages they opened, how many ads, and how many clicks on "Apply"</li>
+            <li>which sites the visitors come from: only the name, like linkedin.com, never the page</li>
+            <li>which countries they are in, from the time zone of the browser</li>
+        </ul>
+        <p>To count you once in a day, we turn your internet address (IP) and the type of your browser into a code, with a secret that is different every day. We save the code, never the address.
+            A few minutes after the end of the day the code and the secret are deleted, so we cannot recognize you the day after. The totals stay, and they say nothing about one person.</p>
     </section>
 
     <section>
@@ -48,13 +60,13 @@
             <li>Until you delete your account: <strong>Account</strong>, then <strong>Delete my account</strong>. Everything goes away at once.</li>
             <li>If you do not visit the site with your login for <span th:text="${monthsKept}">24</span> months, your account is deleted on its own. We do not send an email before.</li>
             <li>Your feedback is deleted after <span th:text="${reportMonthsKept}">12</span> months, also if you delete your account. To delete it before, write to me.</li>
-            <li>The safety copies of the database keep deleted data for a few more days, 7 at most.</li>
+            <li>The safety copies of the database keep deleted data for a few more days, 7 at most. This is true also for the codes of the visits.</li>
         </ul>
     </section>
 
     <section>
         <h2>Cookies</h2>
-        <p>Only the ones the site needs to work, so there is no banner to accept. No cookies to follow you or to count visits.</p>
+        <p>Only the ones the site needs to work, so there is no banner to accept. No cookies to follow you or to count the visits.</p>
         <ul>
             <li><strong>filters</strong>: your filters, without a login</li>
             <li><strong>welcome</strong>: remembers that you closed the example at the top of the home page</li>

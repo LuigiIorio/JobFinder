@@ -12,6 +12,8 @@
     <a th:href="@{/contact}" th:attr="aria-current=${current == '/contact' ? 'page' : null}">Contact</a>
     <a th:if="${visitor.loggedIn}" th:href="@{/account}" th:attr="aria-current=${current == '/account' ? 'page' : null}">Account</a>
     <a th:if="${!visitor.loggedIn and visitor.loginPossible}" th:href="@{/login}" th:attr="aria-current=${current == '/login' ? 'page' : null}">Log in</a>
+    <!-- Here because the pages of the errors do not have this line: they are not visits -->
+    <script th:src="@{/seen.js}" defer></script>
 </nav>
 
 <!-- The line at the bottom of every page -->

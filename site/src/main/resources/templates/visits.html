@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<!-- Only for me, so it is in Italian. It has no line at the top: that one counts the visit (seen.js) -->
+<head>
+    <th:block th:replace="~{head :: tags('Visite - JobFinder', 'Pagina privata.')}"></th:block>
+    <meta name="robots" content="noindex">
+    <style>
+        .numbers { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        .numbers :is(th, td) { padding: .5rem .6rem; border-top: 1px solid var(--line); text-align: right; }
+        .numbers :is(th, td):first-child { padding-left: 0; text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+        .numbers thead th { border: 0; color: var(--muted); font-size: .85rem; font-weight: 500; }
+        .big td { font-size: 1.7rem; font-weight: 650; line-height: 1.2; }
+        .wide { overflow-x: auto; }
+        .chart { display: flex; align-items: flex-end; height: 11rem; border-bottom: 1px solid var(--line); }
+        .chart li { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; padding: 0 1px; list-style: none; }
+        .chart { margin: 1.5rem 0 0; padding: 0; }
+        .chart i { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--link); }
+        .chart li:is(:hover, :focus-visible) { background: var(--soft); outline: 0; }
+        .chart span { display: none; position: absolute; bottom: 100%; z-index: 1; padding: .3rem .55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); font-size: .8rem; white-space: nowrap; }
+        .chart li:is(:hover, :focus-visible) span { display: block; }
+        .chart li:first-child:not(:last-child) span { left: 0; }
+        .chart li:last-child:not(:first-child) span { right: 0; }
+        .chart b { font-size: .8rem; font-weight: 600; }
+        .days { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; }
+    </style>
+</head>
+<body>
+<nav class="top" aria-label="Pagine"><a class="logo" th:href="@{/}">JobFinder</a></nav>
+<header>
+    <h1>Visite</h1>
+    <p th:if="${report.since != null}">Conto dal <span th:text="${#temporals.format(report.since, 'd MMMM yyyy', new java.util.Locale('it'))}">29 dicembre 2026</span>. I giorni sono quelli di Berlino.</p>
+    <p th:if="${report.since == null}">Ancora nessuna visita contata.</p>
+</header>
+<main class="posting">
+    <section>
+        <div class="wide"><table class="numbers big">
+            <thead><tr><th></th><th scope="col" th:each="period : ${report.periods}" th:text="${period.name}">Oggi</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">Visitatori<br><small class="unknown">somma dei visitatori giornalieri</small></th><td th:each="period : ${report.periods}" th:text="${period.numbers.visitors}">12</td></tr>
+            <tr><th scope="row">Pagine viste</th><td th:each="period : ${report.periods}" th:text="${period.numbers.pages}">40</td></tr>
+            <tr><th scope="row">Annunci aperti</th><td th:each="period : ${report.periods}" th:text="${period.numbers.adsOpened}">20</td></tr>
+            <tr><th scope="row">Clic su "Apply"</th><td th:each="period : ${report.periods}" th:text="${period.numbers.applyClicks}">3</td></tr>
+            <tr><th scope="row">Account<br><small class="unknown">quelli che esistono adesso, anche il tuo</small></th><td th:each="period : ${report.periods}" th:text="${periodStat.last ? report.accounts : ''}">5</td></tr>
+            </tbody>
+        </table></div>
+    </section>
+
+    <section th:unless="${report.days.isEmpty()}">
+        <h2>Visitatori per giorno, ultimi 30 giorni</h2>
+        <ul class="chart">
+            <li th:each="day : ${report.days}" tabindex="0" th:with="visitors = ${day.numbers.visitors}">
+                <span><th:block th:text="${#temporals.format(day.date, 'dd/MM')}">29/12</th:block>: <th:block th:text="${visitors}">12</th:block> visitatori, <th:block th:text="${day.numbers.pages}">40</th:block> pagine</span>
+                <b th:if="${visitors > 0 and (visitors == most or dayStat.last)}" th:text="${visitors}">12</b>
+                <i th:style="|height: ${most == 0 ? 0 : visitors * 85 / most}%|"></i>
+            </li>
+        </ul>
+        <p class="days"><span th:text="${#temporals.format(report.days[0].date, 'dd/MM')}">29/12</span><span th:if="${report.days.size() > 1}">oggi</span></p>
+        <details>
+            <summary>Tutti i numeri, giorno per giorno</summary>
+            <div class="wide"><table class="numbers">
+                <thead><tr><th scope="col">Giorno</th><th scope="col">Visitatori</th><th scope="col">Pagine</th><th scope="col">Annunci</th><th scope="col">Apply</th></tr></thead>
+                <tbody><tr th:each="i : ${#numbers.sequence(report.days.size() - 1, 0, -1)}" th:with="day = ${report.days[i]}">
+                    <th scope="row" th:text="${#temporals.format(day.date, 'dd/MM/yyyy')}">29/12/2026</th><td th:text="${day.numbers.visitors}">12</td><td th:text="${day.numbers.pages}">40</td>
+                    <td th:text="${day.numbers.adsOpened}">20</td><td th:text="${day.numbers.applyClicks}">3</td></tr></tbody>
+            </table></div>
+        </details>
+    </section>
+
+    <section th:each="table : ${ { {'Da dove arrivano', report.sites}, {'Paese, dal fuso orario del browser', report.countries} } }" th:unless="${table[1].isEmpty()}">
+        <h2 th:text="${table[0]}">Da dove arrivano</h2>
+        <div class="wide"><table class="numbers">
+            <thead><tr><th scope="col">Visitatori</th><th scope="col" th:each="period : ${report.periods}" th:text="${period.name}">Oggi</th></tr></thead>
+            <tbody><tr th:each="row : ${table[1]}"><th scope="row" th:text="${row.name}">linkedin.com</th><td th:each="visitors : ${row.visitors}" th:text="${visitors}">5</td></tr></tbody>
+        </table></div>
+    </section>
+
+    <section>
+        <h2>Come leggere i numeri</h2>
+        <ul>
+            <li>Chi torna in un altro giorno è contato di nuovo: è la somma dei visitatori giornalieri, non il numero di persone diverse.</li>
+            <li>Due persone con la stessa rete e lo stesso browser contano una volta. Una persona con telefono e computer conta due volte.</li>
+            <li>Con il login, nascondere un annuncio ricarica la pagina: conta come una pagina vista.</li>
+            <li>Non sono contati: i bot conosciuti, i controlli di AWS, chi blocca gli script.</li>
+            <li id="mine">Per non contare le tue visite apri questa pagina una volta in ogni browser che usi.</li>
+        </ul>
+    </section>
+</main>
+<script>
+    // seen.js reads it: from now on this browser is not counted
+    localStorage.setItem('not-counted', 'yes');
+    document.getElementById('mine').textContent = 'Le visite di questo browser non sono contate, perché hai aperto questa pagina. Aprila una volta anche negli altri browser che usi, telefono compreso.';
+</script>
+</body>
+</html>

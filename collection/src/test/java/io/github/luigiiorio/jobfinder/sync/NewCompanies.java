@@ -147,6 +147,19 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
         return clean.substring(0, clean.offsetByCodePoints(0, clean.codePointCount(0, length))).strip();
     }
 
+    // ---- The README
+
+    private static final Pattern NUMBER_OF_COMPANIES = Pattern.compile("[\\d,]+(?=\\+(\\*\\*)? companies)");
+
+    /** "2,000+ companies" becomes "2,300+ companies", everywhere in the README. Rounded down, because some companies leave. */
+    static String readme(String readme, int companies) {
+        return NUMBER_OF_COMPANIES.matcher(readme).replaceAll("%,d".formatted(companies / 100 * 100));
+    }
+
+    static boolean saysHowManyCompanies(String readme) {
+        return NUMBER_OF_COMPANIES.matcher(readme).find();
+    }
+
     // ---- The pull request
 
     long developerAds() {

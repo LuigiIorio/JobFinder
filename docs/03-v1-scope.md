@@ -196,11 +196,13 @@ The smallest version that works end to end: it collects real postings, analyzes 
   (`.github/workflows/new-companies.yml`). It can also be started by hand: Actions, New companies, Run workflow.
   It never merges and never writes on main: the companies go online only when I merge.
   Why a pull request and not straight into the database: an agency can still get in, and I see it before the visitors do.
+- The same pull request brings up to date the number of companies in the README, rounded down to the hundred.
 - One pull request at a time, on the branch `new-companies`. If the last one is still open, the next run brings it up to date.
   The choices written in its `infra/companies.csv` stay, company by company. Anything else changed on that branch is lost.
   If somebody writes on it during the search, the run touches nothing and ends in red. If nothing is left to propose, the pull request is closed.
 - A migration can now go online after one with a higher number (`spring.flyway.out-of-order` in the collection). Why: the pull request takes its number when it is made
-  and waits for me, and with the default of Flyway the collection would not start any more. Two migrations with the same number still fail the tests, before going online:
+  and waits for me, and with the default of Flyway the collection would not start any more.
+  One limit: the tests run the migrations in order of number, online they run in order of arrival. So a new obligatory column of `company` needs a default value. Two migrations with the same number still fail the tests, before going online:
   then the search is run again, or the file gets the next number.
 - The tests run on that branch on their own. GitHub also shows a second run that waits for "Approve workflows to run": it is the same tests, and it is not needed.
 - One setting is needed, once: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". No key and no password.

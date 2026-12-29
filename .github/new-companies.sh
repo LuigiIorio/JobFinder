@@ -28,8 +28,9 @@ git checkout -B "$branch"
 if compgen -G "$found/migration/V*.sql" > /dev/null; then
   cp "$found"/migration/V*.sql collection/src/main/resources/db/migration/
 fi
+cp "$found/README.md" README.md # the number of companies
 cp "$found/companies.csv" infra/companies.csv # with the choices already written in the open pull request
-git add collection/src/main/resources/db/migration infra/companies.csv
+git add collection/src/main/resources/db/migration README.md infra/companies.csv
 
 if git diff --cached --quiet; then
   echo "::notice title=New companies::None this time"

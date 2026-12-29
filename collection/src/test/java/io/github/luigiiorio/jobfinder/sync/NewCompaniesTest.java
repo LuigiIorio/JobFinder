@@ -103,6 +103,15 @@ class NewCompaniesTest {
         assertThat(NewCompanies.clean("half \uD83D of it")).isEqualTo("half   of it");
     }
 
+    @Test
+    void theReadmeSaysHowManyCompaniesThereAre() {
+        String readme = "**2,000+** companies checked twice a day, **100,000+** ads. The pages of 2,000+ companies. It took 7 minutes.";
+
+        assertThat(NewCompanies.readme(readme, 2_399))
+                .isEqualTo("**2,300+** companies checked twice a day, **100,000+** ads. The pages of 2,300+ companies. It took 7 minutes.");
+        assertThat(NewCompanies.saysHowManyCompanies("Many companies")).isFalse();
+    }
+
     /** GitHub refuses a longer text, and then there would be no pull request at all. */
     @Test
     void thousandsOfCompaniesStillFitInThePullRequest() {

@@ -99,13 +99,13 @@ class AnalysisServiceTest {
 
     @Test
     void aPlaceOutsideTheAllowedCountriesIsLogged(CapturedOutput output) {
-        save("1");
+        readingList.receive(MadeUpAd.of(1, "Backend Developer", "Worksop, UK", TestAnswers.AD, NOW));
         claudeAnswers(TestAnswers.withPlace(new PostingAnswer.Place(PostingAnswer.AnswerSource.STATED,
-                "Berlin, Germany", List.of("GB"), List.of("Worksop"))));
+                "Worksop, UK", List.of("GB"), List.of("Worksop"))));
 
         assertThat(analyze().analyzed()).isEqualTo(1);
 
-        assertThat(output).contains("outside the allowed countries [GB]: location \"Berlin, Germany\", Backend Developer (N26)");
+        assertThat(output).contains("outside the allowed countries [GB]: location \"Worksop, UK\", Backend Developer (N26)");
     }
 
     @Test

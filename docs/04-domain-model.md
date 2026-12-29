@@ -315,20 +315,26 @@ JobPosting 1 -> many SavedJob, only by number
   The 10 failed because Claude also gave the code of Kosovo (XK), which is not in the list of country codes of the app.
   Since then a country code that the app does not know is left out and the rest of the answer stays. If no country is left, the place is unknown.
   The other model checked 50 ads of each block. Real mistakes of the app: 0, 1 and 2. The three are about the place, when the location field and the text do not agree.
-  Cause: the instructions say to trust the more precise of the two, so a city that is only in the field can be lost. Now the code compares the answer with the field
-  (LocationField): it adds the cities of the field that Claude left out, if Claude has at least one of them, and "Remote (Germany)" is not "anywhere in the EU" when the sentence
-  does not speak of Europe or of the world. In every other case the answer of Claude stays. On the 150 ads checked by the other model it changes no good answer.
+  Cause: the instructions say to trust the more precise of the two, so a city that is only in the field can be lost. Now the code corrects it ("Known mistakes", below).
   The 10 get one more try with a command (POST /analysis/blocks/failed, at most 0.20 dollars each time). Only one: if it fails again the app stops again.
-  If the text has a line "Location: Vienna", the text wins and nothing is added: there the field often has all the offices of the company (2 wrong corrections out of the first 9, seen before saving).
-  The ads already read are corrected with a command, for free: GET /analysis/blocks/places shows what would change, POST saves it and sends it to the site.
-  Rejected: changing the instructions (all the ads would have to be read again, about 30 dollars).
-  Accepted downside: if the field has an office where this job cannot be done, the ad shows it.
   There were 4 blocks: with the first one checked and half the price, the one of 200 was joined to the last one.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
   Accepted downside: before, whoever found the password online could spend one day of limit at most. Now they could also start the next block.
   They cannot go beyond the maximum of a block without an approval, and the credit on the Claude account is always the last limit.
   If a block stops halfway (maximum reached, no credit), the same command goes on from there and pays nothing twice. After a restart it goes on by itself.
+- Known mistakes: what Claude gets wrong in the same way more than once is corrected by the code (`Corrections`), after every answer. A check on 100 ads (29 December 2026) found 7 wrong, and these are the causes.
+  - Place: if the location field and the text say different places, both are kept. The job page of Doctolib says Paris and the text Levallois: who looks for Paris must find it.
+    Until 29 December 2026 the text won when it had a line "Location: Vienna". Accepted downside: if the field has an office where this job cannot be done, the ad shows it.
+    A city with the same name as one of ours stays where Claude found it: "CA - Valencia" is in California. The sentence of Claude stays as the reason, so running the correction again changes nothing.
+    A city is found wherever it is in the field ("Switzerland (Lausanne)"). "Madrid (remote)" adds Spain and not the city. "Remote (Germany)" is not "anywhere in the EU" when the sentence of Claude does not speak
+    of Europe or of the world.
+  - Must already live there: only if the ad says it. "Remote within Poland" does not: who moves there can do the job. Claude guessed it in 11 ads, and 10 were wrong, all with that reason. So a guess is never kept.
+  - Languages: in "Norwegian and/or English" Claude gave only English. The other one is added when the sentence has a choice between two languages and is not about a plus or a team.
+    A "/" is a choice too ("Ukrainian/Russian"), but not in "bilingual French/English". A comma before it is not: in "English, Ukrainian/Russian" English is needed.
+
+  The ads already read are corrected with a command, for free: GET /analysis/blocks/corrections shows what would change, POST saves it and sends it to the site.
+  Rejected: only changing the instructions (all the ads would have to be read again, about 30 dollars, and Claude could still make the mistake).
 - Check of a block: another model reads up to 50 postings of the block, chosen at random, without the answers of the app, and with the same rules.
   It is a session of Claude Code that reads files and writes files, so it costs nothing on the API. The app refuses the check of its own model.
   Then the app compares the answers, with the same facts as the quality check, and the report shows only the postings where the two do not agree,

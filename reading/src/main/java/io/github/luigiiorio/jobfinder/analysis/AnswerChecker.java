@@ -43,6 +43,10 @@ final class AnswerChecker {
         if (!placeKnown) {
             origins.remove(Fact.PLACE);
         }
+        if (answer.softwareDeveloper().source() == AnswerSource.UNCLEAR || place.source() == AnswerSource.UNCLEAR) {
+            // Without the role or the place the job would not be shown, and nobody would notice
+            throw new UnusableAnswerException("Only the work mode, the languages and the residence can be not clear");
+        }
         checkSides(answer);
         return new Facts(
                 value(Fact.SOFTWARE_DEVELOPER, answer.softwareDeveloper(), answer.softwareDeveloper().value()),
@@ -94,7 +98,7 @@ final class AnswerChecker {
         if (answer.source() != AnswerSource.UNCLEAR) {
             return;
         }
-        if (sides.stream().map(Side::says).distinct().count() < 2 || sides.stream().anyMatch(side -> side.says().isEmpty())) {
+        if (sides.stream().map(side -> Set.copyOf(side.says())).distinct().count() < 2 || sides.stream().anyMatch(side -> side.says().isEmpty())) {
             throw new UnusableAnswerException(fact + " is not clear but has not two different answers");
         }
         for (Side side : sides) {

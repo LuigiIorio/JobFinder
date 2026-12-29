@@ -369,6 +369,8 @@ JobPosting 1 -> many SavedJob, only by number
   content_hash includes the place, so it does not help with the same job in several countries: today it saves 2 readings of 1,630.
 - Changed instructions: each analysis remembers which version of the instructions it was read with (instructions_hash, empty = older than 28 December 2026).
   When they change, one command reads again the open postings read with older ones. Nothing starts on its own, because it costs money.
+  It can read only the doubtful ones, where the older instructions were wrong most often: the work mode is not the one of the job page, or the job is for an architect.
+  Why: they are about 120 of 2,900 (29 December 2026), and the other known mistakes are corrected by the code.
   Until the new answer is good, the site shows the old one. One command sends one batch, with the ads that 2.60 dollars are surely enough for, and the next one goes on with what is left.
   Like the blocks, it does not count for the daily limit.
   Rejected: putting them back among the waiting ones (they would disappear until the new answer, and an answer that cannot be used would lose good facts).

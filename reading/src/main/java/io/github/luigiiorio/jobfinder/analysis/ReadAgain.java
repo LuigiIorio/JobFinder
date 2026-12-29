@@ -2,9 +2,11 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -55,7 +57,12 @@ public class ReadAgain {
     }
 
     public Status status() {
-        int toRead = toRead().size();
+        return status(false);
+    }
+
+    /** @param onlyDoubtful counts only the ads whose old answer is probably wrong: see isDoubtful */
+    public Status status(boolean onlyDoubtful) {
+        int toRead = toRead(onlyDoubtful).size();
         boolean running = batchRepository.findByFinishedAtIsNull().filter(batch -> batch.getPurpose() == ReadingBatch.Purpose.AGAIN).isPresent();
         AnalysisSummary last = batchRepository.findFirstByPurposeAndFinishedAtIsNotNullOrderByIdDesc(ReadingBatch.Purpose.AGAIN)
                 .map(this::summary).orElse(null);
@@ -63,12 +70,12 @@ public class ReadAgain {
     }
 
     /** It answers when the batch has left. */
-    public Status start() {
-        if (toRead().isEmpty()) {
+    public Status start(boolean onlyDoubtful) {
+        if (toRead(onlyDoubtful).isEmpty()) {
             throw new BlockRefused("No ad to read again: all of them were read with the instructions of today");
         }
-        send(() -> batchReader.send(toRead(), ReadingBatch.Purpose.AGAIN, null, batchReader.roomFor(maxDollars)));
-        return status();
+        send(() -> batchReader.send(toRead(onlyDoubtful), ReadingBatch.Purpose.AGAIN, null, batchReader.roomFor(maxDollars)));
+        return status(onlyDoubtful);
     }
 
     /** @param error why the last attempt failed */
@@ -113,8 +120,16 @@ public class ReadAgain {
         }).orElseThrow(BlockReader::alreadyReading);
     }
 
-    private List<Long> toRead() {
-        return readingRepository.findReadWithOtherInstructions(Instructions.HASH);
+    private List<Long> toRead(boolean onlyDoubtful) {
+        return readingRepository.findOldReadings(Instructions.HASH).stream()
+                .filter(ad -> !onlyDoubtful || isDoubtful(ad)).map(ReadingRepository.OldReading::postingId).toList();
+    }
+
+    /** Where the older instructions were wrong most often: the job page and the text do not agree on the work mode, or an architect. */
+    private static boolean isDoubtful(ReadingRepository.OldReading ad) {
+        WorkMode found = ad.facts() == null ? null : ad.facts().workMode();
+        return found != null && ad.boardWorkMode() != null && found != ad.boardWorkMode()
+                || ad.title().toLowerCase(Locale.ROOT).contains("architect");
     }
 
     private AnalysisSummary summary(ReadingBatch batch) {

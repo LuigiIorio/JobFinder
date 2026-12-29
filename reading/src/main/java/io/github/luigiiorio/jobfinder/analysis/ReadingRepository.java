@@ -47,13 +47,21 @@ public interface ReadingRepository extends JpaRepository<Reading, Long> {
     Optional<Reading> findSameRead(String readHash, String model, String instructionsHash, WorkMode boardWorkMode);
 
     /** The open postings to read again, the newest first. The ones with a new text are not here: they are already waiting. */
+    default List<Long> findReadWithOtherInstructions(String today) {
+        return findOldReadings(today).stream().map(OldReading::postingId).toList();
+    }
+
     @Query("""
-            select r.postingId from Reading r
+            select new io.github.luigiiorio.jobfinder.analysis.ReadingRepository$OldReading(r.postingId, r.title, r.facts, r.boardWorkMode) from Reading r
             where r.open and r.status = AnalysisStatus.DONE
               and (r.instructionsHash is null or r.instructionsHash <> :today)
             order by r.publishedAt desc, r.postingId desc
             """)
-    List<Long> findReadWithOtherInstructions(String today);
+    List<OldReading> findOldReadings(String today);
+
+    /** @param boardWorkMode null if the job board does not say it */
+    record OldReading(Long postingId, String title, Facts facts, WorkMode boardWorkMode) {
+    }
 
     /** The open postings that the app stopped trying to read, the newest first. */
     @Query("select r from Reading r where r.open and r.status = AnalysisStatus.FAILED order by r.publishedAt desc, r.postingId desc")

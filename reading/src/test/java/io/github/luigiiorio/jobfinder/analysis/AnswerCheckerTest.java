@@ -98,6 +98,25 @@ class AnswerCheckerTest {
         }
     }
 
+    @Test
+    void theSameLanguagesInAnotherOrderAreOneAnswer() {
+        PostingAnswer good = TestAnswers.good();
+        Languages same = new Languages(AnswerSource.UNCLEAR, "", List.of(), List.of(
+                new LanguagesSide(List.of("English", "German"), "German is a must"), new LanguagesSide(List.of("German", "English"), "German is a plus")));
+
+        assertThatThrownBy(() -> AnswerChecker.check(TestAnswers.with(good.seniority(), same, good.residenceRequired(), good.workMode()), HYBRID_AND_REMOTE))
+                .isInstanceOf(UnusableAnswerException.class).hasMessageContaining("two different answers");
+    }
+
+    /** It would become an unknown place, and the job would not be shown. */
+    @Test
+    void thePlaceCannotBeNotClear() {
+        PostingAnswer answer = TestAnswers.withPlace(new PostingAnswer.Place(AnswerSource.UNCLEAR, "", List.of("DE"), List.of("Berlin")));
+
+        assertThatThrownBy(() -> AnswerChecker.check(answer, TestAnswers.TEXT)).isInstanceOf(UnusableAnswerException.class)
+                .hasMessageContaining("can be not clear");
+    }
+
     @ParameterizedTest
     @CsvSource({"MID,SENIOR,SENIOR", "SENIOR,MID,MID", "JUNIOR,MID,MID", "JUNIOR,SENIOR,", "MID,MID,", "MID,,", ",MID,"})
     void aSecondLevelMustBeNextToTheFirst(Seniority level, Seniority other, Seniority expected) {

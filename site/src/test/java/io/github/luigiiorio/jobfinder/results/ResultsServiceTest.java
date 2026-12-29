@@ -103,6 +103,8 @@ class ResultsServiceTest {
                 new SideInWords("The text also says", "office", null)))); // a place where a visa is needed is never shown
         assertThat(AdFact.notClear("Languages", Fact.LANGUAGES, List.of(new Side(List.of("English"), "English is enough", false))).sides())
                 .containsExactly(new SideInWords("The text says", null, "English is enough"));
+        assertThat(AdFact.notClear("Languages", Fact.LANGUAGES, List.of(new Side(List.of("English", "German"), "You speak both with our London team", false))).sides())
+                .containsExactly(new SideInWords("The text says", "English, German", null));
     }
 
     @Test

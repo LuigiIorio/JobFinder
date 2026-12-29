@@ -1,11 +1,13 @@
 package io.github.luigiiorio.jobfinder.quality;
 
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.BlockCheck.Compared;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
+import io.github.luigiiorio.jobfinder.analysis.Side;
 
 /** Writes only the ads where the app and the other model do not agree (Markdown): who is right, I decide. */
 final class BlockReport {
@@ -84,6 +86,10 @@ final class BlockReport {
     }
 
     private static String sentence(JudgedFact fact, Facts facts) {
+        List<Side> sides = facts.unclear().getOrDefault(fact.origin(), List.of());
+        if (!sides.isEmpty()) {
+            return sides.stream().map(side -> (side.onTheJobPage() ? "job page: \"" : "\"") + cell(side.evidence()) + "\"").collect(Collectors.joining(" / "));
+        }
         Origin origin = facts.origins().get(fact.origin());
         if (origin == null) {
             return "none: the ad does not say it";

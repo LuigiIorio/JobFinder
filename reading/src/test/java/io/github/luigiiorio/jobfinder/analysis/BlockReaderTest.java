@@ -209,7 +209,7 @@ class BlockReaderTest {
         mockMvc.perform(post("/analysis/blocks").with(httpBasic("admin", "local"))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.problem").value("Claude is already reading: wait for the end"));
         assertThat(analysisService.analyzeWaiting(10).stopped()).startsWith("a batch is out");
-        assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class);
+        assertThatThrownBy(() -> readAgain.start(false)).isInstanceOf(BlockRefused.class);
         assertThat(claude.adsSent()).isEqualTo(2);
 
         claude.ready = true;

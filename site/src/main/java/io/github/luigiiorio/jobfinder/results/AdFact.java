@@ -46,6 +46,9 @@ record AdFact(String name, String says, String quote, String note, List<SideInWo
             boolean again = sides.stream().limit(i).anyMatch(before -> before.onTheJobPage() == side.onTheJobPage());
             String answer = answer(fact, side);
             boolean nothingToQuote = side.evidence().equalsIgnoreCase(answer) || LocationFilter.namesOutsidePlace(side.evidence());
+            if (answer == null && nothingToQuote) {
+                answer = String.join(", ", side.says());
+            }
             return new SideInWords((side.onTheJobPage() ? "The job page" : "The text") + (again ? " also says" : " says"), answer,
                     nothingToQuote ? null : side.evidence());
         }).toList());

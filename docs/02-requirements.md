@@ -32,6 +32,7 @@
   A town that the app does not know, in an ad that is also for other countries, is left out too: its country is shown anyway.
 - R17 Login: I can log in with Google or GitHub, only to save my jobs and my filters. Without a login the whole site works as before. See "Login (R17)".
 - R18 Privacy: a page in simple words says what is saved, why and for how long, linked at the bottom of every page. On the page of the account one button deletes everything.
+- R24 Light or dark: a small button at the top right of every page switches between light and dark. If I never touch it the site follows my device. If I use it, the browser remembers my choice, without a login. See "Light or dark (R24)".
 
 ## Filter logic
 New rules of 28 December 2026. They take the place of the three modes (strict, weak, off) and of the filter on the years.
@@ -128,7 +129,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 
 ## First look (R19)
 - The problem to say: who looks for a developer job visits too many sites, the filters do not work (ask for junior, get senior) and many ads are not clear.
-- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Feedback, Contact, Log in (My jobs and Account after a login).
+- At the top "JobFinder" is small, on the left, and goes to the home page, with "Beta" next to it. On the right: How it works, Feedback, Contact, Log in (My jobs and Account after a login), then the button for light or dark (R24).
 - The big sentence: "Spend your time applying, not scrolling." Under it: "We read developer job ads all over Europe and show you only the ones that fit you."
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
@@ -142,6 +143,18 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 - At the bottom of every page: who made it and the link to the code.
 - A wrong address or an error has a page of the site, which needs neither the database nor the login.
 - A shared link has a title, a description and a picture.
+
+## Light or dark (R24)
+Decided on 29 December 2026. How it is made, and what was rejected: [tech stack](05-tech-stack.md#light-or-dark-the-button-29-december-2026).
+- A small button at the top right of every page, also on the pages of the errors. With the light it shows a moon, with the dark a sun: the drawing is what a click gives.
+- Who never clicks it sees the site light or dark like their device, as before, and it changes when the device changes.
+- A click is remembered by that browser for the next visits, without a login, and it wins over the device. The other open tabs of the site change too.
+  It is not in the account: another browser, or the phone, has its own choice.
+- A page never opens with the wrong colors and then changes.
+- The choice stays in the browser and is never sent to the site. The Privacy page says it (R18).
+- Without scripts the button is not there, and the site follows the device.
+- With the keyboard it comes after the links, and a screen reader says "Dark theme", on or off.
+- On a phone it stays at the top right, on the line of the name, and the links are under it.
 
 ## The ad (R14)
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.

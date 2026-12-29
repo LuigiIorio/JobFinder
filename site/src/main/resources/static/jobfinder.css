@@ -18,8 +18,14 @@
     --wide: 90rem;
 }
 
+/* Light or dark like the device, until the visitor chooses with the button at the top right: then theme.js writes the choice on the
+   page (data-theme) and it wins over the device, both ways. color-scheme turns the boxes of the forms and the scroll bars too.
+   The dark colors are written twice, because CSS cannot say "the device is dark, or the visitor chose dark" in one rule:
+   ThemeTest fails if the two lists are not the same */
+:root[data-theme="light"] { color-scheme: light; }
+
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
         --page: #0f1419;
         --card: #181f27;
         --text: #e7ecf2;
@@ -37,6 +43,24 @@
     }
 }
 
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0f1419;
+    --card: #181f27;
+    --text: #e7ecf2;
+    --muted: #9aa6b4;
+    --line: #2b3541;
+    --link: #82b6ff;
+    --soft: #232c37;
+    --control: #465463;
+    --active: #3d4a59;
+    --good: #74cf9d;
+    --danger: #ff9c94;
+    --warn: #f0bd6a;
+    --warn-back: #3a2d14;
+    --shadow: none;
+}
+
 /* ---------- Every page ---------- */
 
 * { box-sizing: border-box; }
@@ -49,13 +73,20 @@ body {
 }
 
 /* The line at the top is the same on every page. The band under it has its content in line with what is below */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 0 max(1rem, calc((100% - var(--wide)) / 2 + 1rem)); background: var(--card); font-size: .9rem; }
+.top { --side: max(1rem, calc((100% - var(--wide)) / 2 + 1rem)); position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 0 var(--side); background: var(--card); font-size: .9rem; }
 .top a { padding: .8rem 0 .65rem; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 500; text-decoration: none; }
 .top a:hover { color: var(--text); }
 .top a[aria-current] { border-color: var(--link); color: var(--text); }
 .top .logo { display: flex; align-items: center; gap: .5rem; border: 0; color: var(--text); font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; }
 .top .badge { margin-left: -1rem; padding: .05rem .5rem; border: 1px solid currentColor; border-radius: 999px; color: var(--warn); font-size: .75rem; font-weight: 600; }
 .top span { flex: 1; }
+/* Light or dark (theme.js). It stays at the top right also when the links go on a second line, and they leave it its place.
+   Nothing moves when the colors change, so there is nothing to stop for who asked for less movement */
+.top:has(> .theme:not([hidden])) { padding-right: calc(var(--side) + 2.5rem); }
+.theme { position: absolute; top: .375rem; right: calc(var(--side) - .5rem); display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
+.theme:hover { background: var(--soft); color: var(--text); filter: none; }
+.theme svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme[aria-pressed="true"] .moon, .theme:not([aria-pressed="true"]) .sun { display: none; }
 body > header { padding: .75rem max(1rem, calc((100% - var(--width)) / 2 + 1rem)) 1.5rem; background: var(--card); border-bottom: 1px solid var(--line); }
 body > .top:not(:has(+ header)) { border-bottom: 1px solid var(--line); }
 :is(body > header, .welcome) > p { margin: .35rem 0 0; color: var(--muted); font-size: 1.05rem; }
@@ -355,7 +386,9 @@ button.danger { border-color: var(--danger); background: var(--danger); }
 @media (max-width: 40rem) {
     .menu > div:not(.wide) { right: auto; left: 0; }
     .top { gap: 0 1.1rem; }
-    .top span { flex: 1 0 40%; }
+    /* The name alone on the first line, with the button for light or dark on its right, and all the links under it */
+    .top span { flex: 1 0 100%; height: 0; }
+    .top:has(> .theme:not([hidden])) { padding-right: var(--side); }
     h1, .home > header h1 { font-size: 1.5rem; }
     .example, .pair, .promises { grid-template-columns: 1fr; }
     .pair small { grid-column: 1; }
@@ -368,9 +401,12 @@ button.danger { border-color: var(--danger); background: var(--danger); }
     .contacts li { grid-template-columns: 5rem 1fr; }
 }
 
-/* Windows high contrast removes the colors: there the boxes come back, or nobody sees what is chosen */
+/* Windows high contrast removes the colors: there the boxes come back, or nobody sees what is chosen.
+   And the button for light or dark goes away, because it could change nothing */
 @media (forced-colors: active) {
     label > :is([type="checkbox"], [type="radio"]) { position: static; margin-right: .4rem; opacity: 1; }
+    .theme { display: none; }
+    .top:has(> .theme:not([hidden])) { padding-right: var(--side); }
 }
 
 /* Feedback */

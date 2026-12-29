@@ -129,6 +129,8 @@ What protects the site, and why each thing is there.
   Measured on 29 December 2026: a page is 8 requests, an ad or a filter 2, so a person who clicks every second without a pause makes 2 a second. The rest is for an office, where many people have the same address, and for Google.
   The long answers (the API docs, the preview picture) count as 20, because AWS asks money for what leaves. The checks of AWS are not limited: without an answer it would turn the site off.
   The addresses stay only in memory, for a few minutes, and never in the log. Each copy of the site counts its own, and the copies are 3 at most.
+- **At most 40 requests at once in one copy of the site**, the others wait for their turn. Why: each one keeps its page in memory. With the 200 of Tomcat, 230 people together filled
+  the memory and the site stopped answering (tried on 29 December 2026). Rejected: only more memory for Java (it filled that too, and came to the limit of the machine).
 - **"Apply" asks only the three job boards** if an ad is still open, never the site of a company: its address is written by somebody else (`OriginalAd`).
 - **Claude reads at most 60,000 characters of an ad**, about twice the longest real ones. Its price depends on the length, and the daily limit counts only how many ads.
 - **The pages travel compressed**, about 5 times smaller: faster, and AWS asks money for what leaves.

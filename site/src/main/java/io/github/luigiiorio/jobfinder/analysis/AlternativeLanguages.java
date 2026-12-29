@@ -15,8 +15,9 @@ final class AlternativeLanguages {
     private static final String COMMA = "\\s*," + BETWEEN;
     private static final String SLASH = "\\s*/\\s*";
     private static final String OR = "\\s*,?\\s*(?:and/or|or|oder|ou|o)" + BETWEEN;
-    /** "German/English, both fluent": there the slash is not a choice. */
-    private static final Pattern BOTH = Pattern.compile("\\b(?:both|beide|beides)\\b", Pattern.CASE_INSENSITIVE);
+    /** "German/English, both fluent": there the slash is not a choice. In "both written and spoken" it is. The same words are in V26. */
+    private static final Pattern BOTH = Pattern.compile("\\b(?:both(?!\\s+(?:in\\s+)?(?:writ|spoken|speak|verbal|oral|read))|each|beides?|jeweils|bilingual|zweisprachig|bilingue)",
+            Pattern.CASE_INSENSITIVE);
 
     private AlternativeLanguages() {
     }
@@ -28,9 +29,9 @@ final class AlternativeLanguages {
         }
         String sentence = origin.evidence();
         String name = "\\b(?:" + required.stream().map(Pattern::quote).collect(Collectors.joining("|")) + ")\\b";
-        String between = BOTH.matcher(sentence).find() ? COMMA : COMMA + "|" + SLASH;
-        String last = BOTH.matcher(sentence).find() ? OR : OR + "|" + SLASH;
-        Matcher choice = Pattern.compile(name + "(?:(?:" + between + ")" + name + ")*(?:" + last + ")" + name,
+        // Commas only in a list that ends with "or": in "English, Ukrainian/Russian" English is needed
+        String link = BOTH.matcher(sentence).find() ? OR : OR + "|" + SLASH;
+        Matcher choice = Pattern.compile(name + "(?:(?:" + link + ")" + name + ")+|" + name + "(?:" + COMMA + name + ")*" + OR + name,
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(sentence);
         if (!choice.find()) {
             return List.of();

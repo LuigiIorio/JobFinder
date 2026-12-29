@@ -42,7 +42,7 @@ public record Facts(
                 techStack, List.of(), origins);
     }
 
-    public Facts withPlace(List<String> countries, List<String> cities, Map<Fact, Origin> origins) {
+    public Facts withPlace(List<String> countries, List<String> cities) {
         return new Facts(softwareDeveloper, List.copyOf(countries), List.copyOf(cities), minYears, seniority, requiredLanguages, residenceRequired,
                 workMode, contractType, techStack, programmingLanguages, origins);
     }

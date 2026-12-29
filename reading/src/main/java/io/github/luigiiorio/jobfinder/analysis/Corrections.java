@@ -14,7 +14,10 @@ import io.github.luigiiorio.jobfinder.filter.FilterChoices;
 final class Corrections {
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
-    private static final Pattern ONLY_A_PLUS = Pattern.compile("\\b(?:plus|advantage|bonus|nice|ideally|prefer\\w*|desirable|asset|beneficial)\\b", FLAGS);
+/** Then the two languages are a wish, or say how the company is: they are not what the candidate needs. */
+    private static final Pattern NOT_ASKED = Pattern.compile("\\b(?:plus|advantage|bonus|nice|ideally|prefer\\w*|desirable|asset|beneficial|vorteil\\w*"
+            + "|wünschenswert|idealerweise|gerne?|atout|souhait\\w*|appréci\\w*|deseable|valorable|preferibil\\w*|gradit\\w*|mile widzian\\w*|atut\\w*"
+            + "|environment|teams?|company|culture|umgebung|umfeld|équipe|both|bilingual)\\b", FLAGS);
     private static final String LANGUAGE = "\\b(" + String.join("|", FilterChoices.LANGUAGES) + ")\\b";
     /** "Norwegian and/or English", "Ukrainian/Russian", but not the end of a longer list: "Dutch, French or English". */
     private static final Pattern ONE_OF_TWO = Pattern.compile("(?<!,\\s{0,3})" + LANGUAGE + "\\s*(?:\\band/or\\b|\\bor\\b|/)\\s*" + LANGUAGE, FLAGS);
@@ -40,7 +43,7 @@ final class Corrections {
     /** "Norwegian and/or English": Claude sometimes gives only one of the two, and who speaks the other one loses the job. */
     private static Facts withTheOtherLanguage(Facts facts) {
         Origin origin = facts.origins().get(Fact.LANGUAGES);
-        if (origin == null || origin.source() != Origin.Source.STATED || ONLY_A_PLUS.matcher(origin.evidence()).find()) {
+        if (origin == null || origin.source() != Origin.Source.STATED || NOT_ASKED.matcher(origin.evidence()).find()) {
             return facts;
         }
         List<String> languages = new ArrayList<>(facts.requiredLanguages());

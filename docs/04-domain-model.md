@@ -326,10 +326,12 @@ JobPosting 1 -> many SavedJob, only by number
 - Known mistakes: what Claude gets wrong in the same way more than once is corrected by the code (`Corrections`), after every answer. A check on 100 ads (29 December 2026) found 7 wrong, and these are the causes.
   - Place: if the location field and the text say different places, both are kept. The job page of Doctolib says Paris and the text Levallois: who looks for Paris must find it.
     Until 29 December 2026 the text won when it had a line "Location: Vienna". Accepted downside: if the field has an office where this job cannot be done, the ad shows it.
+    A city with the same name as one of ours stays where Claude found it: "CA - Valencia" is in California. The sentence of Claude stays as the reason, so running the correction again changes nothing.
     A city is found wherever it is in the field ("Switzerland (Lausanne)"). "Madrid (remote)" adds Spain and not the city. "Remote (Germany)" is not "anywhere in the EU" when the sentence of Claude does not speak
     of Europe or of the world.
   - Must already live there: only if the ad says it. "Remote within Poland" does not: who moves there can do the job. Claude guessed it in 11 ads, and 10 were wrong, all with that reason. So a guess is never kept.
-  - Languages: in "Norwegian and/or English" Claude gave only English. The other one is added when the sentence has a choice between two languages and is not about a plus.
+  - Languages: in "Norwegian and/or English" Claude gave only English. The other one is added when the sentence has a choice between two languages and is not about a plus or a team.
+    A "/" is a choice too ("Ukrainian/Russian"), but not in "bilingual French/English". A comma before it is not: in "English, Ukrainian/Russian" English is needed.
 
   The ads already read are corrected with a command, for free: GET /analysis/blocks/corrections shows what would change, POST saves it and sends it to the site.
   Rejected: only changing the instructions (all the ads would have to be read again, about 30 dollars, and Claude could still make the mistake).

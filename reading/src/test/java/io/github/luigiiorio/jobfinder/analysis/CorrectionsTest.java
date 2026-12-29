@@ -56,6 +56,10 @@ class CorrectionsTest {
             Fluent English; Dutch or French                        | STATED   | English
             Fluent English, Dutch or French                        | STATED   | English
             English (German or English is a plus)                  | STATED   | English
+            German or English skills are von Vorteil               | STATED   | English
+            Dutch/English speaking environment                     | STATED   | English
+            We work in German/English teams, fluent English needed | STATED   | English
+            Bilingual French/English                               | STATED   | English
             The ad is in English and names German or English teams | INFERRED | English
             """)
     void whenInDoubtTheLanguagesStay(String sentence, Origin.Source source, String required) {

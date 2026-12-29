@@ -85,10 +85,18 @@ class SiteCopyTest {
         assertThat(languagesAfterTheMigration("English, Russian / Ukrainian")).containsExactly("Ukrainian", "Russian");
         assertThat(languagesAfterTheMigration("English, Ukrainian and Russian")).isEmpty();
         assertThat(languagesAfterTheMigration("English, and both Ukrainian/Russian")).isEmpty();
+        assertThat(languagesAfterTheMigration("English, bilingual Ukrainian/Russian")).isEmpty();
+        assertThat(languagesAfterTheMigration("English, Ukrainian/Russian, both written and spoken")).containsExactly("Ukrainian", "Russian");
+        assertThat(languagesAfterTheMigration("English, Chinese (Mandarin/Russian", "English", "Chinese (Mandarin", "Russian"))
+                .containsExactly("Chinese (Mandarin", "Russian");
     }
 
     private List<String> languagesAfterTheMigration(String sentence) throws Exception {
-        Facts facts = new Facts(true, List.of("PL"), List.of(), null, null, List.of("English", "Ukrainian", "Russian"), null, null, null, List.of(),
+        return languagesAfterTheMigration(sentence, "English", "Ukrainian", "Russian");
+    }
+
+    private List<String> languagesAfterTheMigration(String sentence, String... required) throws Exception {
+        Facts facts = new Facts(true, List.of("PL"), List.of(), null, null, List.of(required), null, null, null, List.of(),
                 Map.of(Fact.LANGUAGES, new Origin(Origin.Source.STATED, sentence)));
         siteCopy.receive(AD.message());
         siteCopy.receive(AD.read(facts, FOUND));

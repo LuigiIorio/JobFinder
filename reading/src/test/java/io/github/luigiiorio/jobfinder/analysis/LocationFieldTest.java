@@ -19,7 +19,7 @@ class LocationFieldTest {
 
         assertThat(facts.countries()).containsExactly("DE", "GB", "RO", "IE");
         assertThat(facts.cities()).containsExactly("Berlin", "London", "Iasi", "Dublin");
-        assertThat(facts.origins().get(Fact.PLACE).evidence()).isEqualTo("Berlin Office; Iasi Office; London Office; Dublin");
+        assertThat(facts.origins().get(Fact.PLACE).evidence()).isEqualTo("our Berlin HQ, the London office, or the Iasi hub");
     }
 
     /** Axelera, 28 December 2026: remote in many countries, and offices that the text does not name. */
@@ -38,7 +38,6 @@ class LocationFieldTest {
         Facts facts = correct("Remote (Germany)", "Fully remote team - choose where you live", List.of("DE", "EU"), List.of());
 
         assertThat(facts.countries()).containsExactly("DE");
-        assertThat(facts.origins().get(Fact.PLACE)).isEqualTo(new Origin(Origin.Source.STATED, "Remote (Germany)"));
     }
 
     @ParameterizedTest
@@ -59,6 +58,7 @@ class LocationFieldTest {
             "Berlin; London",
             "Berlin; a town nobody knows",
             "München; Dortmund (remote)",
+            "Deutschland",
             "Berlin, Germany"})
     void whatIsNotSurelyAnOfficeIsNotAdded(String location) {
         Facts facts = facts("Berlin and Munich", List.of("DE"), List.of("Berlin", "Munich"));
@@ -91,10 +91,56 @@ class LocationFieldTest {
             "Kraków Office                        | Krakow",
             "Luxembourg                           | ''",
             "Luxembourg, Luxembourg               | Luxembourg",
-            "Bergen op Zoom, Netherlands          | ''"})
+            "Bergen op Zoom, Netherlands          | ''",
+            "Bergen op Zoom                       | ''",
+            "Bruxelles                            | Brussels"})
     void theCitiesAreFoundWhereverTheyAre(String location, String cities) {
         assertThat(correct(location, "anywhere in Europe", List.of("EU"), List.of()).cities())
                 .containsExactlyInAnyOrder(cities.isEmpty() ? new String[0] : cities.split(","));
+    }
+
+    /** Real fields of 29 December 2026: they are in California. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "CA - Valencia                          | US | Valencia",
+            "Valencia: McBean Pkwy / Town Center Dr | US | Santa Clarita",
+            "Valencia                               | VE | Valencia"})
+    void aCityWithTheSameNameInAnotherCountryAddsNothing(String location, String country, String city) {
+        Facts facts = facts("The office is in " + city, List.of(country), List.of(city));
+
+        assertThat(LocationField.correct(facts, text(location))).isSameAs(facts);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Frankfurt, Germany    | DE | Frankfurt am Main",
+            "Brussels              | BE | Bruxelles",
+            "Prague, Czech Republic | CZ | Prague"})
+    void theSameCityWithAnotherNameIsNotAddedTwice(String location, String country, String city) {
+        Facts facts = facts("The office is in " + city, List.of(country), List.of(city));
+
+        assertThat(LocationField.correct(facts, text(location))).isSameAs(facts);
+    }
+
+    @Test
+    void aCountryCanHaveAnotherName() {
+        assertThat(correct("Remote, Czech Republic", "Vienna", List.of("AT"), List.of("Vienna")).countries()).containsExactly("AT", "CZ");
+    }
+
+    /** The command can run again on the ads that are already correct. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Remote (Germany)               | Work from anywhere in Europe | EU",
+            "Remote - Spain                 | choose where you live        | EU",
+            "Remote, Germany; Remote, Poland | Work from anywhere in Europe | EU",
+            "Remote (Germany)               | choose where you live        | DE,EU",
+            "Berlin; Paris                  | our London office            | GB",
+            "Madrid (remote); Milan         | our offices                  | IT"})
+    void aSecondTimeNothingChanges(String location, String evidence, String countries) {
+        Facts once = correct(location, evidence, List.of(countries.split(",")), List.of());
+
+        assertThat(LocationField.correct(once, text(location))).isSameAs(once);
+        assertThat(once.countries().contains("EU")).isEqualTo(evidence.contains("Europe"));
     }
 
     @Test

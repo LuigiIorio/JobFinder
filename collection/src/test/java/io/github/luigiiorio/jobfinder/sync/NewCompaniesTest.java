@@ -88,6 +88,21 @@ class NewCompaniesTest {
         assertThat(summary).doesNotContain("@luigi", "@team", "<img", "[click](", "[x](").contains("Developer \\| @\u200Bluigi");
     }
 
+    @Test
+    void nothingBecomesALinkOrClosesSomething() {
+        assertThat(NewCompanies.text("fixes GH-1, #2, see https://evil.example or www.evil.example"))
+                .doesNotContain("GH-1", "#2", "://e", "www.e").contains("evil.example");
+    }
+
+    /** The cut at 100 letters can fall in the middle of an emoji, and a job board can send half of one. */
+    @Test
+    void anEmojiCannotStopTheSearch() {
+        String name = "a".repeat(99) + "\uD83D\uDE80 rocket";
+
+        assertThat(NewCompanies.clean(name)).isEqualTo("a".repeat(99) + "\uD83D\uDE80");
+        assertThat(NewCompanies.clean("half \uD83D of it")).isEqualTo("half   of it");
+    }
+
     /** GitHub refuses a longer text, and then there would be no pull request at all. */
     @Test
     void thousandsOfCompaniesStillFitInThePullRequest() {

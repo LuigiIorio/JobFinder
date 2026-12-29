@@ -142,8 +142,9 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
 
     /** One line, and nothing that Flyway takes for one of its own variables. The names are written by the companies. */
     static String clean(String name) {
-        String clean = name.replaceAll("[\\p{Cntrl}\\p{Cf}\\p{Zl}\\p{Zp}]+", " ").replace("${", "$ {").strip();
-        return clean.length() > 100 ? clean.substring(0, 100).strip() : clean;
+        String clean = name.replaceAll("[\\p{Cntrl}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]+", " ").replace("${", "$ {").strip();
+        int length = Math.min(100, clean.length());
+        return clean.substring(0, clean.offsetByCodePoints(0, clean.codePointCount(0, length))).strip();
     }
 
     // ---- The pull request
@@ -161,6 +162,9 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
     }
 
     String title() {
+        if (toAdd.isEmpty()) {
+            return "Keep the choices made by hand about the companies";
+        }
         return "Add %s, with %s for a developer".formatted(count(toAdd.size(), "new company", "new companies"), count(developerAds(), "ad", "ads"));
     }
 
@@ -228,9 +232,12 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
         return ad.url() != null && SAFE_LINK.matcher(ad.url()).matches() ? "[" + text + "](" + ad.url() + ")" : text;
     }
 
-    /** No formatting, no links, no HTML, and nobody on GitHub gets a notification because of an "@" in a title. */
+    /**
+     * No formatting, no HTML, and nothing that GitHub makes a link of: nobody gets a notification because of an "@" in a title, and
+     * "fixes GH-1" closes nothing. An invisible space breaks them.
+     */
     static String text(String written) {
-        String clean = clean(written).replace("@", "@\u200B");
+        String clean = clean(written).replaceAll("(?i)(@|#|://|www\\.|GH-)", "$1\u200B");
         return clean.replace("&", "&amp;").replace("<", "&lt;").replaceAll("([\\\\`*_{}\\[\\]()#|~!>])", "\\\\$1");
     }
 

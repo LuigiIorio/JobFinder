@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
 import java.io.ByteArrayOutputStream;
@@ -122,6 +123,18 @@ class FindCompaniesTest {
         assertThat(FindCompanies.toLookAt(Map.of(here, "", agency, "", kept, "", fresh, "", broken, ""), Set.of(here), byHand))
                 .containsOnlyKeys(kept, fresh);
         assertThat(byHand.get(agency).why()).isEqualTo("agency, again");
+    }
+
+    @Test
+    void aWrongWordInTheChoicesStopsTheSearch() {
+        assertThatThrownBy(() -> FindCompanies.byHand(List.of("ASHBY,agency,leaveout,,"))).hasMessageContaining("leaveout");
+    }
+
+    @Test
+    void halfAnEmojiIsSavedAllTheSame() {
+        FileCache.write(folder.resolve("a.json"), "half \uD83D");
+
+        assertThat(folder.resolve("a.json")).hasContent("half ?");
     }
 
     /** The real file and the real migrations: a wrong word would be found only on Monday. */

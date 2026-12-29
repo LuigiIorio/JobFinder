@@ -197,12 +197,17 @@ The smallest version that works end to end: it collects real postings, analyzes 
   It never merges and never writes on main: the companies go online only when I merge.
   Why a pull request and not straight into the database: an agency can still get in, and I see it before the visitors do.
 - One pull request at a time, on the branch `new-companies`. If the last one is still open, the next run brings it up to date.
-  The choices written in its `infra/companies.csv` stay. Anything else changed on that branch is lost.
+  The choices written in its `infra/companies.csv` stay, company by company. Anything else changed on that branch is lost.
+  If somebody writes on it during the search, the run touches nothing and ends in red. If nothing is left to propose, the pull request is closed.
+- A migration can now go online after one with a higher number (`spring.flyway.out-of-order` in the collection). Why: the pull request takes its number when it is made
+  and waits for me, and with the default of Flyway the collection would not start any more. Two migrations with the same number still fail the tests, before going online:
+  then the search is run again, or the file gets the next number.
 - The tests run on that branch on their own. GitHub also shows a second run that waits for "Approve workflows to run": it is the same tests, and it is not needed.
 - One setting is needed, once: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". No key and no password.
   Rejected: a personal key saved on GitHub. It would open pull requests without that setting, but somebody who steals it can write in the repository.
 - What reads the pages of others runs apart from what can write in the repository, and everything that others write is only text in the pull request.
-- If a whole list or a whole job board stops answering, the pull request is opened with the rest, and the run ends in red, so GitHub sends me an email.
+- If a whole list or a whole job board stops answering, or a list has no companies any more, the run ends in red, so GitHub sends me an email.
+  The pull request is opened with the rest, but one that is already open stays as it is: it could be more complete.
 - GitHub turns off the weekly runs of a public repository after 60 days without any activity: Actions, New companies, Enable workflow.
 - To look in one more place: a class that implements `CompanySource`, and its line in `FindCompanies.SOURCES`. For a new job board: its line in
   `FindCompanies.JOB_BOARDS` (a test asks for it) and, if its companies have one folder each, one in `WebIndex.SITES`. The public lists find the new name in `AtsType` on their own.

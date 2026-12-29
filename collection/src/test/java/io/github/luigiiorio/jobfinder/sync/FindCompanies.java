@@ -62,6 +62,9 @@ public class FindCompanies {
     private static final Path BY_HAND = Path.of("infra/companies.csv");
     private static final Path OUT = Path.of("target/find-companies");
 
+    /** add: it is not in the lists. keep: it looked doubtful, and it is fine. leave_out: never */
+    private static final Set<String> DECISIONS = Set.of("add", "keep", "leave_out");
+
     private static final Pattern INSERTED = Pattern.compile("\\('((?:[^']|'')+)',\\s*'("
             + Stream.of(AtsType.values()).map(Enum::name).collect(Collectors.joining("|")) + ")',\\s*'([^']+)'\\)");
     /** The site shows "Tenable" and not "Tenable, Inc.". */
@@ -81,7 +84,6 @@ public class FindCompanies {
         new FindCompanies().run();
     }
 
-    /** @param decision add: it is not in the lists. keep: it looked doubtful, and it is fine. leave_out: never */
     record ByHand(CompanyAddress address, String decision, String name, String why) {
     }
 
@@ -156,6 +158,9 @@ public class FindCompanies {
             }
             List<String> cells = PublicList.cells(line);
             CompanyAddress address = CompanyAddress.of(AtsType.valueOf(cells.get(0)), cells.get(1));
+            if (!DECISIONS.contains(cells.get(2))) {
+                throw new IllegalArgumentException("infra/companies.csv: \"" + cells.get(2) + "\" is not one of " + DECISIONS + ": " + line);
+            }
             byHand.put(address, new ByHand(address, cells.get(2), cells.size() > 3 ? cells.get(3) : "", cells.size() > 4 ? cells.get(4) : ""));
         }
         return byHand;
@@ -167,11 +172,14 @@ public class FindCompanies {
             try {
                 Map<CompanyAddress, String> companies = source.companies(files);
                 say("%s: %d companies", source.name(), companies.size());
+                if (companies.isEmpty()) {
+                    throw new IllegalStateException("no companies at all, maybe it has changed");
+                }
                 companies.forEach(candidates::putIfAbsent);
-                problems.addAll(source.problems());
             } catch (RuntimeException e) {
-                stopped.add(source.name() + " did not answer: " + e.getMessage());
+                stopped.add(source.name() + " did not answer: " + NewCompanies.clean("" + e.getMessage()));
             }
+            problems.addAll(source.problems());
         }
         byHand.values().stream().filter(choice -> choice.decision().equals("add"))
                 .forEach(choice -> candidates.putIfAbsent(choice.address(), choice.name()));
@@ -213,7 +221,8 @@ public class FindCompanies {
                 if (error instanceof HttpClientErrorException.NotFound) {
                     save(address, new Board(false, List.of()));
                 } else {
-                    say("%s %s: %s", address.type(), address.slug(), error.getMessage());
+                    // "##[" in the log is a command for GitHub, and the message can have some text of the page
+                    say("%s %s: %s", address.type(), address.slug(), NewCompanies.clean("" + error.getMessage()).replace("##[", "[["));
                     notAnswered.incrementAndGet();
                 }
                 count();

@@ -21,6 +21,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,12 +40,7 @@ jobs:
       - name: Take the choices of the open pull request
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=$GITHUB_REPOSITORY_OWNER:new-companies" --jq length)
-          if [ "$open" != 0 ]; then
-            git diff HEAD...origin/new-companies -- infra/companies.csv > choices.diff
-            if [ -s choices.diff ]; then git apply --3way choices.diff; fi
-          fi
+        run: bash .github/keep-choices.sh target/find-companies
 
       - name: Look for the companies
         run: |

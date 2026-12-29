@@ -12,7 +12,7 @@ Designed, built and run by Luigi Iorio, backend developer · [LinkedIn](https://
 
 Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes · Claude API
 
-**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$30 instead of $2,500**
+**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$30** instead of an estimated $2,500
 
 <a href="https://jobfinderfordevs.com">
   <picture>
@@ -33,26 +33,26 @@ Job sites have filters for level and remote work, but they often don't match wha
 |---|---|
 | Every company has its own careers page, and nobody can check them all. | The jobs come straight from the careers pages of 2,000+ companies, in one list. Twice a day, new ones are added and closed ones are removed. |
 | Filters on most job sites don't match what the ad asks for. You ask for junior and get senior. | Claude reads the whole ad, so you can filter by level, languages, work mode, relocation and location, as the ad states them. |
-| The detail that rules you out is in the sixth paragraph, or missing. | Every ad gets the same short summary, and each field shows the sentence it came from. If the ad doesn't say, you see "Not stated". |
+| The detail that rules you out is in the sixth paragraph, or missing. | Every ad gets the same short summary, and each field shows the sentence it came from, or is marked as an AI estimate. If the ad doesn't say, you see "Not stated". |
 
 It lists only jobs in countries where EU citizens need no visa.
 
-Here is a real ad. The title says "Software Engineer" and the location says Warsaw or Krakow. Only the long description tells you that the role is senior, requires C1 Polish and is a freelance contract. On JobFinder you see all of that before you click ([open this ad on the site](https://jobfinderfordevs.com/postings/1075)):
+Here is a real ad. The title says "Software Engineer" and the location says Warsaw. Only the long description tells you that the role is senior, requires C1 Polish and is a freelance contract. On JobFinder you see all of that before you click ([open this ad on the site](https://jobfinderfordevs.com/postings/1075)):
 
 <a href="https://jobfinderfordevs.com/postings/1075">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/ad-dark.png">
-    <img alt="The summary of the RTB House ad: level Senior, languages English and Polish, work mode Remote, contract Freelance, each with the sentence in the ad it comes from" src="docs/images/ad-light.png">
+    <img alt="The summary of the RTB House ad: level Senior, languages English and Polish, work mode Remote, contract Freelance, each with the sentence in the ad it comes from, or marked as an AI estimate" src="docs/images/ad-light.png">
   </picture>
 </a>
 
 ## Results
 
-- **I cut the AI bill from $2,500 to $30.** Plain code throws out everything that isn't a developer job in Europe, and only the 3% left goes to Claude, in batches at half price.
+- **Reading every ad would have cost about $2,500. I spent $30.** Plain code throws out everything that isn't a developer job in Europe, and only the 3% left goes to Claude, in batches at half price.
 - **100,000+ ads scanned in 7 minutes**, twice a day, straight from the careers pages of 2,000+ companies.
-- **Filters you can trust.** I had 5,596 searches on the live site checked against a separate implementation. Every one returned the right jobs.
-- **Releases nobody notices.** The site answered all 4,213 requests sent to it during eight production deployments.
-- **A home page 10x faster**, from 3.9 seconds to 0.4 with 2,000 jobs on a machine as small as the one in production.
+- **Filters you can trust.** I had 5,500+ searches on the live site checked against a separate implementation. Every one returned the right jobs.
+- **Releases nobody notices.** The site answered all 4,000+ requests sent to it during eight production deployments.
+- **A home page 10x faster**, from about 4 seconds to 0.4 with 2,000 jobs on a machine as small as the one in production.
 - **In production about 30 hours after the first commit.** The split into three services with Kafka came the next day, with the site up the whole time.
 
 ## How it works
@@ -72,9 +72,9 @@ I split it this way so that a failure stays where it happens. If a job board, Cl
 
 ## Decisions and trade-offs
 
-**Model choice.** I ran the same ads through three Claude models, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I pay about 27 cents a day more for the safer one.
+**Model choice.** I ran the same ads through three Claude models, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I pay less than a dollar a day more for the safer one.
 
-**What the model is allowed to do.** Claude only extracts facts. Each fact the ad states comes with the sentence it was taken from, and the app checks that the sentence really is in the ad. If a sentence that a filter depends on isn't there, the answer is rejected and the ad is read again, up to three times in all. Estimates, like the level, are labelled as estimates. I also keep checking the answers. In the last check, 93 ads out of 100 had no clear mistake in any fact, and level, years and contract had none at all. Matching jobs against your filters is ordinary Java with tests.
+**What the model is allowed to do.** Claude only extracts facts. Each fact the ad states comes with the sentence it was taken from, and the app checks that the sentence really is in the ad. If a sentence that a filter depends on isn't there, the answer is rejected and the ad is read again, up to three times in all. Estimates, like the level, are labelled as estimates. I also keep checking the answers. In the last check, more than 90 ads out of 100 had no clear mistake in any fact, and level, years and contract had none at all. Matching jobs against your filters is ordinary Java with tests.
 
 **Kafka.** I wanted a managed Kafka, but Confluent Cloud wasn't accepting new sign-ups that day, so the broker runs on a small EC2 server of my own. Since it was now my problem when it broke, I made sure losing it would do no damage. Collection and Reading each save to their own database first and mark a row as sent only after Kafka acknowledges it (the outbox pattern, with two columns instead of a separate table). If a new, empty broker answers, they send everything again. I tested that on a local replica of the production broker by deleting the server and its disk, and the databases ended up identical.
 
@@ -120,7 +120,7 @@ Every message carries the full current state of an ad, so a duplicate changes no
 
 One small broker and one partition per topic are enough for these volumes. They also mean that new ads are delayed while the broker is down, and that only one instance of a service consumes a topic at a time.
 
-Other trade-offs: the whole setup costs about $84 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 50 a day by a counter in PostgreSQL, so the cap survives a restart, and an alarm emails me if a day's spend goes over $5.
+Other trade-offs: the whole setup costs about $85 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 50 a day by a counter in PostgreSQL, so the cap survives a restart, and an alarm emails me if a day's spend goes over $5.
 
 </details>
 
@@ -137,7 +137,7 @@ You need Java 25 and Docker. Start each service in its own terminal, Site first,
 
 Then open http://localhost:8080.
 
-- Collection downloads the ads, sends them to Kafka and shuts down. Run it again to look for new ones.
+- Collection downloads the ads, sends them to Kafka and shuts down. The next run looks for new ones only after 07:00 or 19:00 (Berlin). To do it right away, add `-Dspring-boot.run.arguments=--jobfinder.sync.everything=true`.
 - The site shows only ads that Claude has read, so it starts empty. Set `ANTHROPIC_API_KEY` before starting Reading, then send the first request in [http/analysis.http](http/analysis.http). This costs real money: about 2 cents per ad.
 - Admin pages on your machine: user `admin`, password `local`.
 - Tests: `./mvnw -T 1C verify`, with Docker running.

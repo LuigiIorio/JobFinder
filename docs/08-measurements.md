@@ -1,6 +1,6 @@
 # How the numbers in the README were measured
 
-What was tried, when, and what each number does not prove. The programs used for it are not in the repository.
+What was tried, when, and what each number does not prove. The README rounds them. The programs used for it are not in the repository.
 
 ## 5,596 searches (29 December 2026)
 
@@ -23,9 +23,9 @@ What was tried, when, and what each number does not prove. The programs used for
 - **What it does not prove.** 100 ads are a sample: on the whole site the ads with a mistake can be between 3% and 14%. The assistants are Claude, like the AI of the app,
   so a mistake that both make is not seen. An older check, with other rules, is in the [scope](03-v1-scope.md#quality-check-the-rules-28-december-2026).
 
-## 4,213 requests during eight updates (until 29 December 2026)
+## 4,000+ requests during eight updates (until 29 December 2026)
 
-- **How.** During eight real updates the live site was called every few seconds or less: 4,213 requests, all answered.
+- **How.** During eight real updates the live site was called every few seconds or less: more than 4,000 requests, all answered.
 - **Why it works.** The new version starts next to the old one, opens its own pages to warm up, and only then gets the visitors.
 - **What it does not prove.** Eight updates that went well. The return to the old version when a new one does not start was not tried ([AWS](../infra/README.md#what-was-checked-and-what-was-not)).
 

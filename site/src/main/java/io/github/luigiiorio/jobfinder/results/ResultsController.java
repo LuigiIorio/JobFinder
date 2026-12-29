@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The home page, with the list on the left and an ad on the right, and the page of one ad. */
+/** The home page, with the list on the left and an ad on the right, the same list for one city, and the page of one ad. */
 @Controller
 class ResultsController {
 
@@ -62,6 +62,22 @@ class ResultsController {
         model.addAttribute("welcome", WelcomeController.isWelcome(account, request));
         model.addAttribute("job", job);
         model.addAttribute("expired", expired != null);
+        return "results";
+    }
+
+    /** The filters are the ones of the city, whatever the visitor saved. The saved ones do not change until the visitor chooses. */
+    @GetMapping("/jobs/{address}")
+    String city(@PathVariable String address, @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
+        CityPage city = CityPage.at(address).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Instant now = Instant.now();
+        Marks marked = marks.of(account);
+        ListAddress remote = new ListAddress(null, null, null, city.remote());
+        model.addAttribute("city", city);
+        model.addAttribute("page", resultsService.page(now, new ListAddress(null, null, null, city.there()), city.there(), marked, null, List.of()));
+        model.addAttribute("remote", remote);
+        model.addAttribute("remoteJobs", resultsService.count(now, remote, marked));
+        model.addAttribute("choices", FilterChoices.all());
+        model.addAttribute("welcome", WelcomeController.isWelcome(account, request));
         return "results";
     }
 

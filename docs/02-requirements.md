@@ -25,6 +25,7 @@
 - R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".
 - R22 Computer first: people use the site from a computer. On a phone it must only not break: there is the list, and a job opens its own page.
 - R23 Feedback: "Feedback" at the top of every page, and "Something wrong? Tell me" at the bottom of every page and of every ad, open a short form: "What happened, or what would you like?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Feedback (R23)".
+- R24 Lists for search engines: a list with an address of its own, that a search engine can show. The first one is /jobs/berlin. See "Lists for search engines (R24)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The ad says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
@@ -184,6 +185,18 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
+
+## Lists for search engines (R24)
+Decided on 29 December 2026: search engines can show about 20 lists. The pages of the single ads stay out of them ([why](03-v1-scope.md#online-decisions-27-december-2026)).
+- Each page must be useful alone: a clear title, how many jobs there are today, the real list, the filters already chosen. No text written only for search engines.
+- It is the list of the home page. With another choice in the filters it becomes the home page, and the title goes away, because it would not be true any more.
+- The page of a city has the jobs in an office there, or hybrid. The remote ones are one click away, in the line under the title.
+  Why: a remote job is the same for every city of the country. On 29 December 2026 Milan had 349 jobs, and 326 of them were remote. With them the pages of the cities would be copies of each other,
+  and [Google calls it spam](https://developers.google.com/search/docs/essentials/spam-policies).
+- A city has a page only with at least 20 of these jobs. On 29 December 2026 they were 17 cities.
+- The filters saved by the visitor are not used there, and do not change.
+- All the other addresses of the list, one for each choice of the filters, tell search engines that the page to keep is the home page.
+- Until all of them are ready there is only Berlin.
 
 ## Feedback (R23)
 - No login: who sees a mistake must be able to say it in ten seconds.

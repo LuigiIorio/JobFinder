@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Only the fixed pages. The ads come and go, and their pages ask not to be in the search engines -->
+<!-- Only the fixed pages and the lists with an address of their own. The ads come and go, and their pages ask not to be in the search engines -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url><loc>https://jobfinderfordevs.com/</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/berlin</loc></url>
     <url><loc>https://jobfinderfordevs.com/how-jobfinder-works</loc></url>
     <url><loc>https://jobfinderfordevs.com/contact</loc></url>
     <url><loc>https://jobfinderfordevs.com/privacy</loc></url>

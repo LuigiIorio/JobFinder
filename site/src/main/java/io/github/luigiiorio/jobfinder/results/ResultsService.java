@@ -85,6 +85,11 @@ class ResultsService {
                 open.orElse(null), lastClick);
     }
 
+    /** How many jobs a list has, the same number as at its top. */
+    long count(Instant now, ListAddress list, Marks marks) {
+        return jobsFor(now, list, list.filters(), marks, Map.of()).stream().filter(JobToShow::isSure).count();
+    }
+
     /** @param sure how many jobs come before them. firstInThePage: the number of the first card of the page, in the whole list */
     private static Unsure unsure(List<JobToShow> jobs, ListAddress asked, int sure, int firstInThePage, Map<Long, MarkedJob> lastClick) {
         if (jobs.isEmpty()) {

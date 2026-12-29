@@ -12,7 +12,7 @@ Designed, built and run by Luigi Iorio, a backend developer with 2+ years in Jav
 
 Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes · Claude API
 
-**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$50 instead of $2,500**
+**2,000+** companies checked twice a day · **100,000+** ads scanned in **7 minutes** · AI bill: **$30 instead of $2,500**
 
 <a href="https://jobfinderfordevs.com">
   <picture>
@@ -48,7 +48,7 @@ Here is a real ad. The title says "Software Engineer" and the location says Wars
 
 ## Results
 
-- **I cut the AI bill from $2,500 to $50.** Plain code throws out everything that isn't a developer job in Europe, and only the 4% left goes to Claude, in batches at half price.
+- **I cut the AI bill from $2,500 to $30.** Plain code throws out everything that isn't a developer job in Europe, and only the 3% left goes to Claude, in batches at half price.
 - **100,000+ ads scanned in 7 minutes**, twice a day, straight from the careers pages of 2,000+ companies.
 - **Filters that are right.** I had 5,596 searches on the live site checked against a separate implementation. Every one returned the right jobs.
 - **Releases nobody notices.** The site answered all 4,213 requests sent to it during eight production deployments.

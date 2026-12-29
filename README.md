@@ -8,7 +8,7 @@
 
 JobFinder is an AI-powered platform that scans **100,000+ job ads** from **2,000+ companies** twice a day, in **7 minutes**. It combines LLMs with custom algorithms to discover what the ads don't say clearly: the real seniority, the tech stack and the languages you need.
 
-I designed it, built it and run it in production on AWS: three Java microservices that communicate through Apache Kafka, releases with **zero downtime**, and AI costs cut **from $2,500 to $30**.
+I designed it, built it and run it in production on AWS: three Java microservices that communicate through Apache Kafka, releases with **zero downtime**, and AI costs cut **from an estimated $2,500 to $30**.
 
 **Try it at [jobfinderfordevs.com](https://jobfinderfordevs.com)**, no sign-up needed.
 
@@ -30,7 +30,7 @@ Job sites let you filter by title and city, but what decides whether you can app
 | The problem | What JobFinder does |
 |---|---|
 | There are many job boards, and each one shows different jobs. To see them all, you have to check them all. | The jobs come straight from the careers pages of 2,000+ companies, in one list. Twice a day, new ones are added and closed ones are removed. |
-| Searching by title doesn't work well. You look for a Java job and get PHP. You ask for junior and get senior. | An LLM reads the whole ad, so the filters use what the job really asks for: level, languages, work mode, relocation and location. Every ad also shows its programming language. |
+| Searching by title doesn't work well. You look for a Java job and get PHP. You ask for junior and get senior. | An LLM reads the whole ad, so the filters use what the job really asks for: level, languages, work mode, relocation and location. Every ad also shows its programming language, if it states one. |
 | The detail that rules you out is at the very end of the ad: you need C1 Polish, or you must already live in the country. | You see it before you open the ad. Each field shows the sentence it came from, or is marked as an AI estimate. If the ad doesn't say, you see "Not stated". |
 
 It lists only jobs in countries where EU citizens need no visa.
@@ -46,7 +46,7 @@ Here is a real ad. The title says "Software Engineer" and the location says Wars
 
 ## Results
 
-- **AI costs cut from $2,500 to $30.** A custom algorithm finds the developer jobs in Europe, so the AI reads only the 3% of ads that matter.
+- **AI costs cut from an estimated $2,500 to $30.** A custom algorithm finds the developer jobs in Europe, so the AI reads only the 3% of ads that matter.
 - **100,000+ ads scanned in 7 minutes**, twice a day.
 - **Filters that show the right jobs.** 5,500+ filter combinations were tried on the live site and compared with a separate program. Every one returned the right jobs.
 - **Zero downtime.** During eight releases the live site received 4,000+ requests and answered all of them.
@@ -118,7 +118,7 @@ Every message carries the full current state of an ad, so a duplicate changes no
 
 One small broker and one partition per topic are enough for these volumes. They also mean that new ads are delayed while the broker is down, and that only one instance of a service consumes a topic at a time.
 
-Other trade-offs: the whole setup costs about $85 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 50 a day by a counter in PostgreSQL, so the cap survives a restart, and an alarm emails me if a day's spend goes over $5.
+Other trade-offs: the whole setup costs about $85 a month. A developer job with an unusual title never reaches the model, and a new kind of fact means paying to read every open ad again. New ads are capped at 50 a day by a counter in PostgreSQL, so the cap survives a restart, and AWS emails me if the costs go over what I expect.
 
 </details>
 

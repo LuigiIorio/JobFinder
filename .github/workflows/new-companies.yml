@@ -35,8 +35,11 @@ jobs:
 
       # If the last pull request is still open, the choices written there in infra/companies.csv are not lost
       - name: Take the choices of the open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if git rev-parse --verify --quiet origin/new-companies; then
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=$GITHUB_REPOSITORY_OWNER:new-companies" --jq length)
+          if [ "$open" != 0 ]; then
             git diff HEAD...origin/new-companies -- infra/companies.csv > choices.diff
             if [ -s choices.diff ]; then git apply --3way choices.diff; fi
           fi

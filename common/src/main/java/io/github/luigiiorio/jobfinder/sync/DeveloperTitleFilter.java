@@ -47,7 +47,7 @@ public final class DeveloperTitleFilter {
     /** Things that are built, but not with code: "Electrical Product Engineer", "ASIC Front-End Engineer". */
     private static final String HARDWARE = "mechanic(s|al)?|mechatronics?|electr\\w+|hardware|firmware|fpga|asic|rtl|soc|plc|cnc|rf|silicon|"
             + "manufacturing|production|process|industrial|civil|structural|materials?|chemi\\w+|thermal|optic\\w*|voltage|substation|"
-            + "transmission|equipment|battery|fire|hvac|construction|propulsion|antenna|recipe|hv|cmm|controls|data[- ]?cent(er|re)s?";
+            + "transmission|equipment|battery|fire|hvac|construction|propulsion|antenna|recipe|hv|cmm|controls|mems|analog|mixed[- ]signal|layout|semiconductors?|data[- ]?cent(er|re)s?";
 
     /** The words of other jobs. */
     private static final String OTHER = HARDWARE + "|robot\\w*|network(s|ing)?|telecom\\w*|"

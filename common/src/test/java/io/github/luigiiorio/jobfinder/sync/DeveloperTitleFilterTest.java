@@ -68,7 +68,7 @@ class DeveloperTitleFilterTest {
             "Network / DevOps Engineer", "(Senior) Infrastructure & Security Engineer", "Kubernetes Engineer", "Embedded Linux Engineer", "Systems Engineer - Platform / SRE (Kubernetes/GCP)",
             "2027 - Internship, Data Engineering", "Senior DevEx Engineer", "Developer Experience Engineer", "Senior Salesforce Engineer", "Algorithm Engineer",
             "AI Forward Deployed Engineer", "Forward Deployed Engineer - Back-End / Full-Stack focus", "Forward-Deployed Engineer",
-            "QA Automation Engineer (Python)", "SDET", "Senior SDET", "Software Development Engineer in Test", "Senior Software Engineer in Test - Firmware & Systems", "Software Engineer, QA",
+            "QA Automation Engineer (Python)", "Software Engineer, Semiconductors", "Backend Engineer - Semiconductor Platform", "SDET", "Senior SDET", "Software Development Engineer in Test", "Senior Software Engineer in Test - Firmware & Systems", "Software Engineer, QA",
             "C++ Tech Lead (VMS, Warsaw)", "AI Technical Lead", "Tech Lead, Machine Learning (Real-time AI)"
     })
     void letsTheOtherEngineersWhoWriteCodeIn(String title) {
@@ -120,6 +120,7 @@ class DeveloperTitleFilterTest {
             "Infrastructure Engineer, Liquid Cooling", "Data Cabling Engineer",
             "Data Center Infrastructure Engineer", "Security Engineer, Software", "Cloud Security Engineer", "Network Engineer", "Cloud Support Engineer", "AI Support Engineer",
             "AI Solutions Engineer", "Senior DevOps Support Engineer", "Threat Research Engineer, Security Factory", "Systems Engineer", "SEO Technical Lead",
+            "Engineer II, MEMS Development", "Sr. Engineer, Layout Design", "Engineer II, Analog Mixed-Signal Design", "Senior Engineer, Semiconductor Design",
             "Mechanical Engineer", "Senior Electrical (Hardware) Engineer", "Electronics Engineer - Avionics", "Robotics Engineer",
             "Graduate ASIC Front-End Design Engineer", "Manufacturing Engineer", "Firmware Engineer", "Product Assurance Engineer", "Payroll Engineer",
             "Software Support Engineer", "Customer Engineer", "Field Application Engineer",

@@ -49,6 +49,8 @@ class ResultsService {
     /** The open jobs that were counted for jobsOfTheListPages. */
     private List<List<AnalyzedPosting>> countedJobs;
     private Map<String, Long> jobsOfTheListPages;
+    /** Not the lock of openJobs: every page needs that one, and would wait for the count. */
+    private final Object counting = new Object();
 
     ResultsService(AnalysisRepository analysisRepository, SyncSchedule syncSchedule,
                    @Value("${jobfinder.sync.zone}") String zone,
@@ -95,14 +97,16 @@ class ResultsService {
     }
 
     /** By the address of the page. Counted once for everybody and kept as long as the open jobs: each number looks at all of them. */
-    synchronized Map<String, Long> jobsOfTheListPages() {
-        List<List<AnalyzedPosting>> now = openJobs();
-        if (countedJobs != now) {
-            jobsOfTheListPages = Stream.concat(ListPage.CITIES.stream(), ListPage.OTHERS.stream())
-                    .collect(Collectors.toUnmodifiableMap(ListPage::address, page -> count(Instant.now(), page.filters(), Marks.NONE)));
-            countedJobs = now;
+    Map<String, Long> jobsOfTheListPages() {
+        synchronized (counting) {
+            List<List<AnalyzedPosting>> now = openJobs();
+            if (countedJobs != now) {
+                jobsOfTheListPages = Stream.concat(ListPage.CITIES.stream(), ListPage.OTHERS.stream())
+                        .collect(Collectors.toUnmodifiableMap(ListPage::address, page -> count(Instant.now(), page.filters(), Marks.NONE)));
+                countedJobs = now;
+            }
+            return jobsOfTheListPages;
         }
-        return jobsOfTheListPages;
     }
 
     /** @param sure how many jobs come before them. firstInThePage: the number of the first card of the page, in the whole list */

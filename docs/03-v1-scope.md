@@ -99,7 +99,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why: everything is in one place, without opening another site.
   Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may complain.
   The posting pages ask search engines not to list them: the original ad must be the one people find.
-  Confirmed on 29 December 2026, when some lists were opened to search engines ([which ones](02-requirements.md#lists-for-search-engines-r24)).
+  Confirmed on 29 December 2026, when some lists were opened to search engines ([which ones](02-requirements.md#lists-for-search-engines-r25)).
   Rejected: only the table, the short copied sentences and the link (one more click to read the ad), and the whole text only for me
   (two versions of the same page).
 - The site has its own domain: jobfinderfordevs.com, bought on Namecheap on 27 December 2026.

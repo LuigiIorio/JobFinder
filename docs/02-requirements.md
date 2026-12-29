@@ -25,7 +25,6 @@
 - R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".
 - R22 Computer first: people use the site from a computer. On a phone it must only not break: there is the list, and a job opens its own page.
 - R23 Feedback: "Feedback" at the top of every page, and "Something wrong? Tell me" at the bottom of every page and of every ad, open a short form: "What happened, or what would you like?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Feedback (R23)".
-- R24 Lists for search engines: a list with an address of its own, that a search engine can show. For example /jobs/berlin. See "Lists for search engines (R24)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
   An ad for "London, Montreal, Singapore, Warsaw" says only "Warsaw (Poland)". The ad says that other places were left out, without naming them, and hides the quoted sentences that name them.
   The text and the title of the ad stay whole, and so do the facts read by Claude: the places are left out only when they are shown.
@@ -33,6 +32,7 @@
 - R17 Login: I can log in with Google or GitHub, only to save my jobs and my filters. Without a login the whole site works as before. See "Login (R17)".
 - R18 Privacy: a page in simple words says what is saved, why and for how long, linked at the bottom of every page. On the page of the account one button deletes everything.
 - R24 Light or dark: a small button at the top right of every page switches between light and dark. If I never touch it the site follows my device. If I use it, the browser remembers my choice, without a login. See "Light or dark (R24)".
+- R25 Lists for search engines: a list with an address of its own, that a search engine can show. For example /jobs/berlin. See "Lists for search engines (R25)".
 
 ## Filter logic
 New rules of 28 December 2026. They take the place of the three modes (strict, weak, off) and of the filter on the years.
@@ -134,6 +134,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
 - All of this is only for the first visit: it goes away with the first filter or with the X, the browser remembers it (cookie `welcome`), and the list goes up.
+  An address that has filters does not show it.
   With a menu of the filters open it waits until the menu closes, or the menu would move away from under the mouse.
 - Next to the filters, always: "These filters read the whole ad, not just the title. See the difference". Easy to see at the first visit, small after. It opens the part on the filters in How it works.
 - After a login the big sentence, the line under it and the example are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
@@ -199,7 +200,7 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
 
-## Lists for search engines (R24)
+## Lists for search engines (R25)
 Decided on 29 December 2026: search engines can show about 20 lists. The pages of the single ads stay out of them ([why](03-v1-scope.md#online-decisions-27-december-2026)).
 - Which ones: 17 cities (/jobs/berlin), Germany for who speaks only English, junior jobs in English, and the jobs open to relocation. /jobs has them all, with how many jobs each one has today, and it is linked at the bottom of every page.
 - Each page must be useful alone: a clear title, how many jobs there are today, the real list, the filters already chosen. No text written only for search engines.

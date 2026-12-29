@@ -13,7 +13,7 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
 
 /**
  * A list with an address of its own, that a search engine can show: /jobs/berlin. It is the list of the home page, with some filters
- * already chosen. Which ones exist and why: docs/02-requirements.md (R24). They are in sitemap.xml too.
+ * already chosen. Which ones exist and why: docs/02-requirements.md (R25). They are in sitemap.xml too.
  *
  * @param address the last part of the address
  * @param name    short, for the page with all of them
@@ -31,13 +31,13 @@ record ListPage(String address, String name, String title, String note, FilterSe
 
     static final List<ListPage> OTHERS = List.of(
             new ListPage("germany-in-english", "Germany, in English", "Developer jobs in Germany for English speakers",
-                    "The ads don't ask for German. The remote jobs you can do from there are here too.",
+                    "German is not required. The remote jobs you can do from there are here too.",
                     new FilterSettings(Where.COUNTRIES, List.of("DE"), null, null, List.of("English"), null, null), null),
             new ListPage("junior", "Junior, in English", "Junior developer jobs in Europe for English speakers",
                     "The level comes from the whole ad, not just from the title.",
                     new FilterSettings(null, null, null, List.of(Seniority.JUNIOR), List.of("English"), null, null), null),
             new ListPage("relocation", "Open to relocation", "Developer jobs in Europe open to relocation",
-                    "The ad says that you don't need to live there already.",
+                    "You don't need to live there already. When the ad doesn't say it clearly, it is estimated by AI.",
                     new FilterSettings(null, null, null, null, null, null, List.of(Relocation.OPEN_TO_RELOCATION)), null));
 
     static Optional<ListPage> at(String address) {

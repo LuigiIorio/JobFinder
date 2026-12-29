@@ -50,7 +50,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - One table of the facts for each ad, the same for everybody, with the sentences they come from. It is not compared with the filters of who is looking.
 - Five filters with one rule: place, level, languages, work mode, relocation. One line says how many jobs do not say what was asked ([logic](02-requirements.md#filter-logic)).
 - Login with Google and GitHub, tried by me with both. Three states for each ad: available, Applied, Hidden ([rules](02-requirements.md#login-r17)).
-- A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages and about 20 lists for Google ([which ones](02-requirements.md#lists-for-search-engines-r24)). The pictures and the video for the LinkedIn post are ready, not published.
+- A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages and about 20 lists for Google ([which ones](02-requirements.md#lists-for-search-engines-r25)). The pictures and the video for the LinkedIn post are ready, not published.
 - The logo is a white "j" with a green dot on blue: at the top of every page, on the tab of the browser, in the picture for shared links and in the README.
 - "How JobFinder works", "Contact" and "Privacy" pages, light and dark. Made for the computer: on the phone it must only not break.
 - "Apply" asks the job board if the ad is still there, at the moment of the click: a closed ad says so ([why](04-domain-model.md#rules)).

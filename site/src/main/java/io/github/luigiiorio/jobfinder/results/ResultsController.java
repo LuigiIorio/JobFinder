@@ -59,7 +59,8 @@ class ResultsController {
         model.addAttribute("page", page);
         model.addAttribute("missing", job != null && (page.open() == null || !page.open().card().id().equals(job)));
         model.addAttribute("choices", FilterChoices.all());
-        model.addAttribute("welcome", WelcomeController.isWelcome(account, request));
+        // An address with filters is not a first look: it comes from a link, or from a list with an address of its own
+        model.addAttribute("welcome", WelcomeController.isWelcome(account, request) && !filters.inUse());
         model.addAttribute("job", job);
         model.addAttribute("expired", expired != null);
         return "results";

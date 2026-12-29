@@ -113,6 +113,13 @@ class ResultsControllerTest {
         }
     }
 
+    /** Who comes from the page of a city goes there with the next page, or with "Last 24 hours". */
+    @Test
+    void theExampleIsNotThereWhenTheAddressHasFilters() throws Exception {
+        mockMvc.perform(get("/?where=CITIES&cities=Berlin&days=1")).andExpect(content().string(not(containsString("Spend your time applying"))));
+        mockMvc.perform(get("/?where=COUNTRIES&days=1")).andExpect(content().string(containsString("Spend your time applying")));
+    }
+
     @Test
     void theTitleIsWithoutTheGenders() throws Exception {
         MadeUpAd ad = save(1, "Java Developer (m/f/d)", "2026-12-01T10:00:00Z");

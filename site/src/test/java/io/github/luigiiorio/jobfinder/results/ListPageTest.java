@@ -123,7 +123,7 @@ class ListPageTest {
         assertThat(titles("/jobs/germany-in-english")).containsExactly("Senior Developer");
         assertThat(titles("/jobs/relocation")).containsExactly("Junior Developer");
         assertThat(open("/jobs/relocation").select(".welcome").text())
-                .isEqualTo("Developer jobs in Europe open to relocation The ad says that you don't need to live there already.");
+                .isEqualTo("Developer jobs in Europe open to relocation You don't need to live there already. When the ad doesn't say it clearly, it is estimated by AI.");
     }
 
     @Test

@@ -26,7 +26,7 @@ Points out of 10, with the title filter that also lets in DevOps, data and AI.
 | Teamtailor | 1.1 | [in](03-v1-scope.md#teamtailor-and-the-reader-of-job-pages-decisions-29-december-2026) |
 | Phenom and SuccessFactors, the careers sites of many big companies | 0.5 | next, with the same reader |
 | Ashby and Greenhouse, companies not in our list | 0.5 | the weekly search finds them |
-| Personio | 0.4 | next, it needs its own connection |
+| Personio | 0.4 | [in](03-v1-scope.md#personio-decisions-29-december-2026) |
 | SmartRecruiters | 0.4 | no: its robots.txt forbids it |
 | Small companies' own sites that describe the whole job for the search engines | 0.2 | the same reader, but each site has its own addresses |
 | Recruitee, JOIN | 0.2 | |

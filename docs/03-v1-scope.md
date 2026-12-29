@@ -4,7 +4,7 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse, Lever (also its European server), Ashby and Teamtailor, with about 4,500 companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
+- Sources: Greenhouse, Lever (also its European server), Ashby, Teamtailor and Personio, with about 7,000 companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
   The same job found on two job boards is one card.
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
@@ -149,7 +149,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why: something can stay on that should not be.
 
 ## Job boards and companies: decisions (28 December 2026)
-- Three systems: Ashby is new, and there are many more companies on Greenhouse and Lever. Personio maybe later.
+- Three systems: Ashby is new, and there are many more companies on Greenhouse and Lever. Personio came in [the day after](#personio-decisions-29-december-2026).
   Why Ashby: of 99 companies checked one by one, 18 use it, more than any other system that can be connected.
   Rejected: Workable (one file for everybody, with many agencies, and about one download a day) and Teamtailor (few ads for me, and its conditions are not clear). Teamtailor came in the day after ([why](#teamtailor-and-the-reader-of-job-pages-decisions-29-december-2026)).
   Rejected: Recruitee (it closes the free access on 10 February 2027) and SmartRecruiters (its robots.txt allows only LinkedIn).
@@ -237,6 +237,15 @@ The smallest version that works end to end: it collects real postings, analyzes 
   [Swedish public employment service](https://jobtechdev.se) (open data, CC0), because Teamtailor is Swedish.
   Left out by hand or by a rule on their text: recruiting agencies, companies that lend people, and sites of private lessons. There are more of them here than on the other systems.
   The weekly search looks at the ones in the public lists. The search in the DNS is not part of it: it is done again by hand.
+
+## Personio: decisions (29 December 2026)
+- Many small and medium companies in Germany, Austria and Spain use it. It has one file for each company (`/xml`), made for other sites to show the jobs, with the whole text.
+  So it needs its own connection: of 11 companies checked, only 4 describe the jobs on the pages in the way that the reader of job pages needs.
+- An ad written only in English has an empty text in that file: a second file, in English, has it. It is downloaded only if a developer job needs it.
+- Every company chooses if programs can read its jobs: `robots.txt` is read before the file, at every sync, and who says no is left alone.
+- The place is the name of the office, in the words of the company ("Headquarter", "Remote Germany"). When it does not say a city, the city comes from the text, as for the others.
+- Which companies: the same rule as the others. The addresses come from the two lists and from Common Crawl. Left out: test pages and recruiting agencies.
+  The file does not say the country of an office, so a few companies have ads only outside our countries: their ads do not pass the place filter.
 
 ## Title filter: decisions (28 December 2026)
 - Until now every title with "engineer" passed, and only one ad out of three was really for a developer. The others cost money for nothing, because Claude reads them all.

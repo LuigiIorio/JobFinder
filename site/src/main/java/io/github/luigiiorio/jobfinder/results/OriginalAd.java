@@ -34,7 +34,7 @@ class OriginalAd {
     private static final int MOST_KEPT = 1_000;
 
     private static final Pattern ON_A_JOB_BOARD = Pattern.compile(
-            "https://(?<host>job-boards(\\.eu)?\\.greenhouse\\.io|jobs\\.ashbyhq\\.com|jobs(\\.eu)?\\.lever\\.co|[\\w-]+\\.teamtailor\\.com)/(?<path>[\\w.%-]+(/[\\w.%-]+)+)/?");
+            "https://(?<host>job-boards(\\.eu)?\\.greenhouse\\.io|jobs\\.ashbyhq\\.com|jobs(\\.eu)?\\.lever\\.co|[\\w-]+\\.teamtailor\\.com|[\\w-]+\\.jobs\\.personio\\.de)/(?<path>[\\w.%-]+(/[\\w.%-]+)+)/?");
     /** The page of the job is on the site of the company, and this is its number on Greenhouse. */
     private static final Pattern GREENHOUSE_NUMBER = Pattern.compile("[?&]gh_jid=(\\d+)");
     private static final Pattern BOARD = Pattern.compile("[\\w-]+");

@@ -11,7 +11,7 @@ The data is in three databases, one for each service ([why](07-services.md#decis
 ## Entities
 
 ### Company
-id, name, ats_type (GREENHOUSE | LEVER | LEVER_EUROPE | ASHBY | TEAMTAILOR), board_slug, openings
+id, name, ats_type (GREENHOUSE | LEVER | LEVER_EUROPE | ASHBY | TEAMTAILOR | PERSONIO), board_slug, openings
 first_synced_at, last_synced_at, failing_since, last_failed_at, failed_attempts, switched_off_at
 openings: how many the job board had at the last sync, before leaving any out. Empty if never counted, and then the company is synced again.
 The last six are the memory of the sync. first_synced_at tells which postings were already there when the company was added (R5). failing_since is empty while the sync works, and switched_off_at while the company is synced.
@@ -32,10 +32,10 @@ Only closed_at and board_work_mode can be empty: an empty closed_at means the po
 changes counts how many times there was something to tell the other services, and changes_sent is the last one that was sent: if they are different, the posting goes
 ([how](07-services.md#how-it-works)). Company has the same two columns.
 The copy of the site has no external_id and has analysis_status (WAITING | DONE | FAILED), about the text it shows.
-board_work_mode is a field of Lever and Ashby (workplaceType), and on Teamtailor the "Remote status" of the page. It is empty for Greenhouse, or if the company did not choose it.
+board_work_mode is a field of Lever and Ashby (workplaceType), and on Teamtailor the "Remote status" of the page. It is empty for Greenhouse and Personio, or if the company did not choose it.
 location is the text written by the company. The sync uses it to drop the postings that are clearly elsewhere (see Rules).
 The location filter (R10 in 02-requirements.md) uses countries and cities of the Analysis, which Claude takes from the whole ad.
-published_at comes from first_published (Greenhouse), createdAt (Lever), publishedAt (Ashby) or datePosted (Teamtailor).
+published_at comes from first_published (Greenhouse), createdAt (Lever), publishedAt (Ashby), datePosted (Teamtailor) or createdAt (Personio).
 createdAt can be years old (2019, 2020) for a posting that is still open: see R5 in 02-requirements.md.
 Lever splits a posting in parts: description is all of them together (text, lists, closing text),
 because the requirements are often in the lists. If a posting has several places, location has them all: "Paris; Lyon".
@@ -228,7 +228,7 @@ JobPosting 1 -> many SavedJob, only by number
   Rejected: one global "sync done" date (failed companies stay old until the next day,
   and nobody notices) and never retrying again (a company would stay lost after it is fixed).
 - Few requests: the job boards are downloaded at the same time, each one with 2 requests together and 4 a second at most (1 a second on Lever).
-  Teamtailor needs one request for each job, so it goes after the others: what they found is sent to the site before it starts.
+  Teamtailor needs one request for each job, and Personio two or three for each company, so they go after the others: what those found is sent to the site before.
   "Too many requests" is not a failure of the company: the job board is left in peace for a minute, then the same company is tried again.
 - Job board that is down: after 5 failures in a row its other companies are not tried, and they wait for the next start. They did not fail, so they keep their attempts.
   The other job boards go on. "Not found" does not count: the job board works, it is that company that is not there.

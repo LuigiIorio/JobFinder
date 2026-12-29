@@ -42,6 +42,7 @@ class FindCompaniesTest {
                 Europe,lever,https://jobs.eu.lever.co/europe/1
                 Only the name,greenhouse,onlyname
                 Its own site,teamtailor,https://careers.Example.com/jobs
+                In the host,personio,https://in-the-host.jobs.personio.de
                 Not ours,smartrecruiters,https://jobs.smartrecruiters.com/NotOurs
                 too short
                 """);
@@ -50,7 +51,7 @@ class FindCompaniesTest {
 
         assertThat(list.companies(new FileCache(folder))).containsOnly(entry(CompanyAddress.of(AtsType.ASHBY, "acme inc"), "Acme, Inc."),
                 entry(CompanyAddress.of(AtsType.LEVER_EUROPE, "europe"), "Europe"), entry(CompanyAddress.of(AtsType.GREENHOUSE, "onlyname"), "Only the name"),
-                entry(CompanyAddress.of(AtsType.TEAMTAILOR, "careers.example.com"), "Its own site"));
+                entry(CompanyAddress.of(AtsType.TEAMTAILOR, "careers.example.com"), "Its own site"), entry(CompanyAddress.of(AtsType.PERSONIO, "in-the-host"), "In the host"));
     }
 
     /** A small index of the web, with three addresses in each piece, long enough to be searched in many steps. */

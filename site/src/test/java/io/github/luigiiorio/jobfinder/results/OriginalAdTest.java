@@ -50,10 +50,10 @@ class OriginalAdTest {
     void anOpenAdOpens() {
         for (String url : List.of("https://job-boards.greenhouse.io/acme/jobs/1", "https://job-boards.eu.greenhouse.io/acme/jobs/1",
                 "https://jobs.ashbyhq.com/acme/a-1", "https://jobs.lever.co/acme/a-1", "https://jobs.eu.lever.co/acme/a-1",
-                "https://acme.teamtailor.com/jobs/1-java-developer")) {
+                "https://acme.teamtailor.com/jobs/1-java-developer", "https://acme.jobs.personio.de/job/1")) {
             assertThat(addressOf(url)).isEqualTo(url);
         }
-        assertThat(asked).hasSize(6);
+        assertThat(asked).hasSize(7);
     }
 
     @Test

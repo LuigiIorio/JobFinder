@@ -8,5 +8,6 @@ public enum AtsType {
     LEVER_EUROPE,
     ASHBY,
     /** Its companies have no list of jobs for programs: their pages are read, one for each job. */
-    TEAMTAILOR
+    TEAMTAILOR,
+    PERSONIO
 }

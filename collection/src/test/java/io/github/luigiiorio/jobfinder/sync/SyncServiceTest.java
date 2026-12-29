@@ -85,6 +85,9 @@ class SyncServiceTest {
     @MockitoBean
     TeamtailorClient teamtailorClient; // same here
 
+    @MockitoBean
+    PersonioClient personioClient; // same here
+
     @BeforeEach
     void emptyDatabase() {
         isA(greenhouseClient, AtsType.GREENHOUSE);
@@ -92,6 +95,7 @@ class SyncServiceTest {
         isA(leverEuropeClient, AtsType.LEVER_EUROPE);
         isA(ashbyClient, AtsType.ASHBY);
         isA(teamtailorClient, AtsType.TEAMTAILOR);
+        isA(personioClient, AtsType.PERSONIO);
         jobPostingRepository.deleteAll();
         jdbcTemplate.update("UPDATE company SET last_synced_at = NULL, failing_since = NULL, last_failed_at = NULL, failed_attempts = 0, "
                 + "switched_off_at = NULL WHERE board_slug <> 'researchgate'");

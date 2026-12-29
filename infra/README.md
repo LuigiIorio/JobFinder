@@ -11,7 +11,7 @@ flowchart LR
     LB -.->|only during a peak or an update| A2[App, copy 2]
     A1 --> DB[(PostgreSQL)]
     A2 -.-> DB
-    A1 --> J[Greenhouse, Lever, Ashby, Teamtailor]
+    A1 --> J[Greenhouse, Lever, Ashby, Teamtailor, Personio]
     A1 --> C[Claude]
     G[GitHub Actions] -->|new version, after green tests| A1
 ```

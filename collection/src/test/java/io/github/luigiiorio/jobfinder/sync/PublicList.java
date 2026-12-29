@@ -34,12 +34,14 @@ record PublicList(String name, String address, Function<List<String>, Row> row) 
         return companies;
     }
 
-    /** On Teamtailor every company has its own site: its name there is the whole host. */
+    /** On Teamtailor every company has its own site: its name there is the whole host. On Personio it is the first part of it ("acme.jobs.personio.de"). */
     private static String slug(AtsType type, String page) {
-        if (type == AtsType.TEAMTAILOR) {
-            return page.replaceFirst("^https?://", "").replaceFirst("/.*", "");
-        }
-        return page.contains("://") ? WebIndex.slugOf(page) : page;
+        String host = page.replaceFirst("^https?://", "").replaceFirst("/.*", "");
+        return switch (type) {
+            case TEAMTAILOR -> host;
+            case PERSONIO -> host.replaceFirst("\\.jobs\\.personio\\..*", "");
+            default -> page.contains("://") ? WebIndex.slugOf(page) : page;
+        };
     }
 
     private static Optional<AtsType> jobBoardNamed(Row row) {

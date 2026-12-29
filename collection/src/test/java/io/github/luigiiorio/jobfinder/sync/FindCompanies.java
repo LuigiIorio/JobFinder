@@ -57,7 +57,7 @@ public class FindCompanies {
 
     /** Who downloads the ads: a new job board needs its line here too. A company on a job board without one cannot be looked at. */
     static final List<JobBoard> JOB_BOARDS = List.of(new GreenhouseClient(), new LeverClient(), new LeverEuropeClient(), new AshbyClient(),
-            new TeamtailorClient());
+            new TeamtailorClient(), new PersonioClient());
 
     private static final Path MIGRATIONS = Path.of("collection/src/main/resources/db/migration");
     private static final Path BY_HAND = Path.of("infra/companies.csv");
@@ -77,7 +77,7 @@ public class FindCompanies {
     private static final Pattern ALSO_IN_AMERICA = Pattern.compile("\\b(dublin|athens|rome|paris|berlin|copenhagen|milan|vienna|lisbon|warsaw|geneva|hamburg|"
             + "madrid|valencia|bergen|cork|linz|stockholm|bern|florence|naples|verona|cologne|frankfurt|dresden)\\b", Pattern.CASE_INSENSITIVE);
     /** "ATOMS Careers page" is the title of its page. */
-    private static final Pattern PAGE_OF_JOBS = Pattern.compile("(?i)[\\s,|-]+(jobs|careers)( page)?$");
+    private static final Pattern PAGE_OF_JOBS = Pattern.compile("(?i)[\\s,|-]+(jobs|careers)( page)?$|^jobs (at|bei) ");
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -349,6 +349,7 @@ public class FindCompanies {
                 }
                 case LEVER -> title(files.get("https://jobs.lever.co/" + slug));
                 case LEVER_EUROPE -> title(files.get("https://jobs.eu.lever.co/" + slug));
+                case PERSONIO -> title(files.get("https://" + slug + ".jobs.personio.de/"));
                 default -> null; // the name of the lists is enough
             };
         } catch (IOException | RuntimeException e) {

@@ -37,7 +37,7 @@ public interface JobBoard {
         return Duration.ofMillis(250);
     }
 
-    /** True if it takes one request for each job, and not one for each company: the others do not have to wait for it (Collection). */
+    /** True if it needs many minutes, because it takes more requests for each company: the others do not have to wait for it (Collection). */
     default boolean isSlow() {
         return false;
     }

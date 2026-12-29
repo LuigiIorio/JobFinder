@@ -7,7 +7,7 @@ Why, in one line: to keep the services apart, so each one can be updated, stoppe
 
 ```mermaid
 flowchart LR
-    J[Greenhouse, Lever, Ashby, Teamtailor] --> C[Collection]
+    J[Greenhouse, Lever, Ashby, Teamtailor, Personio] --> C[Collection]
     C -->|ads| K[[Kafka]]
     K -->|ads| R[Reading]
     R <--> A[Claude]
@@ -189,7 +189,7 @@ The files are in `k8s/`: plain Kubernetes files, without Helm.
 - `bash k8s/local/start.sh` starts everything on http://localhost:8090. `bash k8s/local/check.sh` checks that the site answers, also while a copy stops and during an update; with `--ad` it also follows
   an ad from the job board to the site. `kind delete cluster --name jobfinder` deletes everything.
 - It never spends money: the reading talks to a made-up Claude, which says the same about every ad.
-- The collection downloads two companies instead of 4,500: more would only be a useless load on the job boards.
+- The collection downloads two companies instead of 7,000: more would only be a useless load on the job boards.
 - The check on GitHub (`kubernetes.yml`) starts only when the Kubernetes files change, or by hand. It is separate from the one that puts the app online, so it cannot stop it.
 - Different from online: no https, no login with Google and GitHub, and Kafka without a password, because it can be reached only from inside the cluster.
 - Checked on my PC on 29 December 2026: two companies downloaded, their ads on the site, five of them read by the made-up Claude, and no request lost while a copy stopped and during an update.

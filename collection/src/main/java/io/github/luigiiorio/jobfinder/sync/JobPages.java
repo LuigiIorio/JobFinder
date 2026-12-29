@@ -110,7 +110,7 @@ final class JobPages {
 
     private List<Job> jobs(String site, RobotsTxt robots) {
         if (!robots.allows("/sitemap.xml")) {
-            throw new IllegalStateException("The robots.txt of " + site + " does not let us read the list of its pages");
+            return List.of(); // a clear no: an empty list closes the jobs that we have
         }
         String sitemap = get(site + "/sitemap.xml");
         if (!sitemap.contains("<urlset")) {
@@ -118,7 +118,6 @@ final class JobPages {
         }
         Map<String, Job> jobs = new LinkedHashMap<>(); // a page in two languages is one job
         int elsewhere = 0;
-        int forbidden = 0;
         Matcher address = ADDRESS.matcher(sitemap);
         while (address.find()) {
             String url = Parser.unescapeEntities(address.group(1), false);
@@ -129,17 +128,14 @@ final class JobPages {
             }
             if (!url.startsWith(site + "/")) {
                 elsewhere++;
-            } else if (!robots.allows(path)) {
-                forbidden++;
-            } else {
+            } else if (robots.allows(path)) {
                 String words = job.group("words") == null ? "" : job.group("words").replaceAll("[-_/]+", " ").strip();
                 jobs.putIfAbsent(job.group("id"), new Job(job.group("id"), url, words));
             }
         }
         // An empty list would close all its jobs, as if there were none
-        if (jobs.isEmpty() && elsewhere + forbidden > 0) {
-            throw new IllegalStateException(forbidden > 0 ? "The robots.txt of " + site + " does not let us read its jobs"
-                    : "The jobs of " + site + " are on another site");
+        if (jobs.isEmpty() && elsewhere > 0) {
+            throw new IllegalStateException("The jobs of " + site + " are on another site");
         }
         return List.copyOf(jobs.values());
     }

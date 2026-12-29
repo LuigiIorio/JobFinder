@@ -227,7 +227,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Its terms are for its customers. Neither of them talks about a site that shows the whole ad. The choice to include these companies is ours.
   If Teamtailor or a company asks to stop, it stops: `jobfinder.sync.without=TEAMTAILOR` in the settings of the collection closes all its ads at the next start, and without it they come back.
   One company alone is a migration that switches it off.
-- `robots.txt` is read at every sync, for each site. A site that forbids its jobs is not read: it counts as a failure, and after 7 days the company is switched off.
+- `robots.txt` is read at every sync, for each site. A site that forbids its jobs is not read, and the ones that we have are closed.
   About 180 sites forbid it, and are not in the list. SmartRecruiters stays out for the same reason.
   A page that asks the search engines to leave it out (`noindex`) is not read either.
 - Few requests: one for each page, so the 4 a second are counted on the pages and not on the companies. To open few of them the title is judged first in the address: "senior-java-developer" is opened, "chef-de-partie" is not.

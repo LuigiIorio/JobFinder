@@ -150,15 +150,16 @@ class TeamtailorClientTest {
         assertThatThrownBy(() -> fetch(title -> true)).isInstanceOf(HttpClientErrorException.TooManyRequests.class);
     }
 
+    /** A clear no closes also the jobs that we have. */
     @Test
     void theRobotsTxtIsRespected() {
         answers("/robots.txt", text("User-agent: *\nDisallow: /jobs/"));
         answers("/sitemap.xml", sitemap("/jobs/1-developer"));
-        assertThatThrownBy(() -> fetch(title -> true)).hasMessageContaining("robots.txt");
+        assertThat(fetch(title -> true)).isEmpty();
 
         server.reset();
         answers("/robots.txt", text("User-agent: *\nDisallow: /"));
-        assertThatThrownBy(() -> fetch(title -> true)).hasMessageContaining("robots.txt");
+        assertThat(fetch(title -> true)).isEmpty();
 
         server.reset();
         answers("/robots.txt", withServerError()); // it could forbid it: nobody knows

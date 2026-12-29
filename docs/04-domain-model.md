@@ -304,6 +304,7 @@ JobPosting 1 -> many SavedJob, only by number
   (LocationField): it adds the cities of the field that Claude left out, if Claude has at least one of them, and "Remote (Germany)" is not "anywhere in the EU" when the sentence
   does not speak of Europe or of the world. In every other case the answer of Claude stays. On the 150 ads checked by the other model it changes no good answer.
   The 10 get one more try with a command (POST /analysis/blocks/failed, at most 0.20 dollars each time). Only one: if it fails again the app stops again.
+  If the text has a line "Location: Vienna", the text wins and nothing is added: there the field often has all the offices of the company (2 wrong corrections out of the first 9, seen before saving).
   The ads already read are corrected with a command, for free: GET /analysis/blocks/places shows what would change, POST saves it and sends it to the site.
   Rejected: changing the instructions (all the ads would have to be read again, about 30 dollars).
   Accepted downside: if the field has an office where this job cannot be done, the ad shows it.

@@ -64,25 +64,48 @@ class LocationFieldTest {
     void whatIsNotSurelyAnOfficeIsNotAdded(String location) {
         Facts facts = facts("Berlin and Munich", List.of("DE"), List.of("Berlin", "Munich"));
 
-        assertThat(LocationField.correct(facts, location)).isSameAs(facts);
+        assertThat(LocationField.correct(facts, text(location))).isSameAs(facts);
     }
 
     @Test
     void ifTheTextIsAboutAnotherPlaceTheTextWins() {
         Facts facts = facts("The office is in Hamburg", List.of("DE"), List.of("Hamburg"));
 
-        assertThat(LocationField.correct(facts, "Berlin; Paris")).isSameAs(facts);
+        assertThat(LocationField.correct(facts, text("Berlin; Paris"))).isSameAs(facts);
+    }
+
+    /** pplwise and SumUp, 29 December 2026: the field has the offices of the company, the text the one of this job. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Munich; Vienna  | Vienna  | AT | 📍 Location: Vienna preferred (remote within Austria)",
+            "Berlin; Sofia   | Berlin  | DE | Location: Berlin, Germany",
+            "Berlin; Sofia   | Berlin  | DE | Job location:Berlin"})
+    void ifTheTextSaysTheLocationTheTextWins(String location, String city, String country, String line) {
+        Facts facts = facts(city, List.of(country), List.of(city));
+
+        assertThat(LocationField.correct(facts, new JobText("Developer", location, "We build payments.\n" + line + "\nJava"))).isSameAs(facts);
+    }
+
+    @Test
+    void aLocationLineAboutAnotherPlaceDoesNotCount() {
+        Facts facts = facts("our Berlin HQ", List.of("DE"), List.of("Berlin"));
+
+        assertThat(LocationField.correct(facts, new JobText("Developer", "Berlin; Dublin", "Location: Europe")).cities()).containsExactly("Berlin", "Dublin");
     }
 
     @Test
     void anUnknownPlaceStaysUnknown() {
         Facts facts = facts("", List.of(), List.of());
 
-        assertThat(LocationField.correct(facts, "Berlin; Paris")).isSameAs(facts);
+        assertThat(LocationField.correct(facts, text("Berlin; Paris"))).isSameAs(facts);
     }
 
     private static Facts correct(String location, String evidence, List<String> countries, List<String> cities) {
-        return LocationField.correct(facts(evidence, countries, cities), location);
+        return LocationField.correct(facts(evidence, countries, cities), text(location));
+    }
+
+    private static JobText text(String location) {
+        return new JobText("Backend Developer", location, "We build payments.\nOur locations are many");
     }
 
     private static Facts facts(String evidence, List<String> countries, List<String> cities) {

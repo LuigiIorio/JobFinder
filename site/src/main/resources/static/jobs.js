@@ -105,7 +105,7 @@ const listOf = address => {
 };
 
 // The saved filters are the last ones chosen in any tab. From now on this tab keeps the ones it shows, also after "reload".
-// The page of a city (/jobs/berlin) has always the same ones, and its address is good to share as it is
+// A list with an address of its own (/jobs/berlin) has always the same ones, and its address is good to share as it is
 if (location.pathname === '/' && !new URL(location).searchParams.has('where') && !document.getElementById('clear').hidden) {
     const id = new URL(location).searchParams.get('job');
     history.replaceState(null, '', id ? addressOf(id) : list.dataset.list);

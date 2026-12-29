@@ -28,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -95,7 +96,7 @@ class SecurityTest {
                 .filter(page -> page.getKey().getMethodsCondition().getMethods().isEmpty()
                         || page.getKey().getMethodsCondition().getMethods().contains(RequestMethod.GET))
                 .flatMap(page -> page.getKey().getPatternValues().stream()).collect(Collectors.toSet());
-        assertThat(pages).containsExactlyInAnyOrder("/", "/postings/{id}", "/postings/{id}/panel", "/postings/{id}/original", "/login", "/how-jobfinder-works",
+        assertThat(pages).containsExactlyInAnyOrder("/", "/jobs", "/jobs/{address}", "/postings/{id}", "/postings/{id}/panel", "/postings/{id}/original", "/login", "/how-jobfinder-works",
                 "/contact", "/feedback", "/privacy",
                 "/my-jobs", "/account", // with a login
                 "/analyses", "/companies/failing", "/problem-reports", "/visits"); // with the password
@@ -112,10 +113,12 @@ class SecurityTest {
 
     @Test
     void aWrongAddressIsJustNotFound() throws Exception {
-        // The whole list as data is not there any more, and nobody needs the list of the technical pages
-        for (String address : List.of("/no-such-page", "/jobs", "/actuator", "/oauth2/authorization/facebook")) {
+        // Nobody needs the list of the technical pages
+        for (String address : List.of("/no-such-page", "/jobs/no-such-list", "/actuator", "/oauth2/authorization/facebook")) {
             mockMvc.perform(get(address)).andExpect(status().isNotFound());
         }
+        // The whole list as data is not there any more: this is a page, with only the numbers
+        mockMvc.perform(get("/jobs")).andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML));
     }
 
     /** The notes for who reads the code stay on the server. */

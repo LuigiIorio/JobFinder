@@ -2,7 +2,27 @@
 <!-- Only the fixed pages and the lists with an address of their own. The ads come and go, and their pages ask not to be in the search engines -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url><loc>https://jobfinderfordevs.com/</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/amsterdam</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/barcelona</loc></url>
     <url><loc>https://jobfinderfordevs.com/jobs/berlin</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/bucharest</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/budapest</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/dublin</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/krakow</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/lisbon</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/madrid</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/milan</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/munich</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/paris</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/prague</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/sofia</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/stockholm</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/warsaw</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/zurich</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/germany-in-english</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/junior</loc></url>
+    <url><loc>https://jobfinderfordevs.com/jobs/relocation</loc></url>
     <url><loc>https://jobfinderfordevs.com/how-jobfinder-works</loc></url>
     <url><loc>https://jobfinderfordevs.com/contact</loc></url>
     <url><loc>https://jobfinderfordevs.com/privacy</loc></url>

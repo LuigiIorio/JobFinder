@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
@@ -45,6 +46,9 @@ class ResultsService {
 
     private List<List<AnalyzedPosting>> openJobs;
     private Instant readAgainAt;
+    /** The open jobs that were counted for jobsOfTheListPages. */
+    private List<List<AnalyzedPosting>> countedJobs;
+    private Map<String, Long> jobsOfTheListPages;
 
     ResultsService(AnalysisRepository analysisRepository, SyncSchedule syncSchedule,
                    @Value("${jobfinder.sync.zone}") String zone,
@@ -85,9 +89,20 @@ class ResultsService {
                 open.orElse(null), lastClick);
     }
 
-    /** How many jobs a list has, the same number as at its top. */
-    long count(Instant now, ListAddress list, Marks marks) {
-        return jobsFor(now, list, list.filters(), marks, Map.of()).stream().filter(JobToShow::isSure).count();
+    /** How many jobs pass, the same number as at the top of the list. */
+    long count(Instant now, FilterSettings filters, Marks marks) {
+        return jobsFor(now, new ListAddress(null, null, null, filters), filters, marks, Map.of()).stream().filter(JobToShow::isSure).count();
+    }
+
+    /** By the address of the page. Counted once for everybody and kept as long as the open jobs: each number looks at all of them. */
+    synchronized Map<String, Long> jobsOfTheListPages() {
+        List<List<AnalyzedPosting>> now = openJobs();
+        if (countedJobs != now) {
+            jobsOfTheListPages = Stream.concat(ListPage.CITIES.stream(), ListPage.OTHERS.stream())
+                    .collect(Collectors.toUnmodifiableMap(ListPage::address, page -> count(Instant.now(), page.filters(), Marks.NONE)));
+            countedJobs = now;
+        }
+        return jobsOfTheListPages;
     }
 
     /** @param sure how many jobs come before them. firstInThePage: the number of the first card of the page, in the whole list */

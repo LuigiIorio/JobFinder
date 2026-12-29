@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
@@ -280,6 +281,19 @@ class ResultsControllerTest {
                 "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon")));
         for (String file : List.of("/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/preview.png")) {
             mockMvc.perform(get(file)).andExpect(status().isOk());
+        }
+    }
+
+    /** Search engines read them without a login. Every page of the map must exist. */
+    @Test
+    void searchEnginesFindTheMapOfTheFixedPages() throws Exception {
+        mockMvc.perform(get("/robots.txt")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Sitemap: https://jobfinderfordevs.com/sitemap.xml")));
+        String map = mockMvc.perform(get("/sitemap.xml")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<String> pages = Pattern.compile("<loc>https://jobfinderfordevs.com(/[^<]*)</loc>").matcher(map).results().map(page -> page.group(1)).toList();
+        assertThat(pages).contains("/", "/how-jobfinder-works", "/contact", "/feedback", "/privacy");
+        for (String page : pages) {
+            mockMvc.perform(get(page)).andExpect(status().isOk());
         }
     }
 

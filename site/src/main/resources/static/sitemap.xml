@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only the fixed pages. The ads come and go, Google finds them from the list -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url><loc>https://jobfinderfordevs.com/</loc></url>
+    <url><loc>https://jobfinderfordevs.com/how-jobfinder-works</loc></url>
+    <url><loc>https://jobfinderfordevs.com/contact</loc></url>
+    <url><loc>https://jobfinderfordevs.com/feedback</loc></url>
+    <url><loc>https://jobfinderfordevs.com/privacy</loc></url>
+</urlset>

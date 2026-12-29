@@ -32,6 +32,7 @@
 - R17 Login: I can log in with Google or GitHub, only to save my jobs and my filters. Without a login the whole site works as before. See "Login (R17)".
 - R18 Privacy: a page in simple words says what is saved, why and for how long, linked at the bottom of every page. On the page of the account one button deletes everything.
 - R24 Light or dark: a small button at the top right of every page switches between light and dark. If I never touch it the site follows my device. If I use it, the browser remembers my choice, without a login. See "Light or dark (R24)".
+- R25 Lists for search engines: a list with an address of its own, that a search engine can show. For example /jobs/berlin. See "Lists for search engines (R25)".
 
 ## Filter logic
 New rules of 28 December 2026. They take the place of the three modes (strict, weak, off) and of the filter on the years.
@@ -147,6 +148,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
 - All of this is only for the first visit: it goes away with the first filter or with the X, the browser remembers it (cookie `welcome`), and the list goes up.
+  An address that has filters does not show it.
   With a menu of the filters open it waits until the menu closes, or the menu would move away from under the mouse.
 - Next to the filters, always: "These filters read the whole ad, not just the title. See the difference". Easy to see at the first visit, small after. It opens the part on the filters in How it works.
 - After a login the big sentence, the line under it and the example are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
@@ -213,6 +215,20 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
+
+## Lists for search engines (R25)
+Decided on 29 December 2026: search engines can show about 20 lists. The pages of the single ads stay out of them ([why](03-v1-scope.md#online-decisions-27-december-2026)).
+- Which ones: 17 cities (/jobs/berlin), Germany for who speaks only English, junior jobs in English, and the jobs open to relocation. /jobs has them all, with how many jobs each one has today, and it is linked at the bottom of every page.
+- Each page must be useful alone: a clear title, how many jobs there are today, the real list, the filters already chosen. No text written only for search engines.
+- It is the list of the home page. With another choice in the filters it becomes the home page, and the title goes away, because it would not be true any more.
+- The page of a city has the jobs in an office there, or hybrid. The remote ones are one click away, in the line under the title.
+  Why: a remote job is the same for every city of the country. On 29 December 2026 Milan had 349 jobs, and 326 of them were remote. With them the pages of the cities would be copies of each other,
+  and [Google calls it spam](https://developers.google.com/search/docs/essentials/spam-policies).
+- A city gets a page when it has at least 20 of these jobs: they were 17 on 29 December 2026. A new one is added by hand, in `ListPage` and in `sitemap.xml`.
+  With fewer than 10 jobs the page stays, but it asks search engines not to show it.
+- The filters saved by the visitor are not used there, and do not change.
+- All the other addresses of the list, one for each choice of the filters, tell search engines that the page to keep is the home page.
+- No pages by programming language: there is no filter for it.
 
 ## Feedback (R23)
 - No login: who sees a mistake must be able to say it in ten seconds.

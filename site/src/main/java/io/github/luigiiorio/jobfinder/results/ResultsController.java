@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The home page, with the list on the left and an ad on the right, and the page of one ad. */
+/** The home page, with the list on the left and an ad on the right, the same list with an address for each city, and the page of one ad. */
 @Controller
 class ResultsController {
 
@@ -59,10 +59,43 @@ class ResultsController {
         model.addAttribute("page", page);
         model.addAttribute("missing", job != null && (page.open() == null || !page.open().card().id().equals(job)));
         model.addAttribute("choices", FilterChoices.all());
-        model.addAttribute("welcome", WelcomeController.isWelcome(account, request));
+        // An address with filters is not a first look: it comes from a link, or from a list with an address of its own
+        model.addAttribute("welcome", WelcomeController.isWelcome(account, request) && !filters.inUse());
         model.addAttribute("job", job);
         model.addAttribute("expired", expired != null);
         return "results";
+    }
+
+    /** The filters are the ones of the page, whatever the visitor saved. The saved ones do not change until the visitor chooses. */
+    @GetMapping("/jobs/{address}")
+    String list(@PathVariable String address, @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
+        ListPage listPage = ListPage.at(address).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Instant now = Instant.now();
+        Marks marked = marks.of(account);
+        model.addAttribute("listPage", listPage);
+        ResultsPage page = resultsService.page(now, listOf(listPage.filters()), listPage.filters(), marked, null, List.of());
+        model.addAttribute("page", page);
+        model.addAttribute("fewJobs", page.shown() < ListPage.FEW_JOBS);
+        if (listPage.remote() != null) {
+            model.addAttribute("remote", listOf(listPage.remote()));
+            model.addAttribute("remoteJobs", resultsService.count(now, listPage.remote(), marked));
+        }
+        model.addAttribute("choices", FilterChoices.all());
+        model.addAttribute("welcome", WelcomeController.isWelcome(account, request));
+        return "results";
+    }
+
+    /** All the lists with an address of their own, and how many jobs each one has. */
+    @GetMapping("/jobs")
+    String lists(Model model) {
+        model.addAttribute("jobs", resultsService.jobsOfTheListPages());
+        model.addAttribute("cities", ListPage.CITIES);
+        model.addAttribute("others", ListPage.OTHERS);
+        return "job-lists";
+    }
+
+    private static ListAddress listOf(FilterSettings filters) {
+        return new ListAddress(null, null, null, filters);
     }
 
     /** Only the ad, to open it next to the list without loading the page again (jobs.js). The parameters are the ones of the list. */

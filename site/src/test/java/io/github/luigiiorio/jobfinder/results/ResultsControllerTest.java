@@ -114,6 +114,13 @@ class ResultsControllerTest {
         }
     }
 
+    /** Who comes from the page of a city goes there with the next page, or with "Last 24 hours". */
+    @Test
+    void theExampleIsNotThereWhenTheAddressHasFilters() throws Exception {
+        mockMvc.perform(get("/?where=CITIES&cities=Berlin&days=1")).andExpect(content().string(not(containsString("Spend your time applying"))));
+        mockMvc.perform(get("/?where=COUNTRIES&days=1")).andExpect(content().string(containsString("Spend your time applying")));
+    }
+
     @Test
     void theTitleIsWithoutTheGenders() throws Exception {
         MadeUpAd ad = save(1, "Java Developer (m/f/d)", "2026-12-01T10:00:00Z");
@@ -363,7 +370,7 @@ class ResultsControllerTest {
         }
     }
 
-    /** Search engines read them without a login. Every page of the map must exist, and want to be found. */
+    /** Search engines read them without a login. Every page of the map must exist, and want to be found. The lists want it only with some jobs (ListPageTest). */
     @Test
     void searchEnginesFindTheMapOfTheFixedPages() throws Exception {
         mockMvc.perform(get("/robots.txt")).andExpect(status().isOk())
@@ -372,7 +379,10 @@ class ResultsControllerTest {
         List<String> pages = Pattern.compile("<loc>https://jobfinderfordevs.com(/[^<]*)</loc>").matcher(map).results().map(page -> page.group(1)).toList();
         assertThat(pages).contains("/", "/how-jobfinder-works", "/contact", "/privacy");
         for (String page : pages) {
-            mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(content().string(not(containsString("noindex"))));
+            mockMvc.perform(get(page)).andExpect(status().isOk());
+            if (!page.startsWith("/jobs/")) {
+                mockMvc.perform(get(page)).andExpect(content().string(not(containsString("noindex"))));
+            }
         }
     }
 

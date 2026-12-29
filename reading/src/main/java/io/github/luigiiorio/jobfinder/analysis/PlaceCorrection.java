@@ -47,7 +47,7 @@ public class PlaceCorrection {
                 return Optional.empty(); // the facts are about an older text, and the new one is about to be read
             }
             Facts old = reading.getFacts();
-            Facts corrected = LocationField.correct(old, reading.getLocation());
+            Facts corrected = LocationField.correct(old, JobText.of(reading));
             if (corrected == old) {
                 return Optional.empty();
             }

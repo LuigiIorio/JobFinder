@@ -27,6 +27,8 @@ final class LocationField {
     private static final Pattern PLACES = Pattern.compile("[;|/\\n]|\\bor\\b", FLAGS);
     private static final Pattern REMOTE = Pattern.compile("\\bremote\\b", FLAGS);
     private static final Pattern NOT_A_NAME = Pattern.compile("\\([^)]*\\)|\\b(office|hq|hub|hybrid|on-?site)\\b", FLAGS);
+    /** The text itself says where the job is: "Location: Vienna (remote within Austria)". */
+    private static final Pattern LOCATION_LINE = Pattern.compile("^\\W*(?:(?:job|work|office)\\s+)?locations?\\s*:\\s*(\\S.*)$", FLAGS | Pattern.MULTILINE);
     /** With one of these the place is wider than a country. */
     private static final Pattern WIDE = Pattern.compile(
             "\\b(europe|european|eu|eea|emea|dach|nordics|benelux|cet|world|worldwide|global|globally|anywhere|international|countries)\\b", FLAGS);
@@ -43,13 +45,16 @@ final class LocationField {
     }
 
     /** @return the same facts, if the location field has nothing to correct */
-    static Facts correct(Facts facts, String location) {
+    static Facts correct(Facts facts, JobText text) {
         if (facts.countries().isEmpty()) {
             return facts; // the place is unknown, and a field that is not clear for Claude is not clear for us
         }
+        String location = text.location();
         List<String> countries = new ArrayList<>(facts.countries());
         List<String> cities = new ArrayList<>(facts.cities());
-        addMissingCities(location, countries, cities);
+        if (!saysWhere(text.description(), cities)) {
+            addMissingCities(location, countries, cities);
+        }
         if (isOnlyFor(location, facts)) {
             countries.remove(AllowedCountries.ANYWHERE);
         }
@@ -64,6 +69,14 @@ final class LocationField {
         return new Facts(facts.softwareDeveloper(), List.copyOf(countries), List.copyOf(cities), facts.minYears(), facts.seniority(),
                 facts.requiredLanguages(), facts.residenceRequired(), facts.workMode(), facts.contractType(), facts.techStack(),
                 facts.programmingLanguages(), origins);
+    }
+
+    /**
+     * Has the text a line "Location: ..." with a city of Claude? Then the text is clear, and the field is often about all the jobs of
+     * the company (SumUp and pplwise, 29 December 2026).
+     */
+    private static boolean saysWhere(String description, List<String> cities) {
+        return LOCATION_LINE.matcher(description).results().anyMatch(line -> cities.stream().anyMatch(city -> names(line.group(1), city)));
     }
 
     /**

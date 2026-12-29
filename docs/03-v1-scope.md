@@ -100,6 +100,7 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Why: everything is in one place, without opening another site.
   Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may ask to remove its text.
   The posting pages ask search engines not to list them: the original ad must be the one people find.
+  Confirmed on 29 December 2026, when some lists were opened to search engines ([which ones](02-requirements.md#lists-for-search-engines-r25)).
   Rejected: only the table, the short copied sentences and the link (one more click to read the ad), and the whole text only for me
   (two versions of the same page).
 - The site has its own domain: jobfinderfordevs.com, since 27 December 2026.
@@ -158,10 +159,10 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Why "of any kind": a company that hires a salesperson in Berlin today can look for a developer tomorrow, and an ad that is not for a developer costs nothing.
   Why not only European or only tech companies: what counts is where the job is, and the title filter does the rest.
   Rejected: a list chosen by hand. The first 154 were chosen like that: it takes days, and it forgets the companies that nobody thought of.
-- How the list is made: a command that I run again once a month (`infra/find-companies.ps1`). The addresses come from two public lists,
+- How the list is made: a program that runs on its own every week ([how](#new-companies-every-week-decisions-29-december-2026)). The addresses come from two public lists,
   the [EU ATS Company Directory](https://github.com/currymatician/eu-ats-company-directory) and the
-  [ATS Company Directory of LastRound AI](https://datahub.io/lastroundai-hiring-data/lastroundai-hiring-data/ats-directory) (both CC BY 4.0), and from
-  [Common Crawl](https://commoncrawl.org), the public index of the web. The command downloads the ads of each one and applies the rule. Every list alone misses many companies:
+  [ATS Company Directory of LastRound AI](https://github.com/fyrosofttech/lastroundai-hiring-data) (both CC BY 4.0), and from
+  [Common Crawl](https://commoncrawl.org), the public index of the web. It downloads the ads of each one and applies the rule. Every list alone misses many companies:
   the first one did not have GetYourGuide, n8n or Parloa.
   Only the doubtful companies are checked by hand (a name like an agency, ads "for our client", the same name twice, a place that is not clear), and the
   choice is written in `infra/companies.csv`, so nobody has to look at them again.
@@ -192,6 +193,30 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Why: with so many companies some leave every week, and an email a day for each one hides the real problems.
   ResearchGate was the first one: its page on Lever is gone.
 
+## New companies every week: decisions (29 December 2026)
+- Every Monday morning GitHub looks for new companies, and opens a pull request with them, how many ads they bring, and the doubtful ones to decide
+  (`.github/workflows/new-companies.yml`). It can also be started by hand: Actions, New companies, Run workflow.
+  It never merges and never writes on main: the companies go online only when I merge.
+  Why a pull request and not straight into the database: an agency can still get in, and I see it before the visitors do.
+- One pull request at a time, on the branch `new-companies`. If the last one is still open, the next run brings it up to date.
+  The choices written in its `infra/companies.csv` stay, company by company. Anything else changed on that branch is lost.
+  If somebody writes on it during the search, the run touches nothing and ends in red. If nothing is left to propose, the pull request is closed.
+- A migration can now go online after one with a higher number (`spring.flyway.out-of-order` in the collection). Why: the pull request takes its number when it is made
+  and waits for me, and with the default of Flyway the collection would not start any more.
+  One limit: the tests run the migrations in order of number, online they run in order of arrival. So a new obligatory column of `company` needs a default value. Two migrations with the same number still fail the tests, before going online:
+  then the search is run again, or the file gets the next number.
+- The tests run on that branch on their own. GitHub also shows a second run that waits for "Approve workflows to run": it is the same tests, and it is not needed.
+- One setting is needed, once: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". No key and no password.
+  Rejected: a personal key saved on GitHub. It would open pull requests without that setting, but somebody who steals it can write in the repository.
+- What reads the pages of others runs apart from what can write in the repository, and everything that others write is only text in the pull request.
+- If a whole list or a whole job board stops answering, or a list has no companies any more, the run ends in red, so GitHub sends me an email.
+  The pull request is opened with the rest, but one that is already open stays as it is: it could be more complete.
+- GitHub turns off the weekly runs of a public repository after 60 days without any activity: Actions, New companies, Enable workflow.
+- To look in one more place: a class that implements `CompanySource`, and its line in `FindCompanies.SOURCES`. For a new job board: its line in
+  `FindCompanies.JOB_BOARDS` (a test asks for it) and, if its companies have one folder each, one in `WebIndex.SITES`. The public lists find the new name in `AtsType` on their own.
+- Common Crawl is read from its files, a few pieces of them, and not by asking its server, which refused almost every request on 29 December 2026.
+  The main pages of Greenhouse and Lever are in the search too: before only their European ones and Ashby were.
+
 ## Title filter: decisions (28 December 2026)
 - Until now every title with "engineer" passed, and only one ad out of three was really for a developer. The others cost money for nothing, because Claude reads them all.
 - In: software, backend, frontend, full stack, mobile, web, product engineer, developer, programmer, who names a programming language, and the generic titles ("Engineer II",
@@ -202,6 +227,7 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
 - Tried on 28 December 2026 on all the 35,000 real titles in our countries: the old filter let 8,500 of them pass, the new one 3,060. Some doubtful ones:
   out "AI Engineer", "Forward Deployed Engineer", "Data Engineer (Python & Cloud)", "Backend QA Engineer", "Engineering Manager - Backend", "Software Support Engineer";
   in "Software/Data Engineer", "Backend & Platform Engineer", "Full Stack AI Engineer", "Member of Technical Staff", "Salesforce Developer", "Founding Engineer".
+- Architects: the title passes, and Claude keeps only the ones whose ad says that they also write code (29 December 2026). Before, an architect who only designs was shown as a developer.
 - The ads already read stay on the site. The ones not read yet that do not pass any more leave the reading queue.
 - Accepted downside: some developer jobs with an unusual title are lost ("AI Engineer", "Integration Engineer", "Application Engineer"). Rejected: keeping the wide filter, because about two readings
   out of three would be paid for nothing.

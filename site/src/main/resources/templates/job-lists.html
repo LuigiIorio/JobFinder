@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{head :: tags('Developer jobs by city - JobFinder', 'How many developer jobs are open today in each city, in the office or hybrid, straight from the companies\' own pages.')}"></th:block>
+</head>
+<body>
+<nav th:replace="~{top :: links(null)}"></nav>
+<header>
+    <h1>Developer jobs by city</h1>
+    <p>How many are open today.</p>
+</header>
+<main class="posting">
+    <section>
+        <h2>In the office or hybrid</h2>
+        <ul class="job-lists"><li th:each="list : ${cities}"><a th:href="@{/jobs/{address}(address=${list.address})}" th:text="${list.name}">Berlin</a> <span th:text="${#numbers.formatInteger(jobs[list.address], 1, 'COMMA')}">96</span></li></ul>
+    </section>
+    <section>
+        <h2>Other lists</h2>
+        <ul class="job-lists"><li th:each="list : ${others}"><a th:href="@{/jobs/{address}(address=${list.address})}" th:text="${list.name}">Open to relocation</a> <span th:text="${#numbers.formatInteger(jobs[list.address], 1, 'COMMA')}">630</span></li></ul>
+    </section>
+    <p>Another city? <a th:href="@{/}">Choose it in the filters</a>.</p>
+</main>
+<footer th:replace="~{top :: bottom}"></footer>
+</body>
+</html>

@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.analysis;
 
 import java.time.Instant;
+import java.util.List;
 
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
@@ -26,11 +27,24 @@ public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status,
                 posting.getBoardWorkMode(), posting.getLocation());
     }
 
-    /** The text of the ad wins. The field of the job board counts only when the text does not say it. */
+    /** The text of the ad wins. The field of the job board counts only when the text does not say it. Null also when the ad is not clear. */
     public WorkMode workMode() {
-        return analysis.getWorkMode() != null ? analysis.getWorkMode() : boardWorkMode;
+        return analysis.getWorkMode() != null ? analysis.getWorkMode() : isWorkModeClear() ? boardWorkMode : null;
+    }
+
+    /** All the ones that can be right: more than one if the ad contradicts itself. Empty if the ad does not say it. */
+    public List<WorkMode> possibleWorkModes() {
+        if (!isWorkModeClear()) {
+            return analysis.sidesOf(Fact.WORK_MODE).stream().flatMap(side -> side.says().stream()).map(WorkMode::valueOf).distinct().toList();
+        }
+        return workMode() == null ? List.of() : List.of(workMode());
     }
 
     public boolean workModeOnlyOnTheBoard() {
-        return analysis.getWorkMode() == null && boardWorkMode != null;
-    }}
+        return analysis.getWorkMode() == null && isWorkModeClear() && boardWorkMode != null;
+    }
+
+    private boolean isWorkModeClear() {
+        return analysis.sidesOf(Fact.WORK_MODE).isEmpty();
+    }
+}

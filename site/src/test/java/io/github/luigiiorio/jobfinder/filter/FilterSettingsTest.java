@@ -16,6 +16,7 @@ import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.Side;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Question;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Relocation;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
@@ -65,8 +66,8 @@ class FilterSettingsTest {
     /** "San Francisco or Europe": the city that it names is not one of ours, so it does not say which one is. */
     @Test
     void aJobThatNamesOnlyACityOutsideDoesNotSayTheCity() {
-        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco"), null, null)).contains(Set.of(Question.CITY));
-        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco", "Amsterdam"), null, null)).isEmpty();
+        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco"), List.of(), List.of())).contains(Set.of(Question.CITY));
+        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco", "Amsterdam"), List.of(), List.of())).isEmpty();
     }
 
     @Test
@@ -129,6 +130,36 @@ class FilterSettingsTest {
         }
     }
 
+    /** The ad contradicts itself: nobody knows which answer is right, so nobody must miss the job. */
+    @Test
+    void anAdThatIsNotClearIsShownWithBothAnswers() {
+        Analysis mode = notClear(Fact.WORK_MODE, side("REMOTE", "This is a fully remote role"), side("HYBRID", "3 days a week in Berlin"));
+        assertThat(passes(workModes(WorkMode.REMOTE), mode)).isTrue();
+        assertThat(passes(workModes(WorkMode.HYBRID), mode)).isTrue();
+        assertThat(passes(workModes(WorkMode.ONSITE), mode)).isFalse();
+        assertThat(passes(cities("Munich"), mode)).isTrue(); // it could be remote, in all Germany
+
+        Analysis residence = notClear(Fact.RESIDENCE, side("true", "You must live in Germany"), side("false", "We help you to move"));
+        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence)).isTrue();
+        assertThat(passes(relocation(OPEN_TO_RELOCATION), residence)).isTrue();
+
+        Analysis asks = notClear(Fact.LANGUAGES, side("English", "English is enough"),
+                new Side(List.of("English", "German"), "Fluent German and English", false));
+        assertThat(passes(languages("English"), asks)).isTrue();
+        assertThat(passes(languages("English", "German"), asks)).isTrue();
+        assertThat(passes(languages("French"), asks)).isFalse();
+    }
+
+    @Test
+    void aJobWithTwoPossibleLevelsIsShownWithBoth() {
+        Facts mid = experience(3, Seniority.MID).facts();
+        Analysis midOrSenior = analysis(mid.withDoubts(Seniority.SENIOR, Map.of()));
+
+        assertThat(passes(levels(Seniority.MID), midOrSenior)).isTrue();
+        assertThat(passes(levels(Seniority.SENIOR), midOrSenior)).isTrue();
+        assertThat(passes(levels(Seniority.JUNIOR), midOrSenior)).isFalse();
+    }
+
     /** The page says how many jobs are left out only for this: a wrong answer is another thing. */
     @Test
     void whatTheAdDoesNotSayIsNotAWrongAnswer() {
@@ -158,7 +189,9 @@ class FilterSettingsTest {
     }
 
     private static Optional<Set<Question>> unanswered(FilterSettings filters, Analysis analysis) {
-        return filters.unanswered(analysis, analysis.getWorkMode(), analysis.getSeniority());
+        List<WorkMode> modes = analysis.getWorkMode() != null ? List.of(analysis.getWorkMode())
+                : analysis.sidesOf(Fact.WORK_MODE).stream().map(side -> WorkMode.valueOf(side.says().getFirst())).toList();
+        return filters.unanswered(analysis, modes, analysis.getLevels());
     }
 
     private static boolean passes(FilterSettings filters, Analysis analysis) {
@@ -179,6 +212,22 @@ class FilterSettingsTest {
 
     private static FilterSettings relocation(Relocation... chosen) {
         return new FilterSettings(null, null, null, null, null, null, List.of(chosen));
+    }
+
+    private static FilterSettings workModes(WorkMode... modes) {
+        return new FilterSettings(null, null, null, null, null, List.of(modes), null);
+    }
+
+    private static FilterSettings levels(Seniority... levels) {
+        return new FilterSettings(null, null, null, List.of(levels), null, null, null);
+    }
+
+    private static Side side(String says, String sentence) {
+        return new Side(List.of(says), sentence, false);
+    }
+
+    private static Analysis notClear(Fact fact, Side... sides) {
+        return analysis(place(null, List.of("DE"), "Berlin").facts().withDoubts(null, Map.of(fact, List.of(sides))));
     }
 
     private static Analysis place(WorkMode workMode, List<String> countries, String... cities) {

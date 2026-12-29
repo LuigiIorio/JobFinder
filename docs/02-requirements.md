@@ -32,6 +32,7 @@
 - R17 Login: I can log in with Google or GitHub, only to save my jobs and my filters. Without a login the whole site works as before. See "Login (R17)".
 - R18 Privacy: a page in simple words says what is saved, why and for how long, linked at the bottom of every page. On the page of the account one button deletes everything.
 - R24 Light or dark: a small button at the top right of every page switches between light and dark. If I never touch it the site follows my device. If I use it, the browser remembers my choice, without a login. See "Light or dark (R24)".
+- R25 Lists for search engines: a list with an address of its own, that a search engine can show. For example /jobs/berlin. See "Lists for search engines (R25)".
 
 ## Filter logic
 New rules of 28 December 2026. They take the place of the three modes (strict, weak, off) and of the filter on the years.
@@ -41,12 +42,13 @@ Why: "If the ad doesn't say it" was a second question for each filter, and nobod
 A good job whose ad says nothing is not lost: above the list one line says how many there are and what they don't say ("34 more jobs don't say the work mode. Show them").
 A click adds them at the end of the list, under their own title. They are not in the number at the top, and new filters start again without them.
 A job that says something else (hybrid, when I ask for remote) is not among them. The same holds for a city, when the ad names only the country.
+An ad that contradicts itself is shown with both answers ("The ad is not clear", below): nobody knows which one is right, and a good job must not be lost.
 
 
 | Filter | Choices | Which jobs I see |
 |---|---|---|
 | Where | all countries, some countries, some cities | see "Location filter (R10)" |
-| Level | junior, mid, senior | the ones with one of these levels. The level always counts, whatever the years say |
+| Level | junior, mid, senior | the ones with one of these levels, so "Mid or Senior" is there with both. The level always counts, whatever the years say |
 | Languages I speak | 27 languages | the ones for which my languages are enough |
 | Work mode | remote, hybrid, office | the ones that say it, in the text or in the form of the job board |
 | Relocation | "Hide jobs for people already living there" | all, without the ones that say it. The only choice that hides: a job that says nothing stays |
@@ -64,6 +66,8 @@ A job that says something else (hybrid, when I ask for remote) is not among them
 - Years: a fact, copied from the ad. They are always in the table of the ad, also when the ad does not say them ("Years: Not stated"). There is no filter on them.
 - Level (junior, mid, senior): estimated by Claude from responsibilities, years and title together, and shown with its explanation. "Lead the team" or "design the architecture" means senior even without a number.
   The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
+- Two levels, "Junior or Mid" or "Mid or Senior", only when a person who reads the whole ad would have the same doubt, and only next to each other. Work that is clearly for a senior stays Senior,
+  also if the ad asks for 3 years. Why: one level alone hid the job from half of the people it could be for. Too many doubts would make the filter useless: in the trial they are 27 ads of 200.
 - Why the level and not the years: half of the ads do not say the years (51 of the 97 in the trial), and all of them have a level.
   With all the old ads read (29 December 2026): 1,065 jobs of 2,384 do not say the years (45%), and 37 have no level.
   Until 28 December 2026 there was a filter on the years too, and they won over the level. Two filters on the same question were hard to explain.
@@ -90,6 +94,17 @@ Every fact has three states, and the table of the ad (R14) shows which one it is
 - Not stated: no answer and no guess.
 
 If the text does not say the work mode but the job board does, the ad says that it comes from there.
+
+### "The ad is not clear"
+Decided on 29 December 2026: a wrong fact is worse than no fact. If an ad says two things that cannot both be true, JobFinder does not choose.
+- Example: the job page says "Hybrid", and the text says "This is a fully remote role". The table of the ad says "The ad is not clear", and under it what the job page says and what the text says,
+  each one with its sentence. In the list there is a yellow label, "Work mode not clear".
+- Only for work mode, languages and relocation. Two places are both kept, and two levels are "Mid or Senior".
+- Only when a person who reads the whole ad would have the same doubt. If the text explains the word of the job page, there is no doubt: "On site" on the page and "3 days in the office, 2 at home"
+  in the text is hybrid. The text weighs more than the job page.
+- The job passes the filters of both answers, and the line "jobs don't say the work mode" does not count it.
+- In a job with many places the label is on the job if all its ads are not clear, otherwise on the places that are not.
+- Rejected: the value of the job page or of the text, always (it is wrong in some ads, and nobody notices), and "Not stated" (it is not true, and the filters would hide the job).
 
 ## Location filter (R10)
 - With a country: every job that can be done from there, so also the ones open to the whole EU.
@@ -133,6 +148,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 - Under them an example, not a promise: who arrives must see in 5 seconds that these filters are different. "What other job sites show you": "Software Engineer, Warsaw". "What the ad really asks for": "Senior", "Polish, C1", "Freelance contract".
   It is the ad of RTB House (/postings/1075), but its words are fixed in the page, so they stay when the ad closes. No other site is named.
 - All of this is only for the first visit: it goes away with the first filter or with the X, the browser remembers it (cookie `welcome`), and the list goes up.
+  An address that has filters does not show it.
   With a menu of the filters open it waits until the menu closes, or the menu would move away from under the mouse.
 - Next to the filters, always: "These filters read the whole ad, not just the title. See the difference". Easy to see at the first visit, small after. It opens the part on the filters in How it works.
 - After a login the big sentence, the line under it and the example are gone: there are only the bar at the top, the filters and the list. Who has an account knows them already.
@@ -159,6 +175,7 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.
 - "Summary": the facts two by two, one in a line if there is no room, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
 - What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because almost half of the ads do not say them.
+- A fact on which the ad contradicts itself says "The ad is not clear", with both sentences ([the rule](#the-ad-is-not-clear)).
 - Programming language: only the ones the candidate must know, with the years if the ad asks for them ("Java, 3+ years", "Java or Kotlin"). A language that is only a plus is not there.
   Example: "Java Software Engineer" at Pure Storage asks for "a modern backend programming language (Java is preferred, Python/Go nice to have)". Java is not required, so by the rule the line says "Not stated: programming language".
   It is only shown: there is no filter on it, and no job is hidden because of it ([the rule](04-domain-model.md)).
@@ -174,6 +191,7 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - Same job: same company, same title as the visitor sees it (without "(m/f/d)") and at least half of the technologies in common. The title alone is not enough: MongoDB has four different jobs called "Senior Software Engineer".
 - The card says "8 places", and what is the same everywhere. The places are in the ad, each one with what is different there, Apply and Hide.
 - The level is one for the whole job, because it is an estimate and it can change from one ad to the other: the most frequent, and the highest if two are equally frequent.
+  "Mid or Senior" counts as an answer of its own, between Mid and Senior.
   The filter and the page of each ad use the same one.
 - Apply and Hide are for one place only. The other places stay in the list, so no job is lost.
 - "Hide all" hides with one click all the places I see in the ad, and its Undo brings them all back. The places that my filters leave out are not touched, because I did not see them.
@@ -197,6 +215,20 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
+
+## Lists for search engines (R25)
+Decided on 29 December 2026: search engines can show about 20 lists. The pages of the single ads stay out of them ([why](03-v1-scope.md#online-decisions-27-december-2026)).
+- Which ones: 17 cities (/jobs/berlin), Germany for who speaks only English, junior jobs in English, and the jobs open to relocation. /jobs has them all, with how many jobs each one has today, and it is linked at the bottom of every page.
+- Each page must be useful alone: a clear title, how many jobs there are today, the real list, the filters already chosen. No text written only for search engines.
+- It is the list of the home page. With another choice in the filters it becomes the home page, and the title goes away, because it would not be true any more.
+- The page of a city has the jobs in an office there, or hybrid. The remote ones are one click away, in the line under the title.
+  Why: a remote job is the same for every city of the country. On 29 December 2026 Milan had 349 jobs, and 326 of them were remote. With them the pages of the cities would be copies of each other,
+  and [Google calls it spam](https://developers.google.com/search/docs/essentials/spam-policies).
+- A city gets a page when it has at least 20 of these jobs: they were 17 on 29 December 2026. A new one is added by hand, in `ListPage` and in `sitemap.xml`.
+  With fewer than 10 jobs the page stays, but it asks search engines not to show it.
+- The filters saved by the visitor are not used there, and do not change.
+- All the other addresses of the list, one for each choice of the filters, tell search engines that the page to keep is the home page.
+- No pages by programming language: there is no filter for it.
 
 ## Feedback (R23)
 - No login: who sees a mistake must be able to say it in ten seconds.

@@ -61,8 +61,11 @@
     <dl class="facts">
         <div th:each="fact : ${ad.facts}">
             <dt th:text="${fact.name}">Years</dt>
-            <dd><span th:text="${fact.says ?: 'Not stated'}" th:classappend="${fact.says == null} ? 'unknown'">2+ years</span>
+            <dd><span th:text="${fact.says ?: 'Not stated'}" th:classappend="${fact.says == null} ? 'unknown' : (${fact.sides.isEmpty()} ? '' : 'unclear')">2+ years</span>
                 <small th:if="${fact.quote != null}"><q th:text="${fact.quote}">2+ years of experience with Java</q></small>
+                <ul class="sides" th:unless="${fact.sides.isEmpty()}">
+                    <li th:each="side : ${fact.sides}"><span th:text="${side.who}">The text says</span><th:block th:if="${side.answer != null}"> <b th:text="${side.answer}">remote</b></th:block><th:block th:if="${side.quote != null}">: <q th:text="${side.quote}">This is a fully remote role</q></th:block></li>
+                </ul>
                 <small th:if="${fact.note != null}" th:text="${fact.note}">Estimated by AI: leads the team.</small></dd>
         </div>
     </dl>

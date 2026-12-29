@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
@@ -49,6 +51,10 @@ public class Analysis {
     private Integer minYears;
     @Enumerated(EnumType.STRING)
     private Seniority seniority;
+    @Enumerated(EnumType.STRING)
+    private Seniority otherSeniority;
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<Fact, List<Side>> unclear = Map.of();
     private List<String> requiredLanguages;
     private List<String> alternativeLanguages;
     private Boolean residenceRequired;
@@ -94,6 +100,8 @@ public class Analysis {
         cities = facts.cities();
         minYears = facts.minYears();
         seniority = facts.seniority();
+        otherSeniority = facts.otherSeniority();
+        unclear = facts.unclear();
         requiredLanguages = facts.requiredLanguages();
         alternativeLanguages = AlternativeLanguages.of(requiredLanguages, facts.origins().get(Fact.LANGUAGES));
         residenceRequired = facts.residenceRequired();
@@ -107,7 +115,7 @@ public class Analysis {
 
     public Facts facts() {
         return new Facts(isSoftwareDeveloper, countries, cities, minYears, seniority, requiredLanguages,
-                residenceRequired, workMode, contractType, techStack, programmingLanguages, Map.copyOf(origins));
+                residenceRequired, workMode, contractType, techStack, programmingLanguages, Map.copyOf(origins), otherSeniority, unclear);
     }
 
     public JobPosting getJobPosting() {
@@ -152,8 +160,28 @@ public class Analysis {
         return minYears;
     }
 
-    public Seniority getSeniority() {
-        return seniority;
+    /** The possible levels, the lower first: one, two next to each other when the ad leaves a real doubt, or none. */
+    public List<Seniority> getLevels() {
+        return Stream.of(seniority, otherSeniority).filter(Objects::nonNull).sorted().toList();
+    }
+
+    /** What the ad says on each side, if it contradicts itself about this fact. Otherwise empty. */
+    public List<Side> sidesOf(Fact fact) {
+        return unclear.getOrDefault(fact, List.of());
+    }
+
+    /** Every list of languages that can be the right one, each with the ones of which one is enough. Empty if the ad does not say it. */
+    public List<Languages> possibleLanguages() {
+        List<Side> sides = sidesOf(Fact.LANGUAGES);
+        if (!sides.isEmpty()) {
+            return sides.stream().map(side -> new Languages(side.says(),
+                    AlternativeLanguages.of(side.says(), new Origin(Origin.Source.STATED, side.evidence())))).toList();
+        }
+        return requiredLanguages.isEmpty() ? List.of() : List.of(new Languages(requiredLanguages, alternativeLanguages));
+    }
+
+    /** @param choice the required ones of which one is enough. Empty: all of them are needed */
+    public record Languages(List<String> required, List<String> choice) {
     }
 
     public List<String> getRequiredLanguages() {

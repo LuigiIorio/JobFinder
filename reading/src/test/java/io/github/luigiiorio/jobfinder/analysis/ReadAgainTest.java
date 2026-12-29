@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
@@ -18,6 +19,7 @@ import io.github.luigiiorio.jobfinder.message.KafkaServer;
 import io.github.luigiiorio.jobfinder.message.Messages;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.PostingMessage;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -107,7 +109,29 @@ class ReadAgainTest {
         assertThat(claude.adsSent()).isEqualTo(2);
         assertThat(readAgain.status().toRead()).isZero();
         assertThat(analysisDayRepository.count()).isZero();
-        assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class).hasMessageContaining("No ad to read again");
+        assertThatThrownBy(() -> readAgain.start(false)).isInstanceOf(BlockRefused.class).hasMessageContaining("No ad to read again");
+    }
+
+    /** 30 dollars for all the ads, about one for the ones that are probably wrong. */
+    @Test
+    void itCanReadOnlyTheAdsWhoseOldAnswerIsProbablyWrong() throws Exception {
+        readAsHybrid(1);
+        readingList.receive(MadeUpAd.withWorkModeOnTheBoard(posting(1), WorkMode.HYBRID));
+        readAsHybrid(2);
+        readingList.receive(MadeUpAd.withWorkModeOnTheBoard(posting(2), WorkMode.REMOTE));
+        readAsHybrid(3);
+        read(4, null, "Software Architect");
+        read(5, Instructions.HASH, "Software Architect");
+
+        assertThat(readAgain.status().toRead()).isEqualTo(4);
+        mockMvc.perform(get("/analysis/blocks/again").param("doubtful", "true").with(httpBasic("admin", "local"))).andExpect(jsonPath("$.toRead").value(2));
+
+        readAgain.start(true);
+        blockReader.check();
+
+        assertThat(claude.adsSent()).isEqualTo(2);
+        assertThat(readAgain.status(true).toRead()).isZero();
+        assertThat(readAgain.status().toRead()).isEqualTo(2);
     }
 
     @Test
@@ -141,7 +165,7 @@ class ReadAgainTest {
         read(1, null);
         claude.refused = new ClaudeUnavailableException(new RuntimeException("credit too low"));
 
-        assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class).hasMessage("Claude did not take the ads: credit too low");
+        assertThatThrownBy(() -> readAgain.start(false)).isInstanceOf(BlockRefused.class).hasMessage("Claude did not take the ads: credit too low");
         assertThat(readAgain.status().running()).isFalse();
     }
 
@@ -150,7 +174,7 @@ class ReadAgainTest {
         read(1, null);
 
         roundLock.tryRun(() -> {
-            assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class).hasMessageContaining("already reading");
+            assertThatThrownBy(() -> readAgain.start(false)).isInstanceOf(BlockRefused.class).hasMessageContaining("already reading");
             return true;
         });
 
@@ -204,7 +228,7 @@ class ReadAgainTest {
     }
 
     private AnalysisSummary readToTheEnd() {
-        assertThat(readAgain.start().running()).isTrue();
+        assertThat(readAgain.start(false).running()).isTrue();
         blockReader.check();
         assertThat(readAgain.status().running()).isFalse();
         return readAgain.status().last();
@@ -225,7 +249,19 @@ class ReadAgainTest {
 
     /** An ad already read, with this version of the instructions. */
     private void read(int number, String instructions) {
-        readingList.receive(posting(number));
+        read(number, instructions, "Backend Developer");
+    }
+
+    private void readAsHybrid(int number) {
+        read(number, null);
+        Reading reading = readingRepository.findById((long) number).orElseThrow();
+        reading.done(reading.getContentHash(), new Facts(true, List.of("DE"), List.of("Berlin"), 2, null, List.of("English"), null, WorkMode.HYBRID, null,
+                List.of(), Map.of()), "claude-opus-5-6", null, NOW);
+        readingRepository.save(reading);
+    }
+
+    private void read(int number, String instructions, String title) {
+        readingList.receive(MadeUpAd.of(number, title, TestAnswers.AD + "<p>Job " + number + "</p>", NOW));
         Reading reading = readingRepository.findById((long) number).orElseThrow();
         reading.done(reading.getContentHash(), AnswerChecker.check(TestAnswers.good(), JobText.of(reading)), "claude-opus-5-6", instructions, NOW);
         readingRepository.save(reading);

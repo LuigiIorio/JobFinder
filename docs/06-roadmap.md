@@ -34,6 +34,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 
 **Collecting the ads**
 - About 2,080 companies with jobs in Europe, from Greenhouse, Lever and Ashby ([which ones](03-v1-scope.md#in-v1)). At the launch they were 154.
+- Every Monday GitHub looks for new companies and opens a pull request with them ([how](03-v1-scope.md#new-companies-every-week-decisions-29-december-2026)).
 - Every day at 07:00 and 19:00 (Berlin): new ads in, changed ones updated, closed ones out. A company that fails is tried again ([rules](04-domain-model.md#rules)).
 - Only developer jobs, only in countries where an EU citizen needs no visa.
 
@@ -49,7 +50,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - One table of the facts for each ad, the same for everybody, with the sentences they come from. It is not compared with the filters of who is looking.
 - Five filters with one rule: place, level, languages, work mode, relocation. One line says how many jobs do not say what was asked ([logic](02-requirements.md#filter-logic)).
 - Login with Google and GitHub, tried by me with both. Three states for each ad: available, Applied, Hidden ([rules](02-requirements.md#login-r17)).
-- A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages for Google.
+- A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages and about 20 lists for Google ([which ones](02-requirements.md#lists-for-search-engines-r25)).
 - The logo is a white "j" with a green dot on blue: at the top of every page, on the tab of the browser, in the picture for shared links and in the README.
 - "How JobFinder works", "Contact" and "Privacy" pages, light and dark. Made for the computer: on the phone it must only not break.
 - "Apply" asks the job board if the ad is still there, at the moment of the click: a closed ad says so ([why](04-domain-model.md#rules)).

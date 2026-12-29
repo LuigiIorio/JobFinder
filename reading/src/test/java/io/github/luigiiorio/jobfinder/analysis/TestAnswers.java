@@ -48,15 +48,31 @@ final class TestAnswers {
                 new PostingAnswer.ProgrammingLanguages(sentence, List.of(languages)), good.techStack());
     }
 
+    static PostingAnswer withWorkMode(PostingAnswer.Mode workMode) {
+        PostingAnswer good = good();
+        return with(good.seniority(), good.requiredLanguages(), good.residenceRequired(), workMode);
+    }
+
+    static PostingAnswer withLevel(PostingAnswer.Level level) {
+        PostingAnswer good = good();
+        return with(level, good.requiredLanguages(), good.residenceRequired(), good.workMode());
+    }
+
+    static PostingAnswer with(PostingAnswer.Level level, PostingAnswer.Languages languages, PostingAnswer.Residence residence, PostingAnswer.Mode workMode) {
+        PostingAnswer good = good();
+        return new PostingAnswer(good.softwareDeveloper(), good.place(), good.minYears(), level, languages, residence, workMode,
+                good.contractType(), good.requiredProgrammingLanguages(), good.techStack());
+    }
+
     private static PostingAnswer with(PostingAnswer.Years years, PostingAnswer.Place place) {
         return new PostingAnswer(
                 new PostingAnswer.YesNo(AnswerSource.STATED, "Backend Developer", Optional.of(true)),
                 place,
                 years,
-                new PostingAnswer.Level("Asks for 2 years and does not lead anyone.", Optional.of(Seniority.JUNIOR)),
-                new PostingAnswer.Languages(AnswerSource.STATED, "Fluent English is required", List.of("English")),
-                new PostingAnswer.YesNo(AnswerSource.NOT_STATED, "", Optional.empty()),
-                new PostingAnswer.Mode(AnswerSource.NOT_STATED, "", Optional.empty()),
+                new PostingAnswer.Level("Asks for 2 years and does not lead anyone.", Optional.of(Seniority.JUNIOR), Optional.empty()),
+                new PostingAnswer.Languages(AnswerSource.STATED, "Fluent English is required", List.of("English"), List.of()),
+                new PostingAnswer.Residence(AnswerSource.NOT_STATED, "", Optional.empty(), List.of()),
+                new PostingAnswer.Mode(AnswerSource.NOT_STATED, "", Optional.empty(), List.of()),
                 new PostingAnswer.Contract(AnswerSource.NOT_STATED, "", Optional.empty()),
                 new PostingAnswer.ProgrammingLanguages("", List.of()),
                 List.of("Java", "Cobol"));

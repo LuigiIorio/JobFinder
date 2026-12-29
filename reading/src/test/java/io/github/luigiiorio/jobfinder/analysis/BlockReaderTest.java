@@ -209,7 +209,7 @@ class BlockReaderTest {
         mockMvc.perform(post("/analysis/blocks").with(httpBasic("admin", "local"))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.problem").value("Claude is already reading: wait for the end"));
         assertThat(analysisService.analyzeWaiting(10).stopped()).startsWith("a batch is out");
-        assertThatThrownBy(() -> readAgain.start()).isInstanceOf(BlockRefused.class);
+        assertThatThrownBy(() -> readAgain.start(false)).isInstanceOf(BlockRefused.class);
         assertThat(claude.adsSent()).isEqualTo(2);
 
         claude.ready = true;
@@ -461,7 +461,7 @@ class BlockReaderTest {
         assertThat(sample.path("task").asString()).endsWith(Instructions.TEXT);
         assertThat(sample.path("ads")).hasSize(2); // 3 were read, the sample is of 2
         sample.path("ads").forEach(ad -> {
-            assertThat(ad.propertyNames()).containsExactlyInAnyOrder("id", "title", "location", "text");
+            assertThat(ad.propertyNames()).containsExactlyInAnyOrder("id", "title", "location", "workMode", "text");
             assertThat(ad.path("text").asString()).contains("2+ years of experience with Java");
         });
         assertThat(first).doesNotContain("Asks for 2 years and does not lead anyone."); // the explanation of the app

@@ -7,7 +7,10 @@ import java.util.Map;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** The facts of one posting, already checked. Null, or an empty list, means UNKNOWN. */
+/**
+ * The facts of one posting, already checked. Null, or an empty list, means UNKNOWN: the ad does not say it, or it is not clear and the
+ * fact is in "unclear".
+ */
 @Schema(description = "What the ad says. Null, or an empty list: the ad does not say it")
 public record Facts(
         @Schema(example = "true") Boolean softwareDeveloper,
@@ -27,11 +30,23 @@ public record Facts(
                 {"PLACE": {"source": "STATED", "evidence": "Berlin, Germany"},
                  "MIN_YEARS": {"source": "STATED", "evidence": "2+ years of experience with Java"},
                  "SENIORITY": {"source": "INFERRED", "evidence": "Asks for 2 years and for autonomy on a service."}}""")
-        Map<Fact, Origin> origins) {
+        Map<Fact, Origin> origins,
+        @Schema(description = "The other possible level, next to the first one. Null if the level is clear", example = "SENIOR") Seniority otherSeniority,
+        @Schema(description = "Where the ad contradicts itself, with what it says on each side. Only work mode, languages and residence", example = "{}")
+        Map<Fact, List<Side>> unclear) {
 
-    /** The facts saved before 28 December 2026 do not have the programming languages. */
+    /** The older facts do not have the programming languages (until 28 December 2026) and what is not clear (until 30 December 2026). */
     public Facts {
         programmingLanguages = programmingLanguages == null ? List.of() : programmingLanguages;
+        unclear = unclear == null ? Map.of() : unclear;
+    }
+
+    /** With one level, and nothing that is not clear. */
+    public Facts(Boolean softwareDeveloper, List<String> countries, List<String> cities, Integer minYears, Seniority seniority,
+                 List<String> requiredLanguages, Boolean residenceRequired, WorkMode workMode, ContractType contractType,
+                 List<String> techStack, List<ProgrammingLanguage> programmingLanguages, Map<Fact, Origin> origins) {
+        this(softwareDeveloper, countries, cities, minYears, seniority, requiredLanguages, residenceRequired, workMode, contractType,
+                techStack, programmingLanguages, origins, null, Map.of());
     }
 
     /** Without the programming languages. */
@@ -44,12 +59,12 @@ public record Facts(
 
     public Facts withPlace(List<String> countries, List<String> cities) {
         return new Facts(softwareDeveloper, List.copyOf(countries), List.copyOf(cities), minYears, seniority, requiredLanguages, residenceRequired,
-                workMode, contractType, techStack, programmingLanguages, origins);
+                workMode, contractType, techStack, programmingLanguages, origins, otherSeniority, unclear);
     }
 
     public Facts withRequiredLanguages(List<String> requiredLanguages) {
         return new Facts(softwareDeveloper, countries, cities, minYears, seniority, List.copyOf(requiredLanguages), residenceRequired, workMode,
-                contractType, techStack, programmingLanguages, origins);
+                contractType, techStack, programmingLanguages, origins, otherSeniority, unclear);
     }
 
     /** As if the ad did not say if one must already live there. */
@@ -61,6 +76,11 @@ public record Facts(
             }
         });
         return new Facts(softwareDeveloper, countries, cities, minYears, seniority, requiredLanguages, null, workMode, contractType,
-                techStack, programmingLanguages, others);
+                techStack, programmingLanguages, others, otherSeniority, unclear);
+    }
+
+    public Facts withDoubts(Seniority otherSeniority, Map<Fact, List<Side>> unclear) {
+        return new Facts(softwareDeveloper, countries, cities, minYears, seniority, requiredLanguages, residenceRequired, workMode, contractType,
+                techStack, programmingLanguages, origins, otherSeniority, unclear);
     }
 }

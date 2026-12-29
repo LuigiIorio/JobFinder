@@ -128,6 +128,7 @@ Read-Host 'Password of the live site' -AsSecureString | ConvertFrom-SecureString
 |---|---|---|
 | How far it is | `powershell -ExecutionPolicy Bypass -File infra\read-old-ads.ps1` | nothing |
 | The instructions changed: read again the ads already read | the same with `-Again` | about 0.0115 dollars each, up to 2.60 dollars. It asks for a yes |
+| Only the ads whose old answer is probably wrong: the work mode is not the one of the job page, or the job is for an architect | the same with `-Again -Doubtful` | the same for each ad |
 | Some ads failed for a mistake of ours, now corrected: one more try | the same with `-Failed` | about 0.0115 dollars each, up to 0.20 dollars. It asks for a yes |
 | The known mistakes in the ads already read (place, languages, "must already live there") | the same with `-Corrections`: only shows them. `-Correct` corrects them | nothing |
 | 1. Read the next block | the same with `-Start` | the block, up to its maximum. It asks for a yes |

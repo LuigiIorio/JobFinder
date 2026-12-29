@@ -2,6 +2,7 @@
 #   read-old-ads.ps1                    how far the blocks are, and what they cost. It changes nothing
 #   read-old-ads.ps1 -Start             reads the next block, or goes on with the one that stopped. IT SPENDS REAL MONEY
 #   read-old-ads.ps1 -Again             reads again the ads read with older instructions. IT SPENDS REAL MONEY
+#   read-old-ads.ps1 -Again -Doubtful   the same, only for the ads whose old answer is probably wrong. IT SPENDS REAL MONEY
 #   read-old-ads.ps1 -Failed            gives one more try to the ads that failed. IT SPENDS REAL MONEY
 #   read-old-ads.ps1 -Corrections       shows the ads with a mistake that the app can correct on its own. It changes nothing
 #   read-old-ads.ps1 -Correct           corrects them, also on the site. It is free
@@ -9,7 +10,7 @@
 #   read-old-ads.ps1 -Compare 1         compares the answers of the other model, and writes only the differences
 #   read-old-ads.ps1 -Approve 1         block 1 went well: the next one can start
 # -Yes: do not ask before spending. It works on the live site. With -Local it works on the reading on my PC.
-param([switch]$Start, [switch]$Again, [switch]$Failed, [switch]$Corrections, [switch]$Correct, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
+param([switch]$Start, [switch]$Again, [switch]$Doubtful, [switch]$Failed, [switch]$Corrections, [switch]$Correct, [switch]$Yes, [int]$Prepare, [int]$Compare, [int]$Approve, [switch]$Local,
       [string]$LocalAddress = 'http://localhost:8083')
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding($false)
@@ -93,9 +94,10 @@ if ($Start) {
     Show-Block (Invoke-App POST '/analysis/blocks' '')
     Write-Host 'The ads go to Claude together. The answers usually arrive within an hour, in 24 hours at most. Run this script without parameters to see how far it is.'
 } elseif ($Again) {
-    Show-Again (Invoke-App GET '/analysis/blocks/again')
+    $address = "/analysis/blocks/again?doubtful=$("$Doubtful".ToLower())"
+    Show-Again (Invoke-App GET $address)
     if (-not (Confirm-Spending)) { return }
-    Show-Again (Invoke-App POST '/analysis/blocks/again' '')
+    Show-Again (Invoke-App POST $address '')
     Write-Host 'The ads went to Claude together. The answers usually arrive within an hour, in 24 hours at most. Run this script without parameters to see how far it is.'
 } elseif ($Failed) {
     $ads = @(Invoke-App GET '/analysis/blocks/failed' | ForEach-Object { $_ })
@@ -116,7 +118,7 @@ if ($Start) {
     New-Item -ItemType Directory -Force "$folder\ads", "$folder\answers" | Out-Null
     [IO.File]::WriteAllText("$folder\TASK.md", $sample.task, $utf8)
     foreach ($ad in $sample.ads) {
-        [IO.File]::WriteAllText("$folder\ads\$($ad.id).md", "Title: $($ad.title)`nLocation: $($ad.location)`n`n$($ad.text)`n", $utf8)
+        [IO.File]::WriteAllText("$folder\ads\$($ad.id).md", "Title: $($ad.title)`nLocation: $($ad.location)`n$(if ($ad.workMode) { "Work mode on the job page: $($ad.workMode)`n" })`n$($ad.text)`n", $utf8)
     }
     Write-Host "$($sample.ads.Count) ads are ready in $folder"
     Write-Host 'Now open a new session of Claude Code, choose a model different from the one of the app, and write:'

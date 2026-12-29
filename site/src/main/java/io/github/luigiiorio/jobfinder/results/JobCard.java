@@ -18,16 +18,17 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
  *
  * @param title       without "(m/f/d)" and the like (CleanTitle)
  * @param textChanged the facts are about an older text, and the new one is not analyzed yet
+ * @param unclear     the names of the facts about which the ad contradicts itself. They are null, like the ones it does not say
  * @param boardLocation the place in the words of the job board, that can be very long
  */
 record JobCard(Long id, String title, String company, String url, String published, Age age, Freshness freshness,
                boolean textChanged, String place, String boardLocation, String years, String level, String programmingLanguages, String languages,
-               String workMode, String relocation, String contract) {
+               String workMode, String relocation, String contract, List<String> unclear) {
 
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
-    /** @param level not always the one of the ad: SameJob.level */
-    static JobCard of(AnalyzedPosting posting, Seniority level, Freshness freshness, Instant now, ZoneId zone) {
+    /** @param levels not always the ones of the ad: SameJob.levels */
+    static JobCard of(AnalyzedPosting posting, List<Seniority> levels, Freshness freshness, Instant now, ZoneId zone) {
         Analysis facts = posting.analysis();
         return new JobCard(posting.id(), CleanTitle.of(posting.title()), posting.company(), posting.url(),
                 DATE.format(posting.publishedAt().atZone(zone)),
@@ -37,16 +38,22 @@ record JobCard(Long id, String title, String company, String url, String publish
                 Words.place(facts),
                 posting.boardLocation(),
                 Words.years(facts),
-                Words.of(level),
+                Words.levels(levels),
                 Words.programmingLanguages(facts.getProgrammingLanguages()),
                 Words.languages(facts),
                 Words.workMode(posting.workMode()),
                 Words.relocation(facts),
-                Words.of(facts.getContractType()));
+                Words.of(facts.getContractType()),
+                Words.unclear(facts));
     }
 
     /** What decides if a job is for you, in one line of the list. What the ad does not say is not here, but in the ad. */
     public List<String> getInShort() {
         return Stream.of(level, years, languages, workMode).filter(Objects::nonNull).toList();
+    }
+
+    /** Where the ad contradicts itself, in the same line: "Work mode not clear". */
+    public List<String> getNotClear() {
+        return unclear.stream().map(fact -> fact + " not clear").toList();
     }
 }

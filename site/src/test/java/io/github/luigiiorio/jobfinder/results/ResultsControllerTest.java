@@ -30,6 +30,7 @@ import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
+import io.github.luigiiorio.jobfinder.analysis.Side;
 import io.github.luigiiorio.jobfinder.message.SiteCopy;
 import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -111,6 +112,13 @@ class ResultsControllerTest {
                     .andExpect(content().string(not(containsString("Spend your time applying"))))
                     .andExpect(content().string(containsString("See the difference")));
         }
+    }
+
+    /** Who comes from the page of a city goes there with the next page, or with "Last 24 hours". */
+    @Test
+    void theExampleIsNotThereWhenTheAddressHasFilters() throws Exception {
+        mockMvc.perform(get("/?where=CITIES&cities=Berlin&days=1")).andExpect(content().string(not(containsString("Spend your time applying"))));
+        mockMvc.perform(get("/?where=COUNTRIES&days=1")).andExpect(content().string(containsString("Spend your time applying")));
     }
 
     @Test
@@ -362,7 +370,7 @@ class ResultsControllerTest {
         }
     }
 
-    /** Search engines read them without a login. Every page of the map must exist, and want to be found. */
+    /** Search engines read them without a login. Every page of the map must exist, and want to be found. The lists want it only with some jobs (ListPageTest). */
     @Test
     void searchEnginesFindTheMapOfTheFixedPages() throws Exception {
         mockMvc.perform(get("/robots.txt")).andExpect(status().isOk())
@@ -371,7 +379,10 @@ class ResultsControllerTest {
         List<String> pages = Pattern.compile("<loc>https://jobfinderfordevs.com(/[^<]*)</loc>").matcher(map).results().map(page -> page.group(1)).toList();
         assertThat(pages).contains("/", "/how-jobfinder-works", "/contact", "/privacy");
         for (String page : pages) {
-            mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(content().string(not(containsString("noindex"))));
+            mockMvc.perform(get(page)).andExpect(status().isOk());
+            if (!page.startsWith("/jobs/")) {
+                mockMvc.perform(get(page)).andExpect(content().string(not(containsString("noindex"))));
+            }
         }
     }
 
@@ -453,6 +464,25 @@ class ResultsControllerTest {
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Hybrid Developer", "<li>Hybrid</li>", "Silent Developer")));
         mockMvc.perform(get("/postings/" + hybrid.id())).andExpect(content().string(stringContainsInOrder("Work mode", "Hybrid", note)));
         mockMvc.perform(get("/postings/" + silent.id())).andExpect(content().string(not(containsString(note))));
+    }
+
+    @Test
+    void anAdThatIsNotClearSaysItInTheListAndShowsBothSentences() throws Exception {
+        MadeUpAd ad = save(1, "Java Developer", "2026-12-01T10:00:00Z");
+        siteCopy.receive(ad.read(new Facts(true, List.of("DE"), List.of("Berlin"), 3, Seniority.MID, List.of("English"), null, null, null,
+                List.of("Java"), Map.of()).withDoubts(Seniority.SENIOR, Map.of(Fact.WORK_MODE, List.of(
+                new Side(List.of("HYBRID"), "Hybrid", true), new Side(List.of("REMOTE"), "This is a <fully> remote role", false)))), NOW));
+
+        mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("Mid or Senior", "class=\"unclear\"", "Work mode not clear")));
+        mockMvc.perform(get("/postings/" + ad.id())).andExpect(content().string(stringContainsInOrder("Mid or Senior", ">Work mode</dt>",
+                "The ad is not clear", "The job page says", "hybrid", "The text says", "remote", "This is a &lt;fully&gt; remote role", "Not stated: ")));
+        for (String mode : List.of("HYBRID", "REMOTE")) {
+            Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("workModes", mode).param("levels", "SENIOR")).andReturn()
+                    .getResponse().getCookie("filters");
+            mockMvc.perform(get("/").cookie(filters)).andExpect(content().string(containsString("Java Developer")));
+        }
+        Cookie onSite = mockMvc.perform(post("/filters").with(csrf()).param("workModes", "ONSITE")).andReturn().getResponse().getCookie("filters");
+        mockMvc.perform(get("/").cookie(onSite)).andExpect(content().string(not(containsString("Java Developer"))));
     }
 
     @Test

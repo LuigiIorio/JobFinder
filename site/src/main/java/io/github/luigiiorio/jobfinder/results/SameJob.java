@@ -8,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -73,14 +72,16 @@ final class SameJob {
 
     /**
      * The level is an estimate of the AI, and it can change from one ad to the other. The job is the same, so it has one level:
-     * the most frequent, and the highest if two are equally frequent. Null if no ad has one.
+     * the most frequent, and the highest if two are equally frequent. "Mid or Senior" is an answer like the others, and between "Mid" and
+     * "Senior". Empty if no ad has one.
      */
-    static Seniority level(List<AnalyzedPosting> ads) {
-        Map<Seniority, Long> times = ads.stream().map(ad -> ad.analysis().getSeniority()).filter(Objects::nonNull)
-                .collect(Collectors.groupingBy(level -> level, Collectors.counting()));
+    static List<Seniority> levels(List<AnalyzedPosting> ads) {
+        Map<List<Seniority>, Long> times = ads.stream().map(ad -> ad.analysis().getLevels()).filter(levels -> !levels.isEmpty())
+                .collect(Collectors.groupingBy(levels -> levels, Collectors.counting()));
         return times.entrySet().stream()
-                .max(Map.Entry.<Seniority, Long>comparingByValue().thenComparing(Map.Entry.comparingByKey()))
-                .map(Map.Entry::getKey).orElse(null);
+                .max(Map.Entry.<List<Seniority>, Long>comparingByValue()
+                        .thenComparing(levels -> levels.getKey().stream().mapToInt(Seniority::ordinal).average().orElseThrow()))
+                .map(Map.Entry::getKey).orElse(List.of());
     }
 
     private static Collection<String> technologies(AnalyzedPosting ad) {

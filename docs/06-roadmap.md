@@ -66,6 +66,6 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - Three services that talk through Kafka, each with its own database ([why, and what was checked](07-services.md)). The first download with all three, on 28 December 2026 at 19:00, went well.
 - Everything on AWS written in files. A push with green tests goes online on its own, without stopping the site ([setup](../infra/README.md)).
 - The three services run also on Kubernetes, on my PC and in a check on GitHub. Online they stay on ECS ([why](07-services.md#on-kubernetes)).
-- A security check of the site, the libraries and the updates from GitHub, with what it changed ([what protects the site](05-tech-stack.md#security-29-december-2026)).
+- A security check of the site, the libraries and the updates from GitHub, with what it changed, a limit to the requests of one computer included ([what protects the site](05-tech-stack.md#security-29-december-2026)).
 - Alarms by email if a service, Kafka, the collection or the money goes wrong.
 - One test on GitHub failed once, on 28 December 2026, and passed the second time with the same code. Not found yet: if it happens again, the page of the run names it.

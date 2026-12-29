@@ -67,6 +67,24 @@ class SecurityTest {
         mockMvc.perform(get("/visits").with(ADMIN)).andExpect(status().isOk()); // from another computer
     }
 
+    /** The real limits of the site: 1,200 requests at once, and a long answer counts as 20. */
+    @Test
+    void whoAsksTooManyPagesHasToWait() throws Exception {
+        RequestPostProcessor stranger = request -> {
+            request.setRemoteAddr("203.0.113.8");
+            return request;
+        };
+        for (int i = 0; i < 60; i++) {
+            mockMvc.perform(get("/preview.png").with(stranger)).andExpect(status().isOk());
+        }
+        int answer = 200;
+        for (int i = 0; i < 1200 && answer == 200; i++) { // some requests came back in the meantime
+            answer = mockMvc.perform(get("/preview.png").with(stranger)).andReturn().getResponse().getStatus();
+        }
+        assertThat(answer).isEqualTo(429);
+        mockMvc.perform(get("/preview.png")).andExpect(status().isOk()); // from another computer
+    }
+
     /** A new page is public on its own: this test fails until somebody decides, here or in SERVICE_PAGES. */
     @Test
     void everyPageIsPublicOnPurpose() {

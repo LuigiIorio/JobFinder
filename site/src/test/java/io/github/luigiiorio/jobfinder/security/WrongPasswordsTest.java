@@ -1,9 +1,5 @@
 package io.github.luigiiorio.jobfinder.security;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -13,23 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class WrongPasswordsTest {
 
-    private Instant now = Instant.parse("2027-01-04T10:00:00Z");
-    private final WrongPasswords filter = new WrongPasswords(new Clock() {
-        @Override
-        public Instant instant() {
-            return now;
-        }
-
-        @Override
-        public ZoneOffset getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(java.time.ZoneId zone) {
-            return this;
-        }
-    });
+    private final MovingClock clock = new MovingClock();
+    private final WrongPasswords filter = new WrongPasswords(clock);
 
     @Test
     void afterTenWrongPasswordsTheComputerWaits() throws Exception {
@@ -40,7 +21,7 @@ class WrongPasswordsTest {
         assertThat(ask("2.2.2.2", true, 200)).isEqualTo(200); // me, from another computer
         assertThat(ask("1.1.1.1", false, 200)).isEqualTo(200); // the pages without a password stay open
 
-        now = now.plus(WrongPasswords.WAIT);
+        clock.goOn(WrongPasswords.WAIT);
         assertThat(ask("1.1.1.1", true, 200)).isEqualTo(200);
     }
 

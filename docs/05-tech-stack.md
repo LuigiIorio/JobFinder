@@ -125,6 +125,10 @@ What protects the site, and why each thing is there.
 - **The link of "Apply" is always a web address.** An ad with another kind of link is skipped, like the ones with missing data.
 - **After 10 wrong passwords a computer waits up to 15 minutes.** The password is too long to be guessed, but every check is slow on purpose, and many together would slow down the site.
   Only that computer waits, so nobody can lock me out.
+- **One computer cannot ask for too many pages.** It has 1,200 requests at once, and 10 more come back every second. Over that the answer is 429, "try again in a few seconds", before the session, the page and the database (`TooManyRequests`).
+  Measured on 29 December 2026: a page is 8 requests, an ad or a filter 2, so a person who clicks every second without a pause makes 2 a second. The rest is for an office, where many people have the same address, and for Google.
+  The long answers (`/jobs`, the API docs, the preview picture) count as 20, because AWS asks money for what leaves. The checks of AWS are not limited: without an answer it would turn the site off.
+  The addresses stay only in memory, for a few minutes, and never in the log. Each copy of the site counts its own, and the copies are 3 at most.
 - **Claude reads at most 60,000 characters of an ad**, about twice the longest real ones. Its price depends on the length, and the daily limit counts only how many ads.
 - **The pages travel compressed**, about 5 times smaller: faster, and AWS asks money for what leaves.
 - **The page written in a feedback has no spaces and no new lines**, so nobody can write a false line in the log.
@@ -132,6 +136,9 @@ What protects the site, and why each thing is there.
 - **The ready-made steps of GitHub Actions have a fixed version**, the number of a commit and not a name that can be moved. Dependabot proposes the new ones. The app is built before the job enters AWS,
   so what runs while building does not find its access.
 - **The libraries** were compared with the public list of the known holes (osv.dev). Two, used inside the Kafka client, now have the corrected version (`pom.xml`).
+- **An email if one day costs more than 5 dollars** (decision of 29 December 2026), free.
+- **The database gets the corrections of PostgreSQL**: 18.7 since 29 December 2026, the same version of the tests.
+- **No copy made by hand is kept longer than 7 days**, because it holds the accounts too and the Privacy page promises 7 days at most.
 
 ## After v1
 

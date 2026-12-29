@@ -78,6 +78,7 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 | Database almost full | less than 2 GB left out of 20 |
 | Credits | 70 dollars of them are used (70% of the first 100) |
 | Spending | one month costs more than 100 dollars, counted before the credits |
+| Spending in one day | a day costs more than 5 dollars, counted before the credits (a normal one is about 2.80). |
 
 ## When the Claude key expires
 

@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.sync;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -106,18 +107,15 @@ class NewCompaniesTest {
     }
 
     @Test
-    void theReadmeSaysHowManyCompaniesThereAre() {
-        String readme = "**2,000+** companies checked twice a day, **100,000+** ads. The pages of 2,000+ companies. It took 7 minutes.";
-
+    void theNumbersAreInEnglishOnEveryComputer() {
+        Ad[] ads = Collections.nCopies(1_200, ad("Backend Engineer")).toArray(Ad[]::new);
         Locale ofThisComputer = Locale.getDefault();
-        Locale.setDefault(Locale.ITALY); // it writes 2.300
+        Locale.setDefault(Locale.ITALY); // it writes 1.200
         try {
-            assertThat(NewCompanies.readme(readme, 2_399))
-                    .isEqualTo("**2,300+** companies checked twice a day, **100,000+** ads. The pages of 2,300+ companies. It took 7 minutes.");
+            assertThat(sorted(company("acme", "Acme", ads)).title()).isEqualTo("Add 1 new company, with 1,200 ads for a developer");
         } finally {
             Locale.setDefault(ofThisComputer);
         }
-        assertThat(NewCompanies.saysHowManyCompanies("Many companies")).isFalse();
     }
 
     /** GitHub refuses a longer text, and then there would be no pull request at all. */

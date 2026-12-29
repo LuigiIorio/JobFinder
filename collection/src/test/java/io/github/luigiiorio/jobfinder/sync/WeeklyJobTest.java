@@ -55,7 +55,7 @@ class WeeklyJobTest {
                 """);
         gh.toFile().setExecutable(true);
         run(folder, "git", "init", "-q", "-b", "main", origin.toString());
-        commit("main", Map.of(CSV, "# choices\nASHBY,one,keep,One,\nASHBY,two,keep,Two,\n", MIGRATIONS + "V1__a.sql", "x", "README.md", "2,000+ companies"));
+        commit("main", Map.of(CSV, "# choices\nASHBY,one,keep,One,\nASHBY,two,keep,Two,\n", MIGRATIONS + "V1__a.sql", "x"));
     }
 
     @Test
@@ -66,7 +66,6 @@ class WeeklyJobTest {
         assertThat(result.asked()).contains("-f base=main -f head=new-companies", "workflow run ci.yml --ref new-companies");
         assertThat(filesOf("new-companies")).contains(MIGRATIONS + "V2__new.sql");
         assertThat(filesOf("main")).doesNotContain(MIGRATIONS + "V2__new.sql");
-        assertThat(show("new-companies", "README.md")).isEqualTo("2,100+ companies");
     }
 
     @Test
@@ -182,7 +181,6 @@ class WeeklyJobTest {
             Files.writeString(found.resolve("migration").resolve(migration), "INSERT");
         }
         Files.writeString(found.resolve("stopped.txt"), stopped);
-        Files.writeString(found.resolve("README.md"), migration.isEmpty() ? "2,000+ companies" : "2,100+ companies");
         Files.writeString(found.resolve("title.txt"), "Add 1 new company");
         Files.writeString(found.resolve("summary.md"), "the numbers");
         return run(clone, "bash", SCRIPTS.resolve("new-companies.sh").toString(), "found");
@@ -207,11 +205,7 @@ class WeeklyJobTest {
     }
 
     private String show(String branch) throws Exception {
-        return show(branch, CSV);
-    }
-
-    private String show(String branch, String file) throws Exception {
-        return run(origin, "git", "show", branch + ":" + file).output();
+        return run(origin, "git", "show", branch + ":" + CSV).output();
     }
 
     private Result run(Path where, String... command) throws Exception {

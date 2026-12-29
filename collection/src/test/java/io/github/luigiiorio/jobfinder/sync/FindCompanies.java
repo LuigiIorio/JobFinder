@@ -59,7 +59,6 @@ public class FindCompanies {
     static final List<JobBoard> JOB_BOARDS = List.of(new GreenhouseClient(), new LeverClient(), new LeverEuropeClient(), new AshbyClient());
 
     private static final Path MIGRATIONS = Path.of("collection/src/main/resources/db/migration");
-    private static final Path README = Path.of("README.md");
     private static final Path BY_HAND = Path.of("infra/companies.csv");
     private static final Path OUT = Path.of("target/find-companies");
 
@@ -119,13 +118,8 @@ public class FindCompanies {
             }
         });
         say("%d companies have an ad in our countries", found.size());
-        String readme = Files.readString(README);
-        if (!NewCompanies.saysHowManyCompanies(readme)) {
-            problems.add("The README does not say how many companies there are, or says it in another way: update it by hand");
-        }
         NewCompanies companies = NewCompanies.of(withRealNames(found, byHand), known.values(), byHand.keySet(), Stream.concat(stopped.stream(), problems.stream()).toList());
         write(companies);
-        FileCache.write(OUT.resolve("README.md"), companies.toAdd().isEmpty() ? readme : NewCompanies.readme(readme, known.size() + companies.toAdd().size()));
         FileCache.write(OUT.resolve("stopped.txt"), String.join("\n", stopped));
     }
 

@@ -196,7 +196,6 @@ The smallest version that works end to end: it collects real postings, analyzes 
   (`.github/workflows/new-companies.yml`). It can also be started by hand: Actions, New companies, Run workflow.
   It never merges and never writes on main: the companies go online only when I merge.
   Why a pull request and not straight into the database: an agency can still get in, and I see it before the visitors do.
-- The same pull request brings up to date the number of companies in the README, rounded down to the hundred.
 - One pull request at a time, on the branch `new-companies`. If the last one is still open, the next run brings it up to date.
   The choices written in its `infra/companies.csv` stay, company by company. Anything else changed on that branch is lost.
   If somebody writes on it during the search, the run touches nothing and ends in red. If nothing is left to propose, the pull request is closed.

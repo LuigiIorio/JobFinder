@@ -1,7 +1,7 @@
 # v1 scope
 
 ## Goal
-The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
+The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them on a site. Online as soon as possible.
 
 ## In v1
 - Sources: Greenhouse, Lever (also its European server) and Ashby, with about 2,080 companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
@@ -10,7 +10,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
   the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
 - Refresh: two automatic checks per day, at 19:00 and 07:00 (Berlin). New postings are added, closed ones disappear. A company that fails is retried a few times after each check.
-  Why 19:00: 87% of the postings are out by then (934 open postings of the last 90 days), so in the evening I can already apply to the ones of the day. Why also 07:00: it adds the ones published in the late evening.
+  Why 19:00: 87% of the postings are out by then (934 open postings of the last 90 days), so in the evening a user can already apply to the ones of the day. Why also 07:00: it adds the ones published in the late evening.
   Rejected: only one sync a day, at 06:00, as it was at first (an ad of the day would wait for the next morning).
   Rejected: a sync every hour. The app would see a change within 1 hour instead of 12 at most, but the benefit is too small for v1, with 12 times more requests to the job boards.
 - Roles: only jobs where one writes code. A cheap title filter (keywords, no LLM) removes the other roles during the sync, before saving: they never enter the database. Since 28 December 2026 it is strict ([why](#title-filter-decisions-28-december-2026)), and since 29 December 2026 it lets in every job where one writes code ([which ones](#title-filter-every-job-where-one-writes-code-29-december-2026)). The analysis then checks the role again on the full text.
@@ -20,7 +20,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - When the money is spent: the automatic analysis was off until all the ads were read in blocks, and it is on since 29 December 2026. During the development Claude read only one trial of 100 postings, to have real data for the results page and the filters. The old postings are read after the new job boards are in ([order](06-roadmap.md#v1-what-is-missing)).
 - Filters: five, with one rule for all: who chooses something sees only the jobs that say it. Location (one or more countries, or one or more cities, or all the allowed countries, R10), level, languages, work mode, relocation ([rules](02-requirements.md#filter-logic)).
 - "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (the one rule, then one line for each filter). As few words as possible. Linked at the top of every page.
-- "Contact" page (R15), online before the post on LinkedIn: my email, LinkedIn and GitHub. Linked at the top of every page.
+- "Contact" page (R15): my email, LinkedIn and GitHub. Linked at the top of every page.
 - Beta, from 27 December 2026. At the start it said that the AI had not read all the ads yet.
   Why: the app was online early, and no money was spent before I knew that the analysis was good enough.
   The automatic reading is on since 29 December 2026.
@@ -44,9 +44,11 @@ The smallest version that works end to end: it collects real postings, analyzes 
 
 ## Quality check: the rules (28 December 2026)
 
+A later check, on 100 ads read in full, and how the other numbers of the README were measured: [measurements](08-measurements.md).
+
 - An ad is correct only if 7 facts are the same for me and for Claude: role, countries, cities, home or office, minimum years, languages, relocation.
   One mistake is enough to make it wrong. Goal: at least 9 ads out of 10. An answer of Claude that cannot be used is a mistake too.
-  Why: a mistake that changes nothing with my filters can hide a job from somebody who uses other ones.
+  Why: a mistake that changes nothing with some filters can hide a job from somebody who uses other ones.
   Rejected: counting only if the ad is shown or hidden in the same way in two searches ("anywhere" and "only Berlin"), or only in the first one.
   Many mistakes would not count. The report still says how often it happens, only as information.
 - The level is not in the score, because it is an estimate. The report says apart how often it is the same.
@@ -89,10 +91,9 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Commands and service pages are behind a password, with Spring Security: `POST /analysis`, `POST /analysis/comparison`,
   `GET /analyses` and `GET /companies/failing`. The pages for the visitors stay open.
   Changed with the three services: `POST /sync` is gone, because a sync is a start of the collection ([services](07-services.md#online)).
-  Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is what
-  Java backends use, so I want to learn it.
-  Online the command cannot raise the limit of 150 postings a day: it changes only in the settings (the blocks have their own maximum, 04-domain-model.md). So even somebody who finds the password
-  can spend about 3.50 dollars a day at most (0.023 dollars per posting read alone, twice the price of a batch).
+  Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is the
+  usual choice for a Java backend.
+  Online the command cannot raise the limit of 150 postings a day: it changes only in the settings (the blocks have their own maximum, 04-domain-model.md).
   Rejected: removing the commands online (no new jobs until the quality check, while the 100 already read close one by one) and a private
   connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
 - The posting page shows the whole text of the ad to everybody, as today, with the table of its facts above it (R14).
@@ -105,19 +106,19 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - The site has its own domain: jobfinderfordevs.com, bought on Namecheap on 27 December 2026.
   Why this name: it keeps the name of the app and says who it is for. A name with "EU" was rejected: hard to read (eudevjobfinder), and not exact,
   because the app also covers Norway, Iceland, Liechtenstein and Switzerland. Europe is written on the home page instead.
-  Why a domain: it goes on my CV, and it stays mine even if the app moves somewhere else. It costs about 16 dollars a year, 7 the first year.
+  Why a domain: it is easy to remember, and it stays the same even if the app moves somewhere else. It costs about 16 dollars a year, 7 the first year.
   Rejected: the address given by AWS (free, but unreadable, and it can change if the site is built again).
 - The app and the database run in services managed by AWS (about 59 dollars a month in Stockholm, without VAT: app 16, load balancer 17.5,
   addresses 11, database 14, domain 0.5). Since 28 December 2026 about 84 dollars, with the reading, the collection (14 together) and the server of Kafka (11). The app runs in containers, behind a load balancer that shares the visitors among the copies.
-  Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if the post on
-  LinkedIn brings a peak, more copies are added.
+  Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if many
+  visitors arrive together, more copies are added.
   What follows: there can be more than one copy of the app, so "one sync at a time" must hold for all of them: the lock lives in the database
   (04-domain-model.md). And no copy keeps anything about a visitor in its memory, because the next click can reach another copy.
   Rejected (prices of Frankfurt): everything on one server (about 20 dollars: the cheapest, but backups and database updates are my job, and the site stops at every
   new version) and the app on one server with a managed database (about 36 dollars: the data is safe, but the site still stops at every new version).
-- Every visitor has their own filters, saved in their browser. So do I.
-  Why: like on any site. Who arrives from LinkedIn can really try the app, and nobody changes the filters of somebody else.
-  Accepted downside: the filters do not follow me from the PC to the phone. Changed on 28 December 2026: after a login they are in the account.
+- Every visitor has their own filters, saved in their browser.
+  Why: like on any site. Every visitor can really try the app, and nobody changes the filters of somebody else.
+  Accepted downside: the filters do not follow a visitor from the PC to the phone. Changed on 28 December 2026: after a login they are in the account.
   Rejected: only I can change them, with the password (a visitor could not try the main part of the app), and visitors in the browser but
   mine in the database (two ways of saving the same thing, to build and to test).
 - Region: Stockholm (eu-north-1). First choice: Frankfurt.
@@ -151,7 +152,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 ## Job boards and companies: decisions (28 December 2026)
 - Three systems: Ashby is new, and there are many more companies on Greenhouse and Lever. Personio maybe later.
   Why Ashby: of 99 companies checked one by one, 18 use it, more than any other system that can be connected.
-  Rejected: Workable (one file for everybody, with many agencies, and about one download a day) and Teamtailor (few ads for me, and its conditions are not clear).
+  Rejected: Workable (one file for everybody, with many agencies, and about one download a day) and Teamtailor (few useful ads, and its conditions are not clear).
   Rejected: Recruitee (it closes the free access on 10 February 2027) and SmartRecruiters (its robots.txt allows only LinkedIn).
 - Which companies: a rule, not a number. All the companies on these systems that have at least one ad today, of any kind, in the allowed countries, and that hire for
   themselves. Left out: recruiting agencies, test pages, and the second page of the same company with the same ads.
@@ -181,7 +182,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   They are not only tech companies any more, so the site and the README can say "companies" and not "tech companies".
   Left out by hand: 89, for example recruiting agencies, companies that lend people to their clients, test pages, second pages with the same ads, and towns with the
   same name ("Berlin" in Maryland, "Regina, SK" in Canada). Accepted downside: with so many companies an agency can still be in the list. It is one line in the database to switch it off.
-- A whole round takes 8 minutes, with half a processor and 1 GB of memory as online: about 108,000 ads downloaded, no company failed.
+- A whole round took 8 minutes when it was tried on my PC, with half a processor and 1 GB of memory as online: about 108,000 ads downloaded, no company failed. Online it takes 7.
   The alarm that watches the collection waits 3 hours. Java can use 65% of the memory and not 75% any more: with so many ads it came to 998 MB out of 1,024. Now it stops at 892.
   On the same evening it still used 92% online. The biggest companies have up to 4,800 jobs and 55 MB of text, almost none for developers, and all of it was kept in memory twice.
   Now the ads are read one at a time, and the text is kept only if the title is needed. Measured on my PC with half a processor and 1 GB, on a copy of all the real ads:
@@ -267,11 +268,11 @@ Changed the day after: what is in and what is out is [in the next chapter](#titl
   Rejected: a button "Applied" to click after the application (a second click that is easy to forget), and a login before opening the ad (it stops who wants to apply).
   Accepted downside: who opens the ad and then does not apply must click "Undo". "Original ad" opens it without marking.
 - "Hide" is always visible, and the job clicked before the login is hidden after it.
-  Why: who arrives from LinkedIn must discover it, and one click must be enough.
+  Why: a new visitor must discover it, and one click must be enough.
   Rejected: a button only after the login (nobody would know it exists) and clicking again after the login (the first click seems broken).
 - Only the clicked ad is marked. The others of the same company with the same title stay, with a note, only after an application.
   Why: no good job must be lost. In 20 of the 141 repeated groups the texts are really different.
-  Rejected: hiding all of them (a good job can disappear) and saying nothing (I could apply twice without knowing it).
+  Rejected: hiding all of them (a good job can disappear) and saying nothing (a user could apply twice without knowing it).
   Accepted downside: the list stays longer.
 - On GitHub only the main email counts, if it is verified.
   Why: a simple rule, and the least data. Rejected: all the verified emails (two of them can lead to two different accounts).
@@ -291,7 +292,7 @@ Changed the day after: what is in and what is out is [in the next chapter](#titl
 
 ## Site review: decisions (28 December 2026)
 - The home page says what the app does and how much it works, not how much is still to do ([R19](02-requirements.md#first-look-r19)).
-  Why: a recruiter who opens it from my CV decides in 10 seconds. "1,514 postings waiting for analysis" was the first number they saw.
+  Why: who opens the site for the first time decides in 10 seconds. "1,514 postings waiting for analysis" was the first number they saw.
   Rejected: keeping that number on the page. "Beta" and its explanation already say honestly that something is missing.
 - The openings on each job board are counted at every sync and saved with the company.
   Why: until now the number was only in the log, and the site must not show a number written by hand.

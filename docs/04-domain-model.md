@@ -437,7 +437,7 @@ JobPosting 1 -> many SavedJob, only by number
   saved, updated, closed, skipped (missing data), filtered (not a developer role) and outside (a visa is needed).
   The saved postings that did not change are only in the downloaded ones.
   The last line is the total: "Sync finished: 107905 postings downloaded from 2080 companies before any filter". It is the number for
-  the README and my CV. The companies that failed are not in it. The hourly retries log only the companies they
+  the README. The companies that failed are not in it. The hourly retries log only the companies they
   sync again, so the number to use is the one of a line with all the companies.
 - Developer roles only: a posting whose title is not a developer job is not saved ([what is in and what is out](03-v1-scope.md#title-filter-decisions-28-december-2026)).
   The filter looks at the word that says the job ("engineer", "developer") and at the words before it, the nearest first: "Software Support Engineer" is support,
@@ -458,7 +458,7 @@ JobPosting 1 -> many SavedJob, only by number
   If a saved posting moves to a place that is not allowed, it is closed.
 
 ## Visits
-How many people use the site, for me and for my CV, so the numbers must be true. They are at `/visits`, with the password of the administrator.
+How many people use the site. The numbers must be true. They are at `/visits`, with the password of the administrator.
 - A small script (seen.js) says that a page was opened, that an ad was opened next to the list, or that "Apply" was clicked. Health checks, the
   warm-up and most bots only download the page, so they are not counted. The bots that run the script are left out by their name.
   Accepted downside: who blocks scripts is not counted. Counting the downloads on the server would count many hidden bots as people.

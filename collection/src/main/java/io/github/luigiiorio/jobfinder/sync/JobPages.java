@@ -144,8 +144,7 @@ final class JobPages {
 
     private String get(String url) {
         waitForMyTurn();
-        String body = client.get().uri(URI.create(url)).retrieve().body(String.class);
-        return body == null ? "" : body;
+        return JobBoardHttp.text(client.get().uri(URI.create(url)));
     }
 
     private void waitForMyTurn() {

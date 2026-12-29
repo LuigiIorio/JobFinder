@@ -98,6 +98,14 @@ class TeamtailorClientTest {
     }
 
     @Test
+    void aPageThatDoesNotSayHowItsLettersAreWrittenIsRight() {
+        site("/jobs/1-developer");
+        answers("/jobs/1-developer", withSuccess(page("\"title\": \"Développeur\"").getBytes(StandardCharsets.UTF_8), MediaType.TEXT_HTML));
+
+        assertThat(fetch(title -> true)).extracting(FetchedPosting::title).containsExactly("Développeur");
+    }
+
+    @Test
     void aCompanyWithoutJobsIsNotAnError() {
         site("/", "/jobs");
 

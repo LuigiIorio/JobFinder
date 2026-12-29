@@ -49,8 +49,8 @@ The rule behind all of them: spend little, and between two valid solutions take 
   Rejected: leaving it to me (never paid twice, but it waits).
   Changed on 28 December 2026, for the ads that nobody is waiting for: they go to Claude in batches ([rules](04-domain-model.md#rules)). Half the price, and after a restart
   the reading collects the answers already paid. It was left out before because the reading had to be rewritten and the answers can take 24 hours: with 2,700 ads to read, 30 dollars less are worth it.
-- **Online as soon as it is ready.** Why: it must be there before the post on LinkedIn.
-  Accepted downside: about 25 dollars more a month. Rejected: only on my PC (I could not say "in production") and later.
+- **Online as soon as it is ready.**
+  Accepted downside: about 25 dollars more a month. Rejected: only on my PC (it would not be in production) and later.
 
 ## How it works
 
@@ -62,7 +62,7 @@ The rule behind all of them: spend little, and between two valid solutions take 
   This is called the outbox pattern; here the outbox is two columns, not one more table.
 - **No ad is paid twice.** The reading has one row for each ad, with the version of the text. A message with a version it already has changes nothing.
   The only gap is the one decided above: Claude has answered, and the answer is not saved yet.
-- **Why the reading has a list and does not read straight from Kafka.** Kafka gives the messages in order of arrival. Our rules want the newest first, 50 a day, and the blocks.
+- **Why the reading has a list and does not read straight from Kafka.** Kafka gives the messages in order of arrival. Our rules want the newest first, 150 a day, and the blocks.
   So Kafka delivers, and the list decides.
 - **An ad that changes while Claude reads it.** The answer is saved for the old text, and the new text waits its turn. So the collection and the reading do not wait for each other any more.
 - **The order of the messages does not matter for the site.** Ads and answers are on different topics, so an answer can arrive before its ad, or before the new text of the ad.

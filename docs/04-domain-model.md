@@ -293,7 +293,14 @@ JobPosting 1 -> many SavedJob, only by number
 
   An ad cost 0.0228 dollars in block 1 and about 0.0104 in the last one, in a batch (28 December 2026). All the blocks were read that evening: 2,867 ads, 10 failed, 30.60 dollars.
   The 10 failed because Claude also gave the code of Kosovo (XK), which is not in the list of country codes of the app.
+  Since then a country code that the app does not know is left out and the rest of the answer stays. If no country is left, the place is unknown.
   The other model checked 50 ads of each block. Real mistakes of the app: 0, 1 and 2. The three are about the place, when the location field and the text do not agree.
+  Cause: the instructions say to trust the more precise of the two, so a city that is only in the field can be lost. Now the code compares the answer with the field
+  (LocationField): it adds the cities of the field that Claude left out, if Claude has at least one of them, and "Remote (Germany)" is not "anywhere in the EU" when the sentence
+  does not speak of Europe or of the world. In every other case the answer of Claude stays. On the 150 ads checked by the other model it changes no good answer.
+  The ads already read are corrected with a command, for free: GET /analysis/blocks/places shows what would change, POST saves it and sends it to the site.
+  Rejected: changing the instructions (all the ads would have to be read again, about 30 dollars).
+  Accepted downside: if the field has an office where this job cannot be done, the ad shows it.
   There were 4 blocks: with the first one checked and half the price, the one of 200 was joined to the last one.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).

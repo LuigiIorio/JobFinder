@@ -85,6 +85,12 @@ public class Reading {
         results++;
     }
 
+    /** The same reading, with a mistake corrected by us: when, by whom and with which instructions it was read stay. */
+    void corrected(Facts facts) {
+        this.facts = facts;
+        results++;
+    }
+
     /** Counts one more failed attempt. After the last one the app stops trying until the text changes. */
     void failed(String textHash, String error, int maxAttempts) {
         if (!contentHash.equals(textHash)) {

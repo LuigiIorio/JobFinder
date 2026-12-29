@@ -47,6 +47,10 @@ public interface ReadingRepository extends JpaRepository<Reading, Long> {
             """)
     List<Long> findReadWithOtherInstructions(String today);
 
+    /** The open postings with the facts of a reading. */
+    @Query("select r.postingId from Reading r where r.open and r.facts is not null order by r.postingId")
+    List<Long> findOpenAndRead();
+
     /** The readings with something new to tell. */
     @Query("select r.postingId from Reading r where r.results > r.resultsSent order by r.readAt, r.postingId")
     List<Long> findToSend();

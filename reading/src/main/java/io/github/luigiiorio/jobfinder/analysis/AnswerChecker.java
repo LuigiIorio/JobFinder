@@ -30,15 +30,20 @@ final class AnswerChecker {
     }
 
     static Facts check(PostingAnswer answer, JobText text) {
-        return new AnswerChecker(text).toFacts(answer);
+        return LocationField.correct(new AnswerChecker(text).toFacts(answer), text.location());
     }
 
     private Facts toFacts(PostingAnswer answer) {
         PostingAnswer.Place place = answer.place();
-        boolean placeKnown = known(Fact.PLACE, place, !place.countries().isEmpty());
+        List<String> countries = countries(place.countries());
+        // If we know none of its countries, the place is unknown and the rest of the answer is good
+        boolean placeKnown = known(Fact.PLACE, place, !place.countries().isEmpty()) && !countries.isEmpty();
+        if (!placeKnown) {
+            origins.remove(Fact.PLACE);
+        }
         return new Facts(
                 value(Fact.SOFTWARE_DEVELOPER, answer.softwareDeveloper(), answer.softwareDeveloper().value()),
-                placeKnown ? countries(place.countries()) : List.of(),
+                placeKnown ? countries : List.of(),
                 placeKnown ? clean(place.cities()) : List.of(),
                 years(value(Fact.MIN_YEARS, Origin.Source.STATED, answer.minYears().sentence(), answer.minYears().value())),
                 value(Fact.SENIORITY, Origin.Source.INFERRED, answer.seniority().explanation(), answer.seniority().value()),
@@ -115,14 +120,13 @@ final class AnswerChecker {
         origins.put(fact, new Origin(source, evidence.strip()));
     }
 
+    /**
+     * A code we do not know is left out, and the others stay: Kosovo has none in the list of Java, and Claude uses XK. All the
+     * countries where the users need no visa are in the list, so they lose nothing.
+     */
     private static List<String> countries(List<String> codes) {
-        List<String> countries = clean(codes).stream().map(code -> code.toUpperCase(Locale.ROOT)).toList();
-        for (String country : countries) {
-            if (!country.equals(AllowedCountries.ANYWHERE) && !COUNTRIES.contains(country)) {
-                throw new UnusableAnswerException(Fact.PLACE + ": not a country code: " + country);
-            }
-        }
-        return countries;
+        return clean(codes).stream().map(code -> code.toUpperCase(Locale.ROOT))
+                .filter(code -> code.equals(AllowedCountries.ANYWHERE) || COUNTRIES.contains(code)).distinct().toList();
     }
 
     private static Integer years(Integer years) {

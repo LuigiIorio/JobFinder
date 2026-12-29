@@ -19,7 +19,7 @@
 - R13 Changed postings: when the text of an analyzed posting changes, the posting stays visible with its old facts and a warning ("The company has changed this ad, and the AI has not read the new text yet") until it is analyzed again. The user can check the original ad with one click (R7).
 - R14 The ad: one block, the same next to the list and on a page of its own (/postings/...). See "The ad (R14)".
 - R15 Contact: as a visitor I can open a "Contact" page, linked at the top of every page, with the email, LinkedIn and GitHub of who made the app (me).
-  It must be online before the post on LinkedIn, so whoever arrives from there can reach me. The page is /contact.
+  It must be online before the post on LinkedIn, so whoever arrives from there can write to who made the app. The page is /contact.
 - R19 First look: who opens the site understands in 10 seconds what it does, and feels calm: no negative words and no big words. See "First look (R19)".
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, and its places are in the ad. See "The same job in many places (R20)".
 - R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".

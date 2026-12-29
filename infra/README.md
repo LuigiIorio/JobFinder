@@ -54,6 +54,15 @@ Without the keys there is no login and no "Hide", and "Apply" only opens the ad.
 To try it on a PC: `powershell -ExecutionPolicy Bypass -File infra\try-login.ps1` opens the site on `http://localhost:8081` with made-up ads, a fake Google and a
 fake GitHub, and a database of its own. With `-RealKeys` it uses the real ones, with keys made for `http://localhost:8081/login/oauth2/code/google` and `/github`.
 
+## A local database from before the three services
+
+Only for a PC that ran the app when it was one service (before 28 December 2026): its ads and readings are moved to the databases of the collection and of the reading, once.
+Nothing is deleted from the old one, and nobody pays Claude. With PostgreSQL on:
+
+1. `docker exec -i jobfinder-postgres-1 psql -U jobfinder < infra/local-databases.sql` makes the two databases.
+2. Start the site, then the reading, then the collection with `-Dspring-boot.run.arguments=--jobfinder.sync.automatic=false`: they create or update their tables, and nothing is downloaded.
+3. `infra/move-data.sh --local`
+
 ## What it costs
 
 730 hours a month, one copy of the app, prices of 27 December 2026 without VAT:

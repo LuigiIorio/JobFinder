@@ -50,7 +50,7 @@ The rule behind all of them: spend little, and between two valid solutions take 
   Changed on 28 December 2026, for the ads that nobody is waiting for: they go to Claude in batches ([rules](04-domain-model.md#rules)). Half the price, and after a restart
   the reading collects the answers already paid. It was left out before because the reading had to be rewritten and the answers can take 24 hours: with 2,700 ads to read, 30 dollars less are worth it.
 - **Online as soon as it is ready.** Why: it must be there before the post on LinkedIn.
-  Accepted downside: about 25 dollars more a month. Rejected: only on my PC (I could not say "in production") and later.
+  Accepted downside: about 25 dollars more a month. Rejected: only on my PC (it would not be in production) and later.
 
 ## How it works
 

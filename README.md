@@ -4,11 +4,11 @@
 
 [![CI](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml)
 
-**A job site for developers who want to work in Europe. It reads each job ad in full, so the filters work on what the job actually asks for.**
+**An AI-powered job site for developers in Europe. It reads every ad in full, so you can filter by what the job actually asks for, not just by its title.**
 
 Live at **[jobfinderfordevs.com](https://jobfinderfordevs.com)**, no sign-up needed.
 
-Designed, built and run by Luigi Iorio, a backend developer with 2+ years in Java · [LinkedIn](https://www.linkedin.com/in/luigiiorio) · [Contact](https://jobfinderfordevs.com/contact)
+Designed, built and run by Luigi Iorio, backend developer · [LinkedIn](https://www.linkedin.com/in/luigiiorio) · [Contact](https://jobfinderfordevs.com/contact)
 
 Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes · Claude API
 
@@ -17,7 +17,7 @@ Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes �
 <a href="https://jobfinderfordevs.com">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
-    <img alt="The JobFinder home page: filters at the top, the job list on the left, and the selected ad with its summary on the right" src="docs/images/home-light.png">
+    <img alt="The JobFinder home page with four filters chosen: Germany, Junior, Mid and English. On the left, the junior and mid jobs that match. On the right, a mid-level job in Berlin with its summary: level, years, programming language, languages and work mode" src="docs/images/home-light.png">
   </picture>
 </a>
 
@@ -25,19 +25,19 @@ Java 25 · Spring Boot 4 · Kafka · PostgreSQL · AWS · Docker · Kubernetes �
 
 Anyone who has looked for a developer job in Europe knows how much time goes on reading ads for jobs you can't apply for.
 
-Job sites let you filter by title and city, but what decides whether you can apply is buried in the text: the seniority, the years of experience, the languages you need, whether the job is remote, whether you must already live in the country. You read hundreds of ads to find a few that fit, so I built something that reads them for you.
+Job sites have filters for level and remote work, but they often don't match what the ad asks for. What decides whether you can apply is buried in the text: the seniority, the years of experience, the languages you need, whether the job is remote, whether you must already live in the country. You read hundreds of ads to find a few that fit, so I built something that reads them for you.
 
 ## What it does
 
 | The problem | What JobFinder does |
 |---|---|
 | Every company has its own careers page, and nobody can check them all. | The jobs come straight from the careers pages of 2,000+ companies, in one list. Twice a day, new ones are added and closed ones are removed. |
-| Most job sites filter on title and city. You ask for junior and get senior. | Claude reads the whole ad, so you can filter by level, languages, work mode, relocation and location, as the ad states them. |
+| Filters on most job sites don't match what the ad asks for. You ask for junior and get senior. | Claude reads the whole ad, so you can filter by level, languages, work mode, relocation and location, as the ad states them. |
 | The detail that rules you out is in the sixth paragraph, or missing. | Every ad gets the same short summary, and each field shows the sentence it came from. If the ad doesn't say, you see "Not stated". |
 
-It lists only jobs in countries where EU citizens need no visa or work permit.
+It lists only jobs in countries where EU citizens need no visa.
 
-Here is a real ad. The title says "Software Engineer" and the location says Warsaw. Only the long description tells you that the role is senior, requires C1 Polish and is a freelance contract. On JobFinder you see all of that before you click ([open this ad on the site](https://jobfinderfordevs.com/postings/1075)):
+Here is a real ad. The title says "Software Engineer" and the location says Warsaw or Krakow. Only the long description tells you that the role is senior, requires C1 Polish and is a freelance contract. On JobFinder you see all of that before you click ([open this ad on the site](https://jobfinderfordevs.com/postings/1075)):
 
 <a href="https://jobfinderfordevs.com/postings/1075">
   <picture>
@@ -50,7 +50,7 @@ Here is a real ad. The title says "Software Engineer" and the location says Wars
 
 - **I cut the AI bill from $2,500 to $30.** Plain code throws out everything that isn't a developer job in Europe, and only the 3% left goes to Claude, in batches at half price.
 - **100,000+ ads scanned in 7 minutes**, twice a day, straight from the careers pages of 2,000+ companies.
-- **Filters that are right.** I had 5,596 searches on the live site checked against a separate implementation. Every one returned the right jobs.
+- **Filters you can trust.** I had 5,596 searches on the live site checked against a separate implementation. Every one returned the right jobs.
 - **Releases nobody notices.** The site answered all 4,213 requests sent to it during eight production deployments.
 - **A home page 10x faster**, from 3.9 seconds to 0.4 with 2,000 jobs on a machine as small as the one in production.
 - **In production about 30 hours after the first commit.** The split into three services with Kafka came the next day, with the site up the whole time.
@@ -68,7 +68,7 @@ There are three Spring Boot services, each with its own PostgreSQL database. The
 - [Reading](reading) queues the ads, sends them to Claude, checks the answers and stores the facts.
 - [Site](site) keeps its own copy of ads and facts, serves the pages and is the only one that knows about users.
 
-I split it this way so that a failure stays where it happens. If a job board, Claude or Kafka is down, visitors can still browse the jobs already there. The price is one more system to run.
+I split it this way so that a failure stays where it happens. If a job board, Claude or Kafka is down, visitors can still browse the jobs already there. Kafka sits between them, so a service can be down or redeploying and no work is lost: its messages wait, and it picks up where it left off. A new service can also replay every ad from the start. The price is one more system to run.
 
 ## Decisions and trade-offs
 
@@ -82,7 +82,7 @@ The rest, with the options I rejected: [scope](docs/03-v1-scope.md), [data model
 
 ## How I built it
 
-The product and architecture decisions are mine: what the app does, the data model, how the services talk, what happens when something fails and which trade-offs to accept. I write each choice down in [docs](docs) before the code. [Claude Code](https://claude.com/claude-code) wrote most of the code from those decisions, in small steps. 700+ automated tests run on every push, against a real PostgreSQL and a real Kafka, and a failing test blocks the deployment.
+The product and architecture decisions are mine: what the app does, the data model, how the services talk, what happens when something fails and which trade-offs to accept. I write each choice down in [docs](docs) before the code. [Claude Code](https://claude.com/claude-code) wrote most of the code from those decisions, in small steps. 700+ automated tests run on every push, including integration tests against a real PostgreSQL and a real Kafka, and a failing test blocks the deployment.
 
 It's in beta, and every page has a Feedback link. What comes next is in the [roadmap](docs/06-roadmap.md).
 

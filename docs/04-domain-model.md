@@ -440,3 +440,4 @@ How many people use the site. The numbers must be true. They are at `/visits`, w
 - The page answers first, the visit is counted after, one at a time. If the database does not answer or more than 1,000 wait, some visits are lost and the site goes on.
 - One visitor counts at most 1,000 times in a day, against programs that try to make the numbers grow.
 - My visits: opening `/visits` writes a note in that browser (localStorage), and from then on it is not counted.
+- The browser inside the app of Claude is not counted either: Claude uses it to try the site. It was counted until 29 December 2026.

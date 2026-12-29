@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Hidden
 class VisitController {
 
-    /** Bots that run the script of a page, like the one of Google. Cubot is a phone. */
-    private static final Pattern BOT = Pattern.compile("(?<!cu)bot|crawl|spider|slurp|headless|preview|lighthouse|monitor|scan|externalhit"
+    /** Bots that run the script of a page, like the one of Google. Cubot is a phone. "Claude/" is the browser in the app of Claude, which tries the site. */
+    private static final Pattern BOT = Pattern.compile("(?<!cu)bot|claude/|crawl|spider|slurp|headless|preview|lighthouse|monitor|scan|externalhit"
             + "|selenium|puppeteer|playwright|phantom|curl|wget|python|java/|java-http|okhttp|go-http|node", Pattern.CASE_INSENSITIVE);
     private static final Pattern SITE = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)+");
     private static final int LONGEST_SITE = 100;

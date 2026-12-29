@@ -143,7 +143,8 @@ class VisitTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "ELB-HealthChecker/2.0", "curl/8.17.0",
-            "Java-http-client/25", "Mozilla/5.0 (X11; Linux x64) HeadlessChrome/143.0.0.0", "Mozilla/5.0 (compatible; AhrefsSiteAudit/6.1; crawler)"})
+            "Java-http-client/25", "Mozilla/5.0 (X11; Linux x64) HeadlessChrome/143.0.0.0", "Mozilla/5.0 (compatible; AhrefsSiteAudit/6.1; crawler)",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/20.3155.2 Chrome/156.0.8078.159 Safari/537.36 MSIX"})
     void botsAreNotCounted(String browser) throws Exception {
         mockMvc.perform(seen(browser).param("page", "true")).andExpect(status().isNoContent());
         assertNobodyElseThan("10.0.0.9");

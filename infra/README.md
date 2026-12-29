@@ -54,6 +54,15 @@ Without the keys there is no login and no "Hide", and "Apply" only opens the ad.
 To try it on a PC: `powershell -ExecutionPolicy Bypass -File infra\try-login.ps1` opens the site on `http://localhost:8081` with made-up ads, a fake Google and a
 fake GitHub, and a database of its own. With `-RealKeys` it uses the real ones, with keys made for `http://localhost:8081/login/oauth2/code/google` and `/github`.
 
+## A local database from before the three services
+
+Only for a PC that ran the app when it was one service (before 28 December 2026): its ads and readings are moved to the databases of the collection and of the reading, once.
+Nothing is deleted from the old one, and nobody pays Claude. With PostgreSQL on:
+
+1. `docker exec -i jobfinder-postgres-1 psql -U jobfinder < infra/local-databases.sql` makes the two databases.
+2. Start the site, then the reading, then the collection with `-Dspring-boot.run.arguments=--jobfinder.sync.automatic=false`: they create or update their tables, and nothing is downloaded.
+3. `infra/move-data.sh --local`
+
 ## What it costs
 
 730 hours a month, one copy of the app, prices of 27 December 2026 without VAT:
@@ -106,9 +115,9 @@ an answer the app writes an ERROR, and the ERROR sends me an email.
   The database stays on, and `deploy-app.sh` brings the app back.
 - To remove everything: first turn off the deletion protection of the database, then delete `jobfinder-foundation`. AWS keeps a last copy of the data.
 
-## Reading the old ads
+## Reading many ads in blocks
 
-The ads collected before the automatic reading are read in 3 blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
+The ads that arrive all together, like the old ones and the ones that a wider title filter lets in, are read in blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
 With `-Local` it works on the reading on my PC.
 
 On the live site it asks for the password, which does not appear while typing. The AWS user of the scripts cannot read it, on purpose:

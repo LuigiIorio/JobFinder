@@ -10,7 +10,7 @@ services:
       - "127.0.0.1:5432:5432" # reachable only from this PC
     volumes:
       - postgres-data:/var/lib/postgresql
-      # The databases of the reading and of the collection. PostgreSQL runs it only for a new volume: for an old one see README.md
+      # The databases of the reading and of the collection. PostgreSQL runs it only for a new volume: for an old one see infra/README.md
       - ./infra/local-databases.sql:/docker-entrypoint-initdb.d/local-databases.sql:ro
     labels:
       # Every service has its own database: Spring would send all of them to the first one

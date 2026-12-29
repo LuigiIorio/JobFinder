@@ -184,6 +184,8 @@ The files are in `k8s/`: plain Kubernetes files, without Helm.
 | Kafka and PostgreSQL | One copy each, with a disk. Three databases with three users, made by the same file used on AWS |
 | Passwords | Made up at the first start and kept in a Secret of the cluster: never in the repository |
 
+- **The cluster on my PC is off**, because it uses about 3 GB of memory. To turn it on again, with Docker on, from the folder of the project in PowerShell (about 4 minutes):
+  `& "C:\Program Files\Git\bin\bash.exe" k8s/local/start.sh`
 - `bash k8s/local/start.sh` starts everything on http://localhost:8090. `bash k8s/local/check.sh` checks that the site answers, also while a copy stops and during an update; with `--ad` it also follows
   an ad from the job board to the site. `kind delete cluster --name jobfinder` deletes everything.
 - It never spends money: the reading talks to a made-up Claude, which says the same about every ad.
@@ -191,7 +193,7 @@ The files are in `k8s/`: plain Kubernetes files, without Helm.
 - The check on GitHub (`kubernetes.yml`) starts only when the Kubernetes files change, or by hand. It is separate from the one that puts the app online, so it cannot stop it.
 - Different from online: no https, no login with Google and GitHub, and Kafka without a password, because it can be reached only from inside the cluster.
 - Checked on my PC on 29 December 2026: two companies downloaded, their ads on the site, five of them read by the made-up Claude, and no request lost while a copy stopped and during an update.
-  One copy at a time: a computer that breaks was not tried, because here there is only one. The check on GitHub has not run yet: it starts with the first push
+  One copy at a time: a computer that breaks was not tried, because here there is only one. The check on GitHub passed on the same day, in less than 3 minutes
 
 ## After the launch
 

@@ -16,7 +16,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Migrations | Flyway | Every schema change is versioned in Git. A pushed migration is never edited: changes go in a new one (V2, V3...). During an update the old and the new version of the app run together for a while, so a migration must not break the old one |
 | Automatic sync | EventBridge Scheduler of AWS starts the collection every hour | The collection is paid only for the minutes it works. The reading and the site, always on, use the scheduler of Spring |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
-| Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device |
+| Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device, or as the visitor chooses with a button ([how](#light-or-dark-the-button-29-december-2026)) |
 | API docs | Swagger (OpenAPI), with springdoc: `/swagger-ui.html` | API documentation generated from the code. Behind the password, like the addresses it describes: since 29 December 2026 they are all for the administrator. A test checks that the locks are where the password is really asked |
 | AI | Claude API, with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL and a real Kafka |
@@ -142,6 +142,32 @@ What protects the site, and why each thing is there.
 - **An email if one day costs more than 5 dollars** (decision of 29 December 2026), free.
 - **The database gets the corrections of PostgreSQL**: 18.7 since 29 December 2026, the same version of the tests.
 - **No copy made by hand is kept longer than 7 days**, because it holds the accounts too and the Privacy page promises 7 days at most.
+
+## Light or dark: the button (29 December 2026)
+
+A small button at the top right of every page, the pages of the errors too, switches between light and dark. Who never clicks it follows the device, as before.
+A click is remembered by that browser, without a login ([what the visitor sees](02-requirements.md#light-or-dark-r24)).
+
+- **The choice stays in the browser** (localStorage, `theme`), and a small script of the site, `theme.js`, is in the head that all the pages share. It does not wait for the page:
+  it writes the choice on the page (`data-theme`) before anything is drawn, so a page never opens with the wrong colors, not even on a slow connection.
+  Why: the least to build and to break. One file and no code on the server. The pages stay the same for everybody, the errors included, and the site never knows the choice.
+  Rejected: a cookie that the server reads to write the choice in the page, as `closed-parts` does for the parts of an ad. The page would arrive already right, without a script.
+  But every page would have to read it, also the errors, which today need nothing. It would travel with every request. And a script would be needed anyway, to change the colors without loading the page again.
+  Accepted downside: the page waits for one more small file before it is drawn, about 1 KB, which arrives together with the CSS. So a page is 9 requests and not 8 for the limit above, which stays far.
+  Accepted downside: without scripts there is no button, and the site follows the device as before. The button is hidden in the page and the script shows it, so it is never there without working.
+- **Two positions, light and dark**, and the click is always saved.
+  Rejected: a third position, "like the device". One small button with a sun or a moon is understood at once, a menu is not.
+  Accepted downside: after a click that browser no longer follows the device. The way back is to delete the data of the site in the browser.
+- **The CSS decides the colors, the script only says which.** `data-theme` wins over the device both ways, and `color-scheme` turns the boxes of the forms and the scroll bars too.
+  The dark colors are written twice, for the device and for the button, because CSS cannot say "the device is dark, or the visitor chose dark" in one rule. A test fails if the two lists are different.
+  Rejected: `light-dark()`, which writes each pair of colors once. Browsers from before spring 2024 do not know it, and there the site would lose all its colors, also the one that says which filter is chosen.
+- **Keyboard and screen reader.** It is a real button, after the links, with the same outline as the links when the keyboard is on it. Its name is "Dark theme" and it says if it is on or off (`aria-pressed`). The drawing is hidden from the reader.
+  With the mouse on it, it says what a click does. With the light there is the moon, with the dark the sun: the drawing is what a click gives.
+  Nothing moves when the colors change, so there is nothing to stop for who asked for less movement. With the high contrast of Windows the button is not there: the colors are the ones of Windows, and it could change nothing.
+- **Nothing changes in what a page can run.** `theme.js` is a file of the site, and no script is written inside a page: a test checks every page.
+- **The Privacy page** says what the button keeps and that it is never sent. A test fails if the script keeps something with another name, or sends anything.
+- The logo and the picture of the shared links are the same with light and dark. The API docs are a page of springdoc and stay light. The pages of the reading are another service: they follow the device.
+- The tests read the files and write the pages from the real templates, without the database (`ThemeTest`). What a browser draws is looked at by eye, in the two themes.
 
 ## After v1
 

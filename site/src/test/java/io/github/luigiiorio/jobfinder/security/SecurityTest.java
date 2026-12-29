@@ -50,7 +50,7 @@ class SecurityTest {
     RequestMappingHandlerMapping mappings;
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/feedback", "/jobfinder.css", "/actuator/health/readiness"})
+    @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/feedback", "/jobfinder.css", "/theme.js", "/actuator/health/readiness"})
     void visitorsReadThePagesWithoutAPassword(String page) throws Exception {
         mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(cookie().doesNotExist("JSESSIONID"));
     }

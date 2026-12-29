@@ -24,4 +24,4 @@ A web app that collects job postings directly from companies' public hiring syst
 - Mobile app
 
 ## Engineering goals
-Built like a production product: automated tests, CI/CD, monitoring, deployed on AWS. It started as a modular monolith, and since 28 December 2026 it is three event-driven services with Kafka ([why and how](07-services.md)). Kubernetes: to decide at the end of v2.
+Built like a production product: automated tests, CI/CD, monitoring, deployed on AWS. It started as a modular monolith, and since 28 December 2026 it is three event-driven services with Kafka ([why and how](07-services.md)). Online it runs on ECS; on Kubernetes it runs on my PC and in the tests ([how](07-services.md#on-kubernetes)).

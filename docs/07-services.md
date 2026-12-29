@@ -168,6 +168,31 @@ the site stays online, and the problem is fixed. The copy of step 2 is the last 
   Step 6 needs step 5 finished: started together, AWS cancelled it, and it was done again.
 - Not checked online: a Kafka server lost with its disk (tried only on my PC), its Sunday updates, and the emails of the new alarms.
 
+## On Kubernetes
+
+Decided on 29 December 2026. **Online JobFinder runs on ECS, not on Kubernetes.** On Kubernetes it runs on my PC and in a check on GitHub, in a small cluster made with kind.
+Why: the smallest setup that really works, for 0 dollars. Accepted downside: a second way to start them, to keep working.
+Not done: Kubernetes online. On AWS (EKS) the cluster alone costs about 73 dollars a month, before running anything.
+
+The files are in `k8s/`: plain Kubernetes files, without Helm.
+
+| | |
+|---|---|
+| Site | Two copies. An update starts a new copy, waits until it is ready, and only then stops an old one. Kubernetes checks each copy and starts it again if it is stuck |
+| Reading | One copy, and in an update the old one stops first, like online |
+| Collection | A CronJob, every hour, like the clock online |
+| Kafka and PostgreSQL | One copy each, with a disk. Three databases with three users, made by the same file used on AWS |
+| Passwords | Made up at the first start and kept in a Secret of the cluster: never in the repository |
+
+- `bash k8s/local/start.sh` starts everything on http://localhost:8090. `bash k8s/local/check.sh` checks that the site answers, also while a copy stops and during an update; with `--ad` it also follows
+  an ad from the job board to the site. `kind delete cluster --name jobfinder` deletes everything.
+- It never spends money: the reading talks to a made-up Claude, which says the same about every ad.
+- The collection downloads two companies instead of 2,080: more would only be a useless load on the job boards.
+- The check on GitHub (`kubernetes.yml`) starts only when the Kubernetes files change, or by hand. It is separate from the one that puts the app online, so it cannot stop it.
+- Different from online: no https, no login with Google and GitHub, and Kafka without a password, because it can be reached only from inside the cluster.
+- Checked on my PC on 29 December 2026: two companies downloaded, their ads on the site, five of them read by the made-up Claude, and no request lost while a copy stopped and during an update.
+  One copy at a time: a computer that breaks was not tried, because here there is only one. The check on GitHub has not run yet: it starts with the first push
+
 ## After the launch
 
 The site still has the tables and columns that belong to the other two now (reading_block, analysis_day, the ones of the quality check, external_id...). They are deleted some days later, with a migration

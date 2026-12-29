@@ -6,7 +6,7 @@
 |---|---|
 | **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
 | **Missing to close v1** | Delete the old tables of the site, in early January 2027 · My CV |
-| **After** | Decide on AWS before 15 February 2027, when the credits run out · v2: a filter by programming language, maybe Personio, Kubernetes to decide at the end |
+| **After** | Decide on AWS before 15 February 2027, when the credits run out · v2: a filter by programming language, maybe Personio |
 
 With the CV v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
 
@@ -21,7 +21,6 @@ Later, after v1.
 
 - A filter by programming language.
 - Personio, maybe. Workable, Teamtailor and the other job boards: no.
-- Kubernetes: to decide at the end.
 
 **Not planned**: an email with the new ads (the site already shows them), the "needs review" list, the order by preferences, the filters for agencies, freelance and on-call.
 
@@ -64,5 +63,6 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 **Under the hood**
 - Three services that talk through Kafka, each with its own database ([why, and what was checked](07-services.md)). The first download with all three, on 28 December 2026 at 19:00, went well.
 - Everything on AWS written in files. A push with green tests goes online on its own, without stopping the site ([setup](../infra/README.md)).
+- The three services run also on Kubernetes, on my PC and in a check on GitHub. Online they stay on ECS ([why](07-services.md#on-kubernetes)).
 - Alarms by email if a service, Kafka, the collection or the money goes wrong.
 - One test on GitHub failed once, on 28 December 2026, and passed the second time with the same code. Not found yet: if it happens again, the page of the run names it.

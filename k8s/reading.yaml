@@ -1,0 +1,56 @@
+# The reading: one copy, like online. In an update the old copy stops before the new one starts: never two that read the same ad.
+# Here it talks only to the made-up Claude (local/made-up-claude.yaml), so it can never spend money.
+apiVersion: v1
+kind: Service
+metadata:
+  name: reading
+spec:
+  selector: {app: reading}
+  ports: [{port: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reading
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: reading}}
+  strategy: {type: Recreate}
+  template:
+    metadata:
+      labels: {app: reading}
+    spec:
+      enableServiceLinks: false
+      # Time to finish the ad that Claude is reading
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: reading
+          image: jobfinder-reading:local
+          ports: [{containerPort: 8080}]
+          env:
+            - {name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: 'kafka:9092'}
+            - {name: SPRING_DATASOURCE_URL, value: 'jdbc:postgresql://postgres:5432/jobfinder_reading'}
+            - {name: SPRING_DATASOURCE_USERNAME, value: jobfinder_reading}
+            - {name: SPRING_DATASOURCE_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: reading-database}}}
+            - {name: ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: admin}}}
+            - {name: JOBFINDER_SITE_ADDRESS, value: 'http://localhost:8090'}
+            # Not a real key, and not the address of the real Claude
+            - {name: ANTHROPIC_BASE_URL, value: 'http://made-up-claude:8080'}
+            - {name: ANTHROPIC_API_KEY, value: made-up}
+            # The ads are read only by command (local/check.sh --ad)
+            - {name: JOBFINDER_ANALYSIS_AUTOMATIC, value: 'false'}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 1Gi}

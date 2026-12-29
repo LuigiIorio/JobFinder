@@ -1,0 +1,9 @@
+# The cluster on my PC and on GitHub: one machine, which is a Docker container
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: jobfinder
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # The site (site.yaml) on http://localhost:8090, only from this PC
+      - {containerPort: 30080, hostPort: 8090, listenAddress: 127.0.0.1}

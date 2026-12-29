@@ -1,0 +1,60 @@
+# The site: two copies. If one stops, the visitors go to the other one.
+apiVersion: v1
+kind: Service
+metadata:
+  name: site
+spec:
+  # A door on the machine of the cluster. local/kind.yaml brings it to http://localhost:8090
+  type: NodePort
+  selector: {app: site}
+  ports: [{port: 8080, nodePort: 30080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: site}}
+  # An update starts a new copy, waits until it is ready, and only then stops an old one: never less than two
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: site}
+    spec:
+      enableServiceLinks: false
+      # Time to finish the pages already asked
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: site
+          image: jobfinder-site:local
+          ports: [{containerPort: 8080}]
+          env:
+            - {name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: 'kafka:9092'}
+            - {name: SPRING_DATASOURCE_URL, value: 'jdbc:postgresql://postgres:5432/jobfinder'}
+            - {name: SPRING_DATASOURCE_USERNAME, value: jobfinder}
+            - {name: SPRING_DATASOURCE_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: site-database}}}
+            - {name: ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: admin}}}
+          # Is it started? Up to 3 minutes. The other two checks wait for this one
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 3
+            failureThreshold: 60
+          # Can it get visitors? Only when its pages are already fast (WarmUp)
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # Is it stuck? Then Kubernetes starts it again
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          lifecycle:
+            # Before it stops, the time for Kubernetes to send the new visitors to the other copy
+            preStop: {sleep: {seconds: 5}}
+          resources:
+            requests: {cpu: 250m, memory: 768Mi}
+            limits: {memory: 1Gi}

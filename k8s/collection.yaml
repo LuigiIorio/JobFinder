@@ -1,0 +1,32 @@
+# The collection: starts every hour, downloads what is due, sends the ads to Kafka and turns itself off. The same clock as online.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: collection
+spec:
+  schedule: '0 * * * *'
+  timeZone: Europe/Berlin
+  # Never two together
+  concurrencyPolicy: Forbid
+  # If the PC was off at that moment it can still start within half an hour
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          containers:
+            - name: collection
+              image: jobfinder-collection:local
+              env:
+                - {name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: 'kafka:9092'}
+                - {name: SPRING_DATASOURCE_URL, value: 'jdbc:postgresql://postgres:5432/jobfinder_collection'}
+                - {name: SPRING_DATASOURCE_USERNAME, value: jobfinder_collection}
+                - {name: SPRING_DATASOURCE_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: collection-database}}}
+              resources:
+                requests: {cpu: 100m, memory: 512Mi}
+                limits: {memory: 1Gi}

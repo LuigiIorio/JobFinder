@@ -1,0 +1,50 @@
+# One PostgreSQL with the three databases, each with its own user, as online. They are created at the first start by
+# infra/create-databases.sql, the same file used on AWS: local/start.sh puts it in the ConfigMap "create-databases".
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: {app: postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: postgres:18.7
+          env:
+            - {name: POSTGRES_DB, value: jobfinder}
+            - {name: POSTGRES_USER, value: jobfinder}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: site-database}}}
+            - {name: READING_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: reading-database}}}
+            - {name: COLLECTION_PASSWORD, valueFrom: {secretKeyRef: {name: passwords, key: collection-database}}}
+          readinessProbe:
+            # -h forces TCP: during first-time setup PostgreSQL only answers on its internal socket
+            exec: {command: [pg_isready, -h, 127.0.0.1, -U, jobfinder, -d, jobfinder]}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql}
+            - {name: create-databases, mountPath: /docker-entrypoint-initdb.d}
+      volumes:
+        - name: create-databases
+          configMap: {name: create-databases}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 2Gi}}

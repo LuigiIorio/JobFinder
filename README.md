@@ -131,6 +131,7 @@ The other decisions, with the options I rejected and their prices: [scope, compa
 | AI | Claude API |
 | Tests | 500+ automated tests: JUnit, Mockito, Testcontainers (on a real PostgreSQL and a real Kafka) |
 | Infrastructure | Docker, GitHub Actions, AWS (ECS Fargate, EC2, RDS, load balancer, EventBridge Scheduler, CloudFormation) |
+| Kubernetes | Online it runs on ECS, not on Kubernetes. The same three services also run on [Kubernetes](docs/07-services.md#on-kubernetes), on my computer and in an automated check |
 | Structure | Three services in one Maven repository, with packages by feature |
 
 There is also a public [REST API](https://jobfinderfordevs.com/swagger-ui.html).

@@ -119,7 +119,7 @@ At this price the other 1,530 postings cost about 29 dollars.
 
 ## After v1
 
-- Kubernetes: to decide at the end of v2 ([roadmap](06-roadmap.md#v2))
+- Kubernetes online: not planned. It already runs on my PC and in a check on GitHub ([how and why](07-services.md#on-kubernetes))
 
 ## Status
 

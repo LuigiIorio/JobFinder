@@ -44,6 +44,8 @@ The smallest version that works end to end: it collects real postings, analyzes 
 
 ## Quality check: the rules (28 December 2026)
 
+A later check, on 100 ads read in full, and how the other numbers of the README were measured: [measurements](08-measurements.md).
+
 - An ad is correct only if 7 facts are the same for me and for Claude: role, countries, cities, home or office, minimum years, languages, relocation.
   One mistake is enough to make it wrong. Goal: at least 9 ads out of 10. An answer of Claude that cannot be used is a mistake too.
   Why: a mistake that changes nothing with some filters can hide a job from somebody who uses other ones.

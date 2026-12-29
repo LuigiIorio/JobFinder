@@ -55,6 +55,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - "How JobFinder works", "Contact" and "Privacy" pages, light and dark. Made for the computer: on the phone it must only not break.
 - "Apply" asks the job board if the ad is still there, at the moment of the click: a closed ad says so ([why](04-domain-model.md#rules)).
 - Each tab has its own filters, because they are in its address ([why](02-requirements.md#filter-logic)).
+- Light or dark like the device, or as the visitor chooses with a button at the top right of every page. The browser remembers it, without a login ([R24](02-requirements.md#light-or-dark-r24)).
 - The site is fast also for the first visitor after an update: it opens its own pages before it gets visitors.
 - A private page counts the visitors, the ads opened and the clicks on "Apply", without cookies and without saving who they are ([rules](04-domain-model.md#visits)).
 

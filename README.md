@@ -4,13 +4,11 @@
 
 [![CI](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml)
 
-### Find the developer jobs in Europe that really fit you, without reading hundreds of ads.
+### Find a developer job anywhere in Europe, without reading hundreds of ads.
 
-JobFinder is an AI-powered platform that scans **100,000+ job ads** from **2,000+ companies** twice a day, in **7 minutes**. It combines LLMs with custom algorithms to discover what the ads don't say clearly: the real seniority, the tech stack and the languages you need.
+Other job sites mostly go by the title. JobFinder reads the whole ad with AI and shows you what the title doesn't say: the real seniority, the languages you need, and whether you must already live in the country. So you only open the jobs that really fit you.
 
-I designed it, built it and run it in production on AWS: three Java microservices that communicate through Apache Kafka, releases with **zero downtime**, and AI costs cut **from an estimated $2,500 to $30**.
-
-**Try it at [jobfinderfordevs.com](https://jobfinderfordevs.com)**, no sign-up needed.
+**Live at [jobfinderfordevs.com](https://jobfinderfordevs.com)**, no sign-up needed.
 
 <a href="https://jobfinderfordevs.com">
   <picture>

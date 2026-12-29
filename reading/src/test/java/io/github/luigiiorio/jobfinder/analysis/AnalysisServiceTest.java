@@ -22,7 +22,9 @@ import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.message.KafkaServer;
 import io.github.luigiiorio.jobfinder.message.Messages;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
+import io.github.luigiiorio.jobfinder.posting.PostingMessage;
 import io.github.luigiiorio.jobfinder.posting.WaitingPosting;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -293,6 +295,36 @@ class AnalysisServiceTest {
 
         // The next round has the usual limit of 10 again
         assertThat(analyze().stopped()).isEqualTo("daily limit of 10 reached");
+    }
+
+    /** The ads that were here before the field get it with a new message: the text is the same, so nothing is paid. */
+    @Test
+    void theWorkModeOfTheJobBoardCanArriveLaterWithoutAnotherReading() throws Exception {
+        save("1");
+        claudeAnswers(TestAnswers.good());
+        analyze();
+
+        PostingMessage ad = MadeUpAd.of(1, "Backend Developer", TestAnswers.AD + "<p>Job 1</p>", NOW);
+        readingList.receive(MadeUpAd.withWorkModeOnTheBoard(ad, WorkMode.REMOTE));
+
+        assertThat(stored("1").getBoardWorkMode()).isEqualTo(WorkMode.REMOTE);
+        assertThat(status("1")).isEqualTo(AnalysisStatus.DONE);
+        assertThat(analyze().analyzed()).isZero();
+        verify(claudeClient, times(1)).read(any(), any());
+    }
+
+    /** Claude reads the job page too, so the same text next to another work mode can have another answer. */
+    @Test
+    void theSameTextWithAnotherWorkModeOnTheJobPageIsReadAgain() {
+        save("1");
+        claudeAnswers(TestAnswers.good());
+        analyze();
+        readingList.receive(MadeUpAd.withWorkModeOnTheBoard(MadeUpAd.of(2, "Backend Developer", TestAnswers.AD + "<p>Job 1</p>", NOW), WorkMode.HYBRID));
+
+        AnalysisSummary summary = analyze();
+
+        assertThat(summary.reused()).isZero();
+        assertThat(summary.analyzed()).isEqualTo(1);
     }
 
     @Test

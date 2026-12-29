@@ -146,8 +146,8 @@ public class AnalysisService {
 
     /** If this model has already read exactly the same text with the instructions of today, its facts are copied: nothing to pay. */
     boolean reuseFacts(Reading reading) {
-        Optional<Reading> same = readingRepository.findFirstByReadHashAndModelAndInstructionsHashOrderByReadAtDesc(
-                reading.getContentHash(), model.id, Instructions.HASH);
+        Optional<Reading> same = readingRepository.findSameRead(
+                reading.getContentHash(), model.id, Instructions.HASH, reading.getBoardWorkMode());
         same.ifPresent(alreadyRead -> saveFacts(reading, alreadyRead.getFacts()));
         return same.isPresent();
     }

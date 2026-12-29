@@ -44,7 +44,9 @@ id, job_posting_id, analyzed_content_hash, analyzed_at, model, instructions_hash
 countries, cities, min_years, seniority (JUNIOR | MID | SENIOR), required_languages,
 alternative_languages (the ones in required_languages of which one is enough),
 residence_required, work_mode (REMOTE | HYBRID | ONSITE),
-contract_type (PERMANENT | FIXED_TERM | FREELANCE | INTERNSHIP), tech_stack, programming_languages
+contract_type (PERMANENT | FIXED_TERM | FREELANCE | INTERNSHIP), tech_stack, programming_languages,
+other_seniority (the second possible level, always next to the first one),
+unclear (JSON: the facts on which the ad contradicts itself, each with its sides: answer, sentence, job page or text)
 An empty value or an empty list means UNKNOWN.
 Which facts: the ones the v1 filters and the card (R3) need. Agencies and on-call are not asked: their filters are
 not planned. Accepted downside: to add a fact later, Claude has to read
@@ -55,7 +57,10 @@ Years and level are two separate facts. min_years is a fact: always STATED, with
 from the level. The main filter is the range of years. seniority is always INFERRED: Claude works it out from responsibilities, years and
 title together, and explains why. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior).
 If the ad does not say the level and there are only the years: 0-2 is JUNIOR (so "2+ years" is junior), 3-5 is MID, more is SENIOR.
-Managers who mainly lead people do not count as software developers.
+Managers who mainly lead people do not count as software developers. Since 29 December 2026 neither do the software architects who do not write code: they stay only if the ad says that they also write it.
+A fact in unclear has no value and no origin ([what the visitor sees](02-requirements.md#the-ad-is-not-clear)). Only WORK_MODE, LANGUAGES and RESIDENCE can be there.
+Each side needs its own sentence, and the app checks it like the others: it must be in the text, or be the work mode of the job page. With fewer than two different answers the reading is not good and is done again.
+It is JSON because the filters run in Java on all the open ads, and nothing searches it in the database.
 programming_languages: the programming languages the candidate must know, each with its years if the ad asks for them ("at least 3 years of Java" is Java, 3+ years),
 and with the mark that one of them is enough ("Java or Kotlin", "we prefer Python, but Java is fine"). It is always STATED, like the years.
 Not in it: the languages that are only a plus or only named, the ads that accept any similar language ("Java, Go or similar"), and what is not a programming
@@ -68,7 +73,7 @@ It is saved as JSON, because nothing searches it. Accepted downside: one sentenc
 ### AnalysisOrigin (one per known fact)
 analysis_id, fact, source (STATED | INFERRED), evidence
 Every fact has its origin: source and evidence, one short sentence. A fact without an origin is UNKNOWN.
-The origins of work mode and contract type are saved and checked too, but not shown: they have no filter of their own (02-requirements.md).
+The origins of work mode and contract type are saved, checked and shown like the others.
 The tech stack has no origin: its names are copied from the ad, and a name that is not there is dropped.
 They are saved in the order in which they first appear in the ad, because the card shows only the first 6 (R3).
 Why a separate table: the values that the filters use stay simple columns, and the origins are only read to be shown.
@@ -334,7 +339,10 @@ JobPosting 1 -> many SavedJob, only by number
   If a block stops halfway (maximum reached, no credit), the same command goes on from there and pays nothing twice. After a restart it goes on by itself.
 - Known mistakes: what Claude gets wrong in the same way more than once is corrected by the code (`Corrections`), after every answer. A check on 100 ads (29 December 2026) found 7 wrong, and these are the causes.
   - Place: if the location field and the text say different places, both are kept. The job page of Doctolib says Paris and the text Levallois: who looks for Paris must find it.
-    Until 29 December 2026 the text won when it had a line "Location: Vienna". Accepted downside: if the field has an office where this job cannot be done, the ad shows it.
+    Until 29 December 2026 the text won when it had a line "Location: Vienna".
+    Not when the text says plainly where the job is ("relocation to Budapest", "this role is based in our Zurich office", "hire someone in Italy"): then only what the same sentence names is added. "Move to New Zealand" at Propellerhead
+    is published in Munich, because the company looks for people there. The first run on the site would have added a wrong place to 11 ads of 45, and it was stopped before saving.
+    Accepted downside: if the text says it in other words, or in another language, the ad shows both places.
     A city with the same name as one of ours stays where Claude found it: "CA - Valencia" is in California. The sentence of Claude stays as the reason, so running the correction again changes nothing.
     A city is found wherever it is in the field ("Switzerland (Lausanne)"). "Madrid (remote)" adds Spain and not the city. "Remote (Germany)" is not "anywhere in the EU" when the sentence of Claude does not speak
     of Europe or of the world.
@@ -344,6 +352,10 @@ JobPosting 1 -> many SavedJob, only by number
 
   The ads already read are corrected with a command, for free: GET /analysis/blocks/corrections shows what would change, POST saves it and sends it to the site.
   Rejected: only changing the instructions (all the ads would have to be read again, about 30 dollars, and Claude could still make the mistake).
+- Trial of the new instructions (29 December 2026): 200 ads never used before, from 200 companies and 15 countries, read by separate assistants that did not know the answers of the app.
+  Wrong facts: about 14 ads of 200 before (7%), 4 of 200 with the new instructions (2%). Then the causes of these 4 were corrected, and the same 200 gave none: on ads already used to correct, so 2% is the honest number.
+  The causes: architects, a job page that says something else than the text, "remote within the country" read as "already living there", a second office lost.
+  Both sides were read by sessions of Claude Code and not with the API, so the first ads read online are checked again in the same way.
 - Check of a block: another model reads up to 50 postings of the block, chosen at random, without the answers of the app, and with the same rules.
   It is a session of Claude Code that reads files and writes files, so it costs nothing on the API. The app refuses the check of its own model.
   Then the app compares the answers, with the same facts as the quality check, and the report shows only the postings where the two do not agree,
@@ -356,16 +368,21 @@ JobPosting 1 -> many SavedJob, only by number
 - Turning it on: the automatic analysis is on since 29 December 2026 (jobfinder.analysis.automatic), after all the old postings were read in blocks and checked.
   Why not before: there was no reason to spend money before it was needed.
   POST /analysis still reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
-- Work mode, the text wins: the app uses the field of Lever only when Claude found nothing in the text, for the card and for the filters on the city and the work mode.
+- Work mode, the text weighs more: Claude also gets the field of the job board (`<work_mode>`, since 30 December 2026), because only who reads both can see if they contradict each other.
+  If the text explains it, the text wins. If they really say two different things, the ad is not clear. If only the job page says it, Claude gives nothing and the site uses the field, for the card and for the filters on the city and the work mode.
   Why: in up to 51 of the 161 Lever ads the text does not say it (27 December 2026). It costs nothing: it arrives with the same download,
-  and it is not part of content_hash, so Claude does not read the ad again. It is not one of Claude's facts: the quality check does not see it.
+  and it is not part of content_hash: if only the field changes, Claude does not read the ad again. Accepted downside: a doubt that starts or ends with that change is seen at the next change of the text.
+  The first time, the collection sends all its ads once more, so the reading knows the field of the ads it already has. Nothing is read again for this.
 - Left out on purpose: what Stripe and Elastic write only on their own site (days in the office, salary), because it needs special code for each company, that breaks when
   the site changes, and the work mode on Greenhouse (21 ads), because every company has its own field. Accepted downside: about 10 Stripe jobs possible from home do not say it here.
 - Identical text: if the same model, with the same instructions, has already read a posting with the same content_hash, its facts are copied. Claude is not called,
   so it costs nothing and does not count for the daily limit. Why: the same text must not be paid twice, or get two different answers.
+  The work mode of the job board must be the same too, because Claude reads it.
   content_hash includes the place, so it does not help with the same job in several countries: today it saves 2 readings of 1,630.
 - Changed instructions: each analysis remembers which version of the instructions it was read with (instructions_hash, empty = older than 28 December 2026).
   When they change, one command reads again the open postings read with older ones. Nothing starts on its own, because it costs money.
+  It can read only the doubtful ones, where the older instructions were wrong most often: the work mode is not the one of the job page, or the job is for an architect.
+  Why: they are about 120 of 2,900 (29 December 2026), and the other known mistakes are corrected by the code.
   Until the new answer is good, the site shows the old one. One command sends one batch, with the ads that 2.60 dollars are surely enough for, and the next one goes on with what is left.
   Like the blocks, it does not count for the daily limit.
   Rejected: putting them back among the waiting ones (they would disappear until the new answer, and an answer that cannot be used would lose good facts).

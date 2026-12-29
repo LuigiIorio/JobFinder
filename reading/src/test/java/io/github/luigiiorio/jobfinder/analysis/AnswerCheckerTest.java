@@ -4,14 +4,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.AnswerSource;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Languages;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.LanguagesSide;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Level;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Mode;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.ModeSide;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Place;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.RequiredLanguage;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Residence;
+import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.ResidenceSide;
 import io.github.luigiiorio.jobfinder.analysis.PostingAnswer.Years;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class AnswerCheckerTest {
@@ -34,6 +44,91 @@ class AnswerCheckerTest {
 
         assertThat(facts.workMode()).isNull();
         assertThat(facts.origins()).doesNotContainKeys(Fact.WORK_MODE, Fact.RESIDENCE, Fact.CONTRACT_TYPE);
+    }
+
+    private static final JobText HYBRID_AND_REMOTE = new JobText("Backend Developer", "Berlin, Germany", WorkMode.HYBRID,
+            "Backend Developer\n2+ years of experience with Java\nFluent English is required\nGerman is a must\nGerman is a plus\nThis is a fully remote role");
+
+    /** The page of the company says hybrid, the text says remote: nobody knows which one is right, so there is no value. */
+    @Test
+    void whatIsNotClearHasBothSidesAndNoValue() {
+        Facts facts = AnswerChecker.check(TestAnswers.withWorkMode(notClear(
+                new ModeSide(WorkMode.HYBRID, "Hybrid"), new ModeSide(WorkMode.REMOTE, "This is a fully remote role"))), HYBRID_AND_REMOTE);
+
+        assertThat(facts.workMode()).isNull();
+        assertThat(facts.origins()).doesNotContainKey(Fact.WORK_MODE);
+        assertThat(facts.unclear()).containsOnly(Map.entry(Fact.WORK_MODE, List.of(
+                new Side(List.of("HYBRID"), "Hybrid", true), new Side(List.of("REMOTE"), "This is a fully remote role", false))));
+    }
+
+    @Test
+    void theLanguagesAndTheResidenceCanBeNotClearToo() {
+        PostingAnswer good = TestAnswers.good();
+        Facts facts = AnswerChecker.check(TestAnswers.with(good.seniority(),
+                new Languages(AnswerSource.UNCLEAR, "", List.of(), List.of(
+                        new LanguagesSide(List.of("English", "German"), "German is a must"), new LanguagesSide(List.of("English"), "German is a plus"))),
+                new Residence(AnswerSource.UNCLEAR, "", Optional.empty(), List.of(
+                        new ResidenceSide(true, "Berlin, Germany"), new ResidenceSide(false, "This is a fully remote role"))),
+                good.workMode()), HYBRID_AND_REMOTE);
+
+        assertThat(facts.requiredLanguages()).isEmpty();
+        assertThat(facts.residenceRequired()).isNull();
+        assertThat(facts.unclear().get(Fact.LANGUAGES)).extracting(Side::says).containsExactly(List.of("English", "German"), List.of("English"));
+        assertThat(facts.unclear().get(Fact.RESIDENCE)).containsExactly(
+                new Side(List.of("true"), "Berlin, Germany", true), new Side(List.of("false"), "This is a fully remote role", false));
+    }
+
+    @Test
+    void notClearNeedsTwoDifferentAnswersThatAreInTheAd() {
+        ModeSide remote = new ModeSide(WorkMode.REMOTE, "This is a fully remote role");
+
+        for (Mode mode : List.of(notClear(), notClear(remote), notClear(remote, remote), notClear(remote, new ModeSide(WorkMode.ONSITE, "Office")))) {
+            assertThatThrownBy(() -> AnswerChecker.check(TestAnswers.withWorkMode(mode), HYBRID_AND_REMOTE))
+                    .isInstanceOf(UnusableAnswerException.class);
+        }
+    }
+
+    /** The site already knows what the company chose, and tells where it comes from. */
+    @Test
+    void theWorkModeOfTheJobPageIsNotSaidByTheText() {
+        for (String evidence : List.of("Hybrid", "<work_mode>Hybrid", "Work mode on the job page: Hybrid")) {
+            Mode mode = new Mode(AnswerSource.STATED, evidence, Optional.of(WorkMode.HYBRID), List.of());
+
+            assertThat(AnswerChecker.check(TestAnswers.withWorkMode(mode), HYBRID_AND_REMOTE).workMode()).isNull();
+        }
+    }
+
+    @Test
+    void theSameLanguagesInAnotherOrderAreOneAnswer() {
+        PostingAnswer good = TestAnswers.good();
+        Languages same = new Languages(AnswerSource.UNCLEAR, "", List.of(), List.of(
+                new LanguagesSide(List.of("English", "German"), "German is a must"), new LanguagesSide(List.of("German", "English"), "German is a plus")));
+
+        assertThatThrownBy(() -> AnswerChecker.check(TestAnswers.with(good.seniority(), same, good.residenceRequired(), good.workMode()), HYBRID_AND_REMOTE))
+                .isInstanceOf(UnusableAnswerException.class).hasMessageContaining("two different answers");
+    }
+
+    /** It would become an unknown place, and the job would not be shown. */
+    @Test
+    void thePlaceCannotBeNotClear() {
+        PostingAnswer answer = TestAnswers.withPlace(new PostingAnswer.Place(AnswerSource.UNCLEAR, "", List.of("DE"), List.of("Berlin")));
+
+        assertThatThrownBy(() -> AnswerChecker.check(answer, TestAnswers.TEXT)).isInstanceOf(UnusableAnswerException.class)
+                .hasMessageContaining("can be not clear");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"MID,SENIOR,SENIOR", "SENIOR,MID,MID", "JUNIOR,MID,MID", "JUNIOR,SENIOR,", "MID,MID,", "MID,,", ",MID,"})
+    void aSecondLevelMustBeNextToTheFirst(Seniority level, Seniority other, Seniority expected) {
+        Facts facts = AnswerChecker.check(TestAnswers.withLevel(new Level("Both are possible", Optional.ofNullable(level), Optional.ofNullable(other))),
+                TestAnswers.TEXT);
+
+        assertThat(facts.seniority()).isEqualTo(level);
+        assertThat(facts.otherSeniority()).isEqualTo(expected);
+    }
+
+    private static Mode notClear(ModeSide... sides) {
+        return new Mode(AnswerSource.UNCLEAR, "", Optional.empty(), List.of(sides));
     }
 
     @Test

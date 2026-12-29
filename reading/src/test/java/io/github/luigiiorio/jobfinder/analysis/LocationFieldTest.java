@@ -88,6 +88,7 @@ class LocationFieldTest {
             "Berlin, Munich, Hamburg              | Berlin,Hamburg,Munich",
             "Germany - Berlin                     | Berlin",
             "Hybrid - Köln, NRW                   | Cologne",
+            "Köln-Ost                             | Cologne",
             "Headquarters (Eindhoven, Netherlands) | Eindhoven",
             "Switzerland (Lausanne)               | Lausanne",
             "Kraków Office                        | Krakow",
@@ -154,6 +155,57 @@ class LocationFieldTest {
 
         assertThat(LocationField.correct(once, text(location))).isSameAs(once);
         assertThat(once.countries().contains("EU")).isEqualTo(evidence.contains("Europe"));
+    }
+
+    /** Real ads of 29 December 2026: the page has the city where the company looks for people, or its other offices. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Munich                      | NZ       | Auckland  | We welcome who is looking to relocate to Auckland, New Zealand. The job is hybrid.",
+            "Bratislava, Slovakia        | HU       | Budapest  | (Relocation to Budapest, HU)",
+            "Barcelona, Barcelona, Spain | DE       | Berlin    | Please note this role would require relocation to Berlin, Germany.",
+            "Munich, Bavaria, Germany    | DE       | Bremen    | This role is based at our daughter company Krause Automation in Bremen.",
+            "Zurich; Stuttgart           | CH       | Zurich    | This role is based in our Zurich office, offering a vibrant ecosystem.",
+            "Shenzhen; Madrid            | CN       | Shenzhen  | This full-time position is based in our Ultralytics office in Shenzhen, China.",
+            "Malmö                       | GB,CZ,IT |           | We are aiming to hire someone in the the UK, Czechia or Italy.",
+            "Croatia; Cyprus; Ireland    | BG,HR,GR |           | We accept candidates residing in the following countries: Bulgaria, Croatia, Greece."})
+    void whatTheTextSaysPlainlyIsEnough(String location, String countries, String city, String sentence) {
+        Facts facts = facts(sentence, List.of(countries.split(",")), city == null ? List.of() : List.of(city));
+
+        assertThat(LocationField.correct(facts, new JobText("Developer", location, sentence))).isSameAs(facts);
+        assertThat(LocationField.correct(facts, new JobText("Developer " + sentence, location, "We build payments."))).isSameAs(facts);
+    }
+
+    /** Real ads of 29 December 2026, as if Claude had found only one of their places. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Bucharest; Timisoara        | RO | Bucharest | This role is based out of our Bucharest or Timisoara Office. | Bucharest,Timisoara | RO",
+            "Paris; Bordeaux             | FR | Paris     | The position is based in Paris or Bordeaux.                 | Paris,Bordeaux      | FR",
+            "Dublin; Warsaw; Berlin      | IE | Dublin    | This role is based in London (UK), Dublin (IE), or Warsaw (PL). | Dublin,Warsaw   | IE,PL",
+            "Warsaw; Berlin; Barcelona   | PL | Warsaw    | We are open to candidates based in Europe; Warsaw is preferred. | Warsaw,Berlin,Barcelona | PL,DE,ES",
+            "Munich, Germany             | DE | Berlin    | This position is based in Germany.                          | Berlin,Munich       | DE",
+            "Munich, Germany             | DE | Berlin    | We are hiring in Germany, Spain and Poland.                 | Berlin,Munich       | DE",
+            "Munich, Germany             | DE | Berlin    | The job is remote, and our team is based in Berlin.         | Berlin,Munich       | DE",
+            "Rotterdam                   | NL | Amsterdam | No relocation to Amsterdam is needed.                       | Amsterdam,Rotterdam | NL",
+            "Kraków; Berlin              | PL | Warsaw    | This role is based in Warsaw or Kraków.                     | Warsaw,Krakow       | PL",
+            "Liechtenstein               | CH | Zurich    | This role is based in Zurich.                               | Zurich              | CH",
+            "Berlin                      | DE | München   | This role is based in our Munich office.                    | München             | DE"})
+    void whatTheSameSentenceNamesStays(String location, String country, String city, String sentence, String cities, String countries) {
+        Facts facts = LocationField.correct(facts(sentence, List.of(country), List.of(city)), new JobText("Developer", location, sentence));
+
+        assertThat(facts.cities()).containsExactly(cities.split(","));
+        assertThat(facts.countries()).containsExactly(countries.split(","));
+    }
+
+    /** The field is more precise than the text, or the text does not say plainly that the job is only there. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Milan, Italy  | IT |           | We want to hire someone in Italy.            | Milan",
+            "Paris, France | FR | Levallois | Location: Levallois. Hybrid work setup.      | Levallois,Paris",
+            "Paris, France | FR | Lille     | The team works for the warehouses of Lille.  | Lille,Paris"})
+    void inTheSameCountryTheCityOfTheFieldIsStillAdded(String location, String country, String city, String sentence, String expected) {
+        Facts facts = facts(sentence, List.of(country), city == null ? List.of() : List.of(city));
+
+        assertThat(LocationField.correct(facts, new JobText("Developer", location, sentence)).cities()).containsExactly(expected.split(","));
     }
 
     @Test

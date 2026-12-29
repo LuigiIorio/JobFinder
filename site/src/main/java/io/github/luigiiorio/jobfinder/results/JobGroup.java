@@ -35,7 +35,8 @@ record JobGroup(JobCard card, List<Place> places) {
         JobCard card = new JobCard(first.id(), first.title(), first.company(), first.url(),
                 shared(ads, JobCard::published), ads.getFirst().age(), first.freshness(), false, places.size() + " places", null,
                 shared(ads, JobCard::years), shared(ads, JobCard::level), shared(ads, JobCard::programmingLanguages),
-                shared(ads, JobCard::languages), shared(ads, JobCard::workMode), shared(ads, JobCard::relocation), shared(ads, JobCard::contract));
+                shared(ads, JobCard::languages), shared(ads, JobCard::workMode), shared(ads, JobCard::relocation), shared(ads, JobCard::contract),
+                places.getFirst().ad().unclear().stream().filter(fact -> ads.stream().allMatch(ad -> ad.unclear().contains(fact))).toList());
         return new JobGroup(card, places);
     }
 
@@ -57,6 +58,8 @@ record JobGroup(JobCard card, List<Place> places) {
         addIfDifferent(differences, "%s", ad, ads, JobCard::workMode);
         addIfDifferent(differences, "%s", ad, ads, JobCard::relocation);
         addIfDifferent(differences, "%s", ad, ads, JobCard::contract);
+        ad.unclear().stream().filter(fact -> !ads.stream().allMatch(other -> other.unclear().contains(fact)))
+                .map(fact -> fact + " not clear").forEach(differences::add);
         addIfDifferent(differences, "Published %s", ad, ads, JobCard::published);
         return differences;
     }

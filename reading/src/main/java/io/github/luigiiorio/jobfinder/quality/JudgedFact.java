@@ -2,12 +2,15 @@ package io.github.luigiiorio.jobfinder.quality;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Side;
 import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -19,15 +22,23 @@ enum JudgedFact {
 
     private static final Set<String> COUNTRY_CODES = Set.of(Locale.getISOCountries());
 
-    /** What Claude says, written like my answers. */
+    /** Before the two answers of an ad that contradicts itself. */
+    private static final String NOT_CLEAR = "not clear: ";
+
+    /** What Claude says, written like my answers. If the ad is not clear it is one answer with its sides, different from both. */
     List<String> of(Facts facts) {
+        List<Side> sides = facts.unclear().getOrDefault(origin(), List.of());
+        if (!sides.isEmpty()) {
+            return List.of(NOT_CLEAR + sides.stream().map(side -> words(side.says().stream().sorted().toList())).distinct().sorted()
+                    .collect(Collectors.joining(" / ")));
+        }
         return switch (this) {
             case SOFTWARE_DEVELOPER -> oneOrNone(facts.softwareDeveloper());
             case COUNTRIES -> facts.countries();
             case CITIES -> facts.cities();
             case WORK_MODE -> oneOrNone(facts.workMode());
             case MIN_YEARS -> oneOrNone(facts.minYears());
-            case SENIORITY -> oneOrNone(facts.seniority());
+            case SENIORITY -> Stream.of(facts.seniority(), facts.otherSeniority()).filter(Objects::nonNull).sorted().map(Seniority::name).toList();
             case LANGUAGES -> facts.requiredLanguages();
             case RESIDENCE -> oneOrNone(facts.residenceRequired());
         };
@@ -87,9 +98,13 @@ enum JudgedFact {
         if (answer.isEmpty()) {
             return "not stated";
         }
+        if (answer.getFirst().startsWith(NOT_CLEAR)) {
+            return answer.getFirst();
+        }
         return switch (this) {
             case COUNTRIES -> answer.stream().map(QualityService::countryName).collect(Collectors.joining(", "));
             case SOFTWARE_DEVELOPER, RESIDENCE -> answer.contains("true") ? "yes" : "no";
+            case SENIORITY -> String.join(" or ", answer);
             default -> String.join(", ", answer);
         };
     }

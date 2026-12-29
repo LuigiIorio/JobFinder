@@ -1,0 +1,81 @@
+# Every Monday looks for the companies that are not in JobFinder yet, and opens a pull request with them and their number of jobs.
+# Nothing changes, and nothing goes online, until I merge it. It takes about an hour, because the job boards accept few requests.
+# To start it by hand, for example after writing a choice in infra/companies.csv: Actions, New companies, Run workflow.
+# How the companies are found: collection/src/test/java/io/github/luigiiorio/jobfinder/sync/FindCompanies.java
+name: New companies
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # not on the hour: GitHub is busy then, and late
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-companies
+
+jobs:
+  # Apart from the next one: what reads pages written by others cannot write in the repository
+  find:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # If the last pull request is still open, the choices written there in infra/companies.csv are not lost
+      - name: Take the choices of the open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/keep-choices.sh target/find-companies
+
+      - name: Look for the companies
+        run: |
+          ./mvnw -B -q -pl collection -am spring-boot:test-run -Dspring-boot.run.main-class=io.github.luigiiorio.jobfinder.sync.FindCompanies
+          cp infra/companies.csv target/find-companies/
+
+      # Not the ads: their texts belong to the companies
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: new-companies
+          retention-days: 14
+          path: |
+            target/find-companies/migration/
+            target/find-companies/*.md
+            target/find-companies/*.txt
+            target/find-companies/*.tsv
+            target/find-companies/companies.csv
+
+  pull-request:
+    needs: find
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the branch new-companies
+      pull-requests: write
+      actions: write # starts the tests on it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: new-companies
+          path: found
+
+      - name: Open the pull request
+        run: bash .github/new-companies.sh found
+        env:
+          GH_TOKEN: ${{ github.token }}

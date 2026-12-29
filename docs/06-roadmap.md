@@ -36,7 +36,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 **Collecting the ads**
 - About 2,080 companies with jobs in Europe, from Greenhouse, Lever and Ashby ([which ones](03-v1-scope.md#in-v1)). At the launch they were 154.
 - Every day at 07:00 and 19:00 (Berlin): new ads in, changed ones updated, closed ones out. A company that fails is tried again ([rules](04-domain-model.md#rules)).
-- Only developer jobs, only in countries where an EU citizen needs no visa.
+- Only jobs where one writes code ([which ones](03-v1-scope.md#title-filter-every-job-where-one-writes-code-29-december-2026)), only in countries where an EU citizen needs no visa.
 
 **Reading them**
 - Claude (Opus 5.6) reads an ad once and saves its facts, each one with the sentence it comes from ([choice of the model](05-tech-stack.md#comparison-of-the-models-27-december-2026)).

@@ -13,7 +13,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Why 19:00: 87% of the postings are out by then (934 open postings of the last 90 days), so in the evening I can already apply to the ones of the day. Why also 07:00: it adds the ones published in the late evening.
   Rejected: only one sync a day, at 06:00, as it was at first (an ad of the day would wait for the next morning).
   Rejected: a sync every hour. The app would see a change within 1 hour instead of 12 at most, but the benefit is too small for v1, with 12 times more requests to the job boards.
-- Roles: software developer only. A cheap title filter (keywords, no LLM) removes the other roles during the sync, before saving: they never enter the database. Since 28 December 2026 it is strict ([why](#title-filter-decisions-28-december-2026)). The analysis then checks the role again on the full text.
+- Roles: only jobs where one writes code. A cheap title filter (keywords, no LLM) removes the other roles during the sync, before saving: they never enter the database. Since 28 December 2026 it is strict ([why](#title-filter-decisions-28-december-2026)), and since 29 December 2026 it lets in every job where one writes code ([which ones](#title-filter-every-job-where-one-writes-code-29-december-2026)). The analysis then checks the role again on the full text.
 - Places: allowed countries only (R4). A cheap location filter (names of countries and cities, no LLM) removes the postings that are clearly elsewhere during the sync, before saving, so we never pay to analyze them. When in doubt the posting is saved and the analysis decides on the full text.
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: the model is Opus 5.6, chosen after comparing it with Sonnet 5.6 and Haiku 5.5 (why in 05-tech-stack.md), and the 50-posting check says whether it is good enough. It is a setting (jobfinder.analysis.model).
 - Spending limit: Claude reads at most 50 postings a day for now (configurable), counting the ones started by hand and the automatic ones together. The others wait for the next day. The old postings are read in 3 blocks with a maximum in dollars each, outside this limit (rules in 04-domain-model.md).
@@ -192,6 +192,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   ResearchGate was the first one: its page on Lever is gone.
 
 ## Title filter: decisions (28 December 2026)
+Changed the day after: what is in and what is out is [in the next chapter](#title-filter-every-job-where-one-writes-code-29-december-2026). The reasons and the first numbers stay here.
 - Until now every title with "engineer" passed, and only one ad out of three was really for a developer. The others cost money for nothing, because Claude reads them all.
 - In: software, backend, frontend, full stack, mobile, web, product engineer, developer, programmer, who names a programming language, and the generic titles ("Engineer II",
   "Founding Engineer") if nothing says that it is another job.
@@ -204,6 +205,29 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - The ads already read stay on the site. The ones not read yet that do not pass any more leave the reading queue.
 - Accepted downside: some developer jobs with an unusual title are lost ("AI Engineer", "Integration Engineer", "Application Engineer"). Rejected: keeping the wide filter, because about two readings
   out of three would be paid for nothing.
+
+## Title filter: every job where one writes code (29 December 2026)
+- Decision: in also DevOps, SRE, cloud, platform, data engineers, AI and machine learning engineers, and the titles of a developer in the other languages.
+  Why: the goal is now to have as many real jobs as possible, and whoever does these jobs writes code. The instructions for Claude already said so: only the title kept them out.
+- Still out: sales, support, managers, hardware, and also architects of data and cloud, data scientists and analysts, BI, security, networks, consulting, manual tests.
+- In too, because they write code: research engineers, test automation ("Software Engineer in Test"), forward deployed engineers (they write software at the customer), embedded,
+  Salesforce, developer experience. If they turn out to be wrong they are a few words in `DeveloperTitleFilter`.
+- The other languages have their own class (`ForeignDeveloperTitle`): "Webentwickler", "Développeur", "Ingénieur logiciel", and also Spanish, Italian, Dutch, Polish and the Nordic languages.
+  There are few of them (about 20 ads): on our job boards almost everybody writes the title in English.
+- Tried on all the real ads of 29 December 2026: 106,285 downloaded, 34,745 in our countries.
+
+  | | Ads |
+  |---|---|
+  | The rule of 28 December lets in | 2,849 |
+  | The new one | 4,617 |
+  | **More** | **1,768**: 535 DevOps, SRE, cloud and platform · 519 AI and machine learning · 353 data · 167 forward deployed · 63 research · 60 test automation · 71 others |
+  | In before and out now | 0 |
+
+  Of the 959 open ads saved before 28 December and never read, about 265 get in. The others are mostly managers, solutions architects, security, support and hardware.
+- How many are wrong: 100 of the new ones, chosen at random, with a look at their text. 2 are not a job where one writes code (one leads people, one teaches), and 3 are doubtful.
+  Claude reads the whole text and leaves these out. What it does not prove: the texts were looked at by Claude Code, and not from the first word to the last.
+- What reading them costs: about 18 dollars, once (0.0104 dollars each in a batch, and their texts are as long as the ones already read). Then about 45 new ads on a working day instead of 25, counted on the ads still open: the ones already closed are missing, so they are a few more.
+- What happens until the daily limit changes: 50 ads a day, the newest first. So the ads already open arrive very slowly.
 
 ## Login: decisions (28 December 2026)
 - Who is logged in is saved in PostgreSQL (Spring Session). The session has only the number of the account, read again for every page.
@@ -255,4 +279,3 @@ The smallest version that works end to end: it collects real postings, analyzes 
 What comes in v2, and what is not planned: [roadmap](06-roadmap.md#v2).
 
 - Not planned: an email with the new ads, the "needs review" list (R8), the order by preferences (R2), the filters for agencies, freelance and on-call.
-- Title filter in other languages (Entwickler, Développeur...). Not needed so far: on 4,430 Greenhouse postings, 95% were in English and none of the non-English ones was a developer role. "Java Entwickler" and "Softwareentwickler" pass, because of "Java" and "Software".

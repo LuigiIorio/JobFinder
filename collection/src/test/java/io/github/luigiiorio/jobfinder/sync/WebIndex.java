@@ -38,12 +38,12 @@ class WebIndex implements CompanySource {
     /**
      * The sites where the companies of each job board are, one folder for each company. For a new job board: one line here.
      * The European Greenhouse is only another page: the ads are at the same address.
-     * Not jobs.lever.co: Common Crawl has nothing of it.
+     * Of jobs.lever.co some crawls have nothing: it is normal.
      */
     private static final Map<String, AtsType> SITES = Map.of(
             "boards.greenhouse.io", AtsType.GREENHOUSE, "job-boards.greenhouse.io", AtsType.GREENHOUSE,
             "boards.eu.greenhouse.io", AtsType.GREENHOUSE, "job-boards.eu.greenhouse.io", AtsType.GREENHOUSE,
-            "jobs.ashbyhq.com", AtsType.ASHBY, "jobs.eu.lever.co", AtsType.LEVER_EUROPE);
+            "jobs.ashbyhq.com", AtsType.ASHBY, "jobs.lever.co", AtsType.LEVER, "jobs.eu.lever.co", AtsType.LEVER_EUROPE);
     private static final Set<String> NOT_COMPANIES = Set.of("robots.txt", "embed", "favicon.ico", "sitemap.xml", "assets", "users", "api", "_next");
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -96,8 +96,9 @@ class WebIndex implements CompanySource {
         Set<String> slugs = new TreeSet<>();
         for (Piece piece : pieces(files, folder + "cluster.idx", key)) {
             for (String line : unzipped(files.part(folder + piece.file(), piece.start(), piece.length()).bytes())) {
-                if (line.startsWith(key)) {
-                    slugs.add(slugOf(JSON.readTree(line.substring(line.indexOf('{'))).path("url").asString()));
+                int details = line.indexOf(" {"); // there is a "{" in some addresses too, but never a space
+                if (line.startsWith(key) && details > 0) {
+                    slugs.add(slugOf(JSON.readTree(line.substring(details)).path("url").asString()));
                 }
             }
         }

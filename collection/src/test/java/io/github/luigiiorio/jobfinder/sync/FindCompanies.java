@@ -73,6 +73,12 @@ public class FindCompanies {
     /** More often Delaware and Montana than Germany and Malta, when the town is not known. */
     private static final Pattern TWO_LETTERS_IN_DOUBT = Pattern.compile("[,(]\\s*(DE|MT)\\b");
 
+    /** Our towns with an American one of the same name that is big enough to have ads. */
+    private static final Pattern ALSO_IN_AMERICA = Pattern.compile("\\b(dublin|athens|rome|paris|berlin|copenhagen|milan|vienna|lisbon|warsaw|geneva|hamburg|"
+            + "madrid|valencia|bergen|cork|linz|stockholm|bern|florence|naples|verona|cologne|frankfurt|dresden)\\b", Pattern.CASE_INSENSITIVE);
+    /** "ATOMS Careers page" is the title of its page. */
+    private static final Pattern PAGE_OF_JOBS = Pattern.compile("(?i)[\\s,|-]+(jobs|careers)( page)?$");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final Map<AtsType, JobBoard> jobBoards = JOB_BOARDS.stream().collect(Collectors.toMap(JobBoard::type, Function.identity()));
@@ -243,7 +249,7 @@ public class FindCompanies {
         }).run(missing);
         down.forEach((type, count) -> stopped.add(type + " stopped answering: " + count + " companies were not looked at"));
         if (notAnswered.get() > 0) {
-            problems.add(notAnswered.get() + " pages of jobs could not be read");
+            problems.add("Pages of jobs that could not be read: " + notAnswered.get());
         }
     }
 
@@ -259,10 +265,23 @@ public class FindCompanies {
                 || !location.contains(";") && !LocationFilter.saysWhere(location) && isOneOfOurs(country);
     }
 
-    /** One of its places is ours, and nothing else is written next to it: "Bergen County, New Jersey" is not Norway. */
-    private static boolean isSurelyHere(Ad ad) {
-        return ad.location() == null || !LocationFilter.saysWhere(ad.location()) || Stream.of(ad.location().split("[;|/•\\n]| or "))
+    /**
+     * One of its places is ours, and nothing else is written next to it: "Bergen County, New Jersey" is not Norway. And "Dublin" alone
+     * can be the one in Ohio: then the text must name one of our countries, or euros.
+     */
+    static boolean isSurelyHere(Ad ad) {
+        if (ad.location() == null || !LocationFilter.saysWhere(ad.location())) {
+            return true;
+        }
+        if (!namesMoreThanATownOfAmerica(ad.location()) && !namesMoreThanATownOfAmerica(ad.text()) && !ad.text().contains("€")) {
+            return false;
+        }
+        return Stream.of(ad.location().split("[;|/•\\n]| or "))
                 .map(place -> TWO_LETTERS_IN_DOUBT.matcher(place).replaceAll("")).anyMatch(LocationFilter::isSurelyAllowed);
+    }
+
+    private static boolean namesMoreThanATownOfAmerica(String text) {
+        return LocationFilter.namesAllowedPlace(ALSO_IN_AMERICA.matcher(text).replaceAll(" "));
     }
 
     private static boolean isOneOfOurs(String country) {
@@ -314,7 +333,7 @@ public class FindCompanies {
         FileCache.write(file, JSON.writeValueAsString(toKeep));
         return found.stream().map(company -> {
             ByHand choice = byHand.get(company.address());
-            String name = choice != null && !choice.name().isBlank() ? choice.name() : LEGAL_FORM.matcher(names.get(company.address())).replaceFirst("");
+            String name = choice != null && !choice.name().isBlank() ? choice.name() : LEGAL_FORM.matcher(PAGE_OF_JOBS.matcher(names.get(company.address())).replaceFirst("")).replaceFirst("");
             return new Found(company.address(), name, company.here(), company.surelyHere());
         }).toList();
     }

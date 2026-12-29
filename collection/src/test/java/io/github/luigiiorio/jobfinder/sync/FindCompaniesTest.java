@@ -59,13 +59,14 @@ class FindCompaniesTest {
         IntStream.range(0, 9_000).forEach(i -> web.add("com,a%05d)/ https://a%05d.com/".formatted(i, i)));
         IntStream.range(0, 9_000).forEach(i -> web.add("com,z%05d)/ https://z%05d.com/".formatted(i, i)));
         web.addAll(List.of("com,ashbyhq,jobs)/robots.txt https://jobs.ashbyhq.com/robots.txt", "com,ashbyhq,jobs)/%zz https://jobs.ashbyhq.com/%zz",
+                "com,ashbyhq,jobs)/{{slug}}/a https://jobs.ashbyhq.com/braces/{{a}}",
                 "co,lever,eu,jobs)/first https://jobs.eu.lever.co/first?lever-source=a", "io,greenhouse,job-boards)/last https://job-boards.greenhouse.io/last"));
         WebIndex index = new WebIndex();
 
         Map<CompanyAddress, String> companies = index.companies(new SmallWeb(folder, web, "none"));
 
         assertThat(index.problems()).isEmpty();
-        assertThat(companies).hasSize(1_502).containsKeys(CompanyAddress.of(AtsType.ASHBY, "company0000"), CompanyAddress.of(AtsType.ASHBY, "company1499"),
+        assertThat(companies).hasSize(1_503).containsKeys(CompanyAddress.of(AtsType.ASHBY, "braces"), CompanyAddress.of(AtsType.ASHBY, "company0000"), CompanyAddress.of(AtsType.ASHBY, "company1499"),
                 CompanyAddress.of(AtsType.LEVER_EUROPE, "first"), CompanyAddress.of(AtsType.GREENHOUSE, "last"));
     }
 
@@ -123,6 +124,20 @@ class FindCompaniesTest {
         assertThat(FindCompanies.toLookAt(Map.of(here, "", agency, "", kept, "", fresh, "", broken, ""), Set.of(here), byHand))
                 .containsOnlyKeys(kept, fresh);
         assertThat(byHand.get(agency).why()).isEqualTo("agency, again");
+    }
+
+    @Test
+    void aTownWithTheSameNameInAmericaIsNotSurelyHere() {
+        assertThat(FindCompanies.isSurelyHere(ad("Dublin", "You work in our clinic in Ohio"))).isFalse();
+        assertThat(FindCompanies.isSurelyHere(ad("395-Dublin-Whse", "Forklift operator, $20 an hour"))).isFalse();
+        assertThat(FindCompanies.isSurelyHere(ad("Dublin", "You work in our office in Ireland"))).isTrue();
+        assertThat(FindCompanies.isSurelyHere(ad("Dublin, Ireland", ""))).isTrue();
+        assertThat(FindCompanies.isSurelyHere(ad("Dublin; Kraków", ""))).isTrue();
+        assertThat(FindCompanies.isSurelyHere(ad("Berlin", "50.000 € a year"))).isTrue();
+    }
+
+    private static NewCompanies.Ad ad(String location, String text) {
+        return new NewCompanies.Ad("Cook", location, null, "https://a.b/1", null, text);
     }
 
     @Test

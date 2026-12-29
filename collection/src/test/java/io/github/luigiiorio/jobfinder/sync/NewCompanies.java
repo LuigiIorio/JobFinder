@@ -57,6 +57,7 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
     }
 
     private static final Pattern NAME_IN_DOUBT = Pattern.compile("recruit|staffing|talent|hiring|headhunt|outsourc|outstaff|freelanc"
+            + "|multi-brand"
             + "|\\b(test|demo|sandbox|sample|example|dummy|template)", Pattern.CASE_INSENSITIVE);
     private static final Pattern FOR_OTHERS = Pattern.compile("\\b(our|the|a|one of our) client('s|s)? (is|are|based|in|,|–|-)|on behalf of (our|a|one of) "
             + "|\\bclient of ours\\b|(for|with|by) (our|one of our) clients?\\b|staff(ing)? augmentation|outstaff|recruit(ment|ing) (agency|firm|partner)"
@@ -105,6 +106,10 @@ record NewCompanies(List<Found> toAdd, List<Doubtful> doubtful, List<String> pro
         }
         if (knownNames.containsKey(simple(company.name()))) {
             doubts.add("same name as " + knownNames.get(simple(company.name())) + ", already here");
+        } else {
+            String name = company.name().toLowerCase(Locale.ROOT);
+            knownNames.values().stream().filter(known -> known.length() > 3 && name.startsWith(known.toLowerCase(Locale.ROOT) + " ")).findFirst()
+                    .ifPresent(known -> doubts.add("maybe another page of " + known + ", already here"));
         }
         for (Found other : sameName) {
             if (!other.address().equals(company.address())) {

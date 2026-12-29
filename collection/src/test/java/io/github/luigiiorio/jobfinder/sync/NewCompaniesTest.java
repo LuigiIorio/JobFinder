@@ -35,15 +35,16 @@ class NewCompaniesTest {
                 company("best-recruiting", "Best", ad("Accountant")),
                 company("lends", "Lends", new Ad("Java Developer", "Berlin", null, "https://a.b/1", null, "Our client is a bank")),
                 new Found(CompanyAddress.of(AtsType.ASHBY, "somewhere"), "Somewhere", List.of(ad("Cook")), false),
-                company("known", "Known GmbH", ad("Cook")));
+                company("known", "Known GmbH", ad("Cook")), company("known-events", "Known Events", ad("Cook")));
 
         assertThat(companies.toAdd()).extracting(Found::name).containsExactly("Acme");
         assertThat(companies.doubtful()).extracting(doubt -> doubt.company().name() + ": " + doubt.doubts()).containsExactly(
                 "Lends: [it may hire for others (1 ads)]", // the only one with a job for a developer
                 "Best: [name of an agency or of a test]",
                 "Known GmbH: [same name as Known, already here]",
+                "Known Events: [maybe another page of Known, already here]",
                 "Somewhere: [place not sure]");
-        assertThat(companies.summary()).contains("4 doubtful companies", "| ASHBY,lends | Lends |");
+        assertThat(companies.summary()).contains("5 doubtful companies", "| ASHBY,lends | Lends |");
         assertThat(companies.migration(MONDAY, FindCompanies.SOURCES)).doesNotContain("lends");
     }
 

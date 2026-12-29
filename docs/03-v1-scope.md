@@ -214,7 +214,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - To look in one more place: a class that implements `CompanySource`, and its line in `FindCompanies.SOURCES`. For a new job board: its line in
   `FindCompanies.JOB_BOARDS` (a test asks for it) and, if its companies have one folder each, one in `WebIndex.SITES`. The public lists find the new name in `AtsType` on their own.
 - Common Crawl is read from its files, a few pieces of them, and not by asking its server, which refused almost every request on 29 December 2026.
-  The main pages of Greenhouse are in the search too: before only its European ones, the European Lever and Ashby were.
+  The main pages of Greenhouse and Lever are in the search too: before only their European ones and Ashby were.
 
 ## Title filter: decisions (28 December 2026)
 - Until now every title with "engineer" passed, and only one ad out of three was really for a developer. The others cost money for nothing, because Claude reads them all.

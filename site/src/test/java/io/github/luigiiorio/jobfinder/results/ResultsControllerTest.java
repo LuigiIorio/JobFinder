@@ -284,16 +284,16 @@ class ResultsControllerTest {
         }
     }
 
-    /** Search engines read them without a login. Every page of the map must exist. */
+    /** Search engines read them without a login. Every page of the map must exist, and want to be found. */
     @Test
     void searchEnginesFindTheMapOfTheFixedPages() throws Exception {
         mockMvc.perform(get("/robots.txt")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Sitemap: https://jobfinderfordevs.com/sitemap.xml")));
         String map = mockMvc.perform(get("/sitemap.xml")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         List<String> pages = Pattern.compile("<loc>https://jobfinderfordevs.com(/[^<]*)</loc>").matcher(map).results().map(page -> page.group(1)).toList();
-        assertThat(pages).contains("/", "/how-jobfinder-works", "/contact", "/feedback", "/privacy");
+        assertThat(pages).contains("/", "/how-jobfinder-works", "/contact", "/privacy");
         for (String page : pages) {
-            mockMvc.perform(get(page)).andExpect(status().isOk());
+            mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(content().string(not(containsString("noindex"))));
         }
     }
 

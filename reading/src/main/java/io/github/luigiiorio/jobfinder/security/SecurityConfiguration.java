@@ -16,6 +16,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.util.Assert;
 
 /**
@@ -37,6 +38,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/quality-check/judgments/*").permitAll()
                         .anyRequest().hasRole("ADMIN"))
                 .httpBasic(Customizer.withDefaults())
+                .addFilterBefore(new WrongPasswords(), BasicAuthenticationFilter.class)
                 // The password comes with every request, so nobody has to remember who is logged in
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Without sessions there is no token to compare: isCommandFromAnotherSite does this job

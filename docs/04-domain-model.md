@@ -286,6 +286,7 @@ JobPosting 1 -> many SavedJob, only by number
   A day goes from midnight to midnight, Berlin time.
   Accepted downside: with about 1,630 postings waiting, 50 a day take more than a month. The limit can be raised after the trial.
   Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays at 50.
+  A very long ad is cut at 60,000 characters, because the limit counts the ads and not their length.
   Only on my PC: online the parameter is not accepted, and the limit changes only in the settings. Why: the command is on the internet,
   so even with the password it must not be able to spend more than one day of limit.
   The blocks of old postings do not count here: they have limits of their own (next rule).

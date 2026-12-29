@@ -91,7 +91,8 @@ class ProblemController {
         }
     }
 
+    /** An address has no spaces and no new lines: with them somebody could write a false line in the log, and send me a false alarm. */
     private static String pageOfTheSite(String page) {
-        return page == null || !page.startsWith("/") || page.length() > LONGEST_PAGE ? null : clean(page);
+        return page == null || page.length() > LONGEST_PAGE || !page.matches("/[^\\s\\p{Cntrl}]*") ? null : page;
     }
 }

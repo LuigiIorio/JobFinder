@@ -1,6 +1,6 @@
 # Saves the three secrets of the app in the protected store of AWS (Parameter Store). I run it myself.
 #   save-secrets.ps1                 the first time. A secret that already exists is not touched
-#   save-secrets.ps1 -NewClaudeKey   replaces only the Claude key, for example before it expires, and restarts the app
+#   save-secrets.ps1 -NewClaudeKey   replaces only the Claude key, for example before it expires, and restarts the reading
 # Two passwords are made up here and never shown. The Claude key is typed by hand, and does not appear while typing.
 param([string]$AwsProfile = 'jobfinder', [string]$Region = 'eu-north-1', [switch]$NewClaudeKey)
 $ErrorActionPreference = 'Stop'
@@ -47,9 +47,9 @@ if (-not $NewClaudeKey) {
 }
 
 Save-Secret '/jobfinder/anthropic-api-key' { Read-ClaudeKey } -Replace
-# The app reads the key only when it starts. The old copy stays on until the new one answers
-$online = aws ecs describe-services --profile $AwsProfile --region $Region --cluster jobfinder --services jobfinder --query "services[?status=='ACTIVE'].serviceName" --output text
-if ("$online".Trim() -ne 'jobfinder') { Write-Host 'The app is not online: it will use this key when it starts'; return }
-aws ecs update-service --profile $AwsProfile --region $Region --cluster jobfinder --service jobfinder --force-new-deployment --query 'service.status' --output text | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'The key is saved, but the app did not restart: it still uses the old one' }
-Write-Host 'The app is restarting with the new key: a few minutes'
+# Only the reading talks to Claude, and it reads the key only when it starts. It is off for a minute, and no ad is lost
+$online = aws ecs describe-services --profile $AwsProfile --region $Region --cluster jobfinder --services jobfinder-reading --query "services[?status=='ACTIVE'].serviceName" --output text
+if ("$online".Trim() -ne 'jobfinder-reading') { Write-Host 'The reading is not online: it will use this key when it starts'; return }
+aws ecs update-service --profile $AwsProfile --region $Region --cluster jobfinder --service jobfinder-reading --force-new-deployment --query 'service.status' --output text | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'The key is saved, but the reading did not restart: it still uses the old one' }
+Write-Host 'The reading is restarting with the new key: a few minutes'

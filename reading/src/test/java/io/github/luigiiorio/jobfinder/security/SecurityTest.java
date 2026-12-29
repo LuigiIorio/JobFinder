@@ -38,6 +38,20 @@ class SecurityTest {
         mockMvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
     }
 
+    /** Every check of a password is slow on purpose, so many wrong ones together would keep the service busy. */
+    @Test
+    void afterTenWrongPasswordsTheComputerHasToWait() throws Exception {
+        RequestPostProcessor stranger = request -> {
+            request.setRemoteAddr("203.0.113.7");
+            return request;
+        };
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(get("/analysis/blocks").with(stranger).with(httpBasic("admin", "wrong"))).andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(get("/analysis/blocks").with(stranger).with(ADMIN)).andExpect(status().isTooManyRequests());
+        mockMvc.perform(get("/analysis/blocks").with(ADMIN)).andExpect(status().isOk()); // from another computer
+    }
+
     /** The page of the quality check is only on my PC, and nobody can save anything there. */
     @Test
     void theQualityCheckIsNotOnline() throws Exception {

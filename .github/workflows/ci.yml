@@ -1,3 +1,4 @@
+# The ready-made steps have a fixed version, the long number: a name like "v7" can be moved to other code by who owns it. Dependabot proposes the new ones.
 # Runs all tests on every push to main and on every pull request.
 # A push to main with green tests also goes online, once the variable AWS_DEPLOY_ROLE exists in the repository settings.
 name: CI
@@ -16,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -67,15 +68,19 @@ jobs:
     env:
       AWS_REGION: eu-north-1
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
 
-      - uses: aws-actions/configure-aws-credentials@v6
+      # Before the step that enters AWS: what runs while building must not find its access
+      - name: Build the three services
+        run: ./mvnw -B -T 1C -DskipTests package
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
           aws-region: ${{ env.AWS_REGION }}

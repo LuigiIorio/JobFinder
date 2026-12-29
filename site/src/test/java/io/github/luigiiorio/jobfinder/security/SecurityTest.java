@@ -1,18 +1,26 @@
 package io.github.luigiiorio.jobfinder.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -20,6 +28,8 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /** Who can do what, with the settings of the app online. */
 @SpringBootTest(properties = "ADMIN_PASSWORD=a-long-password")
@@ -32,12 +42,52 @@ class SecurityTest {
 
     @Autowired
     MockMvc mockMvc;
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    RequestMappingHandlerMapping mappings;
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/feedback", "/jobs", "/jobfinder.css", "/actuator/health/readiness",
             "/swagger-ui/index.html", "/v3/api-docs"})
     void visitorsReadThePagesWithoutAPassword(String page) throws Exception {
         mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(cookie().doesNotExist("JSESSIONID"));
+    }
+
+    /** Every check of a password is slow on purpose, so many wrong ones together would keep the service busy. */
+    @Test
+    void afterTenWrongPasswordsTheComputerHasToWait() throws Exception {
+        RequestPostProcessor stranger = request -> {
+            request.setRemoteAddr("203.0.113.7");
+            return request;
+        };
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(get("/visits").with(stranger).with(httpBasic("admin", "wrong"))).andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(get("/visits").with(stranger).with(ADMIN)).andExpect(status().isTooManyRequests());
+        mockMvc.perform(get("/visits").with(ADMIN)).andExpect(status().isOk()); // from another computer
+    }
+
+    /** A new page is public on its own: this test fails until somebody decides, here or in SERVICE_PAGES. */
+    @Test
+    void everyPageIsPublicOnPurpose() {
+        Set<String> pages = mappings.getHandlerMethods().entrySet().stream()
+                .filter(page -> page.getValue().getBeanType().getPackageName().startsWith("io.github.luigiiorio"))
+                .filter(page -> page.getKey().getMethodsCondition().getMethods().isEmpty()
+                        || page.getKey().getMethodsCondition().getMethods().contains(RequestMethod.GET))
+                .flatMap(page -> page.getKey().getPatternValues().stream()).collect(Collectors.toSet());
+        assertThat(pages).containsExactlyInAnyOrder("/", "/postings/{id}", "/postings/{id}/panel", "/jobs", "/login", "/how-jobfinder-works",
+                "/contact", "/feedback", "/privacy",
+                "/my-jobs", "/account", // with a login
+                "/analyses", "/companies/failing", "/problem-reports", "/visits"); // with the password
+    }
+
+    /** If the code of somebody else gets into a page, the browser must not run it. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/swagger-ui/index.html", "/visits", "/no-such-page"})
+    void aPageRunsOnlyOurScripts(String page) throws Exception {
+        mockMvc.perform(get(page)).andExpect(header().string("Content-Security-Policy", allOf(containsString("default-src 'none'"),
+                        containsString("script-src 'self';"), containsString("frame-ancestors 'none'"))))
+                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"));
     }
 
     @Test

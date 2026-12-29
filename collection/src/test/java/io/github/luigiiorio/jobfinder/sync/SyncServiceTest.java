@@ -269,6 +269,17 @@ class SyncServiceTest {
         assertThat(syncDue()).containsExactly("n26");
     }
 
+    /** It would be the link of "Apply". */
+    @Test
+    void aLinkThatIsNotAWebAddressIsSkipped() {
+        boardReturns(new FetchedPosting("1", "Java Developer", "Berlin", null, "<p>We build things.</p>", "javascript:alert(1)", PUBLISHED, null),
+                new FetchedPosting("2", "Java Developer", "Berlin", null, "<p>We build things.</p>", "HTTPS://example.com/2", PUBLISHED, null));
+        CompanySyncResult result = syncN26();
+
+        assertThat(result.skipped()).isEqualTo(1);
+        assertThat(result.saved()).isEqualTo(1);
+    }
+
     @Test
     void savedPostingThatBecomesInvalidIsSkippedNotClosed() {
         boardReturns(posting("1", "Java Developer", "Berlin"));

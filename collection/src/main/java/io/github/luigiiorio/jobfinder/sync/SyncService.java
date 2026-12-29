@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -279,6 +280,8 @@ public class SyncService {
         if (isBlank(posting.location())) return "missing location";
         if (isBlank(posting.description())) return "missing description";
         if (isBlank(posting.url())) return "missing url";
+        // It becomes the link of "Apply": an address like javascript:... would run code in the browser of the visitor
+        if (!posting.url().strip().toLowerCase(Locale.ROOT).matches("https?://.+")) return "url is not a web address";
         if (posting.publishedAt() == null) return "missing published date";
         return null;
     }

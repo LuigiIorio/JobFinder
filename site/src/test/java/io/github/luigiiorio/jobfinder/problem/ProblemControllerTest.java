@@ -81,6 +81,13 @@ class ProblemControllerTest {
     }
 
     @Test
+    void aPageWithANewLineCannotWriteInTheLog() throws Exception {
+        send(report("10.0.0.6", "Broken").param("page", "/x\n2026-12-29 ERROR 1 --- fake")).andExpect(redirectedUrl(FORM + "?sent"));
+        send(report("10.0.0.6", "Broken").param("page", "/x ERROR y")).andExpect(redirectedUrl(FORM + "?sent"));
+        assertThat(repository.findAll()).hasSize(2).allSatisfy(report -> assertThat(report.getPage()).isNull());
+    }
+
+    @Test
     void aMistakeIsExplainedAndTheTextIsNotLost() throws Exception {
         send(report("10.0.0.3", "  ")).andExpect(status().isOk()).andExpect(content().string(containsString("Please write what happened, or what you would like.")));
         send(report("10.0.0.3", "a".repeat(2001))).andExpect(content().string(containsString("too long")));

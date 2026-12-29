@@ -16,6 +16,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -23,8 +24,10 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -33,11 +36,19 @@ import org.springframework.util.Assert;
 /**
  * Two separate doors. The site: everybody reads it without a login, and a login with Google or GitHub is needed only to save.
  * The commands and the service pages: only the administrator, with the password.
- * What is not listed here as a page or an action of the site is behind the second door: forgetting a new command is not
- * dangerous, and a user of the site can never start one.
+ * A new command is behind the second door on its own, and a user of the site can never start one. A new page is public: if it must
+ * not be, it goes in SERVICE_PAGES, and SecurityTest fails until somebody decides.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
+
+    /**
+     * What a page can load and run: only what comes from this site. If the code of somebody else ever got into a page, the browser
+     * would not run it. Styles can also be inside the page: the API docs and the chart of the visits need it. A form can end on
+     * another site, because Apply without the script goes on to the ad.
+     */
+    private static final String ONLY_OURS = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            + "font-src 'self'; connect-src 'self'; form-action 'self' https:; base-uri 'none'; frame-ancestors 'none'";
 
     private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing", "/problem-reports", "/visits");
     private static final RequestMatcher READS = request -> List.of("GET", "HEAD").contains(request.getMethod());
@@ -68,6 +79,7 @@ class SecurityConfiguration {
                 .securityContext(context -> context.securityContextRepository(session))
                 // After a login the visitor goes back to the job they clicked (PendingMark): nothing else to remember
                 .requestCache(AbstractHttpConfigurer::disable)
+                .headers(SecurityConfiguration::headers)
                 // The token of the forms is in a cookie: who only reads does not need a session in the database
                 .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()).csrfTokenRequestHandler(csrfToken)
                         // It saves nothing in the name of the visitor, and a script cannot read the token (VisitController)
@@ -86,11 +98,20 @@ class SecurityConfiguration {
                         .requestMatchers(SecurityConfiguration::isCommandFromAnotherSite).denyAll()
                         .anyRequest().hasRole("ADMIN"))
                 .httpBasic(Customizer.withDefaults())
+                .addFilterBefore(new WrongPasswords(), BasicAuthenticationFilter.class)
+                .headers(SecurityConfiguration::headers)
                 // The password comes with every request, so no copy of the app has to remember who is logged in
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Without sessions there is no token to compare: isCommandFromAnotherSite does this job
                 .csrf(AbstractHttpConfigurer::disable)
                 .build();
+    }
+
+    private static void headers(HeadersConfigurer<HttpSecurity> headers) {
+        headers.contentSecurityPolicy(policy -> policy.policyDirectives(ONLY_OURS))
+                // The other sites know that the visitor comes from here, not from which page
+                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .permissionsPolicyHeader(permissions -> permissions.policy("camera=(), microphone=(), geolocation=()"));
     }
 
     /**

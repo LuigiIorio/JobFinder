@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the images of the three services and publishes them on AWS, all with the number of this commit.
+# Builds the images of the three services, already compiled, and publishes them on AWS, all with the number of this commit.
 set -euo pipefail
 
 account=$(aws sts get-caller-identity --query Account --output text)
@@ -8,7 +8,6 @@ published() { aws ecr describe-images --repository-name jobfinder --image-ids "i
 # The site has no prefix: it was the only one for a long time
 declare -A tags=([site]="$GITHUB_SHA" [reading]="reading-$GITHUB_SHA" [collection]="collection-$GITHUB_SHA")
 
-./mvnw -B -T 1C -DskipTests package
 aws ecr get-login-password | docker login --username AWS --password-stdin "${repository%%/*}"
 for service in site reading collection; do
   tag=${tags[$service]}

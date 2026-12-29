@@ -41,6 +41,12 @@
 			<artifactId>jsoup</artifactId>
 			<version>1.24.1</version>
 		</dependency>
+		<!-- Only for the filter on the wrong passwords: the site and the reading bring their own, and the collection has no pages -->
+		<dependency>
+			<groupId>jakarta.servlet</groupId>
+			<artifactId>jakarta.servlet-api</artifactId>
+			<scope>provided</scope>
+		</dependency>
 		<!-- Only the words of the API docs: the page is in the site -->
 		<dependency>
 			<groupId>io.swagger.core.v3</groupId>

@@ -117,6 +117,22 @@ At this price the other 1,530 postings cost about 29 dollars.
 - A contradiction in an ad can hide it: Blockchain.com says "Paris" as the place, but the text says "our office in Central London".
 - The same job is often published once per country: 410 of the 1,630 open postings are repeats of 141 jobs (same company, same title).
 
+## Security (29 December 2026)
+
+What protects the site, and why each thing is there.
+
+- **A page runs only our scripts** (Content Security Policy). The text of an ad is written by somebody else: it is cleaned before it is shown, and if something ever got through, the browser would not run it.
+- **The link of "Apply" is always a web address.** An ad with another kind of link is skipped, like the ones with missing data.
+- **After 10 wrong passwords a computer waits up to 15 minutes.** The password is too long to be guessed, but every check is slow on purpose, and many together would slow down the site.
+  Only that computer waits, so nobody can lock me out.
+- **Claude reads at most 60,000 characters of an ad**, about twice the longest real ones. Its price depends on the length, and the daily limit counts only how many ads.
+- **The pages travel compressed**, about 5 times smaller: faster, and AWS asks money for what leaves.
+- **The page written in a feedback has no spaces and no new lines**, so nobody can write a false line in the log.
+- **A new page is public only on purpose**: a test has the list of all of them, and fails when there is one more.
+- **The ready-made steps of GitHub Actions have a fixed version**, the number of a commit and not a name that can be moved. Dependabot proposes the new ones. The app is built before the job enters AWS,
+  so what runs while building does not find its access.
+- **The libraries** were compared with the public list of the known holes (osv.dev). Two, used inside the Kafka client, now have the corrected version (`pom.xml`).
+
 ## After v1
 
 - Kubernetes online: not planned. It already runs on my PC and in a check on GitHub ([how and why](07-services.md#on-kubernetes))

@@ -12,6 +12,8 @@ import org.jsoup.nodes.Document;
 record JobText(String title, String location, String description) {
 
     private static final String BLOCKS = "br, p, div, li, ul, ol, tr, h1, h2, h3, h4, h5, h6";
+    /** In characters. Claude is paid by the length of the ad, and the longest real ones are about half of this. The rest is not read. */
+    static final int LONGEST = 60_000;
 
     static JobText of(Reading reading) {
         return of(reading.getTitle(), reading.getLocation(), reading.getDescription());
@@ -47,7 +49,8 @@ record JobText(String title, String location, String description) {
     private static String plainText(String html) {
         Document document = Jsoup.parse(html);
         document.select(BLOCKS).after("\n"); // otherwise the items of a list become one long sentence
-        return document.wholeText().replaceAll("[\\h]+", " ").replaceAll("\\s*\\n\\s*", "\n").strip();
+        String text = document.wholeText().replaceAll("[\\h]+", " ").replaceAll("\\s*\\n\\s*", "\n").strip();
+        return text.length() <= LONGEST ? text : text.substring(0, LONGEST);
     }
 
     /** Letters and digits, plus the signs that change the meaning: "5+ years", "C++", "C#". */

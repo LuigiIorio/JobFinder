@@ -25,7 +25,7 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 |---|---|---|
 | 1 | (me) CloudFormation in the AWS console: `1-access.yaml`, name `jobfinder-access`. It creates the limited user and the two roles. Then, from CloudShell, the access key of the user, saved on the PC with `aws configure --profile jobfinder` | nothing |
 | 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits, and one when a month costs more than 100 dollars | nothing |
-| 3 | (me) `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1`: two random passwords and the Claude key, checked before it is saved. Later, `-NewClaudeKey` replaces the Claude key and restarts the app | nothing |
+| 3 | (me) `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1`: two random passwords and the Claude key, checked before it is saved. Later, `-NewClaudeKey` replaces the Claude key and restarts the reading | nothing |
 | 4 | `aws cloudformation deploy --profile jobfinder --stack-name jobfinder-foundation --template-file infra/3-foundation.yaml --parameter-overrides DomainName=example.dev Email=me@example.com` | about 15 dollars a month |
 | 5 | (me) Confirm the email from AWS, and write the four name servers (output of step 4) in the site where the domain was bought | |
 | 6 | (me) On GitHub, Settings, Secrets and variables, Actions, Variables: `AWS_DEPLOY_ROLE` = output of step 1. Then run the CI workflow: it publishes the first version | |
@@ -84,7 +84,7 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 The key lasts 30 days. Anthropic sends an email to who created it, before it expires. Then:
 
 1. Create a new key in the Claude Console.
-2. Run `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1 -NewClaudeKey`: it checks the key, saves it and restarts the app.
+2. Run `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1 -NewClaudeKey`: it checks the key, saves it and restarts the reading.
 
 If it expires anyway, the site stays on but new jobs are not read. When the automatic reading is on, after 5 postings in a row without
 an answer the app writes an ERROR, and the ERROR sends me an email.

@@ -1,6 +1,9 @@
 package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +54,27 @@ class RobotsTxtTest {
         assertThat(robots.allows("/jobs/1/apply/now")).isTrue();
         assertThat(robots.allows("/people")).isFalse();
         assertThat(RobotsTxt.of("User-agent: *\nDisallow: /jobs\nAllow: /jobs").allows("/jobs")).isTrue();
+    }
+
+    @Test
+    void theStarsAreAnything() {
+        RobotsTxt robots = RobotsTxt.of("User-agent: *\nDisallow: /a*b*c$\nDisallow: *.pdf\nDisallow: /x/$\nDisallow: /y/*");
+
+        assertThat(robots.allows("/a-b-c")).isFalse();
+        assertThat(robots.allows("/abcbc")).isFalse();
+        assertThat(robots.allows("/a-b-c-d")).isTrue();
+        assertThat(robots.allows("/a-c")).isTrue();
+        assertThat(robots.allows("/files/one.pdf?download")).isFalse();
+        assertThat(robots.allows("/x/")).isFalse();
+        assertThat(robots.allows("/x/1")).isTrue();
+        assertThat(robots.allows("/y/1")).isFalse();
+    }
+
+    /** With a regular expression this rule took 12 seconds for one address, and one more star much longer. */
+    @Test
+    void aRuleWithManyStarsIsNotSlow() {
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> assertThat(
+                RobotsTxt.of("User-agent: *\nDisallow: /" + "*a".repeat(40) + "*b").allows("/" + "a".repeat(2_000))).isTrue());
     }
 
     @Test

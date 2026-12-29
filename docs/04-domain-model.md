@@ -268,7 +268,7 @@ JobPosting 1 -> many SavedJob, only by number
   special copy that does the syncs (two kinds of copies to run and to pay).
 - Sync and analysis are two separate processes: the sync does its job even when Claude is down,
   and a failed analysis never counts as a failure of the company.
-- When the analysis runs: only for new postings, once the old ones are read and the setting is on. 40 minutes after each download it sends, in one batch, the open postings
+- When the analysis runs: only for new postings, once the old ones are read and the setting is on. 75 minutes after each download starts it sends, in one batch, the open postings
   that need it (never analyzed, or content changed). It does not know the downloads, only their times: the postings arrive as messages ([how](07-services.md#how-it-works)).
   Accepted downside: a new posting is on the site one or two hours after the download, not some minutes after.
   Rejected: analyzing during the sync (it mixes two processes, and a Claude outage would block new postings), and reading them one at a time every hour (twice the price).

@@ -48,7 +48,7 @@ final class JobPage {
     /** Empty if the page does not describe a job for programs, or asks the search engines not to show it ("noindex"): so we do not either. */
     static Optional<JobPage> of(String html) {
         Document page = Jsoup.parse(html);
-        if (page.select("meta[name=robots]").stream().anyMatch(meta -> meta.attr("content").toLowerCase(Locale.ROOT).contains("noindex"))) {
+        if (asksNotToBeShown(page)) {
             return Optional.empty();
         }
         for (Element script : page.select("script[type=application/ld+json]")) {
@@ -62,6 +62,14 @@ final class JobPage {
             }
         }
         return Optional.empty();
+    }
+
+    static boolean asksNotToBeShown(String html) {
+        return asksNotToBeShown(Jsoup.parse(html));
+    }
+
+    private static boolean asksNotToBeShown(Document page) {
+        return page.select("meta[name=robots]").stream().anyMatch(meta -> meta.attr("content").toLowerCase(Locale.ROOT).contains("noindex"));
     }
 
     /** It can be alone, in a list, or inside "@graph". */

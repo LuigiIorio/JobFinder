@@ -77,13 +77,14 @@ class TeamtailorClientTest {
                 .containsExactly("Software Sales Engineer", null);
     }
 
-    /** It closed after the list was made. The other one cannot be read: it is in the list, so the sync does not close it. */
+    /** It closed after the list was made. The other one cannot be read: it is in the list, so the sync does not close it. The last one does not want to be shown. */
     @Test
     void aClosedJobIsLeftOutAndAPageThatIsNotUnderstoodIsNot() {
-        site("/jobs/1-developer", "/jobs/2-developer", "/jobs/3-developer");
+        site("/jobs/1-developer", "/jobs/2-developer", "/jobs/3-developer", "/jobs/4-developer");
         answers("/jobs/1-developer", withResourceNotFound());
         answers("/jobs/2-developer", text("<html>Welcome</html>"));
         answers("/jobs/3-developer", job("Developer"));
+        answers("/jobs/4-developer", text("<head><meta name=\"robots\" content=\"noindex\"></head>"));
 
         assertThat(fetch(title -> true)).extracting(FetchedPosting::externalId, FetchedPosting::title)
                 .containsExactly(tuple("2", null), tuple("3", "Developer"));

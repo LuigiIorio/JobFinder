@@ -78,8 +78,10 @@ final class JobPages {
             JobPage page = JobPage.of(html).orElse(null);
             if (page == null) {
                 withoutJob++;
-                // Without a title the sync does not save it, but it does not close the one that we have either
-                postings.add(new FetchedPosting(job.id(), null, null, null, null, job.url(), null, null));
+                // Without a title the sync does not save it, but it does not close the one that we have either. "noindex" does close it
+                if (!JobPage.asksNotToBeShown(html)) {
+                    postings.add(new FetchedPosting(job.id(), null, null, null, null, job.url(), null, null));
+                }
             } else if (!page.isOver(Instant.now())) {
                 FetchedPosting posting = page.posting(job.id(), job.url());
                 postings.add(textNeeded.test(posting.title() == null ? "" : posting.title()) ? posting : posting.withoutText());

@@ -14,7 +14,7 @@ import io.github.luigiiorio.jobfinder.filter.FilterChoices;
 final class Corrections {
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
-/** Then the two languages are a wish, or say how the company is: they are not what the candidate needs. */
+    /** Then the two languages are a wish, or say how the company is: they are not what the candidate needs. */
     private static final Pattern NOT_ASKED = Pattern.compile("\\b(?:plus|advantage|bonus|nice|ideally|prefer\\w*|desirable|asset|beneficial|vorteil\\w*"
             + "|wünschenswert|idealerweise|gerne?|atout|souhait\\w*|appréci\\w*|deseable|valorable|preferibil\\w*|gradit\\w*|mile widzian\\w*|atut\\w*"
             + "|environment|teams?|company|culture|umgebung|umfeld|équipe|both|bilingual)\\b", FLAGS);

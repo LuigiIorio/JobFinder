@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 
+import io.github.luigiiorio.jobfinder.filter.Cities;
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -123,6 +125,16 @@ class LocationFieldTest {
     }
 
     @Test
+    void noneOfTheCitiesOfTheFilterIsAddedTwice() {
+        Cities.all().forEach((country, cities) -> cities.forEach(city -> {
+            Facts facts = facts("The office is in " + city, List.of(country), List.of(city));
+            for (String location : List.of(city, city + ", " + AllowedCountries.nameOf(country), AllowedCountries.nameOf(country) + " - " + city)) {
+                assertThat(LocationField.correct(facts, text(location))).as(location).isSameAs(facts);
+            }
+        }));
+    }
+
+    @Test
     void aCountryCanHaveAnotherName() {
         assertThat(correct("Remote, Czech Republic", "Vienna", List.of("AT"), List.of("Vienna")).countries()).containsExactly("AT", "CZ");
     }
@@ -135,6 +147,7 @@ class LocationFieldTest {
             "Remote, Germany; Remote, Poland | Work from anywhere in Europe | EU",
             "Remote (Germany)               | choose where you live        | DE,EU",
             "Berlin; Paris                  | our London office            | GB",
+            "San Francisco; Dublin; Berlin, Germany | our office           | US",
             "Madrid (remote); Milan         | our offices                  | IT"})
     void aSecondTimeNothingChanges(String location, String evidence, String countries) {
         Facts once = correct(location, evidence, List.of(countries.split(",")), List.of());

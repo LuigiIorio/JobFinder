@@ -85,7 +85,7 @@ final class LocationField {
         String country = Cities.countryOf(city);
         List<String> known = countries.stream().filter(code -> !code.equals(AllowedCountries.ANYWHERE)).toList();
         return !known.isEmpty() && !known.contains(country) && !names(place, AllowedCountries.nameOf(country))
-                && (has(cities, city) || known.equals(List.of("US")));
+                && (has(cities, city) || known.contains("US"));
     }
 
     /** The cities the user can choose, wherever they are: "Berlin, Munich", "Germany - Berlin", "Headquarters (Eindhoven, Netherlands)". */
@@ -127,7 +127,8 @@ final class LocationField {
     private static String inEnglish(String place) {
         String english = place.strip();
         for (Map.Entry<String, String> name : OTHER_NAMES.entrySet()) {
-            english = Pattern.compile("\\b" + Pattern.quote(name.getKey()) + "\\b", FLAGS).matcher(english).replaceAll(name.getValue());
+            // Not inside a longer name: "Cluj-Napoca" is already the right one
+            english = Pattern.compile("(?<![\\w-])" + Pattern.quote(name.getKey()) + "(?![\\w-])", FLAGS).matcher(english).replaceAll(name.getValue());
         }
         return english;
     }

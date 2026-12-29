@@ -175,6 +175,27 @@ class LocationFieldTest {
         assertThat(LocationField.correct(facts, new JobText("Developer " + sentence, location, "We build payments."))).isSameAs(facts);
     }
 
+    /** Real ads of 29 December 2026, as if Claude had found only one of their places. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Bucharest; Timisoara        | RO | Bucharest | This role is based out of our Bucharest or Timisoara Office. | Bucharest,Timisoara | RO",
+            "Paris; Bordeaux             | FR | Paris     | The position is based in Paris or Bordeaux.                 | Paris,Bordeaux      | FR",
+            "Dublin; Warsaw; Berlin      | IE | Dublin    | This role is based in London (UK), Dublin (IE), or Warsaw (PL). | Dublin,Warsaw   | IE,PL",
+            "Warsaw; Berlin; Barcelona   | PL | Warsaw    | We are open to candidates based in Europe; Warsaw is preferred. | Warsaw,Berlin,Barcelona | PL,DE,ES",
+            "Munich, Germany             | DE | Berlin    | This position is based in Germany.                          | Berlin,Munich       | DE",
+            "Munich, Germany             | DE | Berlin    | We are hiring in Germany, Spain and Poland.                 | Berlin,Munich       | DE",
+            "Munich, Germany             | DE | Berlin    | The job is remote, and our team is based in Berlin.         | Berlin,Munich       | DE",
+            "Rotterdam                   | NL | Amsterdam | No relocation to Amsterdam is needed.                       | Amsterdam,Rotterdam | NL",
+            "Kraków; Berlin              | PL | Warsaw    | This role is based in Warsaw or Kraków.                     | Warsaw,Krakow       | PL",
+            "Liechtenstein               | CH | Zurich    | This role is based in Zurich.                               | Zurich              | CH",
+            "Berlin                      | DE | München   | This role is based in our Munich office.                    | München             | DE"})
+    void whatTheSameSentenceNamesStays(String location, String country, String city, String sentence, String cities, String countries) {
+        Facts facts = LocationField.correct(facts(sentence, List.of(country), List.of(city)), new JobText("Developer", location, sentence));
+
+        assertThat(facts.cities()).containsExactly(cities.split(","));
+        assertThat(facts.countries()).containsExactly(countries.split(","));
+    }
+
     /** The field is more precise than the text, or the text does not say plainly that the job is only there. */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {

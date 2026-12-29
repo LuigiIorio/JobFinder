@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -28,10 +29,12 @@ final class LocationField {
             "\\b(europe|european|eu|eea|emea|dach|nordics|benelux|cet|world|worldwide|global|globally|anywhere|international|countries)\\b", FLAGS);
 
     /** The text says plainly where one works: "relocation to Berlin", "this role is based in our Zurich office", "to hire someone in Italy". */
-    private static final String THE_JOB_IS_IN = "(?:\\brelocat\\w*\\s+to\\s+(?:[\\w'-]+,?\\s+){0,2}"
-            + "|\\b(?:role|position|job|vacancy)\\b[^.!?\\n]{0,30}\\b(?:is|are)\\b[^.!?\\n]{0,60}\\bbased\\b[^.!?\\n]{0,60}"
+    private static final String THE_JOB_IS_IN = "(?:(?<!\\bno\\s)(?<!\\bwithout\\s)\\brelocat\\w*\\s+to\\s+(?:[\\w'-]+,?\\s+){0,2}"
+            + "|\\b(?:role|position|job|vacancy)\\b[^,.!?\\n]{0,30}\\b(?:is|are)\\s+(?:\\w+\\s+){0,3}based\\b[^.!?\\n]{0,60}"
             + "|\\b(?:hir(?:e|ing)(?:\\s+(?:someone|people|candidates|engineers))?|(?:candidates|people|applicants)\\s+(?:residing|based|living|located))"
             + "\\s+in\\b[^.!?\\n]{0,80})";
+    /** "Candidates based in Europe, Warsaw is preferred" does not say one place. */
+    private static final Pattern NOT_ONE_PLACE = Pattern.compile("\\b(?:europe|eu|eea|emea|world|worldwide|globally|anywhere)\\b", FLAGS);
 
     /** Other names of the countries, and of the cities the user can choose. The last one is a town, not Bergen. */
     private static final Map<String, String> OTHER_NAMES = Map.ofEntries(
@@ -63,10 +66,8 @@ final class LocationField {
         List<String> countries = new ArrayList<>(facts.countries());
         List<String> cities = new ArrayList<>(facts.cities());
         PLACES.splitAsStream(location).forEach(place -> add(place, countries, cities));
-        boolean moreCountries = countries.size() > facts.countries().size();
-        if ((moreCountries || cities.size() > facts.cities().size()) && isPlainInTheText(facts, moreCountries, text)) {
-            countries.retainAll(facts.countries());
-            cities.retainAll(facts.cities());
+        if (countries.size() > facts.countries().size() || cities.size() > facts.cities().size()) {
+            leaveOutWhatTheTextExcludes(facts, text, countries, cities);
         }
         if (isOnlyFor(location, countries, facts.origins().get(Fact.PLACE))) {
             countries.remove(AllowedCountries.ANYWHERE);
@@ -78,17 +79,32 @@ final class LocationField {
     }
 
     /**
-     * "Move to New Zealand", published in Munich: who looks for Munich must not find it. If the text names
-     * only the country, the field can still say the city.
+     * "Move to New Zealand", published in Munich: who looks for Munich must not find it. What the same sentence names stays: "based out of
+     * our Bucharest or Timisoara office". If the text names only the country, the field can still say the city.
      */
-    private static boolean isPlainInTheText(Facts facts, boolean moreCountries, JobText text) {
-        if (!moreCountries && facts.cities().isEmpty()) {
-            return false;
+    private static void leaveOutWhatTheTextExcludes(Facts facts, JobText text, List<String> countries, List<String> cities) {
+        String ad = inEnglish(text.title() + "\n" + text.description());
+        String aboutCities = sentencesThatPlace(facts.cities().stream().map(LocationField::inEnglish).toList(), ad);
+        if (!aboutCities.isEmpty()) {
+            cities.removeIf(city -> !facts.cities().contains(city) && !namesCity(aboutCities, city));
         }
-        String names = Stream.concat(facts.cities().stream(), facts.countries().stream().filter(AllowedCountries.CODES::contains).map(AllowedCountries::nameOf))
-                .map(Pattern::quote).collect(Collectors.joining("|"));
-        return !names.isEmpty() && Pattern.compile(THE_JOB_IS_IN + "\\b(?:" + names + ")\\b", FLAGS)
-                .matcher(text.title() + "\n" + text.description()).find();
+        String aboutAll = aboutCities + "\n" + sentencesThatPlace(facts.countries().stream().filter(AllowedCountries.CODES::contains)
+                .map(AllowedCountries::nameOf).toList(), ad);
+        if (!aboutAll.isBlank()) {
+            countries.removeIf(country -> !facts.countries().contains(country) && !names(aboutAll, AllowedCountries.nameOf(country))
+                    && Cities.all().getOrDefault(country, List.of()).stream().noneMatch(city -> namesCity(aboutAll, city)));
+            cities.removeIf(city -> !facts.cities().contains(city) && !countries.contains(Cities.countryOf(city)));
+        }
+    }
+
+    /** The sentences that say plainly that the job is in one of these places, to their end. Empty if there are none. */
+    private static String sentencesThatPlace(List<String> places, String ad) {
+        if (places.isEmpty()) {
+            return "";
+        }
+        String names = places.stream().map(Pattern::quote).collect(Collectors.joining("|"));
+        return Pattern.compile(THE_JOB_IS_IN + "\\b(?:" + names + ")\\b[^.!?\\n]*", FLAGS).matcher(ad).results().map(MatchResult::group)
+                .filter(sentence -> !NOT_ONE_PLACE.matcher(sentence).find()).collect(Collectors.joining("\n"));
     }
 
     /** One place of the field: its cities with their country, or only a country. */
@@ -145,6 +161,11 @@ final class LocationField {
 
     private static boolean names(String text, String name) {
         return Pattern.compile("\\b" + Pattern.quote(name) + "\\b", FLAGS).matcher(text).find();
+    }
+
+    /** Kraków is Krakow. */
+    private static boolean namesCity(String text, String city) {
+        return names(Cities.plain(text), Cities.plain(city));
     }
 
     private static boolean has(List<String> cities, String city) {

@@ -331,7 +331,7 @@ JobPosting 1 -> many SavedJob, only by number
 - Known mistakes: what Claude gets wrong in the same way more than once is corrected by the code (`Corrections`), after every answer. A check on 100 ads (29 December 2026) found 7 wrong, and these are the causes.
   - Place: if the location field and the text say different places, both are kept. The job page of Doctolib says Paris and the text Levallois: who looks for Paris must find it.
     Until 29 December 2026 the text won when it had a line "Location: Vienna".
-    Not when the text says plainly where the job is ("relocation to Budapest", "this role is based in our Zurich office", "hire someone in Italy"): then nothing is added. "Move to New Zealand" at Propellerhead
+    Not when the text says plainly where the job is ("relocation to Budapest", "this role is based in our Zurich office", "hire someone in Italy"): then only what the same sentence names is added. "Move to New Zealand" at Propellerhead
     is published in Munich, because the company looks for people there. The first run on the site would have added a wrong place to 11 ads of 45, and it was stopped before saving.
     Accepted downside: if the text says it in other words, or in another language, the ad shows both places.
     A city with the same name as one of ours stays where Claude found it: "CA - Valencia" is in California. The sentence of Claude stays as the reason, so running the correction again changes nothing.

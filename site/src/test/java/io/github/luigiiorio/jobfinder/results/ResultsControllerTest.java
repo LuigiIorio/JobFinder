@@ -14,6 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.net.URI;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -125,8 +127,61 @@ class ResultsControllerTest {
         MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
         for (String page : List.of("/", "/postings/" + posting.id())) {
-            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>")))
+            mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"/postings/1/original\"", ">Apply</a>")))
                     .andExpect(content().string(not(containsString(">Hide<"))));
+        }
+        mockMvc.perform(get("/postings/1/original")).andExpect(redirectedUrl("https://example.com/1"));
+        mockMvc.perform(get("/postings/999/original")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void applyOnAClosedAdSaysIt() throws Exception {
+        MadeUpAd ad = save(1, "Java Developer", "2026-12-01T10:00:00Z");
+        analyzed(ad);
+        ad.closed(NOW).arrivesIn(siteCopy);
+
+        mockMvc.perform(get("/postings/1/original")).andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("This job is closed", "Java Developer", "N26", "See all the jobs", "https://example.com/1")));
+        mockMvc.perform(post("/postings/1/apply").with(csrf())).andExpect(redirectedUrl("/postings/1/original"));
+    }
+
+    /** Another tab chose other filters after this one: the links and the forms of this one keep its own. */
+    @Test
+    void twoTabsHaveTheirOwnFilters() throws Exception {
+        analyzed(save(1, "Senior Developer", "2026-12-01T10:00:00Z"), Seniority.SENIOR);
+        analyzed(save(2, "Junior Developer", "2026-12-01T10:00:00Z"), Seniority.JUNIOR);
+        String senior = mockMvc.perform(post("/filters").with(csrf()).param("levels", "SENIOR")).andReturn().getResponse().getRedirectedUrl();
+        Cookie saved = mockMvc.perform(post("/filters").with(csrf()).param("levels", "JUNIOR")).andReturn().getResponse().getCookie("filters");
+
+        mockMvc.perform(get(senior).cookie(saved)).andExpect(content().string(stringContainsInOrder("value=\"SENIOR\" checked",
+                        "href=\"/?where=EVERYWHERE&amp;levels=SENIOR&amp;days=7\"", "Senior Developer")))
+                .andExpect(content().string(not(containsString("Junior Developer"))));
+        mockMvc.perform(get("/?where=EVERYWHERE").cookie(saved)).andExpect(content().string(containsString("Senior Developer"))); // without filters
+        mockMvc.perform(get("/").cookie(saved)).andExpect(content().string(not(containsString("Senior Developer")))); // the last ones chosen
+    }
+
+    @Test
+    void theAddressHoldsEveryFilter() throws Exception {
+        String address = mockMvc.perform(post("/filters").with(csrf()).param("where", "CITIES").param("cities", "The Hague", "Malaga").param("languages", "English", "Polish")
+                .param("workModes", "REMOTE", "HYBRID")).andReturn().getResponse().getRedirectedUrl();
+        mockMvc.perform(get(URI.create(address))).andExpect(content().string(stringContainsInOrder("value=\"The Hague\" checked", "value=\"Malaga\" checked",
+                "value=\"Polish\" checked", "value=\"REMOTE\" checked", "value=\"HYBRID\" checked")));
+    }
+
+    /** Or, after "back", the browser puts its old choices in the form, and the list follows the ones of the address. */
+    @Test
+    void theBrowserDoesNotFillInTheFilters() throws Exception {
+        mockMvc.perform(get("/")).andExpect(content().string(matchesPattern("(?s).*<form [^>]*id=\"filters\"[^>]*autocomplete=\"off\".*")));
+    }
+
+    /** Sent by hand: once it was saved, and the home page stayed broken. */
+    @Test
+    void anEmptyFilterIsNoFilter() throws Exception {
+        Cookie saved = mockMvc.perform(post("/filters").with(csrf()).param("workModes", " ").param("relocation", " ").param("levels", " "))
+                .andReturn().getResponse().getCookie("filters");
+        Cookie broken = new Cookie("filters", Base64.getUrlEncoder().encodeToString("{\"workModes\":[null],\"cities\":[null]}".getBytes()));
+        for (Cookie cookie : List.of(saved, broken)) {
+            mockMvc.perform(get("/").cookie(cookie)).andExpect(status().isOk()).andExpect(content().string(containsString("</html>")));
         }
     }
 
@@ -137,7 +192,7 @@ class ResultsControllerTest {
 
         mockMvc.perform(get("/").param("days", "7"))
                 .andExpect(content().string(containsString("New Developer")))
-                .andExpect(content().string(containsString("<a href=\"/?days=7\" aria-current=\"page\">Last 7 days</a>")))
+                .andExpect(content().string(containsString("<a href=\"/?where=EVERYWHERE&amp;days=7\" aria-current=\"page\">Last 7 days</a>")))
                 .andExpect(content().string(not(containsString("Old Developer"))));
         mockMvc.perform(get("/"))
                 .andExpect(content().string(stringContainsInOrder("New Developer", "Old Developer")));
@@ -161,7 +216,7 @@ class ResultsControllerTest {
         Cookie mine = mockMvc.perform(post("/filters").with(csrf()).param("where", "CITIES").param("cities", "Berlin", "Atlantis").param("countries", "IT")
                         .param("levels", "JUNIOR", "MID").param("languages", "English").param("workModes", "REMOTE")
                         .param("relocation", "OPEN_TO_RELOCATION"))
-                .andExpect(redirectedUrl("/"))
+                .andExpect(redirectedUrl("/?where=CITIES&cities=Berlin&levels=JUNIOR,MID&languages=English&workModes=REMOTE&relocation=OPEN_TO_RELOCATION"))
                 .andExpect(cookie().httpOnly("filters", true)).andExpect(cookie().secure("filters", false))
                 .andReturn().getResponse().getCookie("filters");
         assertThat(mine.getMaxAge()).isEqualTo(365 * 24 * 3600);
@@ -176,7 +231,7 @@ class ResultsControllerTest {
     /** The list in front of the visitor stays the one of the last 7 days. */
     @Test
     void aFilterDoesNotChangeThePeriod() throws Exception {
-        mockMvc.perform(post("/filters").with(csrf()).param("days", "7").param("levels", "JUNIOR")).andExpect(redirectedUrl("/?days=7"));
+        mockMvc.perform(post("/filters").with(csrf()).param("days", "7").param("levels", "JUNIOR")).andExpect(redirectedUrl("/?where=EVERYWHERE&levels=JUNIOR&days=7"));
         mockMvc.perform(get("/?days=7")).andExpect(content().string(stringContainsInOrder("id=\"filters\"", "name=\"days\" value=\"7\"", "id=\"clear\"", "name=\"days\" value=\"7\"")));
     }
 
@@ -187,10 +242,10 @@ class ResultsControllerTest {
         Cookie junior = mockMvc.perform(post("/filters").with(csrf()).param("levels", "JUNIOR")).andReturn().getResponse().getCookie("filters");
 
         mockMvc.perform(get("/?days=36500").cookie(junior)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
-                        "1 more job doesn't say the level.", "href=\"/?days=36500&amp;more=true\">Show it</a>")))
+                        "1 more job doesn't say the level.", "href=\"/?where=EVERYWHERE&amp;levels=JUNIOR&amp;days=36500&amp;more=true\">Show it</a>")))
                 .andExpect(content().string(not(containsString("Silent Developer"))));
         mockMvc.perform(get("/?more=true").cookie(junior)).andExpect(content().string(stringContainsInOrder("<strong>1</strong>",
-                "href=\"/?more=true#not-said\"", "Leave", "Junior Developer", "id=\"not-said\"", "Silent Developer")));
+                "href=\"/?where=EVERYWHERE&amp;levels=JUNIOR&amp;more=true#not-said\"", "Leave", "Junior Developer", "id=\"not-said\"", "Silent Developer")));
     }
 
     /** A page opened before the update of December 2026. */
@@ -200,7 +255,7 @@ class ResultsControllerTest {
 
         Cookie filters = mockMvc.perform(post("/filters").with(csrf()).param("where", "EVERYWHERE").param("locationMode", "STRICT").param("minYears", "5")
                         .param("maxYears", "").param("yearsMode", "WEAK").param("levels", "JUNIOR").param("relocationMode", "OFF"))
-                .andExpect(redirectedUrl("/")).andReturn().getResponse().getCookie("filters");
+                .andExpect(redirectedUrl("/?where=EVERYWHERE&levels=JUNIOR")).andReturn().getResponse().getCookie("filters");
         mockMvc.perform(get("/").cookie(filters)).andExpect(status().isOk()).andExpect(content().string(stringContainsInOrder("<strong>1</strong>", "Berlin Developer")));
     }
 

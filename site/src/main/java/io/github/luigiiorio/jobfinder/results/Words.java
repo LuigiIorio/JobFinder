@@ -10,7 +10,6 @@ import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
-import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
@@ -26,7 +25,7 @@ final class Words {
         if (AllowedCountries.isOutside(facts.getCountries())) {
             return "outside the countries of JobFinder";
         }
-        String cities = String.join(", ", shownCities(facts));
+        String cities = String.join(", ", facts.citiesWithoutVisa());
         String countries = countries(facts.getCountries().stream().filter(AllowedCountries::isAllowed).toList());
         return Stream.of(cities, countries).filter(text -> !text.isEmpty())
                 .reduce((first, second) -> first + " (" + second + ")").orElse(null);
@@ -38,7 +37,7 @@ final class Words {
         if (origin == null || LocationFilter.namesOutsidePlace(origin.evidence())) {
             return null;
         }
-        List<String> shown = shownCities(facts);
+        List<String> shown = facts.citiesWithoutVisa();
         return facts.getCities().stream().anyMatch(city -> !shown.contains(city) && origin.evidence().contains(city)) ? null : origin;
     }
 
@@ -46,18 +45,8 @@ final class Words {
     static boolean leavesOutPlaces(Analysis facts) {
         return !AllowedCountries.isOutside(facts.getCountries())
                 && (!facts.getCountries().stream().allMatch(AllowedCountries::isAllowed)
-                || shownCities(facts).size() < facts.getCities().size()
+                || facts.citiesWithoutVisa().size() < facts.getCities().size()
                 || facts.facts().origins().get(Fact.PLACE) != null && placeOrigin(facts) == null);
-    }
-
-    /**
-     * Claude gives the cities without their country. If one of the countries is not allowed, a city that we do not know could be
-     * there: it is left out, and its country is shown anyway.
-     */
-    private static List<String> shownCities(Analysis facts) {
-        boolean allAllowed = facts.getCountries().stream().allMatch(AllowedCountries::isAllowed);
-        return facts.getCities().stream().filter(city -> !LocationFilter.namesOutsidePlace(city)
-                && (allAllowed || Cities.contains(city) || LocationFilter.isSurelyAllowed(city))).toList();
     }
 
     static String countries(List<String> codes) {

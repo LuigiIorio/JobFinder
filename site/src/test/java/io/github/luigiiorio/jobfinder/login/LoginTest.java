@@ -12,6 +12,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
+import io.github.luigiiorio.jobfinder.savedjob.SavedJobService;
+import io.github.luigiiorio.jobfinder.savedjob.SavedJobStatus;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -77,6 +83,8 @@ class LoginTest {
     JobPostingRepository jobPostingRepository;
     @Autowired
     SiteCopy siteCopy;
+    @Autowired
+    SavedJobService savedJobs;
 
     @BeforeEach
     void emptyDatabase() {
@@ -125,6 +133,65 @@ class LoginTest {
         assertThat(count("account")).isZero();
     }
 
+    /** One in each tab: the first one works, also if it is not the last one started. */
+    @Test
+    void twoLoginsCanStartTogether() throws Exception {
+        MvcResult first = mockMvc.perform(get("/oauth2/authorization/google")).andReturn();
+        MvcResult second = mockMvc.perform(get("/oauth2/authorization/github").cookie(session(first))).andReturn();
+
+        mockMvc.perform(back("google", FakeProviders.ANNA, first)).andExpect(redirectedUrl("/"));
+        assertThat(count("account")).isEqualTo(1);
+        assertThat(asked(second)).containsKey("state");
+    }
+
+    @Test
+    void aNameWithAStrangeCharacterDoesNotStopTheLogin() throws Exception {
+        login("google", FakeProviders.STRANGE);
+        assertThat(database.sql("select name from account").query(String.class).single()).isEqualTo("Anna Strange");
+    }
+
+    /** "Hide all" and "Undo" on the same jobs in another order, all together: before, some of them stopped each other. */
+    @Test
+    void clicksAtTheSameMomentAllWork() throws Exception {
+        List<String> ids = IntStream.rangeClosed(1, 30).mapToObj(i -> job("" + i, "Developer " + i).toString()).toList();
+        Cookie anna = login("google", FakeProviders.ANNA);
+        RequestPostProcessor token = tokenOfThePage();
+        try (ExecutorService clicks = Executors.newFixedThreadPool(8)) {
+            List<Future<Integer>> answers = IntStream.range(0, 40).mapToObj(i -> clicks.submit(() -> mockMvc.perform(
+                    post(i % 4 == 3 ? "/postings/show-all" : "/postings/hide-all").param("id", (i % 2 == 0 ? ids : ids.reversed()).toArray(String[]::new))
+                            .cookie(anna).with(token)).andReturn().getResponse().getStatus())).toList();
+            for (Future<Integer> answer : answers) {
+                assertThat(answer.get()).isEqualTo(302);
+            }
+        }
+    }
+
+    /** The account is deleted in another tab while a click is on its way. */
+    @Test
+    void aClickOfADeletedAccountSavesNothing() throws Exception {
+        Long id = job("1", "Java Developer");
+        login("google", FakeProviders.ANNA);
+        Long account = database.sql("select id from account").query(Long.class).single();
+        database.sql("delete from account").update();
+
+        savedJobs.mark(account, List.of(id), SavedJobStatus.HIDDEN, Instant.now());
+        assertThat(count("saved_job")).isZero();
+    }
+
+    /** The page was open for too long: the filters of its tab stay. */
+    @Test
+    void afterAPageTooOldTheFiltersOfTheTabStay() throws Exception {
+        mockMvc.perform(post("/postings/1/mark").param("where", "CITIES").param("cities", "The Hague").param("levels", "MID", "SENIOR"))
+                .andExpect(redirectedUrl("/?expired&where=CITIES&cities=The%20Hague&levels=MID%2CSENIOR"));
+    }
+
+    /** After Undo without any job in the request, sent by hand. */
+    @Test
+    void undoOfNothingIsAWrongRequest() throws Exception {
+        mockMvc.perform(post("/postings/show-all").param("id", "").cookie(login("google", FakeProviders.ANNA)).with(tokenOfThePage()))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void whoOnlyReadsHasNoSessionInTheDatabase() throws Exception {
         for (String page : List.of("/", "/login", "/privacy", "/how-jobfinder-works")) {
@@ -158,7 +225,7 @@ class LoginTest {
         Long id = job("1", "Java Developer");
         job("2", "Go Developer");
         for (String page : List.of("/?job=" + id, "/postings/" + id)) {
-            String html = mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"https://example.com/1\"", ">Apply</a>",
+            String html = mockMvc.perform(get(page)).andExpect(content().string(stringContainsInOrder("href=\"/postings/" + id + "/original\"", ">Apply</a>",
                             ">Hide</summary>", "To hide a job you need to log in", ">Log in and hide it</button>")))
                     .andExpect(content().string(not(containsString("data-ad")))).andExpect(content().string(not(containsString("Original ad"))))
                     .andReturn().getResponse().getContentAsString();
@@ -175,7 +242,7 @@ class LoginTest {
     void withALoginApplyOpensTheAdAndMarksTheJob() throws Exception {
         Long id = job("1", "Java Developer");
         Cookie anna = login("google", FakeProviders.ANNA);
-        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("Original ad", "data-ad=\"https://example.com/1\"",
+        mockMvc.perform(get("/").cookie(anna)).andExpect(content().string(stringContainsInOrder("Original ad", "data-ad=\"/postings/" + id + "/original\"",
                 "formaction=\"/postings/" + id + "/apply\"", ">Apply</button>")));
 
         mockMvc.perform(post("/postings/{id}/apply", id).cookie(anna).with(tokenOfThePage())).andExpect(status().isSeeOther())
@@ -376,6 +443,8 @@ class LoginTest {
         mockMvc.perform(post("/logout").cookie(anna).with(tokenOfThePage())).andExpect(redirectedUrl("/"));
         mockMvc.perform(get("/account").cookie(anna)).andExpect(redirectedUrl("/login"));
         assertThat(count("spring_session")).isZero();
+        // The second click of a double click: the token of the page is gone, but there is nothing to warn about
+        mockMvc.perform(post("/logout").cookie(anna)).andExpect(redirectedUrl("/"));
     }
 
     /** What Google and GitHub say is used and thrown away. */

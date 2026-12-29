@@ -41,7 +41,7 @@ class TooManyRequests extends HttpFilter {
     /** An attack from very many computers must not fill the memory: over this, the new ones are not counted. */
     static final int MOST_ADDRESSES = 50_000;
     /** The long answers count more, or one computer could make AWS send a lot of data, and that costs money. No page of the site needs them. */
-    private static final Set<String> LONG_ANSWERS = Set.of("/jobs", "/preview.png");
+    private static final Set<String> LONG_ANSWERS = Set.of("/preview.png");
     static final int LONG = 20;
     private static final Duration BETWEEN_WARNINGS = Duration.ofMinutes(1);
     private static final byte[] ANSWER = "Too many requests from your connection. Please try again in a few seconds.\n".getBytes(StandardCharsets.UTF_8);

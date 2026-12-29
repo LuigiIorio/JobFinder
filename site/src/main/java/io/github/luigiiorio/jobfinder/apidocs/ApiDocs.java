@@ -16,7 +16,7 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** The public page /swagger-ui.html. The addresses and the answers come from the code, the words from its annotations. */
+/** The page /swagger-ui.html, for the administrator. The addresses and the answers come from the code, the words from its annotations. */
 @Configuration(proxyBeanMethods = false)
 public class ApiDocs {
 
@@ -33,15 +33,12 @@ public class ApiDocs {
                         Developer jobs all over Europe, where an EU citizen needs no visa. JobFinder collects them from the companies' own \
                         pages, and Claude reads the whole ad and extracts the facts.
 
-                        The filters of the site are not here: the answers have every open job, and the facts to filter them.
-
-                        Everybody can call the addresses without a lock. XX only for the administrator, and without the password they answer 401."""))
+                        These addresses are only for the administrator: without the password they answer 401."""))
                 .externalDocs(new ExternalDocumentation()
                         .description("Source code on GitHub").url("https://github.com/LuigiIorio/JobFinder"))
                 // The same site that shows the page, whatever its address is
                 .servers(List.of(new Server().url("/").description("This site")))
                 .tags(List.of(
-                        new Tag().name("Jobs").description("The jobs found so far"),
                         new Tag().name("Sync").description("How the collection of the jobs is going"),
                         new Tag().name("Analysis").description("Claude reads the ads and extracts the facts"),
                         new Tag().name("Problems").description("What the visitors report")))

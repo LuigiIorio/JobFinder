@@ -52,6 +52,8 @@ A job that says something else (hybrid, when I ask for remote) is not among them
 | | "Only jobs open to relocation" | only the ones that say it |
 
 - The list changes as soon as I choose, without a button. The choices are saved in the browser, or in the account after a login (R17).
+- The filters are also in the address, so each tab keeps its own, and a link sent to somebody opens the same list. The saved ones are the last chosen in any tab, for who opens the site without them.
+  Why: with one cookie for all the tabs, a choice in the second one changed the jobs of the first at the next click, without saying it.
 - "Last 7 days" stays as it is when a filter changes.
 - Rejected jobs are not shown at all: the app never shows a job to say "this is not for you because...".
 - The filters saved before the change still work. The years and the mode of the location are ignored. Relocation: strict is now "Only jobs open to relocation",
@@ -93,6 +95,7 @@ If the text does not say the work mode but the job board does, the ad says that 
 - With a city: the ads that name it, and the remote jobs that can be done from its country or from the whole EU,
   because I can do them living there.
 - An ad that is not remote (or does not say it) and names the country but no city is among the ones that "don't say the city" ([filter logic](#filter-logic)): "Spain", in an office, could be Madrid or Barcelona. The same holds for "Europe".
+  A city outside our countries does not count: "San Francisco or Europe" does not say which city in Europe.
   Why the remote jobs too: 47 of the 97 postings name no city, and 40 of them are remote. A filter that looks only for the name of the city would lose
   almost all the remote jobs (Madrid: 1 job instead of 17).
 - "All countries" is the widest choice, with the countries named under it.
@@ -155,7 +158,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
 
 ## The same job in many places (R20)
 - It also holds for the same job found on two job boards of the same company: it is there once ([rule](04-domain-model.md#rules)).
-- Same job: same company, same title and at least half of the technologies in common. The title alone is not enough: MongoDB has four different jobs called "Senior Software Engineer".
+- Same job: same company, same title as the visitor sees it (without "(m/f/d)") and at least half of the technologies in common. The title alone is not enough: MongoDB has four different jobs called "Senior Software Engineer".
 - The card says "8 places", and what is the same everywhere. The places are in the ad, each one with what is different there, Apply and Hide.
 - The level is one for the whole job, because it is an estimate and it can change from one ad to the other: the most frequent, and the highest if two are equally frequent.
   The filter and the page of each ad use the same one.
@@ -214,10 +217,7 @@ The times of the updates are read from the settings, so they cannot be wrong. Th
   "You applied to a similar job here", with the date. After a "Hide" they say nothing.
 
 ## New only (R5)
-Decided: "new" means found recently by the app (first_seen_at), in the last 24 hours or 7 days.
-Why: 274 open postings have a published date of more than a year ago, because companies reuse old ads. With the published date
-those jobs would never look new, and I would lose them.
-Exception: for a company just added to the list the published date counts. Its first sync finds all its postings on the same day,
-so otherwise they would all look new.
-Rejected: the published date for everybody (it loses the reused ads).
-The ad shows the published date, and also the day the app found the job when that is the date that counts.
+Decided: "new" means published in the last 24 hours or 7 days. The published date also gives the order of the list and the age on each card.
+Why: an ad of 2021 that a company uses again looked like "Yesterday", next to its real date. Nobody trusts a list that does it.
+Accepted downside: a job that comes back with its old date is not among the new ones.
+Rejected (it was so until 29 December 2026): the day the app found the ad.

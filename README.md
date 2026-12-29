@@ -136,8 +136,6 @@ The other decisions, with the options I rejected and their prices: [scope, compa
 | Kubernetes | Online it runs on ECS, not on Kubernetes. The same three services also run on [Kubernetes](docs/07-services.md#on-kubernetes), on my computer and in an automated check |
 | Structure | Three services in one Maven repository, with packages by feature |
 
-There is also a public [REST API](https://jobfinderfordevs.com/swagger-ui.html).
-
 ## Status
 
 In production since 27 December 2026, still with a **beta** label: it is new, and every page has a "Feedback" link. Twice a day the new ads arrive, and the AI usually reads them within two hours.

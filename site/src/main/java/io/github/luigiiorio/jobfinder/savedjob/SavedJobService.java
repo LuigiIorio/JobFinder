@@ -22,19 +22,24 @@ public class SavedJobService {
         return repository.findByAccountIdOrderBySavedAtDescIdDesc(accountId);
     }
 
+    /** Nothing happens if the account was deleted a moment ago. */
     @Transactional
     public void mark(Long accountId, List<Long> postingIds, SavedJobStatus status, Instant now) {
-        postingIds.forEach(id -> repository.mark(accountId, id, status.name(), now));
+        if (repository.oneAtATime(accountId).isPresent()) {
+            postingIds.forEach(id -> repository.mark(accountId, id, status.name(), now));
+        }
     }
 
     @Transactional
     public void unmark(Long accountId, Long postingId) {
+        repository.oneAtATime(accountId);
         repository.unmark(accountId, postingId);
     }
 
     /** Leaves the applications as they are. */
     @Transactional
     public void unhide(Long accountId, List<Long> postingIds) {
+        repository.oneAtATime(accountId);
         repository.unhide(accountId, postingIds);
     }
 }

@@ -1,6 +1,7 @@
 package io.github.luigiiorio.jobfinder.login;
 
 import java.time.Duration;
+import java.util.Set;
 import java.time.Instant;
 
 import io.github.luigiiorio.jobfinder.account.AccountService;
@@ -8,6 +9,8 @@ import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.TransactionException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -25,6 +28,7 @@ import org.springframework.stereotype.Component;
 public class AccountSession implements SecurityContextRepository {
 
     private static final String ACCOUNT_ID = "accountId";
+    private static final Set<String> WITHOUT_DATABASE = Set.of("/how-jobfinder-works", "/contact", "/privacy", "/feedback");
 
     private final AccountService accounts;
     private final Duration loggedInFor;
@@ -34,8 +38,20 @@ public class AccountSession implements SecurityContextRepository {
         this.loggedInFor = loggedInFor;
     }
 
+    /** Without the database these pages open anyway, as for a visitor without a login: they use it only for the links at the top. */
     @Override
     public SecurityContext loadContext(HttpRequestResponseHolder holder) {
+        try {
+            return whoIsLoggedIn(holder);
+        } catch (DataAccessException | TransactionException e) {
+            if (WITHOUT_DATABASE.contains(holder.getRequest().getRequestURI())) {
+                return SecurityContextHolder.createEmptyContext();
+            }
+            throw e;
+        }
+    }
+
+    private SecurityContext whoIsLoggedIn(HttpRequestResponseHolder holder) {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         HttpSession session = holder.getRequest().getSession(false);
         if (session != null && session.getAttribute(ACCOUNT_ID) instanceof Long id) {

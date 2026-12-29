@@ -19,5 +19,8 @@ USER 1000:1000
 # application-online.properties: the password must come from outside, or the service does not start
 ENV SPRING_PROFILES_ACTIVE=online
 EXPOSE 8080
-# Of the 1 GB of a service: the rest is for what Java keeps outside its heap. With 75 the collection came to 955 MB
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=65", "-jar", "app.jar"]
+# Of the 1 GB of a service: the rest is for what Java keeps outside its heap. With 75 the collection came to 955 MB.
+# The site keeps more outside: with 65 and 40 people clicking for 30 minutes it came to 1,004 MB, and in the heap it really needs about 100
+ARG HEAP=65
+ENV JDK_JAVA_OPTIONS=-XX:MaxRAMPercentage=$HEAP
+ENTRYPOINT ["java", "-jar", "app.jar"]

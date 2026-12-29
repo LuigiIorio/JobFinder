@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.savedjob;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -10,6 +11,13 @@ import org.springframework.data.jpa.repository.Query;
 interface SavedJobRepository extends JpaRepository<SavedJob, Long> {
 
     List<SavedJob> findByAccountIdOrderBySavedAtDescIdDesc(Long accountId);
+
+    /**
+     * Until the end of the transaction, the other clicks of the same account wait: two of them on the same jobs would stop each other.
+     * Empty if the account was deleted in the meantime.
+     */
+    @Query(nativeQuery = true, value = "select id from account where id = :accountId for update")
+    Optional<Long> oneAtATime(Long accountId);
 
     /**
      * One command, so two clicks at the same time cannot make two rows. The same state again keeps its first date, and

@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--
+<!--/*
     The five filters, always in sight. The list changes at every choice (filters.js): without the script there is a button.
     filters: the saved ones, days: the period chosen in the list, null for all, choices: what can be chosen,
     welcome: at the first visit the line about the filters is easier to see
--->
-<form class="filters" id="filters" method="post" aria-label="Filters" th:fragment="form(filters, days, choices, welcome)" th:action="@{/filters}">
+*/-->
+<!--/* autocomplete="off": after "back" the browser would put its old choices here, and the list would follow the ones of the address */-->
+<form class="filters" id="filters" method="post" aria-label="Filters" autocomplete="off" th:fragment="form(filters, days, choices, welcome)" th:action="@{/filters}">
     <input type="hidden" name="days" th:if="${days != null}" th:value="${days}">
 
     <div role="group" aria-labelledby="where-name">
         <span class="name" id="where-name">Where</span>
-        <!-- The same name: opening one closes the others -->
+        <!--/* The same name: opening one closes the others */-->
         <details class="menu" name="filter">
             <summary><span id="places-chosen" th:text="${filters.placesInWords()}">All countries</span></summary>
             <div class="wide">

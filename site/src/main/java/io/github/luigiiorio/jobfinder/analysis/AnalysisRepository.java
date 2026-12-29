@@ -23,8 +23,8 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
     /** The open postings with an analysis, the last published first. The origins of the facts are not read. */
     @Query("""
             select new io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting(
-                p.id, a, p.analysisStatus, p.title, p.url, p.publishedAt, p.firstSeenAt, coalesce(c.lastSyncedAt, p.lastSeenAt),
-                c.id, c.name, c.firstSyncedAt, c.lastSyncedAt, c.failingSince, p.boardWorkMode, p.location)
+                p.id, a, p.analysisStatus, p.title, p.url, p.publishedAt, coalesce(c.lastSyncedAt, p.lastSeenAt),
+                c.id, c.name, c.lastSyncedAt, c.failingSince, p.boardWorkMode, p.location)
             from Analysis a join a.jobPosting p join p.company c
             where p.closedAt is null
             order by p.publishedAt desc, p.id desc

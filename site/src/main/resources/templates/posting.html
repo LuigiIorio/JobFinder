@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <th:block th:replace="~{head :: tags(|${ad.card.title} - JobFinder|, |${ad.card.company}, ${ad.card.place}: what the ad really asks for, and the sentences that say it.|)}"></th:block>
-    <!-- The original ad, on the company site, is the one that search engines must show -->
+    <!--/* The original ad, on the company site, is the one that search engines must show */-->
     <meta name="robots" content="noindex">
     <script th:src="@{/apply.js}" defer></script>
     <script th:src="@{/ad.js}" defer></script>

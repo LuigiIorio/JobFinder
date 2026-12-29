@@ -15,15 +15,14 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
  * @param boardLocation the place in the words of the job board
  */
 public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
-                              Instant firstSeenAt, Instant lastSeenAt, Long companyId, String company, Instant companyFirstSyncedAt,
-                              Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation) {
+                              Instant lastSeenAt, Long companyId, String company, Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation) {
 
     public static AnalyzedPosting of(Analysis analysis) {
         JobPosting posting = analysis.getJobPosting();
         Company company = posting.getCompany();
         return new AnalyzedPosting(posting.getId(), analysis, posting.getAnalysisStatus(), posting.getTitle(), posting.getUrl(),
-                posting.getPublishedAt(), posting.getFirstSeenAt(), posting.getLastSeenAt(), company.getId(), company.getName(),
-                company.getFirstSyncedAt(), company.getLastSyncedAt(), company.getFailingSince(),
+                posting.getPublishedAt(), posting.getLastSeenAt(), company.getId(), company.getName(),
+                company.getLastSyncedAt(), company.getFailingSince(),
                 posting.getBoardWorkMode(), posting.getLocation());
     }
 
@@ -34,18 +33,4 @@ public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status,
 
     public boolean workModeOnlyOnTheBoard() {
         return analysis.getWorkMode() == null && boardWorkMode != null;
-    }
-
-    /** False if it was already on the job board when its company was added to the list. */
-    public boolean foundAfterFirstSync() {
-        return companyFirstSyncedAt != null && firstSeenAt.isAfter(companyFirstSyncedAt);
-    }
-
-    /**
-     * Since when the job is new: when the app found it, because the published date can be years old if the company
-     * reuses an ad. With a company just added everything is found today, so there the published date counts.
-     */
-    public Instant newSince() {
-        return foundAfterFirstSync() ? firstSeenAt : publishedAt;
-    }
-}
+    }}

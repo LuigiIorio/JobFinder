@@ -55,15 +55,14 @@ ad() {
   k create job "$job" --from=cronjob/collection
   k wait --for=condition=complete "job/$job" --timeout=10m
   k logs "job/$job" | grep -E 'Sync finished|Collection finished'
-  has_jobs() { [[ "$(curl -fsS "$site/jobs")" == *'"title"'* ]]; }
-  wait_for has_jobs || fail 'no ad arrived at the site'
-  echo 'The ads arrived at the site'
-
   # The reading has no door outside the cluster, so the command starts from inside
   password=$(k get secret passwords -o jsonpath='{.data.admin}' | base64 -d)
-  k exec deployment/made-up-claude -- wget -qO- --post-data= --header="Authorization: Basic $(printf 'admin:%s' "$password" | base64 -w0)" \
-    'http://reading:8080/analysis?limit=5'; echo
-  ad_on_the_home() { [[ "$(curl -fsS "$site/")" =~ /postings/[0-9]+ ]]; }
+  # Again and again, because the ads can still be on their way to the reading
+  ad_on_the_home() {
+    k exec deployment/made-up-claude -- wget -qO- --post-data= --header="Authorization: Basic $(printf 'admin:%s' "$password" | base64 -w0)" \
+      'http://reading:8080/analysis?limit=5'; echo
+    [[ "$(curl -fsS "$site/")" =~ /postings/[0-9]+ ]]
+  }
   wait_for ad_on_the_home || fail 'no ad on the home page'
   echo 'An ad read by the made-up Claude is on the home page'
 }

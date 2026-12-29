@@ -340,8 +340,17 @@ button.danger { border-color: var(--danger); background: var(--danger); }
     .menu > .right { right: auto; left: 0; }
 }
 
+/* ---------- Tablet: a menu opens under its button, but from the edge of the page, or it would go out of it ---------- */
+@media (max-width: 52rem) {
+    .filters { position: relative; }
+    .menu { position: static; }
+    .menu > div { top: auto; margin-top: .35rem; }
+    .menu > div:not(.wide) { right: 0; left: auto; }
+}
+
 /* ---------- Phone: nothing must break ---------- */
 @media (max-width: 40rem) {
+    .menu > div:not(.wide) { right: auto; left: 0; }
     .top { gap: 0 1.1rem; }
     .top span { flex: 1 0 40%; }
     h1, .home > header h1 { font-size: 1.5rem; }

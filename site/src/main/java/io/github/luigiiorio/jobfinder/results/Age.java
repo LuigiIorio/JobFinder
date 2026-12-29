@@ -8,20 +8,17 @@ import java.time.temporal.ChronoUnit;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 
 /**
- * How old a job is, on its card. It counts from the day that gives the order of the list (AnalyzedPosting.newSince), so the ages always
- * go from the newest to the oldest.
+ * How old a job is, on its card. It counts from the published date, like the order of the list and "Last 24 hours": the ages always go
+ * from the newest to the oldest.
  *
  * @param text "Today", "3 days ago", "2 weeks ago"
- * @param date the whole date. If the ad came to us later than it was published, both dates
+ * @param date the whole date
  */
 record Age(String text, String date) {
 
     static Age of(AnalyzedPosting posting, Instant now, ZoneId zone) {
-        LocalDate since = LocalDate.ofInstant(posting.newSince(), zone);
         LocalDate published = LocalDate.ofInstant(posting.publishedAt(), zone);
-        String date = "Published " + JobCard.DATE.format(published);
-        return new Age(inWords(ChronoUnit.DAYS.between(since, LocalDate.ofInstant(now, zone))),
-                since.equals(published) ? date : "Here since " + JobCard.DATE.format(since) + ". " + date);
+        return new Age(inWords(ChronoUnit.DAYS.between(published, LocalDate.ofInstant(now, zone))), "Published " + JobCard.DATE.format(published));
     }
 
     static String inWords(long days) {

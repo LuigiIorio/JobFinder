@@ -35,6 +35,7 @@ public class LoginResult implements AuthenticationSuccessHandler, Authentication
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication user) throws IOException {
         Long accountId = ((LoggedInAccount) user.getPrincipal()).id();
+        LoginsStarted.forget(request);
         visitorFilters.copyToAccount(accountId, request);
         PendingMark pending = PendingMark.of(request);
         if (pending == null) {

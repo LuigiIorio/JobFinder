@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--/* "Apply" on an ad that closed after the last check (OriginalAd). It opens in the new tab, where the ad would be */-->
+<head>
+    <th:block th:replace="~{head :: tags('This job is closed - JobFinder', 'Developer jobs in Europe.')}"></th:block>
+    <meta name="robots" content="noindex">
+</head>
+<body>
+<nav th:replace="~{top :: links(null)}"></nav>
+<header>
+    <h1>This job is closed</h1>
+</header>
+<main class="posting">
+    <section>
+        <p><strong th:text="${title}">Backend Developer</strong> · <span th:text="${posting.company}">N26</span></p>
+        <p>The company has just taken this ad down. It leaves the list at our next check.</p>
+        <p th:if="${visitor.loggedIn}">If the job is now marked as applied, you can undo it in <a th:href="@{/my-jobs}">My jobs</a>.</p>
+        <p><a class="button" th:href="@{/}">See all the jobs</a></p>
+        <p><a th:href="${posting.url}" target="_blank" rel="noopener">Open the page of the company anyway</a></p>
+    </section>
+</main>
+<footer th:replace="~{top :: bottom}"></footer>
+</body>
+</html>

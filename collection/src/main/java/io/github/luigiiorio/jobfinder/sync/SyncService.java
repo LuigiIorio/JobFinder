@@ -224,8 +224,9 @@ public class SyncService {
         for (FetchedPosting posting : fetched) {
             // Not marked as on the board: a saved posting that stops being a developer role gets closed. But if its title is still
             // the same it was the filter that changed: it stays, because Claude can have read it already
-            if (!isBlank(posting.title()) && !DeveloperTitleFilter.matches(posting.title()) && !isSavedWithThisTitle(posting, stored)) {
-                log.debug("Sync {}: filtered out, not a developer role: {}", slug, posting.title());
+            if (!isBlank(posting.title()) && (NotOneJob.matches(posting.title())
+                    || !DeveloperTitleFilter.matches(posting.title()) && !isSavedWithThisTitle(posting, stored))) {
+                log.debug("Sync {}: filtered out, not a developer role, or not one job: {}", slug, posting.title());
                 filtered++;
                 continue;
             }

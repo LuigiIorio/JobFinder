@@ -53,7 +53,7 @@ class TooManyRequestsTest {
 
     @Test
     void aLongAnswerCountsMore() throws Exception {
-        for (String page : new String[] {"/jobs", "/%6Aobs", "/preview.png", "/swagger-ui/swagger-ui-bundle.js", "/jobs"}) {
+        for (String page : new String[] {"/preview.png", "/%70review.png", "/swagger-ui/swagger-ui-bundle.js", "/preview.png", "/preview.png"}) {
             assertThat(ask("1.1.1.1", page).getStatus()).isEqualTo(200);
         }
         assertThat(AT_ONCE / TooManyRequests.LONG).isEqualTo(5);

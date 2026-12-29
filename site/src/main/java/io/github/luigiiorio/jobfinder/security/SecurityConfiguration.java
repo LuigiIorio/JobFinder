@@ -1,8 +1,11 @@
 package io.github.luigiiorio.jobfinder.security;
 
 import java.util.List;
+import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.login.AccountSession;
+import io.github.luigiiorio.jobfinder.login.KnownProviders;
+import io.github.luigiiorio.jobfinder.login.LoginsStarted;
 import io.github.luigiiorio.jobfinder.login.LoginProviders;
 import io.github.luigiiorio.jobfinder.login.LoginResult;
 import io.github.luigiiorio.jobfinder.login.LoginService;
@@ -23,6 +26,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -32,6 +36,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.Assert;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Two separate doors. The site: everybody reads it without a login, and a login with Google or GitHub is needed only to save.
@@ -50,7 +55,8 @@ class SecurityConfiguration {
     private static final String ONLY_OURS = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
             + "font-src 'self'; connect-src 'self'; form-action 'self' https:; base-uri 'none'; frame-ancestors 'none'";
 
-    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing", "/problem-reports", "/visits");
+    private static final RequestMatcher SERVICE_PAGES = paths(null, "/analyses", "/companies/failing", "/problem-reports", "/visits",
+            "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml");
     private static final RequestMatcher READS = request -> List.of("GET", "HEAD").contains(request.getMethod());
     private static final RequestMatcher ACTIONS_OF_THE_SITE = paths(HttpMethod.POST,
             "/filters", "/welcome/close", "/postings/*/mark", "/postings/*/apply", "/postings/*/unmark", "/postings/hide-all", "/postings/show-all",
@@ -72,6 +78,8 @@ class SecurityConfiguration {
                 .oauth2Login(oauth2 -> oauth2
                         .loginPage("/login")
                         .clientRegistrationRepository(providers)
+                        .authorizationEndpoint(start -> start.authorizationRequestRepository(new LoginsStarted())
+                                .authorizationRequestResolver(new KnownProviders(providers)))
                         .userInfoEndpoint(person -> person.oidcUserService(login::google).userService(login::gitHub))
                         .successHandler(result)
                         .failureHandler(result))
@@ -85,8 +93,26 @@ class SecurityConfiguration {
                         // It saves nothing in the name of the visitor, and a script cannot read the token (VisitController)
                         .ignoringRequestMatchers("/seen"))
                 // A page left open too long, or a form sent by another site: nothing is saved, and the page says so
-                .exceptionHandling(refused -> refused.accessDeniedHandler((request, response, e) -> response.sendRedirect("/?expired")))
+                .exceptionHandling(refused -> refused.accessDeniedHandler((request, response, e) -> response.sendRedirect(expired(request))))
                 .build();
+    }
+
+    /** With the filters of the page that sent it: another tab can have others. */
+    private static String expired(HttpServletRequest request) {
+        // The second click of a double click, or another tab: who is already out only wanted this
+        if (request.getRequestURI().equals("/logout") && SecurityContextHolder.getContext().getAuthentication() == null) {
+            return "/";
+        }
+        UriComponentsBuilder address = UriComponentsBuilder.fromPath("/").queryParam("expired").encode();
+        if (request.getParameter("where") != null) {
+            for (String field : List.of("where", "countries", "cities", "levels", "languages", "workModes", "relocation")) {
+                String[] values = request.getParameterValues(field);
+                if (values != null) {
+                    address.queryParam(field, "{" + field + "}").uriVariables(Map.of(field, String.join(",", values)));
+                }
+            }
+        }
+        return address.toUriString();
     }
 
     @Bean

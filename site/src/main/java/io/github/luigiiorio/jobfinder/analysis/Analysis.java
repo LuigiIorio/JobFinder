@@ -5,8 +5,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.luigiiorio.jobfinder.filter.Cities;
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
+import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
@@ -133,6 +136,16 @@ public class Analysis {
 
     public List<String> getCities() {
         return cities;
+    }
+
+    /**
+     * Without the cities where a visa is needed, for the page and for the filters. Claude gives the cities without their country. If one of
+     * the countries is not allowed, a city that we do not know could be there: it is left out, and its country is shown anyway.
+     */
+    public List<String> citiesWithoutVisa() {
+        boolean allAllowed = countries.stream().allMatch(AllowedCountries::isAllowed);
+        return cities.stream().filter(city -> !LocationFilter.namesOutsidePlace(city)
+                && (allAllowed || Cities.contains(city) || LocationFilter.isSurelyAllowed(city))).toList();
     }
 
     public Integer getMinYears() {

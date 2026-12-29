@@ -15,7 +15,9 @@ for service in site reading collection; do
     echo "The $service of this version is already published"
     continue
   fi
-  docker build --platform linux/arm64 --provenance=false --build-arg "SERVICE=$service" --tag "$repository:$tag" .
+  heap=65
+  if [ "$service" = site ]; then heap=50; fi # why: Dockerfile
+  docker build --platform linux/arm64 --provenance=false --build-arg "SERVICE=$service" --build-arg "HEAP=$heap" --tag "$repository:$tag" .
   docker push "$repository:$tag"
 done
 echo "REPOSITORY=$repository" >> "$GITHUB_ENV"

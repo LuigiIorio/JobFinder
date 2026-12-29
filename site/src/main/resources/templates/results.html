@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <th:block th:with="opened = ${job != null and page.open != null}"><th:block th:replace="~{head :: tags(${opened ? page.open.card.title + ' - JobFinder' : 'JobFinder - Developer jobs in Europe'}, 'We read developer job ads all over Europe and show you only the ones that fit you.')}"></th:block></th:block>
+    <th:block th:with="opened = ${job != null and !missing}"><th:block th:replace="~{head :: tags(${opened ? page.open.card.title + ' - JobFinder' : 'JobFinder - Developer jobs in Europe'}, 'We read developer job ads all over Europe and show you only the ones that fit you.')}"></th:block></th:block>
     <script th:src="@{/apply.js}" defer></script>
     <script th:src="@{/ad.js}" defer></script>
     <script th:src="@{/filters.js}" defer></script>
@@ -10,8 +10,8 @@
 <body class="home">
 <nav th:replace="~{top :: links('/')}"></nav>
 <header>
-    <!-- The first visit: an example of what the filters do. The words are fixed, so they stay also when that ad (/postings/1075) closes.
-         Who logged in, closed it or chose a filter knows it already: only the filters and the list (WelcomeController, filters.js) -->
+    <!--/* The first visit: an example of what the filters do. The words are fixed, so they stay also when that ad (/postings/1075) closes.
+         Who logged in, closed it or chose a filter knows it already: only the filters and the list (WelcomeController, filters.js) */-->
     <div class="welcome" id="welcome">
         <h1 class="unseen" th:unless="${welcome}">Developer jobs</h1>
         <th:block th:if="${welcome}">
@@ -39,6 +39,7 @@
 </header>
 <main>
     <p class="warning" th:if="${expired}">This page was open for too long, so your last click was not saved. Please try again.</p>
+    <p class="warning" th:if="${missing}">The job you were looking for is not here any more. These are the others.</p>
     <div class="counts">
         <p id="count" role="status"><strong th:text="${#numbers.formatInteger(page.shown, 1, 'COMMA')}">97</strong>
             <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.updatedToday}"> · updated today</span></p>
@@ -51,7 +52,7 @@
             <input type="hidden" name="days" th:if="${page.list.days != null}" th:value="${page.list.days}">
             <button class="link">Clear filters</button>
         </form>
-        <!-- What the filters leave out only because the ad does not say it. A line of its own, filters.js puts the new one here -->
+        <!--/* What the filters leave out only because the ad does not say it. A line of its own, filters.js puts the new one here */-->
         <p id="unsure"><th:block th:if="${page.unsure != null and page.unsure.jobs > 0}" th:with="one = ${page.unsure.jobs == 1}, number = ${#numbers.formatInteger(page.unsure.jobs, 1, 'COMMA')}">
             <th:block th:unless="${page.list.more}"><span><th:block th:text="${number}">34</th:block> more <th:block th:text="${one ? 'job' : 'jobs'}">jobs</th:block> <th:block th:if="${one}">doesn't</th:block><th:block th:unless="${one}">don't</th:block> say <th:block th:text="${page.unsure.facts}">the work mode</th:block>.</span>
                 <a th:href="@{${page.list.more(true)}}" th:text="${one ? 'Show it' : 'Show them'}">Show them</a></th:block>

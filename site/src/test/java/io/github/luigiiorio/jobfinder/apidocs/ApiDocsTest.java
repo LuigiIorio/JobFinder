@@ -19,6 +19,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -28,6 +30,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(TestcontainersConfiguration.class)
 class ApiDocsTest {
 
+    private static final RequestPostProcessor ADMIN = httpBasic("admin", "local");
+
     @Autowired
     MockMvc mockMvc;
 
@@ -35,18 +39,18 @@ class ApiDocsTest {
 
     @BeforeEach
     void readTheDocs() throws Exception {
-        docs = new JsonMapper().readTree(mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString());
+        docs = new JsonMapper().readTree(mockMvc.perform(get("/v3/api-docs").with(ADMIN)).andReturn().getResponse().getContentAsString());
     }
 
     @Test
     void theShortAddressOpensThePage() throws Exception {
-        mockMvc.perform(get("/swagger-ui.html")).andExpect(redirectedUrl("/swagger-ui/index.html"));
+        mockMvc.perform(get("/swagger-ui.html").with(ADMIN)).andExpect(redirectedUrl("/swagger-ui/index.html"));
     }
 
     /** The pages of the site are not part of the API. */
     @Test
     void theApiIsThereWithoutThePagesOfTheSite() {
-        assertThat(operations()).containsOnlyKeys("GET /jobs", "GET /companies/failing", "GET /analyses", "GET /problem-reports");
+        assertThat(operations()).containsOnlyKeys("GET /companies/failing", "GET /analyses", "GET /problem-reports");
     }
 
     @Test
@@ -83,7 +87,6 @@ class ApiDocsTest {
             assertThat(status == 401).as(operation.getKey()).isEqualTo(locked);
             assertThat(operation.getValue().path("responses").has("401")).as(operation.getKey()).isEqualTo(locked);
         }
-        assertThat(operations().get("GET /jobs").has("security")).isFalse();
         assertThat(operations().get("GET /analyses").has("security")).isTrue();
     }
 

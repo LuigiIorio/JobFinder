@@ -127,7 +127,7 @@ class ResultsServiceTest {
                 posting(facts(null, "IT"), AnalysisStatus.DONE), // unknown role
                 posting(facts(true, "IT"), AnalysisStatus.FAILED)); // the new text could not be analyzed
 
-        ResultsPage page = service.page(NOW, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of());
+        ResultsPage page = service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of());
 
         assertThat(page.cards()).extracting(job -> job.card().place()).containsExactly("Italy");
     }
@@ -146,41 +146,39 @@ class ResultsServiceTest {
         assertThat(onlyCard(posting(silent, AnalysisStatus.DONE, WorkMode.REMOTE)).workMode()).isEqualTo("Remote");
         postings(posting(silent, AnalysisStatus.DONE), posting(silent, AnalysisStatus.DONE, WorkMode.ONSITE),
                 posting(hybrid, AnalysisStatus.DONE, WorkMode.REMOTE));
-        assertThat(service.page(NOW, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).cards()).isEmpty();
+        assertThat(service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards()).isEmpty();
     }
 
-    /** New means found recently by the app: a company can reuse an ad with a very old date. */
+    /** New means published recently. An old ad that a company uses again is not new, also if the app found it today. */
     @Test
     void canShowOnlyTheNewJobs() {
-        Instant yearsAgo = Instant.parse("2019-05-01T10:00:00Z");
         postings(
-                posting("Found a bit before", NOW, NOW.minusSeconds(24 * 3600 + 1), FIRST_SYNC),
-                posting("Found long ago", NOW, NOW.minusSeconds(8 * 24 * 3600), FIRST_SYNC),
-                posting("Reused ad", yearsAgo, NOW.minusSeconds(24 * 3600), FIRST_SYNC),
-                posting("Found now", NOW, NOW, FIRST_SYNC));
+                posting("Yesterday", NOW.minusSeconds(24 * 3600)),
+                posting("A bit before", NOW.minusSeconds(24 * 3600 + 1)),
+                posting("Years ago", Instant.parse("2019-05-01T10:00:00Z")),
+                posting("Now", NOW));
 
-        assertThat(titles(1)).containsExactly("Found now", "Reused ad");
-        assertThat(titles(7)).containsExactly("Found now", "Reused ad", "Found a bit before");
-        assertThat(titles(null)).containsExactly("Found now", "Reused ad", "Found a bit before", "Found long ago");
+        assertThat(titles(1)).containsExactly("Now", "Yesterday");
+        assertThat(titles(7)).containsExactly("Now", "Yesterday", "A bit before");
+        assertThat(titles(null)).containsExactly("Now", "Yesterday", "A bit before", "Years ago");
+        assertThat(service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards().getLast().card().age())
+                .isEqualTo(new Age("7 years ago", "Published 1 May 2019"));
     }
 
     @Test
-    void forACompanyJustAddedThePublishedDateCounts() {
-        Instant yearsAgo = Instant.parse("2019-05-01T10:00:00Z");
-        postings(
-                posting("Old job of a new company", yearsAgo, THIS_MORNING, THIS_MORNING),
-                posting("New job of a new company", NOW.minusSeconds(3600), THIS_MORNING, THIS_MORNING.plusSeconds(1)));
+    void anAdThatOnlyCollectsCvsIsNotShown() {
+        postings(posting("Join our Software Engineer Talent Network", NOW), posting("Software Engineer, Network", NOW));
 
-        assertThat(titles(1)).containsExactly("New job of a new company");
+        assertThat(titles(null)).containsExactly("Software Engineer, Network");
     }
 
     private List<String> titles(Integer days) {
-        return service.page(NOW, new ListAddress(days, null, false), filters, Marks.NONE, null, List.of()).cards().stream().map(job -> job.card().title()).toList();
+        return service.page(NOW, new ListAddress(days, null, false, null), filters, Marks.NONE, null, List.of()).cards().stream().map(job -> job.card().title()).toList();
     }
 
-    private static AnalyzedPosting posting(String title, Instant publishedAt, Instant foundAt, Instant firstSync) {
+    private static AnalyzedPosting posting(String title, Instant publishedAt) {
         return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
-                publishedAt, foundAt, THIS_MORNING, 1L, "N26", firstSync, THIS_MORNING, null, null, null);
+                publishedAt, THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null);
     }
 
     @Test
@@ -199,7 +197,7 @@ class ResultsServiceTest {
     }
 
     private boolean updatedToday(Instant now) {
-        return service.page(now, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).updatedToday();
+        return service.page(now, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).updatedToday();
     }
 
     @Test
@@ -223,13 +221,13 @@ class ResultsServiceTest {
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
-                "https://example.com/1", NOW, FIRST_SYNC, syncedAt, 1L, "N26", FIRST_SYNC, syncedAt, failingSince, null, null));
-        return service.page(now, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).cards().getFirst().card().freshness();
+                "https://example.com/1", NOW, syncedAt, 1L, "N26", syncedAt, failingSince, null, null));
+        return service.page(now, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards().getFirst().card().freshness();
     }
 
     private JobCard onlyCard(AnalyzedPosting posting) {
         postings(posting);
-        List<JobGroup> cards = service.page(NOW, new ListAddress(null, null, false), filters, Marks.NONE, null, List.of()).cards();
+        List<JobGroup> cards = service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards();
         assertThat(cards).hasSize(1);
         return cards.getFirst().card();
     }
@@ -241,8 +239,8 @@ class ResultsServiceTest {
     }
 
     private static AnalyzedPosting withTitle(AnalyzedPosting p, String title) {
-        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), p.companyId(), p.company(),
-                p.companyFirstSyncedAt(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
+        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.lastSeenAt(), p.companyId(), p.company(),
+                p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
     }
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status) {
@@ -251,7 +249,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status, WorkMode boardWorkMode) {
         return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
-                FIRST_SYNC, THIS_MORNING, 1L, "N26", FIRST_SYNC, THIS_MORNING, null, boardWorkMode, null);
+                THIS_MORNING, 1L, "N26", THIS_MORNING, null, boardWorkMode, null);
     }
 
     private static Analysis analysis(Facts facts) {

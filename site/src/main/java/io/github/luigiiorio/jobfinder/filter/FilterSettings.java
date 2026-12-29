@@ -4,7 +4,9 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -116,8 +118,9 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         if (!anywhere && cities.stream().map(Cities::countryOf).noneMatch(facts.getCountries()::contains)) {
             return false;
         }
-        // A remote job can be done living in that city. Another one can still be there, if the ad names only the country
-        return workMode == WorkMode.REMOTE ? YES : facts.getCities().isEmpty() ? null : (Boolean) false;
+        // A remote job can be done living in that city. Another one can still be there, if the ad names only the country, or only a city
+        // outside: "San Francisco or Europe" does not say where in Europe
+        return workMode == WorkMode.REMOTE ? YES : facts.citiesWithoutVisa().isEmpty() ? null : (Boolean) false;
     }
 
     /** All the languages of the ad are needed, but only one where the ad gives a choice. */
@@ -172,7 +175,27 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         return once(chosen).stream().filter(choices::contains).toList();
     }
 
+    /** An empty value, written by hand, arrives as a null. */
     private static <T> List<T> once(Collection<T> chosen) {
-        return chosen == null ? List.of() : chosen.stream().distinct().toList();
+        return chosen == null ? List.of() : chosen.stream().filter(Objects::nonNull).distinct().toList();
+    }
+
+    /** As they are written in an address: "where" is always there, so no filters is different from not saying them. */
+    public Map<String, String> asParameters() {
+        Map<String, String> parameters = new LinkedHashMap<>();
+        parameters.put("where", where.name());
+        Map<String, List<?>> chosen = new LinkedHashMap<>();
+        chosen.put("countries", countries);
+        chosen.put("cities", cities);
+        chosen.put("levels", levels);
+        chosen.put("languages", languages);
+        chosen.put("workModes", workModes);
+        chosen.put("relocation", relocation);
+        chosen.forEach((name, values) -> {
+            if (!values.isEmpty()) {
+                parameters.put(name, values.stream().map(Object::toString).collect(Collectors.joining(",")));
+            }
+        });
+        return parameters;
     }
 }

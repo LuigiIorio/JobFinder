@@ -314,6 +314,21 @@ class SyncServiceTest {
         assertThat(stored("1").getClosedAt()).isNotNull();
     }
 
+    /** Also if it was saved before this rule. */
+    @Test
+    void anAdThatOnlyCollectsCvsIsNeverSavedAndASavedOneIsClosed() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+        jdbcTemplate.update("UPDATE job_posting SET title = 'Join our Software Engineer Talent Network'");
+
+        boardReturns(posting("1", "Join our Software Engineer Talent Network", "Berlin"), posting("2", "Software Engineer - Open Application", "Berlin"));
+        CompanySyncResult result = syncN26();
+
+        assertThat(result.filtered()).isEqualTo(2);
+        assertThat(result.closed()).isEqualTo(1);
+        assertThat(jobPostingRepository.findAll()).hasSize(1);
+    }
+
     /** The title filter became stricter on 28 December 2026: what was saved before stays until the company takes it away. */
     @Test
     void aPostingSavedWithAWiderFilterStays() {

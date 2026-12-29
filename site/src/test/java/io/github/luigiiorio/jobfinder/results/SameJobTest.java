@@ -58,6 +58,14 @@ class SameJobTest {
         assertThat(page.cards().getLast().isInManyPlaces()).isFalse();
     }
 
+    /** On the page the two titles are the same, so two cards would look like a mistake. */
+    @Test
+    void theTitleIsComparedAsTheVisitorSeesIt() {
+        ads(ad(1, "Backend Engineer - Golang", "ES", 3, "Go"), ad(2, "Backend Engineer -  Golang (f/m/d)", "DE", 3, "Go"));
+
+        assertThat(page(Marks.NONE, null).cards()).singleElement().satisfies(job -> assertThat(job.places()).hasSize(2));
+    }
+
     /** MongoDB has four different jobs called "Senior Software Engineer". */
     @Test
     void theSameTitleWithOtherTechnologiesIsAnotherJob() {
@@ -172,7 +180,7 @@ class SameJobTest {
             assertThat(page.unsure().jobs()).isEqualTo(1); // one job in two places
             assertThat(page.unsure().facts()).isEqualTo("the level");
         });
-        ResultsPage more = service.page(NOW, new ListAddress(null, null, true), filters, Marks.NONE, null, List.of());
+        ResultsPage more = service.page(NOW, new ListAddress(null, null, true, null), filters, Marks.NONE, null, List.of());
         assertThat(more.shown()).isEqualTo(1);
         assertThat(more.cards()).extracting(job -> job.card().title()).containsExactly("C Developer", "Go Developer");
         assertThat(more.unsure().firstCard()).isEqualTo(1);
@@ -209,18 +217,18 @@ class SameJobTest {
     }
 
     private static AnalyzedPosting onAnotherBoard(AnalyzedPosting p) {
-        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), p.title(), p.url(), p.publishedAt(), p.firstSeenAt(), p.lastSeenAt(), 2L,
-                p.company(), p.companyFirstSyncedAt(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
+        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), p.title(), p.url(), p.publishedAt(), p.lastSeenAt(), 2L,
+                p.company(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
     }
 
     private ResultsPage page(Marks marks, Long justMarked) {
-        return service.page(NOW, new ListAddress(null, null, false), filters, marks, null, justMarked == null ? List.of() : List.of(justMarked));
+        return service.page(NOW, new ListAddress(null, null, false, null), filters, marks, null, justMarked == null ? List.of() : List.of(justMarked));
     }
 
     private static Marks marks(Long id, SavedJobStatus status) {
         String url = "https://example.com/" + id;
         return new Marks(List.of(new MarkedJob(id, status, "Go Developer", "N26", url, false, "10 Dec 2026")),
-                Map.of(id, new PostingName(id, "Go Developer", "N26", url, null)));
+                Map.of(id, new PostingName(id, "Go Developer", "N26", url, null, null)));
     }
 
     private void ads(AnalyzedPosting... ads) {
@@ -238,7 +246,7 @@ class SameJobTest {
         Analysis analysis = new Analysis(MadeUpAd.of(id, title, NOW).posting(mock(Company.class)));
         analysis.update(new Facts(true, List.of(country), List.of(), years, null, List.of(), null, WorkMode.REMOTE, null,
                 List.of(technologies), Map.of()), "claude-opus-5-6", NOW);
-        return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, title, "https://example.com/" + id, NOW, NOW, NOW, 1L, "N26", NOW, NOW,
+        return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, title, "https://example.com/" + id, NOW, NOW, 1L, "N26", NOW,
                 null, null, "Board " + id);
     }
 }

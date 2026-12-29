@@ -136,7 +136,6 @@ class SiteCopyTest {
 
         siteCopy.receive(AD.closed(NEXT_SYNC).message());
         assertThat(analyses.findOpenPostings()).isEmpty();
-        assertThat(postings.findOpenJobs()).isEmpty();
         assertThat(analyses.findToShow(AD.id())).isPresent(); // its page still opens, for who applied
 
         siteCopy.receive(AD.message());
@@ -166,7 +165,6 @@ class SiteCopyTest {
 
         siteCopy.receive(COMPANY);
         assertThat(shown().lastSeenAt()).isEqualTo(NEXT_SYNC);
-        assertThat(postings.findOpenJobs().getFirst().lastSeenAt()).isEqualTo(NEXT_SYNC);
         assertThat(AnalyzedPosting.of(analyses.findToShow(AD.id()).orElseThrow()).lastSeenAt()).isEqualTo(NEXT_SYNC);
 
         siteCopy.receive(AD.closed(NEXT_SYNC).message());

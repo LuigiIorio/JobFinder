@@ -62,6 +62,13 @@ class FilterSettingsTest {
         assertThat(passes(cities("Madrid"), place(null, List.of("EU")))).isFalse();
     }
 
+    /** "San Francisco or Europe": the city that it names is not one of ours, so it does not say which one is. */
+    @Test
+    void aJobThatNamesOnlyACityOutsideDoesNotSayTheCity() {
+        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco"), null, null)).contains(Set.of(Question.CITY));
+        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco", "Amsterdam"), null, null)).isEmpty();
+    }
+
     @Test
     void countriesAndCitiesAreNeverMixedAndWhatIsNotAmongTheChoicesIsLeftOut() {
         FilterSettings cities = new FilterSettings(Where.CITIES, List.of("DE"), List.of("Madrid", "Atlantis"), null, List.of("English", "Klingon"), null, null);

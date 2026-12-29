@@ -40,7 +40,9 @@ public class FakeProviders implements AutoCloseable {
     public static final Person ANNA = new Person("101", "Anna Test", "anna@example.com", true, "Anna@Example.com", true);
     public static final Person MARCO = new Person("202", "Marco Test", "marco@example.com", true, "marco@work.example.com", true);
     public static final Person NOT_VERIFIED = new Person("303", "Nora NotVerified", "nora@example.com", false, "nora@example.com", false);
-    private static final List<Person> PEOPLE = List.of(ANNA, MARCO, NOT_VERIFIED);
+    /** With a character that PostgreSQL refuses. */
+    public static final Person STRANGE = new Person("404", "An\u0000na Strange", "strange@example.com", true, "strange@example.com", true);
+    private static final List<Person> PEOPLE = List.of(ANNA, MARCO, NOT_VERIFIED, STRANGE);
 
     private final HttpServer server;
     private final RSAKey key;

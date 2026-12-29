@@ -3,11 +3,13 @@ package io.github.luigiiorio.jobfinder.filter;
 import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Optional;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /** Saves the filters of a visitor: in their account, or in their browser without a login. */
 @Controller
@@ -24,6 +26,8 @@ class FilterController {
     String save(@ModelAttribute FilterSettings filters, @RequestParam(required = false) Integer days, @AuthenticationPrincipal LoggedInAccount account,
                 HttpServletRequest request, HttpServletResponse response) {
         visitorFilters.save(filters, account, request, response);
-        return "redirect:/" + (days == null ? "" : "?days=" + days);
+        UriComponentsBuilder address = UriComponentsBuilder.fromPath("/").encode();
+        filters.asParameters().forEach(address::queryParam);
+        return "redirect:" + address.queryParamIfPresent("days", Optional.ofNullable(days)).toUriString();
     }
 }

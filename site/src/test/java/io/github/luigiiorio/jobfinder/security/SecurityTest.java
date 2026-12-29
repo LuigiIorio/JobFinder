@@ -4,14 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -47,8 +50,7 @@ class SecurityTest {
     RequestMappingHandlerMapping mappings;
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/feedback", "/jobs", "/jobfinder.css", "/actuator/health/readiness",
-            "/swagger-ui/index.html", "/v3/api-docs"})
+    @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/feedback", "/jobfinder.css", "/actuator/health/readiness"})
     void visitorsReadThePagesWithoutAPassword(String page) throws Exception {
         mockMvc.perform(get(page)).andExpect(status().isOk()).andExpect(cookie().doesNotExist("JSESSIONID"));
     }
@@ -93,7 +95,7 @@ class SecurityTest {
                 .filter(page -> page.getKey().getMethodsCondition().getMethods().isEmpty()
                         || page.getKey().getMethodsCondition().getMethods().contains(RequestMethod.GET))
                 .flatMap(page -> page.getKey().getPatternValues().stream()).collect(Collectors.toSet());
-        assertThat(pages).containsExactlyInAnyOrder("/", "/postings/{id}", "/postings/{id}/panel", "/jobs", "/login", "/how-jobfinder-works",
+        assertThat(pages).containsExactlyInAnyOrder("/", "/postings/{id}", "/postings/{id}/panel", "/postings/{id}/original", "/login", "/how-jobfinder-works",
                 "/contact", "/feedback", "/privacy",
                 "/my-jobs", "/account", // with a login
                 "/analyses", "/companies/failing", "/problem-reports", "/visits"); // with the password
@@ -110,7 +112,17 @@ class SecurityTest {
 
     @Test
     void aWrongAddressIsJustNotFound() throws Exception {
-        mockMvc.perform(get("/no-such-page")).andExpect(status().isNotFound());
+        // The whole list as data is not there any more, and nobody needs the list of the technical pages
+        for (String address : List.of("/no-such-page", "/jobs", "/actuator", "/oauth2/authorization/facebook")) {
+            mockMvc.perform(get(address)).andExpect(status().isNotFound());
+        }
+    }
+
+    /** The notes for who reads the code stay on the server. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/how-jobfinder-works", "/contact", "/feedback", "/privacy", "/login"})
+    void thePagesHaveNoCommentsInside(String page) throws Exception {
+        mockMvc.perform(get(page)).andExpect(content().string(not(containsString("<!--"))));
     }
 
     /** The commands are in the reading: here they do not exist, not even with the password. */
@@ -123,7 +135,7 @@ class SecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/analyses", "/companies/failing", "/problem-reports", "/visits"})
+    @ValueSource(strings = {"/analyses", "/companies/failing", "/problem-reports", "/visits", "/swagger-ui/index.html", "/v3/api-docs"})
     void theServicePagesAskForThePassword(String page) throws Exception {
         mockMvc.perform(get(page)).andExpect(status().isUnauthorized());
         mockMvc.perform(get(page).with(httpBasic("admin", "local"))).andExpect(status().isUnauthorized());

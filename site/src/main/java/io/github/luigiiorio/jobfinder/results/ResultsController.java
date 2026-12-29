@@ -8,6 +8,7 @@ import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
+import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.VisitorFilters;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -43,17 +44,20 @@ class ResultsController {
 
     /**
      * @param list    the point of the list to show
+     * @param asked   the filters of this tab, if the address has them
      * @param job     the ad open next to the list, null for the first one
      * @param marked  the jobs marked with the last click
      * @param expired there if what was just sent was refused, because the page was too old
      * @param account null without a login
      */
     @GetMapping("/")
-    String results(ListAddress list, @RequestParam(required = false) Long job, @RequestParam(defaultValue = "") List<Long> marked,
+    String results(ListAddress list, FilterSettings asked, @RequestParam(required = false) Long job, @RequestParam(defaultValue = "") List<Long> marked,
                    @RequestParam(required = false) String expired,
                    @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
-        model.addAttribute("page", resultsService.page(Instant.now(), list, visitorFilters.of(account, request),
-                marks.of(account), job, marked));
+        FilterSettings filters = visitorFilters.of(account, request, asked);
+        ResultsPage page = resultsService.page(Instant.now(), list.with(filters), filters, marks.of(account), job, marked);
+        model.addAttribute("page", page);
+        model.addAttribute("missing", job != null && (page.open() == null || !page.open().card().id().equals(job)));
         model.addAttribute("choices", FilterChoices.all());
         model.addAttribute("welcome", WelcomeController.isWelcome(account, request));
         model.addAttribute("job", job);
@@ -63,11 +67,12 @@ class ResultsController {
 
     /** Only the ad, to open it next to the list without loading the page again (jobs.js). The parameters are the ones of the list. */
     @GetMapping("/postings/{id}/panel")
-    String panel(@PathVariable Long id, ListAddress list,
+    String panel(@PathVariable Long id, ListAddress list, FilterSettings asked,
                  @AuthenticationPrincipal LoggedInAccount account, HttpServletRequest request, Model model) {
-        model.addAttribute("ad", resultsService.ad(id, Instant.now(), list, visitorFilters.of(account, request), marks.of(account))
+        FilterSettings filters = visitorFilters.of(account, request, asked);
+        model.addAttribute("ad", resultsService.ad(id, Instant.now(), list, filters, marks.of(account))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
-        model.addAttribute("list", list);
+        model.addAttribute("list", list.with(filters));
         return "ad :: panel";
     }
 

@@ -25,6 +25,7 @@ import io.github.luigiiorio.jobfinder.results.JobGroup.Place;
 import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
 import io.github.luigiiorio.jobfinder.results.PostingNames.PostingName;
 import io.github.luigiiorio.jobfinder.results.ResultsPage.Unsure;
+import io.github.luigiiorio.jobfinder.sync.NotOneJob;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -136,11 +137,11 @@ class ResultsService {
     private List<JobToShow> jobsFor(Instant now, ListAddress list, FilterSettings filters, Marks marks, Map<Long, MarkedJob> lastClick) {
         return openJobs().stream()
                 .map(ads -> toShow(SameJob.withoutCopies(ads, ad -> marks.of(ad.id()) != null).stream()
-                        .filter(ad -> list.days() == null || !ad.newSince().isBefore(now.minus(Duration.ofDays(list.days()))))
+                        .filter(ad -> list.days() == null || !ad.publishedAt().isBefore(now.minus(Duration.ofDays(list.days()))))
                         .filter(ad -> marks.of(ad.id()) == null || lastClick.containsKey(ad.id()))
                         .toList(), SameJob.level(ads), list, filters, lastClick))
                 .filter(job -> !job.ads().isEmpty())
-                .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(job -> job.ads().getFirst().newSince()).reversed())
+                .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(job -> job.ads().getFirst().publishedAt()).reversed())
                 .toList();
     }
 
@@ -221,8 +222,8 @@ class ResultsService {
     private synchronized List<List<AnalyzedPosting>> openJobs() {
         if (openJobs == null || !Instant.now().isBefore(readAgainAt)) {
             openJobs = SameJob.group(analysisRepository.findOpenPostings().stream()
-                    .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS)
-                    .sorted(Comparator.comparing(AnalyzedPosting::newSince).reversed())
+                    .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS && !NotOneJob.matches(posting.title()))
+                    .sorted(Comparator.comparing(AnalyzedPosting::publishedAt).reversed())
                     .toList());
             readAgainAt = Instant.now().plus(keptFor);
         }
@@ -238,7 +239,7 @@ class ResultsService {
     }
 
     static PostingName nameOf(AnalyzedPosting posting) {
-        return new PostingName(posting.id(), posting.title(), posting.company(), posting.url(), null);
+        return new PostingName(posting.id(), posting.title(), posting.company(), posting.url(), null, null);
     }
 
     private Freshness freshness(AnalyzedPosting posting, Instant now) {

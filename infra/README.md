@@ -24,7 +24,7 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 | | Step | From here it costs |
 |---|---|---|
 | 1 | (me) CloudFormation in the AWS console: `1-access.yaml`, name `jobfinder-access`. It creates the limited user and the two roles. Then, from CloudShell, the access key of the user, saved on the PC with `aws configure --profile jobfinder` | nothing |
-| 2 | `infra/2-spending-alert.sh me@example.com 100`: an email at 70% of the credits, and one when a month costs more than 100 dollars | nothing |
+| 2 | `infra/2-spending-alert.sh me@example.com <credits> <from> <to> <month>`: the emails about the spending | nothing |
 | 3 | (me) `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1`: two random passwords and the Claude key, checked before it is saved. Later, `-NewClaudeKey` replaces the Claude key and restarts the reading | nothing |
 | 4 | `aws cloudformation deploy --profile jobfinder --stack-name jobfinder-foundation --template-file infra/3-foundation.yaml --parameter-overrides DomainName=example.dev Email=me@example.com` | about 15 dollars a month |
 | 5 | (me) Confirm the email from AWS, and write the four name servers (output of step 4) in the site where the domain was bought | |
@@ -76,9 +76,9 @@ Log, images and backups should stay under 1 dollar. Each extra copy costs about 
 | Site down | for 3 minutes no copy of the app has answered |
 | Error in the log | the app wrote an ERROR, for example a company that fails for 3 days |
 | Database almost full | less than 2 GB left out of 20 |
-| Credits | 70 dollars of them are used (70% of the first 100) |
-| Spending | one month costs more than 100 dollars, counted before the credits |
-| Spending in one day | a day costs more than 5 dollars, counted before the credits (a normal one is about 2.80). |
+| Credits | most of them are used |
+| Spending | a month costs more than expected |
+| Spending in one day | a day costs more than expected |
 
 ## When the Claude key expires
 

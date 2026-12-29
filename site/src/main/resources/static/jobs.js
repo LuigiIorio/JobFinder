@@ -4,6 +4,7 @@ const list = document.getElementById('list');
 const open = document.getElementById('open');
 const twoColumns = matchMedia('(min-width: 60rem)');
 let asked = 0;
+let onItsWay = null;
 
 const cards = () => [...list.querySelectorAll('a[data-job]')];
 
@@ -21,7 +22,10 @@ const choose = id => {
 const show = async id => {
     const mine = ++asked;
     choose(id);
-    const answer = await fetch(`/postings/${id}/panel${new URL(list.dataset.list, location).search}`).catch(() => null);
+    open.inert = true; // until the new ad arrives, "Hide" and "Apply" here are the ones of the old ad
+    onItsWay?.abort(); // an answer that nobody reads would keep its connection, and the browser has only a few
+    onItsWay = new AbortController();
+    const answer = await fetch(`/postings/${id}/panel${new URL(list.dataset.list, location).search}`, {signal: onItsWay.signal}).catch(() => null);
     if (mine !== asked) {
         return false;
     }
@@ -29,7 +33,16 @@ const show = async id => {
         location.assign(`/postings/${id}`);
         return false;
     }
-    open.innerHTML = await answer.text();
+    const ad = await answer.text().catch(() => null);
+    if (mine !== asked) {
+        return false;
+    }
+    if (ad === null) {
+        location.assign(`/postings/${id}`);
+        return false;
+    }
+    open.innerHTML = ad;
+    open.inert = false;
     open.scrollTop = 0;
     document.title = `${open.querySelector('[data-title]').dataset.title} - JobFinder`;
     return true;
@@ -82,7 +95,26 @@ open.addEventListener('keydown', event => {
     }
 });
 
+// What the list shows, whatever ad is open and in whatever order the address says it
+const listOf = address => {
+    const parameters = new URL(address, location).searchParams;
+    ['job', 'marked', 'expired'].forEach(name => parameters.delete(name));
+    parameters.delete('where', 'EVERYWHERE');
+    parameters.sort();
+    return parameters.toString();
+};
+
+// The saved filters are the last ones chosen in any tab. From now on this tab keeps the ones it shows, also after "reload"
+if (!new URL(location).searchParams.has('where') && !document.getElementById('clear').hidden) {
+    const id = new URL(location).searchParams.get('job');
+    history.replaceState(null, '', id ? addressOf(id) : list.dataset.list);
+}
+
 addEventListener('popstate', () => {
+    if (listOf(location) !== listOf(list.dataset.list)) { // the filters have changed since then
+        location.reload();
+        return;
+    }
     const id = new URL(location).searchParams.get('job') ?? cards()[0]?.dataset.job;
     if (id) {
         show(id);

@@ -9,7 +9,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
 
-/** Where the filters of a visitor are: in the account after a login, otherwise in the browser. Never a mix of the two. */
+/**
+ * Where the filters of a visitor are. The ones of a tab are in its address, so two tabs do not change each other. The last ones chosen are
+ * saved for the next visit: in the account after a login, otherwise in the browser. Never a mix of the two.
+ */
 @Component
 public class VisitorFilters {
 
@@ -21,8 +24,21 @@ public class VisitorFilters {
         this.accounts = accounts;
     }
 
-    /** @param account null without a login */
-    public FilterSettings of(LoggedInAccount account, HttpServletRequest request) {
+    /**
+     * @param account null without a login
+     * @param asked   what Spring reads in the address
+     */
+    public FilterSettings of(LoggedInAccount account, HttpServletRequest request, FilterSettings asked) {
+        FilterSettings inTheAddress = inTheAddress(asked, request);
+        return inTheAddress != null ? inTheAddress : saved(account, request);
+    }
+
+    /** Null if the address says nothing about the filters. */
+    public static FilterSettings inTheAddress(FilterSettings asked, HttpServletRequest request) {
+        return request.getParameter("where") == null ? null : asked;
+    }
+
+    private FilterSettings saved(LoggedInAccount account, HttpServletRequest request) {
         if (account == null) {
             return cookie.read(cookieOf(request));
         }

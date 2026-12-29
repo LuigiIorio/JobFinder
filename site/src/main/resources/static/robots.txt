@@ -1,4 +1,4 @@
 User-agent: *
-Disallow:
+Disallow: /postings/*/original
 
 Sitemap: https://jobfinderfordevs.com/sitemap.xml

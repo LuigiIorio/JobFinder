@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--
+<!--/*
     One page of the list of the jobs (ResultsPage): the column on the left. A click on a card opens the ad next to it (jobs.js).
     Without the script, and on a narrow screen, the card opens the page of the ad
--->
+*/-->
 <section class="list" id="list" aria-label="Jobs" th:fragment="jobs(page)" th:attr="data-list=${page.list}">
     <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and page.filters.inUse()}">No jobs with these filters today. Try with fewer.</p>
     <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and !page.filters.inUse()}">No new jobs here at the moment.</p>

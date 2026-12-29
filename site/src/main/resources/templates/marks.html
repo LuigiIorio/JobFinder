@@ -1,22 +1,22 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--
+<!--/*
     What a visitor can do with a job. ad: the address of the original ad, null if the job is closed.
     from: the page the buttons are in (MarkController.From), list: the point of the list the visitor is at (ListAddress), null outside the list.
     With a login Apply opens the ad and marks the job (apply.js). Without one it is only a link: nobody needs an account to apply.
     data-apply and data-ad also tell seen.js that it was clicked
     Hide without a login explains, next to the button, why it needs one
--->
+*/-->
 <div class="mark" th:fragment="buttons(id, ad, from, list, canHide)">
-    <a class="quiet main" th:if="${ad != null and !visitor.loggedIn}" th:href="${ad}" data-apply target="_blank" rel="noopener">Apply</a>
+    <a class="quiet main" th:if="${ad != null and !visitor.loggedIn}" th:href="@{/postings/{id}/original(id=${id})}" data-apply target="_blank" rel="noopener">Apply</a>
     <form class="mark" method="post" th:if="${visitor.loggedIn}" th:action="@{/postings/{id}/mark(id=${id})}">
         <th:block th:replace="~{:: where(${from}, ${list})}"></th:block>
-        <button class="quiet main" name="status" value="APPLIED" th:if="${ad != null}" th:data-ad="${ad}"
+        <button class="quiet main" name="status" value="APPLIED" th:if="${ad != null}" th:data-ad="@{/postings/{id}/original(id=${id})}"
                 th:formaction="@{/postings/{id}/apply(id=${id})}" formtarget="_blank" title="Opens the ad, and marks the job as applied">Apply</button>
         <button class="quiet" name="status" value="HIDDEN" th:if="${canHide}" title="Not interesting: it never comes back in the list">Hide</button>
     </form>
-    <!-- The same name: opening one closes the others -->
+    <!--/* The same name: opening one closes the others */-->
     <details class="needs-login" name="needs-login" th:if="${canHide and !visitor.loggedIn and visitor.loginPossible}">
         <summary class="quiet">Hide</summary>
         <form method="post" th:action="@{/postings/{id}/mark(id=${id})}">
@@ -32,7 +32,7 @@
     <button class="quiet">Undo</button>
 </form>
 
-<!-- All the places of a job with one click, and back. Only next to the list: ids are the places the visitor sees there -->
+<!--/* All the places of a job with one click, and back. Only next to the list: ids are the places the visitor sees there */-->
 <div class="mark all" th:fragment="hide-all(ids, list)">
     <form class="mark" method="post" th:if="${visitor.loggedIn}" th:action="@{/postings/hide-all}">
         <th:block th:replace="~{:: places(${ids}, ${list})}"></th:block>
@@ -58,13 +58,11 @@
     <th:block th:replace="~{:: where(null, ${list})}"></th:block>
 </th:block>
 
-<!-- Where to go back after the click -->
+<!--/* Where to go back after the click */-->
 <th:block th:fragment="where(from, list)">
     <input type="hidden" name="from" th:if="${from != null}" th:value="${from}">
     <th:block th:if="${list != null}">
-        <input type="hidden" name="days" th:if="${list.days != null}" th:value="${list.days}">
-        <input type="hidden" name="more" value="true" th:if="${list.more}">
-        <input type="hidden" name="page" th:if="${list.number > 1}" th:value="${list.number}">
+        <input type="hidden" th:each="field : ${list.fields}" th:name="${field.key}" th:value="${field.value}">
     </th:block>
 </th:block>
 

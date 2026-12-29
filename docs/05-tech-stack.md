@@ -17,7 +17,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Automatic sync | EventBridge Scheduler of AWS starts the collection every hour | The collection is paid only for the minutes it works. The reading and the site, always on, use the scheduler of Spring |
 | Frontend | Thymeleaf | Simple server-side pages: the focus is the backend |
 | Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device |
-| API docs | Swagger (OpenAPI), with springdoc: `/swagger-ui.html` | API documentation generated from the code. The page is public, so recruiters and developers can see and try the API. The commands behind the password show a lock, and without the password they answer 401. A test checks that the locks are where the password is really asked |
+| API docs | Swagger (OpenAPI), with springdoc: `/swagger-ui.html` | API documentation generated from the code. Behind the password, like the addresses it describes: since 29 December 2026 they are all for the administrator. A test checks that the locks are where the password is really asked |
 | AI | Claude API, with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
 | Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL and a real Kafka |
 | Containers | Docker | Same environment on my PC, in CI and in production |
@@ -127,8 +127,9 @@ What protects the site, and why each thing is there.
   Only that computer waits, so nobody can lock me out.
 - **One computer cannot ask for too many pages.** It has 1,200 requests at once, and 10 more come back every second. Over that the answer is 429, "try again in a few seconds", before the session, the page and the database (`TooManyRequests`).
   Measured on 29 December 2026: a page is 8 requests, an ad or a filter 2, so a person who clicks every second without a pause makes 2 a second. The rest is for an office, where many people have the same address, and for Google.
-  The long answers (`/jobs`, the API docs, the preview picture) count as 20, because AWS asks money for what leaves. The checks of AWS are not limited: without an answer it would turn the site off.
+  The long answers (the API docs, the preview picture) count as 20, because AWS asks money for what leaves. The checks of AWS are not limited: without an answer it would turn the site off.
   The addresses stay only in memory, for a few minutes, and never in the log. Each copy of the site counts its own, and the copies are 3 at most.
+- **"Apply" asks only the three job boards** if an ad is still open, never the site of a company: its address is written by somebody else (`OriginalAd`).
 - **Claude reads at most 60,000 characters of an ad**, about twice the longest real ones. Its price depends on the length, and the daily limit counts only how many ads.
 - **The pages travel compressed**, about 5 times smaller: faster, and AWS asks money for what leaves.
 - **The page written in a feedback has no spaces and no new lines**, so nobody can write a false line in the log.

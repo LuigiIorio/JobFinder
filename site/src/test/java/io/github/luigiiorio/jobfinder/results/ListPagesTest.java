@@ -104,10 +104,10 @@ class ListPagesTest {
     @Test
     void theLinksKeepThePeriod() throws Exception {
         mockMvc.perform(get("/")).andExpect(status().isOk())
-                .andExpect(content().string(stringContainsInOrder("<strong>60</strong>", "Developer 60", "Developer 36", "Page 1", "\"/?page=2\"", "\"/?page=3\"", "Next page")))
+                .andExpect(content().string(stringContainsInOrder("<strong>60</strong>", "Developer 60", "Developer 36", "Page 1", "\"/?where=EVERYWHERE&amp;page=2\"", "\"/?where=EVERYWHERE&amp;page=3\"", "Next page")))
                 .andExpect(content().string(not(containsString("Developer 35")))).andExpect(content().string(not(containsString("Previous page"))));
         mockMvc.perform(get("/?days=36500&page=2"))
-                .andExpect(content().string(stringContainsInOrder("Developer 35", "href=\"/?days=36500\"", "aria-label=\"Page 2\" aria-current=\"page\"", "href=\"/?days=36500&amp;page=3\"")));
+                .andExpect(content().string(stringContainsInOrder("Developer 35", "href=\"/?where=EVERYWHERE&amp;days=36500\"", "aria-label=\"Page 2\" aria-current=\"page\"", "href=\"/?where=EVERYWHERE&amp;days=36500&amp;page=3\"")));
         mockMvc.perform(get("/?page=3")).andExpect(content().string(not(containsString("Next page"))));
         mockMvc.perform(get("/?page=two")).andExpect(status().isBadRequest());
     }
@@ -119,8 +119,9 @@ class ListPagesTest {
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("data-job=\"60\" aria-current=\"true\"", "<article class=\"ad\" data-job=\"60\"")));
         // A link sent by somebody else: it opens whatever my filters are
         mockMvc.perform(get("/?job=20").cookie(filters("IT"))).andExpect(content().string(stringContainsInOrder("<strong>0</strong>", "<article class=\"ad\" data-job=\"20\"")));
-        // A job that does not exist
-        mockMvc.perform(get("/?job=999")).andExpect(content().string(containsString("<article class=\"ad\" data-job=\"60\"")));
+        mockMvc.perform(get("/?job=999")).andExpect(content().string(stringContainsInOrder("<title>JobFinder - Developer jobs in Europe</title>",
+                "The job you were looking for is not here any more", "<article class=\"ad\" data-job=\"60\"")));
+        mockMvc.perform(get("/?job=20")).andExpect(content().string(not(containsString("not here any more"))));
     }
 
     @Test
@@ -163,7 +164,7 @@ class ListPagesTest {
     }
 
     private static List<Integer> numbers(int number, int pages) {
-        return new ResultsPage(new ListAddress(null, number, false), FilterSettings.NONE, List.of(), pages, 0, false, null, null, Map.of()).getNumbers();
+        return new ResultsPage(new ListAddress(null, number, false, null), FilterSettings.NONE, List.of(), pages, 0, false, null, null, Map.of()).getNumbers();
     }
 
     private List<Long> ids(int number) {
@@ -171,6 +172,6 @@ class ListPagesTest {
     }
 
     private ResultsPage page(int number, Marks marks, Long justMarked) {
-        return service.page(NOW, new ListAddress(null, number, false), FilterSettings.NONE, marks, null, justMarked == null ? List.of() : List.of(justMarked));
+        return service.page(NOW, new ListAddress(null, number, false, null), FilterSettings.NONE, marks, null, justMarked == null ? List.of() : List.of(justMarked));
     }
 }

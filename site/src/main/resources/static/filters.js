@@ -71,7 +71,7 @@ filters.addEventListener('change', event => {
     }
 });
 
-// An open menu closes with Esc, or with a click outside
+// An open menu closes with Esc, or with a click outside. The box of "Hide" without a login too
 document.addEventListener('keydown', event => {
     const menu = filters.querySelector('.menu[open]');
     if (event.key === 'Escape' && menu) {
@@ -81,7 +81,7 @@ document.addEventListener('keydown', event => {
     }
 });
 document.addEventListener('click', event => {
-    for (const menu of filters.querySelectorAll('.menu[open]')) {
+    for (const menu of document.querySelectorAll('.menu[open], .needs-login[open]')) {
         if (!menu.contains(event.target)) {
             menu.open = false;
         }

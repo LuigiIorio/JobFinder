@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--
+<!--/*
     An ad (AdPage), the same next to the list and on a page of its own. Who puts it in a page also needs apply.js and ad.js.
     closedParts: the parts the visitor keeps closed (ResultsController)
     ad: null if there is nothing to open, list: the point of the list the visitor is at (ListAddress), null on its own page,
     justMarked: the jobs marked with the last click, by the number of their ad (ResultsPage). Null if none
--->
+*/-->
 <th:block th:fragment="panel"><th:block th:replace="~{:: next-to-the-list(${ad}, ${list}, null)}"></th:block></th:block>
 
 <article class="ad" th:fragment="next-to-the-list(ad, list, justMarked)" th:attr="data-job=${ad.card.id},data-title=${ad.card.title}"
@@ -26,7 +26,7 @@
         <span class="fresh" th:if="${!ad.closed}" th:classappend="${ad.card.freshness.late} ? 'late'" th:text="${ad.card.freshness.text}"
               th:title="${ad.card.freshness.late} ? 'We could not open the job page of this company the last time' : 'The job is still on the company site'">Checked today</span>
         <span>Published <span th:text="${ad.card.published}">10 Dec 2026</span></span>
-        <a th:if="${ad.closed or visitor.loggedIn and !ad.inManyPlaces}" th:href="${ad.card.url}" target="_blank" rel="noopener">Original ad</a>
+        <a th:if="${ad.closed or visitor.loggedIn and !ad.inManyPlaces}" th:href="${ad.closed ? ad.card.url : '/postings/' + ad.card.id + '/original'}" target="_blank" rel="noopener">Original ad</a>
     </p>
     <p class="warning" th:if="${ad.closed}">This job is no longer on the company site.</p>
     <p class="warning" th:if="${ad.card.textChanged}">The company has changed this ad, and the AI has not read the new text yet. The summary is about the old one.</p>
@@ -37,7 +37,7 @@
         <th:block th:if="${ad.mark == null or ad.mark.status.name() == 'HIDDEN'}"><div th:replace="~{marks :: buttons(${ad.card.id}, ${ad.closed ? null : ad.card.url}, ${from}, ${list}, ${ad.mark == null})}"></div></th:block>
         <th:block th:if="${ad.mark != null}"><form th:replace="~{marks :: undo(${ad.card.id}, ${from}, ${list})}"></form></th:block>
     </div>
-    <!-- Every place is an ad of its own. Right after a mark it stays open, with the button to undo it -->
+    <!--/* Every place is an ad of its own. Right after a mark it stays open, with the button to undo it */-->
     <div class="many" th:if="${ad.inManyPlaces}" th:with="notYet = ${ad.notYet(justMarked)}">
     <details class="places" th:open="${notYet.size() < ad.places.size()}">
         <summary>Apply: choose one of <span th:text="${ad.places.size()}">8</span> places</summary>

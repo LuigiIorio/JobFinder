@@ -6,7 +6,7 @@
 |---|---|
 | **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
 | **Missing to close v1** | Delete the old tables of the site, in early January 2027 · My CV |
-| **After** | Decide on AWS before 15 February 2027, when the credits run out · v2: a filter by programming language, maybe Personio |
+| **After** | A cheaper setup on AWS · v2: a filter by programming language, maybe Personio |
 
 With the CV v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
 
@@ -27,12 +27,6 @@ Later, after v1.
 ## Deadlines
 
 - **Early January 2027, clean up after the move to three services**: a migration deletes the old tables of the site, which until then are the way back ([details](07-services.md#after-the-launch)).
-- **About 21 January 2027, an email from AWS**: 70 dollars of credits are used. It is the moment to decide the next point.
-- **End of January 2027, the Claude key expires**: create a new one and save it with `infra/save-secrets.ps1 -NewClaudeKey`
-  ([how, and what happens if I forget](../infra/README.md#when-the-claude-key-expires)).
-- **About 15 February 2027, the AWS credits run out** (139.03 dollars left on 28 December 2026): decide before then whether to keep this setup, about 84 dollars a month, or a cheaper one.
-  Without a decision the site goes down ([details](03-v1-scope.md#online-decisions-27-december-2026)).
-- **27 June 2027, the Free plan of AWS ends**, even with credits left.
 - **2028**: the old way to read a filter cookie that still has strict/weak/off for level and languages can be deleted (`FilterCookie`).
 
 No date: the AWS key of `jobfinder-deploy` stays as long as the app is being developed ([why](03-v1-scope.md#online-decisions-27-december-2026)).
@@ -59,7 +53,8 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages for Google. The pictures and the video for the LinkedIn post are ready, not published.
 - The logo is a white "j" with a green dot on blue: at the top of every page, on the tab of the browser, in the picture for shared links and in the README.
 - "How JobFinder works", "Contact" and "Privacy" pages, light and dark. Made for the computer: on the phone it must only not break.
-- A public page with the [REST API](https://jobfinderfordevs.com/swagger-ui.html).
+- "Apply" asks the job board if the ad is still there, at the moment of the click: a closed ad says so ([why](04-domain-model.md#rules)).
+- Each tab has its own filters, because they are in its address ([why](02-requirements.md#filter-logic)).
 - The site is fast also for the first visitor after an update: it opens its own pages before it gets visitors.
 - A private page counts the visitors, the ads opened and the clicks on "Apply", without cookies and without saving who they are ([rules](04-domain-model.md#visits)).
 
@@ -68,5 +63,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - Everything on AWS written in files. A push with green tests goes online on its own, without stopping the site ([setup](../infra/README.md)).
 - The three services run also on Kubernetes, on my PC and in a check on GitHub. Online they stay on ECS ([why](07-services.md#on-kubernetes)).
 - A security check of the site, the libraries and the updates from GitHub, with what it changed, a limit to the requests of one computer included ([what protects the site](05-tech-stack.md#security-29-december-2026)).
+- A trial to break the site on a local copy, on 29 December 2026: 30 made-up visitors in a real browser that clicked at random more than 10,000 times, up to 200 made-up users together, the database stopped, slow lines.
+  What broke is corrected, with a test for each thing except a few lines of the scripts in the page, tried by hand. One copy of the site holds about 75 people who click all the time.
 - Alarms by email if a service, Kafka, the collection or the money goes wrong.
 - One test on GitHub failed once, on 28 December 2026, and passed the second time with the same code. Not found yet: if it happens again, the page of the run names it.

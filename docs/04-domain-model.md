@@ -235,8 +235,17 @@ JobPosting 1 -> many SavedJob, only by number
   If the postings are downloaded but cannot be saved, the problem is ours: an ERROR after 3 days, and the company stays on.
 - Failing list: GET /companies/failing shows every company with failing_since set, from the first
   failure, the oldest first. A company leaves the list as soon as its sync works again. The ones switched off stay there, with the date.
-- Open postings: GET /jobs reads only the database (closed_at empty), newest first. It never calls
-  the job boards, so it works and stays fast even when one of them is down.
+- The whole list as data (GET /jobs) was deleted on 29 December 2026. Why: the site does not use it, and people must use the site, not download the list.
+  Rejected: behind the password (nobody would use it).
+- An ad that closed after the last check: about 1 in 100 closes between two checks (20 out of 2,098, on 29 December 2026). So "Apply" goes through the site, that asks the
+  job board at that moment (`OriginalAd`). If the ad is gone, a page says it. If the job board does not answer in 3 seconds, or says anything else, the visitor goes on to the ad.
+  Why: "Checked today" must not end on a closed ad. Accepted downside: the click waits for a moment, and the site now calls the job boards, but only here: every page works without them.
+  Rejected: more checks a day (it costs more, and some ads would still close in between).
+  Some companies show their jobs only inside their own site (Helsing, FTMO, Lemonade): their page on Ashby does not exist, but the ad opens with another address, and "Apply" finds it.
+- Ads that only collect CVs for the future ("Talent Network", "Open Application") are not jobs: they are never saved nor shown, and nobody pays to have them read (`NotOneJob`).
+- The clicks of the same account on "Apply", "Hide" and "Undo" are saved one after the other: together, in a different order, they stopped each other.
+- When the database is down the pages that need it fail at once, and only one request a second tries again (`DatabaseDown`). Why: if all of them waited, with many visitors also the pages
+  without the database and the check of AWS would get no answer, and AWS would stop a healthy site. Accepted downside: a very short stop gives errors instead of a wait.
 - A manual sync (the collection started with `jobfinder.sync.everything=true`) always syncs every company, and its failures count as attempts.
 - One sync at a time: a second one waits for the first to finish. This holds for all the copies of the app, because the lock is in the
   database (PostgreSQL advisory lock): two copies have separate memories, but the same database.

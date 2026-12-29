@@ -75,7 +75,8 @@ public class LoginService {
     }
 
     private LoggedInAccount account(LoginProvider provider, String subject, String email, String name) {
-        String shown = StringUtils.hasText(name) ? name.strip() : email.substring(0, email.indexOf('@'));
+        String readable = name == null ? "" : name.replaceAll("\\p{Cntrl}", "").strip(); // PostgreSQL refuses the character 0
+        String shown = readable.isEmpty() ? email.substring(0, email.indexOf('@')) : readable;
         try {
             return accounts.login(provider, subject, email, shown, Instant.now());
         } catch (DataIntegrityViolationException e) {

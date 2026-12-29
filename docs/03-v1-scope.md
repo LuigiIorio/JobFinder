@@ -36,7 +36,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
   ([how it works](04-domain-model.md#qualityjudgment-one-per-posting-and-fact)).
   Rejected: judging all 50 without Claude's answers (more honest, but twice the time) and a spreadsheet (no highlighted sentences, and typing errors).
 - Login with Google or GitHub, only to save the marked jobs and the filters ("Login: decisions" below). Everybody can use the whole site without it. A password protects the commands and the service pages, which are only for me ("Online: decisions" below).
-- Interface: simple server-side pages (Spring + Thymeleaf) and a REST API documented with Swagger.
+- Interface: simple server-side pages (Spring + Thymeleaf). A few addresses with data are only for the administrator, documented with Swagger.
 - Three services with Kafka: collection, reading and site, each with its own database ([why and how](07-services.md)). Not planned for v1 at first, online since 28 December 2026.
 - Docker: the three services run in Docker, on my PC and on AWS, from the same Dockerfile. While I write code they can also run from IntelliJ. On my PC PostgreSQL and Kafka run in Docker too, and start automatically with the first service (spring-boot-docker-compose);
   on AWS the database is a managed service (RDS), and Kafka is on a small server of ours.
@@ -144,12 +144,8 @@ The smallest version that works end to end: it collects real postings, analyzes 
   It stays as long as the app is being developed (until 28 December 2026 the plan was to delete it at the end of the beta). If needed it can be deleted, and created again in 2-3 minutes. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
   Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
-- Free plan and credits: 100 dollars at the start, up to 200 in total. On 28 December 2026 there are 139.03 dollars left. With the three services and Kafka, at about 84 dollars a month,
-  they last about 7 weeks, until about 15 February 2027.
-  When they finish, or after 6 months, AWS closes the account and the site goes down, unless the account has moved to the paid plan before.
-  So an email comes when 70 dollars are used, about 21 January: it was set on the first 100 dollars, and it stays so, because it leaves more than 3 weeks to decide. What to do then is in the roadmap, under "Deadlines".
-  A second email comes when one month costs more than 100 dollars, counted before the credits: about 84 are expected, so more means that
-  something is on that should not be.
+- Emails about the spending: when most of the credits of the Free plan are used, and when a month or a day costs more than expected.
+  Why: something can stay on that should not be.
 
 ## Job boards and companies: decisions (28 December 2026)
 - Three systems: Ashby is new, and there are many more companies on Greenhouse and Lever. Personio maybe later.

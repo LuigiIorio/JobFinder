@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<!-- Every error of the site. Nothing here needs the database or the login: they could be what is not working -->
+<!--/* Every error of the site. Nothing here needs the database or the login: they could be what is not working */-->
 <head>
     <th:block th:replace="~{head :: tags(${status == 404 ? 'Page not found - JobFinder' : 'Something went wrong - JobFinder'}, 'Developer jobs in Europe.')}"></th:block>
     <meta name="robots" content="noindex">

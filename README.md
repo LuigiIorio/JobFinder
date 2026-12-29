@@ -58,7 +58,7 @@ Here is a real ad. The title says "Software Engineer" and the location says Wars
   <img alt="Collection downloads the ads from the job boards and sends them to Kafka. Reading picks them up, has the Claude API extract the facts and sends the facts back to Kafka. Site receives ads and facts and shows them to developers. Each service has its own PostgreSQL database. Everything runs on AWS." src="docs/images/architecture-light.png">
 </picture>
 
-There are three Spring Boot services, each with its own PostgreSQL database. They never call each other and talk only through Kafka.
+There are three Spring Boot microservices, each with its own PostgreSQL database. They never call each other and talk only through Kafka.
 
 - **Collection** downloads the open ads, keeps the developer jobs in Europe and works out what is new, changed or closed. It runs for a few minutes and exits.
 - **Reading** sends each ad to an LLM (Claude, through its API), checks the answers and stores the facts.
@@ -70,15 +70,15 @@ I split it this way so that a failure stays where it happens. If a job board, Cl
 
 **Model choice.** I tested three Claude models on the same ads, then ran 30 developer ads through the best two. The cheaper of those two cost a third less, but its mistakes were the kind that add requirements the ad never stated, like a language nobody asked for. That kind of mistake hides a good job and nothing tells you. So I chose the safer one.
 
-**What the model is allowed to do.** The LLM only extracts facts. Each fact the ad states comes with the sentence it was taken from, and the app checks that the sentence really is in the ad. If a sentence that a filter depends on isn't there, the answer is rejected and the ad is read again, up to three times in all. Estimates, like the level, are labelled as estimates. I also keep checking the answers against real ads. Matching jobs against your filters is ordinary Java with tests.
+**What the AI is allowed to do.** The AI only extracts facts. For each fact the ad states, it must give the sentence that proves it, and my code checks that the sentence is really in the ad. If a filter depends on a sentence that isn't there, the answer is thrown away and the ad is read again, up to three times in all. What the AI estimates, like the level, is marked as an estimate on the site. The filters themselves are plain Java with tests: no AI involved.
 
-**Kafka.** I wanted a managed Kafka, but Confluent Cloud wasn't accepting new sign-ups that day, so the broker runs on a small EC2 server of my own. Since it was now my problem when it broke, I made sure losing it would do no damage. Collection and Reading each save to their own database first and mark a row as sent only after Kafka acknowledges it (the outbox pattern, with two columns instead of a separate table). If a new, empty broker answers, they send everything again. I tested that on a local replica of the production broker by deleting the server and its disk, and the databases ended up identical.
+**Kafka.** I run Kafka on a small server of my own, so I made sure that losing it would lose no data. Collection and Reading save everything in their own database first, and mark a message as sent only when Kafka confirms it (the outbox pattern). If Kafka comes back empty, they send everything again. I tested it on a local copy of the production server: I deleted the server and its disk, and the databases ended up identical.
 
 ## How I built it
 
-I built JobFinder with multi-agent coding: several Claude Code agents work in parallel, and I direct and supervise them.
+I built JobFinder by directing a team of AI agents.
 
-The product and architecture decisions are mine: what the app does, the data model, how the services talk, what happens when something fails and which trade-offs to accept. I write each choice down before the code, the agents write most of the code from those decisions, and nothing goes online until I approve it.
+I decided what to build and how: the product, the data model, the architecture, and what happens when something fails. I write every decision down before the code. Several Claude Code agents work in parallel and write most of the code from those decisions. I supervise their work, and nothing goes online until I approve it.
 
 700+ automated tests run on every push, including integration tests against a real PostgreSQL and a real Kafka, and a failing test blocks the deployment.
 

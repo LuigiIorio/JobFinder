@@ -20,7 +20,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - When the money is spent: the automatic analysis was off until all the ads were read in blocks, and it is on since 29 December 2026. During the development Claude read only one trial of 100 postings, to have real data for the results page and the filters. The old postings are read after the new job boards are in ([order](06-roadmap.md#v1-what-is-missing)).
 - Filters: five, with one rule for all: who chooses something sees only the jobs that say it. Location (one or more countries, or one or more cities, or all the allowed countries, R10), level, languages, work mode, relocation ([rules](02-requirements.md#filter-logic)).
 - "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (the one rule, then one line for each filter). As few words as possible. Linked at the top of every page.
-- "Contact" page (R15), online before the post on LinkedIn: my email, LinkedIn and GitHub. Linked at the top of every page.
+- "Contact" page (R15): my email, LinkedIn and GitHub. Linked at the top of every page.
 - Beta, from 27 December 2026. At the start it said that the AI had not read all the ads yet.
   Why: the app was online early, and no money was spent before I knew that the analysis was good enough.
   The automatic reading is on since 29 December 2026.
@@ -93,39 +93,38 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Changed with the three services: `POST /sync` is gone, because a sync is a start of the collection ([services](07-services.md#online)).
   Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is the
   usual choice for a Java backend.
-  Online the command cannot raise the limit of 50 postings a day: it changes only in the settings (the blocks of old postings have their own maximum, 04-domain-model.md). So even somebody who finds the password
-  can spend about 1 dollar a day at most (0.023 dollars per posting).
+  Online the command cannot raise the limit of 50 postings a day: it changes only in the settings (the blocks of old postings have their own maximum, 04-domain-model.md).
   Rejected: removing the commands online (no new jobs until the quality check, while the 100 already read close one by one) and a private
   connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
 - The posting page shows the whole text of the ad to everybody, as today, with the table of its facts above it (R14).
   Why: everything is in one place, without opening another site.
-  Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may complain.
+  Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may ask to remove its text.
   The posting pages ask search engines not to list them: the original ad must be the one people find.
   Rejected: only the table, the short copied sentences and the link (one more click to read the ad), and the whole text only for me
   (two versions of the same page).
-- The site has its own domain: jobfinderfordevs.com, bought on Namecheap on 27 December 2026.
+- The site has its own domain: jobfinderfordevs.com, since 27 December 2026.
   Why this name: it keeps the name of the app and says who it is for. A name with "EU" was rejected: hard to read (eudevjobfinder), and not exact,
   because the app also covers Norway, Iceland, Liechtenstein and Switzerland. Europe is written on the home page instead.
   Why a domain: it is easy to remember, and it stays the same even if the app moves somewhere else. It costs about 16 dollars a year, 7 the first year.
   Rejected: the address given by AWS (free, but unreadable, and it can change if the site is built again).
 - The app and the database run in services managed by AWS (about 59 dollars a month in Stockholm, without VAT: app 16, load balancer 17.5,
   addresses 11, database 14, domain 0.5). Since 28 December 2026 about 84 dollars, with the reading, the collection (14 together) and the server of Kafka (11). The app runs in containers, behind a load balancer that shares the visitors among the copies.
-  Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if the post on
-  LinkedIn brings a peak, more copies are added.
+  Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if many
+  visitors arrive together, more copies are added.
   What follows: there can be more than one copy of the app, so "one sync at a time" must hold for all of them: the lock lives in the database
   (04-domain-model.md). And no copy keeps anything about a visitor in its memory, because the next click can reach another copy.
   Rejected (prices of Frankfurt): everything on one server (about 20 dollars: the cheapest, but backups and database updates are my job, and the site stops at every
   new version) and the app on one server with a managed database (about 36 dollars: the data is safe, but the site still stops at every new version).
 - Every visitor has their own filters, saved in their browser.
-  Why: like on any site. Who arrives from LinkedIn can really try the app, and nobody changes the filters of somebody else.
+  Why: like on any site. Every visitor can really try the app, and nobody changes the filters of somebody else.
   Accepted downside: the filters do not follow a visitor from the PC to the phone. Changed on 28 December 2026: after a login they are in the account.
   Rejected: only I can change them, with the password (a visitor could not try the main part of the app), and visitors in the browser but
   mine in the database (two ways of saving the same thing, to build and to test).
 - Region: Stockholm (eu-north-1). First choice: Frankfurt.
-  Why: my account is the new kind that AWS offers, where the region depends on the country of the owner and cannot be changed: for Italy it is
-  Stockholm. It is in the EU, close to Berlin, and it costs less.
-  Rejected: Frankfurt (about 64 dollars a month, and not available in the new kind of account) and Ireland (the same price as Stockholm, but
-  farther from Berlin, and not available for Italy in the new kind of account).
+  Why: my account is the new kind that AWS offers, where the region depends on the country of the owner and cannot be changed: for this account
+  it is Stockholm. It is in the EU, and it costs less.
+  Rejected: Frankfurt (about 64 dollars a month, and not available in the new kind of account) and Ireland (the same price as Stockholm,
+  and not available for this account).
 - The app stays on ECS Fargate, on the Free plan of AWS.
   AWS never names Fargate on the pages of the Free plan, but Fargate is a way of running ECS, and the rules of the plan allow all of ECS and
   have nothing against Fargate. The load balancer, the database, the certificate and the domain addresses are in the plan by name. The certain
@@ -137,12 +136,12 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Rejected: creating the services by hand in the console (nobody remembers what was clicked) and Terraform (it works with any cloud, but it needs a
   place of its own to remember what it created, and we use only AWS).
 - The account stays on the Free plan, without the "advanced features" of AWS.
-  Why: they need the paid plan, and turning them on removes the spend limits. On the Free plan AWS charges nothing.
+  Why: they need the paid plan, and turning them on removes the spend limits. On the Free plan the credits pay.
   Accepted downside: only one region, and no user can sign in from the browser. JobFinder needs neither.
 - Claude Code works on AWS with a limited user: only the services of JobFinder, only in Stockholm. No payments, no users, no permissions to change,
   and it cannot read back the Claude key once saved.
   The Free plan forbids passwords for users but allows access keys, so it uses a key, created by me from CloudShell (a terminal inside the AWS
-  site). The key does not expire. It is used often for logs and fixes, and the risk is low: the user is limited.
+  site). It is used often for logs and fixes, and the risk is low: the user is limited.
   It stays as long as the app is being developed (until 28 December 2026 the plan was to delete it at the end of the beta). If needed it can be deleted, and created again in 2-3 minutes. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
   Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
@@ -217,7 +216,7 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Rejected: a button "Applied" to click after the application (a second click that is easy to forget), and a login before opening the ad (it stops who wants to apply).
   Accepted downside: who opens the ad and then does not apply must click "Undo". "Original ad" opens it without marking.
 - "Hide" is always visible, and the job clicked before the login is hidden after it.
-  Why: who arrives from LinkedIn must discover it, and one click must be enough.
+  Why: a new visitor must discover it, and one click must be enough.
   Rejected: a button only after the login (nobody would know it exists) and clicking again after the login (the first click seems broken).
 - Only the clicked ad is marked. The others of the same company with the same title stay, with a note, only after an application.
   Why: no good job must be lost. In 20 of the 141 repeated groups the texts are really different.

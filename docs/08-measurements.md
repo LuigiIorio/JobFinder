@@ -1,6 +1,6 @@
 # How the numbers in the README were measured
 
-What was tried, when, and what each number does not prove. The README rounds them. The programs used for it are not in the repository.
+What was tried, when, and what each number does not prove. The README rounds most of them. The programs used for it are not in the repository.
 
 ## 5,596 searches (29 December 2026)
 
@@ -31,5 +31,9 @@ What was tried, when, and what each number does not prove. The README rounds the
 
 ## The others
 
+- **From 2,500 dollars to 30:** the 2,500 are an estimate, never paid: about 108,000 ads at 0.023 dollars each, the price of an ad read alone. The 30 are what the first reading of all
+  the developer ads really cost: 2,867 ads, most of them in batches at half price ([data model](04-domain-model.md#rules)).
+- **3% of the ads:** those 2,867, out of the about 108,000 of one download.
+- **30 hours:** from the first commit to the first version online, by the dates of the commits.
 - **7 minutes for 100,000+ ads:** the time of a whole download online. Tried on a PC with the same processor and memory it took 8 ([scope](03-v1-scope.md#job-boards-and-companies-decisions-28-december-2026)).
 - **From 3.9 seconds to 0.4:** the home page with 2,000 made-up jobs, all together and then 25 at a time ([requirements](02-requirements.md)).

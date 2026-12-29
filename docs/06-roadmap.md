@@ -1,10 +1,10 @@
 # Roadmap
 
-**Where we are:** the app is online at [jobfinderfordevs.com](https://jobfinderfordevs.com), with three services, Kafka and about 2,080 companies. The "Beta" label stays also after v1 is closed: the app is new, and it asks to report what looks wrong.
+**Where we are:** the app is online at [jobfinderfordevs.com](https://jobfinderfordevs.com), with three services, Kafka and about 4,500 companies. The "Beta" label stays also after v1 is closed: the app is new, and it asks to report what looks wrong.
 
 | | What |
 |---|---|
-| **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
+| **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 4,500 companies from Greenhouse, Lever, Ashby and Teamtailor, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
 | **Missing to close v1** | Delete the old tables of the site, in early January 2027 · My CV |
 | **After** | A cheaper setup on AWS · v2: a filter by programming language, maybe Personio |
 
@@ -20,7 +20,7 @@ With the CV v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#
 Later, after v1.
 
 - A filter by programming language.
-- Personio, maybe. Workable, Teamtailor and the other job boards: no.
+- More jobs: the careers sites of big companies, and Personio ([how much each one brings](09-coverage.md)). Workable and SmartRecruiters: no.
 
 **Not planned**: an email with the new ads (the site already shows them), the "needs review" list, the order by preferences, the filters for agencies, freelance and on-call.
 
@@ -34,7 +34,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 ## Done
 
 **Collecting the ads**
-- About 2,080 companies with jobs in Europe, from Greenhouse, Lever and Ashby ([which ones](03-v1-scope.md#in-v1)). At the launch they were 154.
+- About 4,500 companies with jobs in Europe, from Greenhouse, Lever, Ashby and Teamtailor ([which ones](03-v1-scope.md#in-v1)). At the launch they were 154.
 - Every day at 07:00 and 19:00 (Berlin): new ads in, changed ones updated, closed ones out. A company that fails is tried again ([rules](04-domain-model.md#rules)).
 - Only developer jobs, only in countries where an EU citizen needs no visa.
 

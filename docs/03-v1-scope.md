@@ -4,7 +4,7 @@
 The smallest version that works end to end: it collects real postings, analyzes them, filters them and shows them to me. Online and on my CV as soon as possible.
 
 ## In v1
-- Sources: Greenhouse, Lever (also its European server) and Ashby, with about 2,080 companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
+- Sources: Greenhouse, Lever (also its European server), Ashby and Teamtailor, with about 4,500 companies ([which ones and why](#job-boards-and-companies-decisions-28-december-2026)). The company itself can be from anywhere: what counts is where the job is (R4).
   The same job found on two job boards is one card.
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
@@ -150,7 +150,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 ## Job boards and companies: decisions (28 December 2026)
 - Three systems: Ashby is new, and there are many more companies on Greenhouse and Lever. Personio maybe later.
   Why Ashby: of 99 companies checked one by one, 18 use it, more than any other system that can be connected.
-  Rejected: Workable (one file for everybody, with many agencies, and about one download a day) and Teamtailor (few ads for me, and its conditions are not clear).
+  Rejected: Workable (one file for everybody, with many agencies, and about one download a day) and Teamtailor (few ads for me, and its conditions are not clear). Teamtailor came in the day after ([why](#teamtailor-and-the-reader-of-job-pages-decisions-29-december-2026)).
   Rejected: Recruitee (it closes the free access on 10 February 2027) and SmartRecruiters (its robots.txt allows only LinkedIn).
 - Which companies: a rule, not a number. All the companies on these systems that have at least one ad today, of any kind, in the allowed countries, and that hire for
   themselves. Left out: recruiting agencies, test pages, and the second page of the same company with the same ads.
@@ -190,6 +190,27 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - A company that closes its page or changes system is switched off on its own after 7 days, without an email, and stays in a list ([the rule](04-domain-model.md#rules)).
   Why: with so many companies some leave every week, and an email a day for each one hides the real problems.
   ResearchGate was the first one: its page on Lever is gone.
+
+## Teamtailor and the reader of job pages: decisions (29 December 2026)
+- Why now: the [measure of the coverage](09-coverage.md) opened the careers pages of 1,056 companies. Of the developer jobs that we do not have, Teamtailor was the biggest piece on one system.
+- One reader for many sites, and not a special one for each system. Many careers pages describe each job also for the search engines, all in the same way ([schema.org JobPosting](https://schema.org/JobPosting)):
+  the reader (`JobPages`, `JobPage`) takes the list of the jobs from the sitemap of the site, and then opens the pages. Teamtailor is the first one that uses it. Next: the careers sites of big companies.
+  Rejected: the feed of Teamtailor (`/jobs.rss`). It has all the text with one request, but not what the page shows next to it (salary, kind of contract), and it works only for Teamtailor.
+- The whole ad, never a part of it: the text, and the short facts that the page shows next to it. The link opens the original.
+  Not the kind of contract that the page declares for programs: where the page says "CDI", a permanent job, it declared "contractor".
+- What Teamtailor says (read on 29 December 2026): the `robots.txt` of its sites does not close the jobs, says `search=yes`, `ai-input=yes`, `ai-train=no`, and forbids a few other pages, that are never opened.
+  Its terms are for its customers. Neither of them talks about a site that shows the whole ad. The choice to include these companies is ours.
+  If Teamtailor or a company asks to stop, it stops: `jobfinder.sync.without=TEAMTAILOR` in the settings of the collection closes all its ads at the next start, and without it they come back.
+  One company alone is a migration that switches it off.
+- `robots.txt` is read at every sync, for each site. A site that forbids its jobs is not read: it counts as a failure, and after 7 days the company is switched off.
+  About 180 sites forbid it, and are not in the list. SmartRecruiters stays out for the same reason.
+  A page that asks the search engines to leave it out (`noindex`) is not read either.
+- Few requests: one for each page, so the 4 a second are counted on the pages and not on the companies. To open few of them the title is judged first in the address: "senior-java-developer" is opened, "chef-de-partie" is not.
+  Accepted downside: about half an hour for all the companies. So Teamtailor goes after the other job boards, and their new ads are on the site before it starts.
+- Which companies: the same rule as the others (at least one ad in our countries, and they hire for themselves). Most of them have their own address, like `careers.acme.com`, and no list knows them.
+  Found in this way: the names of the sites that Common Crawl and Web Data Commons saw, then the DNS, which says who makes each one (`CNAME ext.teamtailor.com`). Also one of the two lists, and the ads of the
+  [Swedish public employment service](https://jobtechdev.se) (open data, CC0), because Teamtailor is Swedish.
+  Left out by hand or by a rule on their text: recruiting agencies, companies that lend people, and sites of private lessons. There are more of them here than on the other systems.
 
 ## Title filter: decisions (28 December 2026)
 - Until now every title with "engineer" passed, and only one ad out of three was really for a developer. The others cost money for nothing, because Claude reads them all.

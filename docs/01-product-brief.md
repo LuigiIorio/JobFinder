@@ -10,11 +10,11 @@ Software developers (starting with junior and mid backend developers) looking fo
 Only places where an EU citizen needs no visa and no sponsorship: the EU, Norway, Iceland, Liechtenstein and Switzerland (below: "allowed countries"). The UK is out: since Brexit it needs a visa.
 
 ## Solution
-A web app that collects job postings directly from companies' public hiring systems (Greenhouse, Lever and Ashby), reads the full text, extracts the key facts (years of experience, required languages, residence/relocation, role type, tech stack, contract type) and shows each user only the postings that pass their filters, with the reason for each result.
+A web app that collects job postings directly from companies' public hiring systems (Greenhouse, Lever, Ashby and Teamtailor), reads the full text, extracts the key facts (years of experience, required languages, residence/relocation, role type, tech stack, contract type) and shows each user only the postings that pass their filters, with the reason for each result.
 
 ## What "it works" means (v1)
 - Fresh: the app checks every company at least once a day, so new postings appear within 24 hours and closed ones disappear. I stop searching by hand.
-- Big enough: it checks about 2,080 companies that hire in the allowed countries.
+- Big enough: it checks about 4,500 companies that hire in the allowed countries.
 - Reliable: every posting gets one of three verdicts: passes, fails, or cannot be judged (the place or the role is not clear, or the reading failed). Only the first ones are shown. On a set of 50 postings, judged by me and by a second AI, the app reads every fact that decides the verdict without a mistake in at least 9 postings out of 10. Passed on 28 December 2026 ([result](03-v1-scope.md#the-result-28-december-2026-passed)).
 
 ## Out of scope for v1

@@ -16,7 +16,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Roles: only jobs where one writes code. A cheap title filter (keywords, no LLM) removes the other roles during the sync, before saving: they never enter the database. Since 28 December 2026 it is strict ([why](#title-filter-decisions-28-december-2026)), and since 29 December 2026 it lets in every job where one writes code ([which ones](#title-filter-every-job-where-one-writes-code-29-december-2026)). The analysis then checks the role again on the full text.
 - Places: allowed countries only (R4). A cheap location filter (names of countries and cities, no LLM) removes the postings that are clearly elsewhere during the sync, before saving, so we never pay to analyze them. When in doubt the posting is saved and the analysis decides on the full text.
 - Analysis: an LLM (Claude API) reads each posting once and returns structured facts (JSON) with YES / NO / UNKNOWN for each. Results are saved; a posting is analyzed again only if its text changes. Accuracy matters more than cost: the model is Opus 5.6, chosen after comparing it with Sonnet 5.6 and Haiku 5.5 (why in 05-tech-stack.md), and the 50-posting check says whether it is good enough. It is a setting (jobfinder.analysis.model).
-- Spending limit: Claude reads at most 50 postings a day for now (configurable), counting the ones started by hand and the automatic ones together. The others wait for the next day. The old postings are read in 3 blocks with a maximum in dollars each, outside this limit (rules in 04-domain-model.md).
+- Spending limit: Claude reads at most 150 postings a day (configurable, 50 until 29 December 2026), counting the ones started by hand and the automatic ones together. The others wait for the next day. When many arrive together they are read in blocks with a maximum in dollars each, outside this limit (rules in 04-domain-model.md).
 - When the money is spent: the automatic analysis was off until all the ads were read in blocks, and it is on since 29 December 2026. During the development Claude read only one trial of 100 postings, to have real data for the results page and the filters. The old postings are read after the new job boards are in ([order](06-roadmap.md#v1-what-is-missing)).
 - Filters: five, with one rule for all: who chooses something sees only the jobs that say it. Location (one or more countries, or one or more cities, or all the allowed countries, R10), level, languages, work mode, relocation ([rules](02-requirements.md#filter-logic)).
 - "How JobFinder works" page (R9), before the app goes online: where the jobs come from, how often they are updated, what the AI does and what it can get wrong, how the filters work (the one rule, then one line for each filter). As few words as possible. Linked at the top of every page.
@@ -91,8 +91,8 @@ The smallest version that works end to end: it collects real postings, analyzes 
   Changed with the three services: `POST /sync` is gone, because a sync is a start of the collection ([services](07-services.md#online)).
   Why: I can start a reading from anywhere, and with the automatic reading off it is the only way to add new jobs. Spring Security is what
   Java backends use, so I want to learn it.
-  Online the command cannot raise the limit of 50 postings a day: it changes only in the settings (the blocks of old postings have their own maximum, 04-domain-model.md). So even somebody who finds the password
-  can spend about 1 dollar a day at most (0.023 dollars per posting).
+  Online the command cannot raise the limit of 150 postings a day: it changes only in the settings (the blocks have their own maximum, 04-domain-model.md). So even somebody who finds the password
+  can spend about 3.50 dollars a day at most (0.023 dollars per posting read alone, twice the price of a batch).
   Rejected: removing the commands online (no new jobs until the quality check, while the 100 already read close one by one) and a private
   connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
 - The posting page shows the whole text of the ad to everybody, as today, with the table of its facts above it (R14).
@@ -210,6 +210,7 @@ Changed the day after: what is in and what is out is [in the next chapter](#titl
 - Decision: in also DevOps, SRE, cloud, platform, data engineers, AI and machine learning engineers, and the titles of a developer in the other languages.
   Why: the goal is now to have as many real jobs as possible, and whoever does these jobs writes code. The instructions for Claude already said so: only the title kept them out.
 - Still out: sales, support, managers, hardware, and also architects of data and cloud, data scientists and analysts, BI, security, networks, consulting, manual tests.
+- "Software Architect" still passes: whether the architect also writes code is in the text and not in the title, so Claude decides when it reads the ad.
 - In too, because they write code: research engineers, test automation ("Software Engineer in Test"), forward deployed engineers (they write software at the customer), embedded,
   Salesforce, developer experience. If they turn out to be wrong they are a few words in `DeveloperTitleFilter`.
 - The other languages have their own class (`ForeignDeveloperTitle`): "Webentwickler", "Développeur", "Ingénieur logiciel", and also Spanish, Italian, Dutch, Polish and the Nordic languages.
@@ -219,15 +220,16 @@ Changed the day after: what is in and what is out is [in the next chapter](#titl
   | | Ads |
   |---|---|
   | The rule of 28 December lets in | 2,849 |
-  | The new one | 4,617 |
-  | **More** | **1,768**: 535 DevOps, SRE, cloud and platform · 519 AI and machine learning · 353 data · 167 forward deployed · 63 research · 60 test automation · 71 others |
-  | In before and out now | 0 |
+  | The new one | 4,614 |
+  | **More** | **1,766**: 534 DevOps, SRE, cloud and platform · 518 AI and machine learning · 353 data · 167 forward deployed · 63 research · 60 test automation · 71 others |
+  | In before and out now | 1, a project manager ("IT-Projektleiter Finance Software") |
 
   Of the 959 open ads saved before 28 December and never read, about 265 get in. The others are mostly managers, solutions architects, security, support and hardware.
 - How many are wrong: 100 of the new ones, chosen at random, with a look at their text. 2 are not a job where one writes code (one leads people, one teaches), and 3 are doubtful.
   Claude reads the whole text and leaves these out. What it does not prove: the texts were looked at by Claude Code, and not from the first word to the last.
 - What reading them costs: about 18 dollars, once (0.0104 dollars each in a batch, and their texts are as long as the ones already read). Then about 45 new ads on a working day instead of 25, counted on the ads still open: the ones already closed are missing, so they are a few more.
-- What happens until the daily limit changes: 50 ads a day, the newest first. So the ads already open arrive very slowly.
+- How they are read: 50 first, checked by another model, and then all the others, 25 dollars at most together ([the blocks](04-domain-model.md#rules)). It starts after the corrections
+  of the instructions for Claude are online, so that no ad is paid twice.
 
 ## Login: decisions (28 December 2026)
 - Who is logged in is saved in PostgreSQL (Spring Session). The session has only the number of the account, read again for every page.

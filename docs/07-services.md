@@ -62,7 +62,7 @@ The rule behind all of them: spend little, and between two valid solutions take 
   This is called the outbox pattern; here the outbox is two columns, not one more table.
 - **No ad is paid twice.** The reading has one row for each ad, with the version of the text. A message with a version it already has changes nothing.
   The only gap is the one decided above: Claude has answered, and the answer is not saved yet.
-- **Why the reading has a list and does not read straight from Kafka.** Kafka gives the messages in order of arrival. Our rules want the newest first, 50 a day, and the blocks.
+- **Why the reading has a list and does not read straight from Kafka.** Kafka gives the messages in order of arrival. Our rules want the newest first, 150 a day, and the blocks.
   So Kafka delivers, and the list decides.
 - **An ad that changes while Claude reads it.** The answer is saved for the old text, and the new text waits its turn. So the collection and the reading do not wait for each other any more.
 - **The order of the messages does not matter for the site.** Ads and answers are on different topics, so an answer can arrive before its ad, or before the new text of the ad.

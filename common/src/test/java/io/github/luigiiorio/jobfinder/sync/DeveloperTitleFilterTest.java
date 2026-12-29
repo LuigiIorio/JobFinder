@@ -1,7 +1,11 @@
 package io.github.luigiiorio.jobfinder.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
+
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -37,6 +41,23 @@ class DeveloperTitleFilterTest {
         assertThat(DeveloperTitleFilter.matches(title)).isFalse();
     }
 
+    /** It is written by somebody else: a very long one must not keep the collection busy. */
+    @Test
+    void aVeryLongTitleIsNotSlow() {
+        assertTimeoutPreemptively(Duration.ofSeconds(1), () -> DeveloperTitleFilter.matches("Data" + " ".repeat(20_000) + "Engineer" + " & x".repeat(5_000)));
+    }
+
+    /** The team is of engineers, the job is not. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Account Executive, Data Engineering", "Sales Development Representative - Data Engineering", "Customer Success, Platform Engineering", "Product Owner - Data Engineering",
+            "Legal Counsel, AI Engineering", "Executive Assistant, AI Engineering", "Trainer Data Engineering", "Lead Product Designer | Platform Engineering",
+            "AI Scientist - Agentic Engineering", "Sales Executive, Cloud Engineering"
+    })
+    void keepsWhoOnlyWorksWithEngineersOut(String title) {
+        assertThat(DeveloperTitleFilter.matches(title)).isFalse();
+    }
+
     /** They write code too: data, artificial intelligence, and what the software runs on. */
     @ParameterizedTest
     @ValueSource(strings = {
@@ -47,7 +68,7 @@ class DeveloperTitleFilterTest {
             "Network / DevOps Engineer", "(Senior) Infrastructure & Security Engineer", "Kubernetes Engineer", "Embedded Linux Engineer", "Systems Engineer - Platform / SRE (Kubernetes/GCP)",
             "2027 - Internship, Data Engineering", "Senior DevEx Engineer", "Developer Experience Engineer", "Senior Salesforce Engineer", "Algorithm Engineer",
             "AI Forward Deployed Engineer", "Forward Deployed Engineer - Back-End / Full-Stack focus", "Forward-Deployed Engineer",
-            "QA Automation Engineer (Python)", "Software Development Engineer in Test", "Senior Software Engineer in Test - Firmware & Systems", "Software Engineer, QA",
+            "QA Automation Engineer (Python)", "SDET", "Senior SDET", "Software Development Engineer in Test", "Senior Software Engineer in Test - Firmware & Systems", "Software Engineer, QA",
             "C++ Tech Lead (VMS, Warsaw)", "AI Technical Lead", "Tech Lead, Machine Learning (Real-time AI)"
     })
     void letsTheOtherEngineersWhoWriteCodeIn(String title) {
@@ -56,7 +77,7 @@ class DeveloperTitleFilterTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "Webentwickler (m/w/d)", "Anwendungsentwickler:in", "Entwickler Java", "Odoo-Entwickler/in (m/w/d)", "Senior Full-Stack-Entwickler", "Programmierer (m/w/d) C#",
+            "Webentwickler (m/w/d)", "Anwendungsentwickler:in", "Entwickler Java", "Odoo-Entwickler/in (m/w/d)", "Senior Full-Stack-Entwickler", "Programmierer (m/w/d) C#", "Systementwickler", "Mjukvaruingenjör", "Ohjelmistosuunnittelija",
             "Ausbildung Fachinformatiker für Anwendungsentwicklung (m/w/d)", "Cloud-Ingenieur (m/w/d)",
             "Développeur C++ H/F", "Développeur(euse) JavaScript expérimenté(e)", "Développeuse Full-Stack", "Ingénieur logiciel", "Ingénieur Logiciel embarqué (H/F)",
             "Ingénieure DevOps", "Ingénieur(e) DevOps/cloud expérimenté(e)", "Ingénieur Cloud GCP (H/F)", "Ingénieur études et développement", "Architecte Logiciel - F/H",
@@ -69,9 +90,12 @@ class DeveloperTitleFilterTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "Hardwareentwickler - Elektronik", "Senior Entwicklungsingenieur Konstruktion (m/w/d)", "CNC-Programmierer (m/w/d)", "Vertriebsingenieur Robotik Ostdeutschland",
-            "Ingenieur Automatisierungstechnik / Automatisierungstechniker (m/w/d)", "Teamleiter Softwareentwicklung", "Trainingsentwickler Talgo 230 (m/w/d)",
+            "Ingenieur Automatisierungstechnik / Automatisierungstechniker (m/w/d)", "Teamleiter Softwareentwicklung", "Abteilungsleiter Softwareentwicklung", "Gruppenleiter Softwareentwicklung", "Entwicklungsleiter Software", "Trainingsentwickler Talgo 230 (m/w/d)",
             "Ingénieur Mécanique (H/F)", "Ingénieur Support Client Logiciel (F/H)", "Ingénieur Sécurité Réseaux (H/F)", "Développeur commercial", "Développeur d'affaires",
-            "Architecte Cloud & DevOps - F/H", "Principal, Architecte Data & IA", "Representante de Desarrollo de Ventas", "Affärsutvecklare"
+            "Architecte Cloud & DevOps - F/H", "Principal, Architecte Data & IA", "Representante de Desarrollo de Ventas", "Affärsutvecklare",
+            "Développeur Foncier", "Développeur immobilier", "Développeur Grands Comptes", "Développeur de projets éoliens", "Développeur réseau franchise",
+            "Vastgoedontwikkelaar", "Projectontwikkelaar", "Productontwikkelaar", "Entwickler Immobilien", "Entwickler Getriebe", "Entwickler Fahrwerk", "Entwickler Antriebstechnik",
+            "Sviluppatore di rete vendita", "Programmatore di Produzione"
     })
     void keepsTheOtherJobsOutAlsoInTheOtherLanguages(String title) {
         assertThat(DeveloperTitleFilter.matches(title)).isFalse();
@@ -90,7 +114,10 @@ class DeveloperTitleFilterTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "Data Architect", "AI & Data Architect", "Cloud Solutions Architect", "Specialist Solutions Architect - Data Engineering", "Data Scientist", "Data Center Engineer",
+            "Data Architect", "AI & Data Architect", "Cloud Solutions Architect", "Specialist Solutions Architect - Data Engineering", "Data Scientist", "Data Center Engineer", "Data-Center Engineer",
+            "Cloud and Sales Engineer", "AI & Solutions Engineer", "Platform & Customer Engineer", "Cloud Engineer (Presales)", "Data Engineer - Presales", "Cloud Engineer, Technical Support",
+            "Railway Infrastructure Engineer", "Water Infrastructure Engineer", "Infrastructure Engineer (Civil)", "Senior Engineer, Infrastructure (Highways)", "Offshore Platform Engineer",
+            "Infrastructure Engineer, Liquid Cooling", "Data Cabling Engineer",
             "Data Center Infrastructure Engineer", "Security Engineer, Software", "Cloud Security Engineer", "Network Engineer", "Cloud Support Engineer", "AI Support Engineer",
             "AI Solutions Engineer", "Senior DevOps Support Engineer", "Threat Research Engineer, Security Factory", "Systems Engineer", "SEO Technical Lead",
             "Mechanical Engineer", "Senior Electrical (Hardware) Engineer", "Electronics Engineer - Avionics", "Robotics Engineer",

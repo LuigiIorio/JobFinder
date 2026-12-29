@@ -47,7 +47,7 @@ public final class DeveloperTitleFilter {
     /** Things that are built, but not with code: "Electrical Product Engineer", "ASIC Front-End Engineer". */
     private static final String HARDWARE = "mechanic(s|al)?|mechatronics?|electr\\w+|hardware|firmware|fpga|asic|rtl|soc|plc|cnc|rf|silicon|"
             + "manufacturing|production|process|industrial|civil|structural|materials?|chemi\\w+|thermal|optic\\w*|voltage|substation|"
-            + "transmission|equipment|battery|fire|hvac|construction|propulsion|antenna|recipe|hv|cmm|controls|data ?cent(er|re)s?";
+            + "transmission|equipment|battery|fire|hvac|construction|propulsion|antenna|recipe|hv|cmm|controls|data[- ]?cent(er|re)s?";
 
     /** The words of other jobs. */
     private static final String OTHER = HARDWARE + "|robot\\w*|network(s|ing)?|telecom\\w*|"
@@ -78,11 +78,13 @@ public final class DeveloperTitleFilter {
     private static final String AND_MORE = ")\\s*(/|&|\\+|\\band\\b|\\bor\\b)\\s*[\\w-]+( learning)?\\s*$";
     /** "Software/Test Engineer", "Backend & Security Engineer": two jobs, and one is enough. */
     private static final Pattern ONE_OF_TWO = Pattern.compile("(?<!\\w)(" + DEVELOPER + AND_MORE, FLAGS);
-    /** The same with "Cloud & Network Engineer", but not with "Data & AI Architect". */
-    private static final Pattern CODE_AND_MORE = Pattern.compile("(?<!\\w)(" + CODE_TOO + AND_MORE, FLAGS);
+    /** The same with "Cloud & Network Engineer", but not with "Data & AI Architect" or "Data & Sales Engineer". */
+    private static final Pattern CODE_AND_MORE = Pattern.compile("(?<!\\w)(" + CODE_TOO + AND_MORE.replace("[\\w-]+", "(?!(pre-?)?sales|solutions?|support|customers?|field)[\\w-]+"), FLAGS);
     /** "Backend Platform Engineer", "Java Cloud Engineer": where the software runs, and it is still software. */
     private static final Pattern PLACE_OF_THE_SOFTWARE = Pattern.compile(
             "(?<!\\w)(back[- ]?end|full[- ]?stack|" + LANGUAGES + ")\\s+(platforms?|cloud|infra|infrastructure|services?)\\s*$", FLAGS);
+    /** "Railway Infrastructure Engineer", "Offshore Platform Engineer", "Cloud Engineer (Presales)": the word is the same, the job is not. */
+    private static final Pattern NOT_THAT_CODE = word("civil|rail|railways?|highways?|offshore|drilling|cooling|cabling|water infrastructure|pre-?sales|technical support");
     /** Only next to "developer": a "Solutions Engineer" helps to sell, a "Solution Developer" writes code. */
     private static final Pattern BUILT_BY_DEVELOPERS = Pattern.compile("(?<!\\w)solutions?\\s*$", FLAGS);
     /** "Research Engineer, Foundation Models": who writes the code of the research. "Threat Research Engineer" looks for something else. */
@@ -94,12 +96,10 @@ public final class DeveloperTitleFilter {
      * and "(Senior) Manager Data Platform" does not.
      */
     private static final Pattern MANAGER = Pattern.compile("^\\W*(\\([^)]*\\))?[^,(|]*\\b(managers?|mgr|director|head|chief \\w+|cto|"
-            + "recruit\\w*|sourcer|talent acquisition|manager:in|teamleiter\\w*|leiter\\w*)\\b"
+            + "recruit\\w*|sourcer|talent acquisition|manager:in|\\w*leiter(in|:in|/in|\\*in)?)\\b"
             // In a bank "Full Stack Engineer - Vice President" is a level
             + "|^((?!engineer\\b|developer\\b)[^,(|])*\\b(vp|vice president)\\b", FLAGS);
 
-    /** "Management Consultant - Data Engineering", "Lead Product Designer, Platform Engineering": engineering is only the subject. */
-    private static final Pattern OF_ENGINEERING = word("consultants?|designer|specialist|scientist|analyst|partner|writer|instructor|curriculum|advocate");
     /** "C++ Tech Lead", "AI Technical Lead". "SEO Technical Lead" is another job. */
     private static final Pattern TECH_LEAD = Pattern.compile("(?<!\\w)(" + DEVELOPER + "|" + CODE_TOO + ")[ -]+(tech|technical) lead\\b", FLAGS);
     /** "Systems Engineer - Platform / SRE": the word that we do not know becomes clear. */
@@ -107,15 +107,27 @@ public final class DeveloperTitleFilter {
 
     /** Titles without "engineer" or "developer". */
     private static final Pattern DEVELOPER_WITHOUT_THE_WORD = Pattern.compile("\\bsoftware|back[- ]?end|front[- ]?end|full[- ]?stack|"
-            + "\\b(java|kotlin|python|golang|android|ios|sde|devops|devsecops|mlops|sre)\\b|site reliability|^\\W*(senior |staff |principal )?(tech|technical) lead\\b", FLAGS);
-    private static final Pattern OTHER_WITHOUT_THE_WORD = word(OTHER + "|managers?|specialist|analyst|designer|marketing|sales|executive|representative|counsel|"
+            + "\\b(java|kotlin|python|golang|android|ios|sde|sdet|devops|devsecops|mlops|sre)\\b|site reliability|^\\W*(senior |staff |principal )?(tech|technical) lead\\b", FLAGS);
+    private static final String OTHER_PEOPLE = "managers?|specialist|analyst|designer|marketing|sales|executive|representative|counsel|"
             + "licen[sc]\\w+|architecte|asset|procurement|buyer|operator|operations|technician|trainer|teacher|tutor|instructor|expert in|coordinator|"
-            + "scientist|writer|editor|evangelist|advocate|scrum|owner|testing|berater\\w*|vertrieb\\w*|consultants?|architects?|admin\\w*");
+            + "scientist|writer|editor|evangelist|advocate|scrum|owner|testing|berater\\w*|vertrieb\\w*|consultants?|architects?|admin\\w*";
+    private static final Pattern OTHER_WITHOUT_THE_WORD = word(OTHER + "|" + OTHER_PEOPLE);
+
+    /** "Management Consultant - Data Engineering", "Account Executive, Cloud Engineering": engineering is only the subject. */
+    private static final Pattern OF_ENGINEERING = word(OTHER_PEOPLE + "|partner|curriculum|assistant|account|success|recruit\\w*|hr|people|lawyer|legal|finance|accountant");
+
+    /** The real titles are shorter. The patterns get slow on a very long text, and it is written by somebody else. */
+    private static final int LONGEST = 300;
 
     private DeveloperTitleFilter() {
     }
 
     public static boolean matches(String title) {
+        String oneLine = title.replaceAll("\\s+", " ");
+        return isForADeveloper(oneLine.substring(0, Math.min(oneLine.length(), LONGEST)));
+    }
+
+    private static boolean isForADeveloper(String title) {
         if (MANAGER.matcher(title).find()) {
             return false;
         }
@@ -155,7 +167,11 @@ public final class DeveloperTitleFilter {
         String nearest = nearest(before);
         boolean hardware = HARDWARE_WORD.matcher(before).find() && !before.toLowerCase(Locale.ROOT).contains("software");
         boolean architect = "architect".equalsIgnoreCase(engineer);
-        if (!hardware && ("developer".equals(nearest) || "code".equals(nearest) && !architect || PRODUCT.matcher(before).find() || ONE_OF_TWO.matcher(before).find()
+        boolean code = "code".equals(nearest) && !architect;
+        if (code && NOT_THAT_CODE.matcher(rest).find()) {
+            return false;
+        }
+        if (!hardware && ("developer".equals(nearest) || code || PRODUCT.matcher(before).find() || ONE_OF_TWO.matcher(before).find()
                 || CODE_AND_MORE.matcher(before).find() && !architect
                 || PLACE_OF_THE_SOFTWARE.matcher(before).find()
                 || RESEARCH.matcher(before).find() && !OTHER_RESEARCH.matcher(rest).find()
@@ -172,7 +188,7 @@ public final class DeveloperTitleFilter {
         if (architect) {
             return false; // an architect of something else
         }
-        return generic && !engineer.equalsIgnoreCase("engineering") ? isGenericOrDeveloper(rest)
+        return generic && !engineer.equalsIgnoreCase("engineering") ? isGenericOrDeveloper(rest) && !NOT_THAT_CODE.matcher(rest).find()
                 : (DEVELOPER_WORD.matcher(after).find() || RUNS_THE_SOFTWARE.matcher(after).find()) && !OTHER_WORD.matcher(after).find();
     }
 

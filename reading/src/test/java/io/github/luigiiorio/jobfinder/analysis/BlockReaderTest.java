@@ -41,9 +41,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The blocks of old postings on a real PostgreSQL, with fake answers of Claude: small blocks of 2, 3 and all the others. */
-@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.blocks.sizes=2,3,all",
-        "jobfinder.analysis.blocks.max-dollars=1,0.05,1", "jobfinder.analysis.batch.check-every=1h", "jobfinder.analysis.blocks.sample=2"})
+/** The blocks on a real PostgreSQL, with fake answers of Claude: small blocks of 2, 3 and all the others, then of 1 and the ones waiting. */
+@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.blocks.sizes=2,3,all,1,waiting",
+        "jobfinder.analysis.blocks.max-dollars=1,0.05,1,1,1", "jobfinder.analysis.batch.check-every=1h", "jobfinder.analysis.blocks.sample=2"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class BlockReaderTest {
@@ -125,9 +125,9 @@ class BlockReaderTest {
     void beforeTheStartItSaysHowManyAdsAndHowMuch() {
         save(7);
 
-        assertThat(blockReader.blocks()).extracting(Block::ads).containsExactly(2, 3, 2);
+        assertThat(blockReader.blocks()).extracting(Block::ads).containsExactly(2, 3, 2, 0, 0);
         assertThat(blockReader.blocks()).extracting(Block::expectedDollars)
-                .containsExactly(new BigDecimal("0.02"), new BigDecimal("0.03"), new BigDecimal("0.02"));
+                .containsExactly(new BigDecimal("0.02"), new BigDecimal("0.03"), new BigDecimal("0.02"), new BigDecimal("0.00"), new BigDecimal("0.00"));
         assertThat(blockReader.blocks()).extracting(Block::state).containsOnly(Block.State.NOT_STARTED);
         verifyNoInteractions(claudeClient);
     }
@@ -410,9 +410,9 @@ class BlockReaderTest {
         sample(1).andExpect(jsonPath("$.ads.length()").value(1));
     }
 
-    /** The last block also takes the ads read with older instructions. If the new answer cannot be used, the old facts stay. */
+    /** The block "all" also takes the ads read with older instructions. If the new answer cannot be used, the old facts stay. */
     @Test
-    void theLastBlockReadsAgainTheOldReadings() throws Exception {
+    void theBlockWithAllReadsAgainTheOldReadings() throws Exception {
         save(6);
         for (long id : new long[] {1, 2}) {
             Reading old = readingRepository.findById(id).orElseThrow();
@@ -441,11 +441,37 @@ class BlockReaderTest {
             assertThat(settingOn.isOn()).isFalse();
             finish(number);
         }
+        save(9); // the wider title filter let 3 more in
+        finish(4);
+        assertThat(settingOn.isOn()).isFalse();
+        finish(5);
 
         assertThat(waiting()).isZero();
         assertThat(settingOn.isOn()).isTrue();
         assertThat(new AutomaticReading(false, blockReader).isOn()).isFalse();
-        assertThatThrownBy(() -> blockReader.start()).isInstanceOf(BlockRefused.class).hasMessageContaining("All the old ads are read");
+        assertThatThrownBy(() -> blockReader.start()).isInstanceOf(BlockRefused.class).hasMessageContaining("All the blocks are read");
+    }
+
+    /** The instructions changed after the old ads were read: the new arrivals are paid, the old ones are not paid again. */
+    @Test
+    void theBlockWithTheWaitingOnesDoesNotReadAgain() throws Exception {
+        save(6);
+        for (int number = 1; number <= 3; number++) {
+            finish(number);
+        }
+        Reading old = readingRepository.findById(1L).orElseThrow();
+        old.done(old.getContentHash(), AnswerChecker.check(TestAnswers.good(), JobText.of(old)), "claude-opus-5-6", "older", NOW);
+        readingRepository.save(old);
+        save(9);
+        finish(4);
+        int before = claude.adsSent();
+
+        Block block = readNextBlock();
+
+        assertThat(block.number()).isEqualTo(5);
+        assertThat(block.ads()).isEqualTo(2);
+        assertThat(claude.adsSent() - before).isEqualTo(2);
+        assertThat(readingRepository.findReadWithOtherInstructions(Instructions.HASH)).containsExactly(1L);
     }
 
     /** The other model must not know what the app says. */

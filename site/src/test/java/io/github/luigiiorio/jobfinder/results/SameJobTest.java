@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
@@ -272,6 +273,7 @@ class SameJobTest {
     }
 
     private void ads(AnalyzedPosting... ads) {
+        when(repository.version()).thenAnswer(call -> UUID.randomUUID().toString());
         when(repository.findOpenPostings()).thenReturn(List.of(ads));
     }
 

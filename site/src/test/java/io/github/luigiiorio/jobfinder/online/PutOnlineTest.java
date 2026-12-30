@@ -38,6 +38,8 @@ class PutOnlineTest {
     private Map<String, UnaryOperator<String>> mistakes = Map.of();
     /** The versions that AWS cannot start. */
     private String doNotStart = "";
+    /** The versions that AWS is still starting when it stops waiting. */
+    private String notInTime = "";
     private int pagesToFail;
 
     private record Result(int exit, String output) {
@@ -57,12 +59,12 @@ class PutOnlineTest {
                   "ecs describe-task-definition") echo '{"revision": 1, "containerDefinitions": [{"image": "old", "cpu": 5}]}';;
                   "ecs register-task-definition") jq -r '.containerDefinitions[0].image' task.json | tee -a registered;;
                   "ecs update-service") if [[ " $DO_NOT_START " != *" $task "* ]]; then echo "$task" > "$service"; fi;;
-                  "ecs wait") ;;
+                  "ecs wait") if [[ " $NOT_IN_TIME " == *" $(cat "$services") "* ]]; then exit 255; fi;;
                   *) echo "Not expected: $*" >&2; exit 1;;
                 esac
                 """);
         aws.toFile().setExecutable(true);
-        Files.writeString(folder.resolve("jobfinder"), "store:v1\n");
+        versionOneIsOnlineAgain();
         Files.writeString(folder.resolve("jobfinder-reading"), "store:reading-v1\n");
 
         site = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -138,7 +140,7 @@ class PutOnlineTest {
         Result result = putOnline("v2");
 
         assertThat(result.exit()).isEqualTo(1);
-        assertThat(result.output()).contains("::error::The new version of jobfinder did not start. The old one is still online");
+        assertThat(result.output()).contains("::error::The new version of jobfinder is not online: it did not start, and AWS kept the other version");
         assertThat(online("jobfinder-reading")).isEqualTo("store:reading-v1");
     }
 
@@ -151,8 +153,22 @@ class PutOnlineTest {
         Result result = putOnline("v2");
 
         assertThat(result.exit()).isEqualTo(1);
-        assertThat(result.output()).contains("The one before does not start any more, so the new one is still online: correct it now");
+        assertThat(result.output()).contains("The one before is not back: it did not start, and AWS kept the other version");
         assertThat(online("jobfinder")).isEqualTo("store:v2");
+    }
+
+    @Test
+    void ifAwsDoesNotFinishInTimeTheErrorDoesNotSayWhatIsOnline() throws Exception {
+        notInTime = "store:v2";
+        assertThat(putOnline("v2").output()).contains("::error::The new version of jobfinder is not online: AWS did not answer, or did not finish in time");
+
+        versionOneIsOnlineAgain();
+        mistakes = Map.of("store:v2", address -> null);
+        notInTime = "store:v1";
+        Result result = putOnline("v2");
+
+        assertThat(result.exit()).isEqualTo(1);
+        assertThat(result.output()).contains("The one before is not back: AWS did not answer, or did not finish in time").doesNotContain("did not start");
     }
 
     /** The new version can be the correction, or half of it. */
@@ -188,10 +204,14 @@ class PutOnlineTest {
     private Result putOnline(String version) throws Exception {
         ProcessBuilder builder = new ProcessBuilder("bash", SCRIPT.toString()).directory(folder.toFile()).redirectErrorStream(true);
         builder.environment().putAll(Map.of("PATH", folder.resolve("bin") + ":" + System.getenv("PATH"), "REPOSITORY", "store", "GITHUB_SHA", version,
-                "DO_NOT_START", doNotStart, "SITE", "http://localhost:" + site.getAddress().getPort(), "PAUSE", "0", "NO_PROXY", "localhost"));
+                "DO_NOT_START", doNotStart, "NOT_IN_TIME", notInTime, "SITE", "http://localhost:" + site.getAddress().getPort(), "PAUSE", "0", "NO_PROXY", "localhost"));
         Process process = builder.start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         return new Result(process.waitFor(), output);
+    }
+
+    private void versionOneIsOnlineAgain() throws IOException {
+        Files.writeString(folder.resolve("jobfinder"), "store:v1\n");
     }
 
     private String online(String service) throws IOException {

@@ -16,11 +16,14 @@ register() {
 
 online() { aws ecs describe-services --cluster jobfinder --services "$1" --query 'services[?status==`ACTIVE`].taskDefinition | [0]' --output text; }
 
-# Moves a service to a version, and waits. If that version does not start AWS goes back on its own, and the answer is no
+# Moves a service to a version, and waits. If the answer is no, $why says the reason: when a version does not start AWS goes back on its own
 move() {
+  local now
+  why="AWS did not answer, or did not finish in time. Look at the service on AWS"
   aws ecs update-service --cluster jobfinder --service "$1" --task-definition "$2" --output text > /dev/null &&
     aws ecs wait services-stable --cluster jobfinder --services "$1" &&
-    [ "$(online "$1")" = "$2" ]
+    now=$(online "$1") || return 1
+  if [ "$now" != "$2" ]; then why="it did not start, and AWS kept the other version"; return 1; fi
 }
 
 # Starts the new version of a service that is always on
@@ -32,7 +35,7 @@ start() {
     return
   fi
   if ! move "$service" "$new"; then
-    echo "::error::The new version of $service did not start. The old one is still online"
+    echo "::error::The new version of $service is not online: $why"
     return 1
   fi
   echo "Online: $service $tag"
@@ -56,7 +59,7 @@ if [ "$before" != None ] && ! problem=$(check); then
   else
     echo "The site does not work: $problem. Going back to $before"
     if ! move jobfinder "$before"; then
-      echo "::error::The new version of the site does not work: $problem. The one before does not start any more, so the new one is still online: correct it now"
+      echo "::error::The new version of the site does not work: $problem. The one before is not back: $why"
     elif ! after=$(check); then
       echo "::error::The site does not work: $problem. The version before is online again, and it does not work either: $after"
     else

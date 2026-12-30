@@ -51,7 +51,7 @@ If one of them does not work five times in a row, in about a minute, the version
 - **The database does not go back.** So a migration must leave the version before able to work: first the code stops using a column, and only a later update deletes it.
   It was already needed, because during an update the two versions work together.
   Tried on a PC: the version from before the last migration starts and shows its pages on the migrated database.
-  If the version before does not start any more, the new one stays online and the error says so.
+  If the version before does not start any more, the new one stays online and the error says it.
 - **What is broken stays online for about five minutes:** the check, and the start of the version before. Rejected: opening the pages of the new version before the visitors get it. It needs a second group of
   copies on AWS, and few updates would need it.
 - After an update that went back, main still has the broken version: the next push goes online only if it works.

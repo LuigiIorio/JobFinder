@@ -20,12 +20,13 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
             """)
     List<Analysis> findAllToShow();
 
-    /** The open postings with an analysis, the last published first. The origins of the facts are not read. */
+    /** The open postings with an analysis, the last published first. Of the origins of the facts only the one of the relocation is read. */
     @Query("""
             select new io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting(
                 p.id, a, p.analysisStatus, p.title, p.url, p.publishedAt, coalesce(c.lastSyncedAt, p.lastSeenAt),
-                c.id, c.name, c.lastSyncedAt, c.failingSince, p.boardWorkMode, p.location)
+                c.id, c.name, c.lastSyncedAt, c.failingSince, p.boardWorkMode, p.location, residence)
             from Analysis a join a.jobPosting p join p.company c
+            left join a.origins residence on key(residence) = RESIDENCE
             where p.closedAt is null
             order by p.publishedAt desc, p.id desc
             """)

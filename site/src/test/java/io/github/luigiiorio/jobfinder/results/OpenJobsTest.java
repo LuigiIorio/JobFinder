@@ -22,6 +22,7 @@ import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
@@ -91,17 +92,17 @@ class OpenJobsTest {
         Instant now = Instant.now();
         service.count(now, filters, Marks.NONE);
         service.count(now, filters, Marks.NONE);
-        verify(filters, times(1)).unanswered(any(), any(), any());
+        verify(filters, times(1)).unanswered(any(), any(), any(), any());
 
         // "Last 24 hours" moves on with the clock
         service.count(now.plus(Duration.ofHours(1)), filters, Marks.NONE);
-        verify(filters, times(2)).unanswered(any(), any(), any());
+        verify(filters, times(2)).unanswered(any(), any(), any(), any());
 
         // Who has marks has a list of their own
         Marks marks = new Marks(List.of(), Map.of());
         service.count(now, filters, marks);
         service.count(now, filters, marks);
-        verify(filters, times(4)).unanswered(any(), any(), any());
+        verify(filters, times(4)).unanswered(any(), any(), any(), any());
     }
 
     @Test
@@ -125,7 +126,7 @@ class OpenJobsTest {
 
         service.ad(3L, Instant.now(), new ListAddress(null, null, true, null), filters, Marks.NONE);
 
-        verify(filters, times(1)).unanswered(any(), any(), any());
+        verify(filters, times(1)).unanswered(any(), any(), any(), any());
     }
 
     private void inTheDatabase(String version, int ads) {
@@ -150,6 +151,6 @@ class OpenJobsTest {
         Instant now = Instant.now();
         Analysis analysis = new Analysis(MadeUpAd.of(id, "Developer " + id, now).posting(mock(Company.class)));
         analysis.update(new Facts(true, List.of("DE"), List.of("Berlin"), null, null, List.of(), null, null, null, List.of(), Map.of()), "model", now);
-        return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, "Developer " + id, "https://example.com/" + id, now, now, 1L, "N26", now, null, null, null);
+        return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, "Developer " + id, "https://example.com/" + id, now, now, 1L, "N26", now, null, null, null, (Moving) null);
     }
 }

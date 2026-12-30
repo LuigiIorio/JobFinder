@@ -42,7 +42,7 @@ record JobCard(Long id, String title, String company, String url, String publish
                 Words.programmingLanguages(facts.getProgrammingLanguages()),
                 Words.languages(facts),
                 Words.workMode(posting.workMode()),
-                Words.relocation(facts),
+                Words.relocation(posting.moving()),
                 Words.of(facts.getContractType()),
                 Words.unclear(facts));
     }
@@ -50,6 +50,11 @@ record JobCard(Long id, String title, String company, String url, String publish
     /** What decides if a job is for you, in one line of the list. What the ad does not say is not here, but in the ad. */
     public List<String> getInShort() {
         return Stream.of(level, years, languages, workMode).filter(Objects::nonNull).toList();
+    }
+
+    /** The label of the relocation has two colors: one is good news, the other says who cannot apply. */
+    public boolean isRelocationWelcome() {
+        return Words.RELOCATION_WELCOME.equals(relocation);
     }
 
     /** Where the ad contradicts itself, in the same line: "Work mode not clear". */

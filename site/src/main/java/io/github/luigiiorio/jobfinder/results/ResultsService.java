@@ -207,7 +207,7 @@ class ResultsService {
         List<AnalyzedPosting> unsure = new ArrayList<>();
         Set<Question> unanswered = EnumSet.noneOf(Question.class);
         for (AnalyzedPosting ad : ads) {
-            Set<Question> questions = filters.unanswered(ad.analysis(), ad.possibleWorkModes(), levels).orElse(null);
+            Set<Question> questions = filters.unanswered(ad.analysis(), ad.possibleWorkModes(), levels, ad.moving()).orElse(null);
             boolean inTheList = questions != null && (questions.isEmpty() || list.more());
             // The job just marked stays whatever the filters are: after the first login they can be other ones
             if (questions != null && questions.isEmpty() || !inTheList && lastClick.containsKey(ad.id())) {

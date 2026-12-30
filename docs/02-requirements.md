@@ -3,7 +3,7 @@
 ## User stories
 - R1 Filters: five, always in sight in one row: where, level, languages I speak, work mode, relocation. One rule for all: if I choose something I see only the jobs that say it. See "Filter logic". Filters for agencies, freelance and on-call are not planned.
 - R2 Preferences: **not planned** (28 December 2026). It was an order of the postings by preferences (tech stack, hybrid/remote, product company). The newest come first, for everybody.
-- R3 Quick summary: every job in the list is a low card: title, company, place, and one line with level, years, languages and work mode. At least 6 fit in a window.
+- R3 Quick summary: every job in the list is a low card: title, company, place, and one line with level, years, languages, work mode and the label of the relocation. At least 6 fit in a window.
   What the ad does not say is not on the card, and neither are the technologies: both are in the ad next to it (R14).
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
 - R5 New only: I can see only the postings that are new in the last 7 days or 24 hours. What "new" means: see "New only (R5)".
@@ -51,16 +51,30 @@ An ad that contradicts itself is shown with both answers ("The ad is not clear",
 | Level | junior, mid, senior | the ones with one of these levels, so "Mid or Senior" is there with both. The level always counts, whatever the years say |
 | Languages I speak | 27 languages | the ones for which my languages are enough |
 | Work mode | remote, hybrid, office | the ones that say it, in the text or in the form of the job board |
-| Relocation | "Hide jobs for people already living there" | all, without the ones that say it. The only choice that hides: a job that says nothing stays |
-| | "Only jobs open to relocation" | only the ones that say it |
+| Relocation | one button, "Relocation welcome" | only the ones with that label: see "Relocation" |
 
 - The list changes as soon as I choose, without a button. The choices are saved in the browser, or in the account after a login (R17).
 - The filters are also in the address, so each tab keeps its own, and a link sent to somebody opens the same list. The saved ones are the last chosen in any tab, for who opens the site without them.
   Why: with one cookie for all the tabs, a choice in the second one changed the jobs of the first at the next click, without saying it.
 - "Last 7 days" stays as it is when a filter changes.
 - Rejected jobs are not shown at all: the app never shows a job to say "this is not for you because...".
-- The filters saved before the change still work. The years and the mode of the location are ignored. Relocation: strict is now "Only jobs open to relocation",
-  weak is "Hide jobs for people already living there". A level or a language whose filter was off stays off.
+- The filters saved before the change still work. The years and the mode of the location are ignored. Relocation: strict is the button "Relocation welcome", weak means nothing. A level or a language whose filter was off stays off.
+
+### Relocation
+Decided on 30 December 2026. There were two choices in a menu, and nobody understood the difference.
+- Two labels, in the list and in the ad. In the ad the sentence that says it is under the label.
+  - "Relocation welcome": the ad talks about moving there, or about a visa ("We support relocation to Paris", "Based in Berlin or ready to relocate").
+  - "Must already live there": the ad says it ("You must be based in France").
+- "Work from anywhere" and "we hire globally" are not "Relocation welcome". They say where one can work, not that the company welcomes who moves.
+  Until then they were together: 645 jobs had "Open to relocation", and most of them said only that.
+- One button, "Relocation welcome", shows only the jobs with that label. The label, the button and the page /jobs/relocation ask the same rule (`Moving`), so they always show the same ads.
+- The rule reads the sentence already saved with the ad, each time the list is read. Nothing is saved again, so a change of the rule holds at once for all the ads, and going back to the version before too.
+- No label if the help is perhaps not for this job ("for certain roles we can help with relocation"), if the ad says no ("we are unable to sponsor visas"),
+  if Claude guessed it (there is no sentence to show), or if the sentence names a place outside our countries (it is never shown, and the help could be only for there).
+  Accepted downside: some ads that offer help have only a guess saved, and lose the label. They are in the line "jobs don't say if you can relocate".
+- An ad that offers a visa and wants people based in the country is "Relocation welcome": who needs a visa does not live there yet.
+- Who had saved "Only jobs open to relocation" finds the button on. "Hide jobs for people already living there" alone means nothing now: the label says it, and no job is hidden.
+- Rejected: a menu "I live in". It would ask everybody a question to take away 4 jobs of 100, and some ads say it only as a wish.
 
 ### Years and level
 - Years: a fact, copied from the ad. They are always in the table of the ad, also when the ad does not say them ("Years: Not stated"). There is no filter on them.
@@ -102,7 +116,7 @@ If the text does not say the work mode but the job board does, the ad says that 
 Decided on 29 December 2026: a wrong fact is worse than no fact. If an ad says two things that cannot both be true, JobFinder does not choose.
 - Example: the job page says "Hybrid", and the text says "This is a fully remote role". The table of the ad says "The ad is not clear", and under it what the job page says and what the text says,
   each one with its sentence. In the list there is a yellow label, "Work mode not clear".
-- Only for work mode, languages and relocation. Two places are both kept, and two levels are "Mid or Senior".
+- Only for work mode, languages and relocation (which then has no label, and is not among the jobs of its button). Two places are both kept, and two levels are "Mid or Senior".
 - Only when a person who reads the whole ad would have the same doubt. If the text explains the word of the job page, there is no doubt: "On site" on the page and "3 days in the office, 2 at home"
   in the text is hybrid. The text weighs more than the job page.
 - The job passes the filters of both answers, and the line "jobs don't say the work mode" does not count it.
@@ -229,7 +243,7 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 
 ## Lists for search engines (R25)
 Decided on 29 December 2026: search engines can show about 20 lists. The pages of the single ads stay out of them ([why](03-v1-scope.md#online-decisions-27-december-2026)).
-- Which ones: 17 cities (/jobs/berlin), Germany for who speaks only English, junior jobs in English, and the jobs open to relocation. /jobs has them all, with how many jobs each one has today, and it is linked at the bottom of every page.
+- Which ones: 17 cities (/jobs/berlin), Germany for who speaks only English, junior jobs in English, and the jobs with "Relocation welcome". /jobs has them all, with how many jobs each one has today, and it is linked at the bottom of every page.
 - Each page must be useful alone: a clear title, how many jobs there are today, the real list, the filters already chosen. No text written only for search engines.
 - It is the list of the home page. With another choice in the filters it becomes the home page, and the title goes away, because it would not be true any more.
 - The page of a city has the jobs in an office there, or hybrid. The remote ones are one click away, in the line under the title.

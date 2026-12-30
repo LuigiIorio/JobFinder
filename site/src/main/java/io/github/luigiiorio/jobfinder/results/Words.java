@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
@@ -23,6 +24,8 @@ final class Words {
     static final String LANGUAGES = "Languages";
     static final String WORK_MODE = "Work mode";
     static final String RELOCATION = "Relocation";
+    static final String RELOCATION_WELCOME = "Relocation welcome";
+    static final String MUST_LIVE_THERE = "Must already live there";
 
     private Words() {
     }
@@ -92,15 +95,8 @@ final class Words {
                 .collect(Collectors.joining(between));
     }
 
-    static String relocation(Analysis facts) {
-        if (facts.getResidenceRequired() == null) {
-            return null;
-        }
-        return relocation(facts.getResidenceRequired());
-    }
-
-    static String relocation(boolean residenceRequired) {
-        return residenceRequired ? "For people already living there" : "Open to relocation";
+    static String relocation(Moving moving) {
+        return moving == null ? null : moving == Moving.WELCOME ? RELOCATION_WELCOME : MUST_LIVE_THERE;
     }
 
     /** "Senior", or "Mid or Senior". */

@@ -36,8 +36,8 @@ record ListPage(String address, String name, String title, String note, FilterSe
             new ListPage("junior", "Junior, in English", "Junior developer jobs in Europe for English speakers",
                     "The level comes from the whole ad, not just from the title.",
                     new FilterSettings(null, null, null, List.of(Seniority.JUNIOR), List.of("English"), null, null), null),
-            new ListPage("relocation", "Open to relocation", "Developer jobs in Europe open to relocation",
-                    "You don't need to live there already. When the ad doesn't say it clearly, it is estimated by AI.",
+            new ListPage("relocation", "Relocation welcome", "Developer jobs in Europe, relocation welcome",
+                    "These ads talk about moving there, or about a visa. The sentence is in each ad.",
                     new FilterSettings(null, null, null, null, null, null, List.of(Relocation.OPEN_TO_RELOCATION)), null));
 
     static Optional<ListPage> at(String address) {

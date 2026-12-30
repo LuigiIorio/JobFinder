@@ -214,6 +214,7 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
   Rejected: a button "Show more" that adds jobs to the same page. After going back the list would start again from the first 25.
 - After Apply or Hide there is one line to undo it where the card was, and the next job is open.
 - With the keyboard: Tab goes to the cards, the arrows from one to the other, Enter opens the ad and goes there, Esc goes back to the card.
+  A menu of the filters, and the box of "Hide" without a login, closes with Esc and when Tab goes out of it: open, it covers the first jobs of the list.
 - In a window narrower than two columns there is only the list, and a card opens the page of the ad.
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.

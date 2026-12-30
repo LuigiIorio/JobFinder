@@ -193,6 +193,21 @@ class BrowserTest {
         assertThat(page).hasURL(Pattern.compile("levels=MID&.*workModes=REMOTE"));
     }
 
+    /** An open menu covers the first jobs of the list: who goes on with Tab would not see where they are. */
+    @Test
+    void aMenuClosesWhenTabGoesOutOfIt() {
+        page.locator("summary:has(#relocation-chosen)").focus();
+        page.keyboard().press("Enter");
+        page.keyboard().press("Tab");
+        page.keyboard().press("Tab");
+        assertThat(page.getByLabel("Only jobs open to relocation")).isFocused();
+        assertThat(page.getByLabel("Only jobs open to relocation")).isVisible();
+
+        page.keyboard().press("Tab");
+        assertThat(page.getByText("See the difference")).isFocused();
+        assertThat(page.getByLabel("Only jobs open to relocation")).not().isVisible();
+    }
+
     @Test
     void theJobsThatDoNotSayItAreShownAtTheEnd() {
         filter(page, "Remote").check();
@@ -313,6 +328,23 @@ class BrowserTest {
         page.navigate(home() + "postings/28");
         assertThat(page.locator(".text pre")).isVisible();
         assertThat(page.evaluate("() => document.documentElement.scrollWidth - innerWidth")).isEqualTo(0);
+    }
+
+    @Test
+    void theBoxOfHideClosesWithEsc() {
+        card(page, 28).click();
+        assertThatIsOpen(28);
+        Locator hide = page.locator("#open .needs-login summary");
+        hide.focus();
+        page.keyboard().press("Enter");
+        page.keyboard().press("Tab");
+        assertThat(page.getByText("Log in and hide it")).isFocused();
+
+        page.keyboard().press("Escape");
+        assertThat(page.getByText("Log in and hide it")).not().isVisible();
+        assertThat(hide).isFocused();
+        page.keyboard().press("Escape");
+        assertThat(card(page, 28)).isFocused();
     }
 
     // Apply

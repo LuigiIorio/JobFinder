@@ -16,6 +16,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -46,7 +47,7 @@ final class MakeCityList {
     private static final Set<String> NOT_NAMES = Set.of("link", "wkdt", "post", "iata", "icao", "faac", "tcid", "unlc", "abbr", "lauc", "phon", "piny", "fr_1793", "nuts");
     private static final Set<String> KNOWN_ELSEWHERE = Set.of("link", "post", "unlc");
     /** The number on GeoNames -> the name that everybody uses, where GeoNames has the official one or the one of the old town. */
-    private static final Map<Integer, String> USUAL_NAMES = Map.ofEntries(Map.entry(2759879, "Almere"), Map.entry(2921528, "Geldern"), Map.entry(2812145, "Weinstadt"), Map.entry(2749812, "Noordwijk"), Map.entry(3110044, "San Sebastián"),
+    private static final Map<Integer, String> USUAL_NAMES = Map.ofEntries(Map.entry(2759879, "Almere"), Map.entry(2921528, "Geldern"), Map.entry(2812145, "Weinstadt"), Map.entry(2509305, "La Zubia"), Map.entry(2509669, "El Verger"), Map.entry(2749812, "Noordwijk"), Map.entry(3110044, "San Sebastián"),
             Map.entry(3175628, "Jesi"), Map.entry(3171728, "Padua"), Map.entry(2523083, "Syracuse"), Map.entry(2519752, "Castellón de la Plana"), Map.entry(3416706, "Hafnarfjörður"),
             Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"), Map.entry(2760416, "Zwettl"), Map.entry(726141, "Tutrakan"), Map.entry(730987, "Galabovo"), Map.entry(3143034, "Øvre Årdal"), Map.entry(2766643, "Sankt Johann im Pongau"), Map.entry(2896817, "Ibbenbüren"), Map.entry(146732, "Agios Dometios"), Map.entry(733515, "Balchik"), Map.entry(2622372, "Faxe"), Map.entry(2849156, "Reichenbach im Vogtland"),
             Map.entry(2876147, "Lohr am Main"), Map.entry(3113157, "O Porriño"), Map.entry(3159954, "Brønnøysund"), Map.entry(2659529, "Murten"), Map.entry(2661001, "Domat/Ems"), Map.entry(2562518, "Santa Venera"), Map.entry(3110458, "San Lorenzo de El Escorial"), Map.entry(2762714, "Premstätten"), Map.entry(3107112, "Rivas-Vaciamadrid"), Map.entry(2627309, "Sauðárkrókur"),
@@ -55,8 +56,9 @@ final class MakeCityList {
             Map.entry(3073789, "Karviná"), Map.entry(2629833, "Húsavík"), Map.entry(146735, "Agios Athanasios"), Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
     /** Names that GeoNames does not have. */
     private static final Map<Integer, String> ALSO_CALLED = Map.ofEntries(Map.entry(2658950, "Risch-Rotkreuz"), Map.entry(2562305, "Il-Belt Valletta"), Map.entry(3133880, "Trondhjem"), Map.entry(6692632, "Attiki/Αττικής"), Map.entry(3174659, "Leghorn"), Map.entry(2960457, "Hesperingen"), Map.entry(2960391, "Käl"), Map.entry(667227, "Sighetul Marmației"), Map.entry(3105575, "Villagarcía de Arosa"), Map.entry(2977824, "Saint-Ouen"), Map.entry(3169522, "Reggio"), Map.entry(2523630, "Reggio"));
-    /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes, Skärholmen of Stockholm, Starý Bohumín of Bohumín, Katwijk aan Zee of Katwijk, Wijgmaal of Leuven. */
-    private static final Map<Integer, Integer> PART_OF = Map.of(2783692, 2792482, 8504417, 2988507, 3012142, 3037456, 2678127, 2673730, 3065281, 3079129, 2753010, 2753011);
+    /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes, Skärholmen of Stockholm, Starý Bohumín of Bohumín, Katwijk aan Zee of Katwijk, Wijgmaal of Leuven.
+     * La Puebla del Río, La Mojonera, O Páramo, Lichtenau and Plößberg are there twice, one time in the wrong place. */
+    private static final Map<Integer, Integer> PART_OF = Map.ofEntries(Map.entry(2783692, 2792482), Map.entry(8504417, 2988507), Map.entry(3012142, 3037456), Map.entry(2678127, 2673730), Map.entry(3065281, 3079129), Map.entry(2753010, 2753011), Map.entry(2515620, 6361034), Map.entry(2515755, 6355618), Map.entry(3114318, 3114317), Map.entry(2878138, 8629617), Map.entry(2853147, 2853146));
     /** Limbourg is a small town in Belgium, and "Limburg" the province there. Thy is the region of Hurup. El Escorial is the town next to San Lorenzo.
      * Verl and Werl, Għajnsielem and Mġarr, Habo and Bålsta are two towns. */
     private static final Map<Integer, String> NOT_ITS_NAME = Map.of(2792348, "limburg", 2619624, "thy", 3110458, "el escorial", 2953504, "baden", 2627130, "hvanneyri",
@@ -73,8 +75,8 @@ final class MakeCityList {
      * Copenhagen, El Ejido, Søborg, and Engomi, that has the offices next to Nicosia. */
     private static final Set<Integer> ON_THEIR_OWN = Set.of(2744904, 2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494, 2619030, 2613205, 146637);
     /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol, Komárno is there twice, and
-     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. There is only one Hinnerup and one Nykvarn, and the Lystrup of the offices is in Aarhus. */
-    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505, 2620287, 2617175, 2687690);
+     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. There is only one Hinnerup, one Nykvarn and one El Casar, and the Lystrup of the offices is in Aarhus. */
+    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505, 2620287, 2617175, 2687690, 2518597);
     /** Here a municipality is one city with its quarters. In the others it can have many towns: Haarlemmermeer, Sintra. */
     private static final Set<String> ONE_CITY_EACH = Set.of("AT", "BE", "CZ", "DE", "ES", "FI", "FR", "HU", "IT", "NO", "PL", "SE", "SK");
     /** Heverlee is Leuven, but Sandvika is not only a part of Bærum: these municipalities are very wide. */
@@ -90,6 +92,7 @@ final class MakeCityList {
             Map.entry("SE", 1), Map.entry("NO", 1), Map.entry("NL", 1), Map.entry("PT", 1), Map.entry("EE", 1), Map.entry("LT", 1), Map.entry("LU", 1),
             Map.entry("RO", 1), Map.entry("BG", 1), Map.entry("HR", 1), Map.entry("MT", 1), Map.entry("CY", 1));
     /** Not how people call a city: "Ballerup Municipality", "Gmina Śrem", "Province of Macerata". */
+    private static final Pattern ITS_ARTICLE = Pattern.compile("(?i)(.+), ?(el|la|los|las|els|les|o|a|os|as)");
     private static final Pattern AN_OFFICE = Pattern.compile("(?i)\\b(municipality|gmina|province|district|county|commune|comune|city|town|tower|rajonas|kommune?|region|canton|metropolitan|station|castle|parish)\\b");
     /** "am Neckar", after the name of the town. */
     private static final Pattern WHERE_IT_IS = Pattern.compile(" (am|an|im|in|bei|ob|a|i|b|der|auf|unter|vor|di) ");
@@ -142,8 +145,15 @@ final class MakeCityList {
             others = code.startsWith("PPLA") ? Arrays.stream(row[3].split(",")).map(PlainName::of).collect(Collectors.toSet()) : Set.of();
         }
 
-        /** The Romanian letters have a comma, but GeoNames writes many of them with a cedilla. "Kirchheim b.München", "Volketswil / Volketswil (Dorf)". */
+        /** The Romanian letters have a comma, but GeoNames writes many of them with a cedilla. "Kirchheim b.München", "Volketswil / Volketswil (Dorf)". And "Ejido, El" is El Ejido, "Kipfenberg, Markt" only Kipfenberg. */
         String clean(String written) {
+            Matcher article = ITS_ARTICLE.matcher(written);
+            if (article.matches()) {
+                return clean(article.group(2).substring(0, 1).toUpperCase(Locale.ROOT) + article.group(2).substring(1) + " " + article.group(1));
+            }
+            if (written.contains(",") && !code.equals("PPLX")) {
+                return clean(written.substring(0, written.indexOf(',')));
+            }
             // The accents of the Greek names are only for who learns Greek: "Koropí"
             String latin = country.equals("GR") || country.equals("CY") ? Normalizer.normalize(Normalizer.normalize(written, Normalizer.Form.NFD).replace("\u0301", ""), Normalizer.Form.NFC) : written;
             return (country.equals("RO") ? written.replace('ş', 'ș').replace('ţ', 'ț').replace('Ş', 'Ș').replace('Ţ', 'Ț') : latin)

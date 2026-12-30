@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import io.github.luigiiorio.jobfinder.city.CityFinder.Answer;
 import io.github.luigiiorio.jobfinder.city.CityFinder.Found;
@@ -309,16 +310,29 @@ class CityFinderTest {
     /** What the search of the site answers to who writes a city without open jobs. */
     @ParameterizedTest
     @ValueSource(strings = {"Gdynia", "gdynia", "Gdynia, Poland", "Gdynia Poland", "Gdynia, Pomerania, Poland", "Poznan", "Zürich", "Catania", "Luxembourg",
-            "London", "Neustadt", "Reggio", "Santa Cruz"})
+            "London", "Neustadt", "Reggio", "Santa Cruz", "Luxembourg, Luxembourg", "El Ejido", "La Zubia, Spain", "Valence, France", "Valence France"})
     void theNameOfACityIsRight(String text) {
         assertThat(CityFinder.isAnEnglishName(text)).isTrue();
     }
 
     /** Roma is also a small town in Sweden, Praha a hamlet, Vienne a town in France: most people who write them mean the large city. */
     @ParameterizedTest
-    @ValueSource(strings = {"Milano", "Milano, Italy", "Roma", "Praha", "Vienne", "Wien", "Gdyn", "Gdinya", "Kreuzberg", "Italy", "Saxony", "Bavaria", "", " ", ",", "asdf"})
+    @ValueSource(strings = {"Milano", "Milano, Italy", "Gdynia, France", "Roma", "Praha", "Vienne", "Wien", "Gdyn", "Gdinya", "Kreuzberg", "Italy", "Saxony", "Bavaria", "", " ", ",", "asdf"})
     void theNameOfACityIsWrong(String text) {
         assertThat(CityFinder.isAnEnglishName(text)).isFalse();
+    }
+
+    /** In GeoNames there are "Ejido, El" and "Kipfenberg, Markt". Who writes "El Ejido" in the search would not find it. */
+    @Test
+    void noCityHasACommaInItsName() {
+        CityList list = CityList.all();
+        assertThat(IntStream.range(0, list.size()).filter(place -> list.kind(place) == CityList.Kind.CITY).mapToObj(list::name)).noneMatch(name -> name.contains(","));
+        assertThat(nameOf("El Ejido", "ES", null)).isEqualTo("El Ejido");
+        assertThat(nameOf("El Espinar", "ES", null)).isEqualTo("El Espinar");
+        assertThat(nameOf("Barrios, Los", "ES", null)).isEqualTo("Los Barrios");
+        assertThat(nameOf("La Puebla del Río", "ES", null)).isEqualTo("La Puebla del Río");
+        assertThat(nameOf("Kipfenberg", "DE", null)).isEqualTo("Kipfenberg");
+        assertThat(nameOf("Leibnitz", "AT", null)).isEqualTo("Leibnitz");
     }
 
     private static String nameOf(String name, String countries, String place) {

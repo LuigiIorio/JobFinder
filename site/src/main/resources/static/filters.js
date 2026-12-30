@@ -77,7 +77,7 @@ const update = async () => {
 
 // Until the new list is here, these links still have the filters of before: the period waits for it, the others are about a list that goes away
 document.addEventListener('click', event => {
-    const link = event.target.closest('#period a, #unsure a, .pages a');
+    const link = event.target.closest('#period a, #unsure a, .pages a, .empty a');
     if (updating && link) {
         event.preventDefault();
         period = [...document.querySelectorAll('#period a')].indexOf(link);

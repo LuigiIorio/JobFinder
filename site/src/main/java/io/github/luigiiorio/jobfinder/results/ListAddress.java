@@ -42,6 +42,11 @@ record ListAddress(Integer days, @BindParam("page") Integer number, Boolean more
         return new ListAddress(days, number, other, filters);
     }
 
+    /** From the first page, like above. The days stay. */
+    public ListAddress inTheWholeCountry() {
+        return new ListAddress(days, null, more, filters.inTheWholeCountry());
+    }
+
     /** With an ad open next to the list. */
     String withJob(Long postingId) {
         return builder().queryParam("job", postingId).toUriString();

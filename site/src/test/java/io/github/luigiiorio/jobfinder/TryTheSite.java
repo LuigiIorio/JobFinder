@@ -76,6 +76,14 @@ public class TryTheSite {
                         save(site, 24 + i, 7, companies[6], "Senior Software Engineer, Search", places[i]);
                     }
                 }
+                if (postings.count() == 29) {
+                    // Added later too: cities to look for in the search, two of them with the same name
+                    String[][] others = {{"DE", "Augsburg"}, {"DE", "Metzingen"}, {"DE", "Halle, Saxony-Anhalt"}, {"DE", "Halle, North Rhine-Westphalia"},
+                            {"DE", "Frankfurt am Main"}, {"PL", "Łódź"}, {"IT", "Bergamo"}, {"IT", "L'Aquila"}};
+                    for (int i = 0; i < others.length; i++) {
+                        save(site, 29 + i, 5, companies[4], "Software Engineer, " + others[i][1], others[i]);
+                    }
+                }
             };
         }
 

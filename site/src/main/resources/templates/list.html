@@ -6,7 +6,10 @@
     Without the script, and on a narrow screen, the card opens the page of the ad
 */-->
 <section class="list" id="list" aria-label="Jobs" th:fragment="jobs(page)" th:attr="data-list=${page.list}">
-    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and page.filters.inUse()}">No jobs with these filters today. Try with fewer.</p>
+    <!--/* Also over the ones that don't say the city: the visitor still found none for sure */-->
+    <p class="empty" th:if="${page.noneInTheCities}">No jobs in <th:block th:text="${page.citiesInWords}">Augsburg</th:block> with these filters today.
+        <a th:href="@{${page.list.inTheWholeCountry()}}">See the jobs in <th:block th:text="${page.countriesInWords}">all of Germany</th:block></a></p>
+    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and page.filters.inUse() and page.filters.cities.isEmpty()}">No jobs with these filters today. Try with fewer.</p>
     <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and !page.filters.inUse()}">No new jobs here at the moment.</p>
 
     <th:block th:each="job, row : ${page.cards}" th:with="card = ${job.card}, gone = ${page.isGone(job)}">

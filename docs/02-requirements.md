@@ -216,6 +216,8 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - With the keyboard: Tab goes to the cards, the arrows from one to the other, Enter opens the ad and goes there, Esc goes back to the card.
   A menu of the filters, and the box of "Hide" without a login, closes with Esc and when Tab goes out of it: open, it covers the first jobs of the list.
 - In a window narrower than two columns there is only the list, and a card opens the page of the ad.
+- The browser keeps the scripts and the styles for a year, and does not ask for them again on every page. Their address has a number made from what is in them
+  (`/jobs.js?v=1a2b3c4d`): when a file changes its address changes too, so a page never runs with the scripts of an older version.
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
   Since 30 December 2026, after the 30 seconds the site only asks the database if something changed (7 ms), and reads the jobs again only then. With few visitors almost each of them

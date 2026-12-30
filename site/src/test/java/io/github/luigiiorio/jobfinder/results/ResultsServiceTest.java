@@ -212,8 +212,12 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(String title, int daysAgo, WorkMode workMode, List<String> countries, String... cities) {
         Facts facts = new Facts(true, countries, List.of(cities), null, null, List.of(), null, workMode, null, List.of(), Map.of());
-        return new AnalyzedPosting(1L, analysis(facts), AnalysisStatus.DONE, title, "https://example.com/1",
-                NOW.minus(Duration.ofDays(daysAgo)), THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null);
+        Company company = mock(Company.class);
+        when(company.getName()).thenReturn("N26");
+        when(company.getLastSyncedAt()).thenReturn(THIS_MORNING);
+        Analysis analysis = new Analysis(MadeUpAd.of(1, title, NOW.minus(Duration.ofDays(daysAgo))).posting(company));
+        analysis.update(facts, "claude-opus-5-6", NOW);
+        return AnalyzedPosting.of(analysis);
     }
 
     /** New means published recently. An old ad that a company uses again is not new, also if the app found it today. */

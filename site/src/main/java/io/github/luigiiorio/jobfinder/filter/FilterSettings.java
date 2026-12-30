@@ -114,7 +114,7 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         if (!countries.isEmpty()) {
             return anywhere || countries.stream().anyMatch(facts.getCountries()::contains);
         }
-        if (cities.isEmpty() || facts.getCities().stream().anyMatch(city -> cities.stream().anyMatch(wanted -> Cities.same(wanted, city)))) {
+        if (cities.isEmpty() || facts.getCities().stream().map(Cities::inTheList).filter(Objects::nonNull).anyMatch(cities::contains)) {
             return true;
         }
         if (!anywhere && cities.stream().map(Cities::countryOf).noneMatch(facts.getCountries()::contains)) {

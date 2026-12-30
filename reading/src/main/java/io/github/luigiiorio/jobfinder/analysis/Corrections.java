@@ -36,6 +36,10 @@ final class Corrections {
     /** "We are unable to sponsor visas", "relocation is not available". A "not" about something else does not count. */
     private static final Pattern NOT_OFFERED = Pattern.compile("(?:\\b(?:no|not|unable|cannot|without)|n['’]t)(?:\\s+[\\w/-]+){0,6}?\\s+" + HELP
             + "|" + HELP + "(?:\\s+[\\w/-]+){0,5}?\\s+(?:(?:is|are|can|will)\\s+(?:\\w+\\s+)?not\\b|(?:is|are)n['’]t\\b|cannot\\b|unavailable\\b)", FLAGS);
+    /** "Mid/Senior", "[Medior/Senior]", "(Senior/Mid)", "Mid-Senior". Not "Senior/Mid-Market" and "Senior - Mid Market". */
+    private static final String MID = "(?:mid(?:dle|[- ]?level)?|medior|intermediate)";
+    private static final Pattern MID_OR_SENIOR = Pattern.compile("\\b(?:" + MID + "\\s*[-/]\\s*senior|senior\\s*[-/]\\s*" + MID + ")\\b(?!-|\\s+market\\b)", FLAGS);
+    private static final Pattern JUNIOR_OR_MID = Pattern.compile("\\b(?:junior\\s*[-/]\\s*" + MID + "|" + MID + "\\s*[-/]\\s*junior)\\b(?!-)", FLAGS);
     private static final Pattern SENTENCES = Pattern.compile("[.!?](?=\\s)|\\n");
 
     private Corrections() {
@@ -43,7 +47,10 @@ final class Corrections {
 
     /** @return the same facts, if there is nothing to correct */
     static Facts correct(Facts facts, JobText text) {
-        return withTheOtherLanguage(withoutGuessedRelocation(withoutGuessedResidence(LocationField.correct(facts, text)), text));
+        Facts corrected = withoutGuessedResidence(LocationField.correct(facts, text));
+        corrected = withoutGuessedRelocation(corrected, text);
+        corrected = withTheLanguageOfTheAd(withTheOtherLanguage(corrected), text);
+        return withBothLevelsOfTheTitle(corrected, text);
     }
 
     /**
@@ -96,6 +103,36 @@ final class Corrections {
             }
         }
         return languages.size() == facts.requiredLanguages().size() ? facts : facts.withRequiredLanguages(languages);
+    }
+
+    /**
+     * "Anglais courant" in an ad in French: Claude gives only English, the one language that the ad asks for. But who writes so takes French
+     * for granted, and who speaks only English cannot do the job. It was so in 8 of the 2,459 ads of 30 December 2026.
+     * Only if the ad asks for English in a sentence of its own.
+     */
+    private static Facts withTheLanguageOfTheAd(Facts facts, JobText text) {
+        Origin origin = facts.origins().get(Fact.LANGUAGES);
+        if (!facts.requiredLanguages().equals(List.of("English")) || origin == null || origin.source() != Origin.Source.STATED) {
+            return facts;
+        }
+        return AdLanguage.takenForGranted(text).map(AdLanguage::inEnglish)
+                .map(language -> facts.withRequiredLanguages(List.of(language, "English"),
+                        new Origin(Origin.Source.INFERRED, "The ad asks for English and is written in " + language + ".")))
+                .orElse(facts);
+    }
+
+    /**
+     * "Mid/Senior Backend Engineer": the company looks for both, but Claude chooses one, and who looks for the other does not find the job.
+     * 6 ads of 30 December 2026. If the level of Claude is none of the two, it stays.
+     */
+    private static Facts withBothLevelsOfTheTitle(Facts facts, JobText text) {
+        if (facts.seniority() == null || facts.otherSeniority() != null) {
+            return facts;
+        }
+        List<Seniority> both = MID_OR_SENIOR.matcher(text.title()).find() ? List.of(Seniority.MID, Seniority.SENIOR)
+                : JUNIOR_OR_MID.matcher(text.title()).find() ? List.of(Seniority.JUNIOR, Seniority.MID) : List.of();
+        return !both.contains(facts.seniority()) ? facts
+                : facts.withDoubts(both.getFirst() == facts.seniority() ? both.getLast() : both.getFirst(), facts.unclear());
     }
 
     /** With the capital letter, as in the filters. */

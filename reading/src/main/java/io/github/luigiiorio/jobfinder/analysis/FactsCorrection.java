@@ -35,6 +35,7 @@ public class FactsCorrection {
             List<String> changes = new ArrayList<>();
             add(changes, "place", place(old), place(corrected));
             add(changes, "languages", String.join(", ", old.requiredLanguages()), String.join(", ", corrected.requiredLanguages()));
+            add(changes, "level", level(old), level(corrected));
             add(changes, "must already live there", residence(old), residence(corrected));
             return changes;
         }
@@ -47,6 +48,10 @@ public class FactsCorrection {
 
         private static String place(Facts facts) {
             return String.join(", ", facts.countries()) + " / " + String.join(", ", facts.cities());
+        }
+
+        private static String level(Facts facts) {
+            return facts.otherSeniority() == null ? String.valueOf(facts.seniority()) : facts.seniority() + " or " + facts.otherSeniority();
         }
 
         private static String residence(Facts facts) {

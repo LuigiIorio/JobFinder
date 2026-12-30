@@ -76,7 +76,7 @@ class ThemeTest {
     @Test
     void noPageHasAScriptWrittenInside() {
         assertThat(files("/templates")).allSatisfy(file -> {
-            String page = read(file);
+            String page = read(file).replaceAll("<script type=\"application/ld\\+json\".*?</script>", ""); // data for the search engines, not a script
             assertThat(Pattern.compile("<script(?![^>]*\\bth:src=\"@\\{/[a-z-]+\\.js}\")[^>]*>").matcher(page).results()).isEmpty();
             assertThat(Pattern.compile("<script[^>]*>(?!</script>)").matcher(page).results()).isEmpty();
             assertThat(Pattern.compile("\\son[a-z]+\\s*=").matcher(page).results()).isEmpty();

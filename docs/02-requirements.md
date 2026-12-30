@@ -6,7 +6,7 @@
 - R3 Quick summary: every job in the list is a low card: title, company, place, and one line with level, years, languages, work mode and the label of the relocation. At least 6 fit in a window.
   What the ad does not say is not on the card, and neither are the technologies: both are in the ad next to it (R14).
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
-- R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
+- R5 New only: I can see only the postings that are new in the last 7 days or 24 hours. What "new" means: see "New only (R5)".
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back in the list. An ad has three states and no others: available, Applied, Hidden. Marking needs a login, applying does not: see "Applied and hidden (R6)".
 - R7 Original link: every ad links to the original one on the company's careers site. Without a login the link is "Apply", with a login there is "Original ad" too (R6). If that link does not open the ad, it goes to the page of the ad on the job board
   (Squarepoint Capital, Form3 and Upsun, found on 28 December 2026 by checking all the 154 companies).
@@ -82,6 +82,7 @@ Decided on 30 December 2026. There were two choices in a menu, and nobody unders
   The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
 - Two levels, "Junior or Mid" or "Mid or Senior", only when a person who reads the whole ad would have the same doubt, and only next to each other. Work that is clearly for a senior stays Senior,
   also if the ad asks for 3 years. Why: one level alone hid the job from half of the people it could be for. Too many doubts would make the filter useless: in the trial they are 27 ads of 200.
+  A title that names both, like "Mid/Senior Backend Engineer", always counts for both: the company says it (30 December 2026).
 - Why the level and not the years: half of the ads do not say the years (51 of the 97 in the trial), and all of them have a level.
   With all the old ads read (29 December 2026): 1,065 jobs of 2,384 do not say the years (45%), and 37 have no level.
   Until 28 December 2026 there was a filter on the years too, and they won over the level. Two filters on the same question were hard to explain.
@@ -92,6 +93,8 @@ Decided on 30 December 2026. There were two choices in a menu, and nobody unders
   1. If the ad asks for one or more languages, all the mandatory ones count. If a sentence asks for the CV or the application in a language, that one counts too.
   2. If the ad does not ask for any language, the language is the one the ad is written in, English included. It is estimated, and the ad says so.
   3. The languages that are only nice to have do not count.
+  4. If an ad in French, German or Spanish asks only for English, and never speaks of its own language, that one counts too (30 December 2026). Who writes "Anglais courant" in an ad in French takes French
+     for granted, and who speaks only English cannot do the job. The ad says why: "The ad asks for English and is written in French."
 
   Why: a company that wants another language usually writes it. Of the 97 ads of the trial 71 say nothing about languages, and none of them asks for another one anywhere.
   Accepted downside: an ad in English that forgets to say that it wants German passes for who speaks only English.
@@ -227,6 +230,8 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - With the keyboard: Tab goes to the cards, the arrows from one to the other, Enter opens the ad and goes there, Esc goes back to the card.
   A menu of the filters, and the box of "Hide" without a login, closes with Esc and when Tab goes out of it: open, it covers the first jobs of the list.
 - In a window narrower than two columns there is only the list, and a card opens the page of the ad.
+- The browser keeps the scripts and the styles for a year, and does not ask for them again on every page. Their address has a number made from what is in them
+  (`/jobs.js?v=1a2b3c4d`): when a file changes its address changes too, so a page never runs with the scripts of an older version.
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
   Since 30 December 2026, after the 30 seconds the site only asks the database if something changed (7 ms), and reads the jobs again only then. With few visitors almost each of them
@@ -248,6 +253,9 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   With fewer than 10 jobs the page stays, but it asks search engines not to show it.
 - The filters saved by the visitor are not used there, and do not change.
 - All the other addresses of the list, one for each choice of the filters, tell search engines that the page to keep is the home page.
+  Every other page of `sitemap.xml` says its own address: a link can arrive with something added to it, and search engines must not see two pages.
+- The home page also says the name of the site as data for search engines (`WebSite` of schema.org), because Google can show the address in place of the name.
+  Not the data of a job (`JobPosting`): it goes on the page of one job, and those stay out of search engines.
 - No pages by programming language: there is no filter for it.
 
 ## Feedback (R23)
@@ -282,7 +290,9 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   "You applied to a similar job here", with the date. After a "Hide" they say nothing.
 
 ## New only (R5)
-Decided: "new" means published in the last 24 hours or 7 days. The published date also gives the order of the list and the age on each card.
+The choices, from left to right: "All", "Last 7 days", "Last 24 hours". A visit always starts from "All": the choice is only in the address, and it is not saved with the filters.
+So it stays when a filter changes, with "back" and in a link sent to somebody, and who opens the site again sees all the jobs.
+Decided: "new" means published in the last 7 days or 24 hours. The published date also gives the order of the list and the age on each card.
 Why: an ad of 2021 that a company uses again looked like "Yesterday", next to its real date. Nobody trusts a list that does it.
 Accepted downside: a job that comes back with its old date is not among the new ones.
 Rejected (it was so until 29 December 2026): the day the app found the ad.

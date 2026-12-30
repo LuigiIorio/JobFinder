@@ -14,6 +14,8 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     /** All postings of a company, closed ones included, so a posting that comes back can be reopened. */
     List<JobPosting> findByCompany(Company company);
 
+    boolean existsByCompanyAndClosedAtIsNull(Company company);
+
     @Query("select p.title from JobPosting p where p.company = :company and p.closedAt is null")
     Set<String> findOpenTitles(Company company);
 

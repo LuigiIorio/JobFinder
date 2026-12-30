@@ -67,6 +67,15 @@ public record Facts(
                 contractType, techStack, programmingLanguages, origins, otherSeniority, unclear);
     }
 
+    /** With the reason of the new languages, because the sentence of the ad does not name them all. */
+    public Facts withRequiredLanguages(List<String> requiredLanguages, Origin origin) {
+        Map<Fact, Origin> others = new EnumMap<>(Fact.class);
+        others.putAll(origins);
+        others.put(Fact.LANGUAGES, origin);
+        return new Facts(softwareDeveloper, countries, cities, minYears, seniority, List.copyOf(requiredLanguages), residenceRequired, workMode,
+                contractType, techStack, programmingLanguages, others, otherSeniority, unclear);
+    }
+
     /** As if the ad did not say if one must already live there. */
     public Facts withoutResidence() {
         Map<Fact, Origin> others = new EnumMap<>(Fact.class);

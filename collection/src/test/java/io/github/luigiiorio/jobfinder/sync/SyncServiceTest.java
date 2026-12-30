@@ -148,6 +148,39 @@ class SyncServiceTest {
         assertThat(stored("1").getChanges()).isEqualTo(before.getChanges() + 1);
     }
 
+    /** A company that hires nobody any more, or a mistake of the job board: the next start asks again, and only then the ads are closed. */
+    @Test
+    void anEmptyListClosesTheAdsOnlyTheSecondTime(CapturedOutput output) {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncDue();
+        jdbcTemplate.update("UPDATE company SET last_synced_at = now() - INTERVAL '13 hours' WHERE board_slug = 'n26'");
+
+        boardReturns();
+        assertThat(syncDue()).containsExactly("n26");
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(output).contains("Sync n26: no jobs");
+
+        assertThat(syncDue()).containsExactly("n26");
+        assertThat(stored("1").isOpen()).isFalse();
+        assertThat(syncDue()).isEmpty();
+    }
+
+    @Test
+    void anEmptyListSentByMistakeClosesNothing() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+
+        for (int i = 0; i < 2; i++) {
+            boardReturns();
+            syncN26();
+            boardReturns(posting("1", "Java Developer", "Berlin"));
+            syncN26();
+        }
+
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(stored("1").getChanges()).isEqualTo(1); // never closed, not even for a moment
+    }
+
     @Test
     void failedFetchClosesNothing() {
         boardReturns(posting("1", "Java Developer", "Berlin"));
@@ -160,10 +193,23 @@ class SyncServiceTest {
         assertThat(stored("1").getClosedAt()).isNull();
     }
 
+    /** The job board changed its answers, or they are broken: the ads that we have are not gone. */
+    @Test
+    void jobsWithoutTheirIdCloseNothing() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+
+        for (String noId : new String[] {null, " "}) {
+            boardReturns(posting(noId, "Java Developer", "Berlin"));
+            CompanySyncResult result = syncN26();
+            assertThat(stored("1").isOpen()).isTrue();
+            assertThat(result.error()).contains("without its external_id");
+        }
+    }
+
     @Test
     void failedSaveDoesNotStopTheOtherCompanies() {
-        // PostgreSQL refuses the null character, so saving n26 fails
-        boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Java Developer \0", "Berlin"));
+        boardReturns(posting("1", "Java Developer", "Berlin"), thatCannotBeSaved("2"));
         when(greenhouseClient.fetchPostings(eq("monzo"), any())).thenReturn(List.of(posting("3", "Go Developer", "Paris")));
 
         List<CompanySyncResult> results = syncService.syncAll();
@@ -171,6 +217,19 @@ class SyncServiceTest {
         assertThat(results).filteredOn(result -> result.error() != null)
                 .extracting(CompanySyncResult::company).containsExactly("n26");
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("3");
+    }
+
+    /** PostgreSQL refuses the null character: one of them stopped all the ads of the company. */
+    @Test
+    void theNullCharacterIsTakenAway() {
+        boardReturns(new FetchedPosting("1\0", "Java\0 Developer", "Ber\0lin", "D\0E", "<p>We build\0 things.</p>", "https://example.com/\0" + "1",
+                PUBLISHED, null), posting("2", "Kotlin Developer", "Berlin"));
+
+        CompanySyncResult result = syncN26();
+
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 2, 0, 0, 0, 0, 0, null));
+        assertThat(stored("1")).extracting("title", "location", "description", "url")
+                .containsExactly("Java Developer", "Berlin", "<p>We build things.</p>", "https://example.com/1");
     }
 
     @Test
@@ -251,7 +310,7 @@ class SyncServiceTest {
 
     @Test
     void postingsThatCannotBeSavedForThreeDaysAreAnAlert(CapturedOutput output) {
-        boardReturns(posting("1", "Java Developer \0", "Berlin"));
+        boardReturns(thatCannotBeSaved("1"));
         syncDue();
         assertThat(output).doesNotContain(" ERROR ");
 
@@ -263,7 +322,7 @@ class SyncServiceTest {
 
     @Test
     void failedSaveIsRetriedToo() {
-        boardReturns(posting("1", "Java Developer \0", "Berlin"));
+        boardReturns(thatCannotBeSaved("1"));
 
         assertThat(syncDue()).hasSize(allCompanies());
         assertThat(syncDue()).containsExactly("n26");
@@ -278,6 +337,17 @@ class SyncServiceTest {
 
         assertThat(result.skipped()).isEqualTo(1);
         assertThat(result.saved()).isEqualTo(1);
+    }
+
+    /** Kafka would refuse it, and with it all the ads after it. The longest one that we take goes through Kafka in KafkaDownTest. */
+    @Test
+    void anAdTooLongForKafkaIsSkipped() {
+        boardReturns(withText("1", "x".repeat(SyncService.LONGEST_TEXT + 1)), withText("2", "x".repeat(SyncService.LONGEST_TEXT)));
+
+        CompanySyncResult result = syncN26();
+
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 1, 0, 0, 1, 0, 0, null));
+        assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("2");
     }
 
     @Test
@@ -344,7 +414,7 @@ class SyncServiceTest {
         assertThat(stored("1").isOpen()).isTrue();
         assertThat(jobPostingRepository.findAll()).hasSize(1);
 
-        boardReturns();
+        boardReturns(posting("3", "Cook", "Berlin"));
         assertThat(syncN26().closed()).isEqualTo(1);
     }
 
@@ -446,6 +516,12 @@ class SyncServiceTest {
         assertThat(stored("1").getDescription()).isEqualTo("<p>We build things.</p>");
     }
 
+    /** PostgreSQL has no dates so far away. */
+    private static FetchedPosting thatCannotBeSaved(String id) {
+        return new FetchedPosting(id, "Java Developer", "Berlin", null, "<p>We build things.</p>", "https://example.com/" + id,
+                Instant.parse("+300000-01-01T00:00:00Z"), null);
+    }
+
     private int allCompanies() {
         return jdbcTemplate.queryForObject("SELECT count(*) FROM company WHERE switched_off_at IS NULL", Integer.class);
     }
@@ -491,6 +567,10 @@ class SyncServiceTest {
                 .filter(posting -> posting.getExternalId().equals(externalId))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    private static FetchedPosting withText(String id, String text) {
+        return new FetchedPosting(id, "Java Developer", "Berlin", null, text, "https://example.com/" + id, PUBLISHED, null);
     }
 
     private static FetchedPosting posting(String id, String title, String location) {

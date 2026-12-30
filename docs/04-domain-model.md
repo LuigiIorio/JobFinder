@@ -230,6 +230,10 @@ JobPosting 1 -> many SavedJob, only by number
   "Too many requests" is not a failure of the company: the job board is left in peace for a minute, then the same company is tried again.
 - Job board that is down: after 5 failures in a row its other companies are not tried, and they wait for the next start. They did not fail, so they keep their attempts.
   The other job boards go on. "Not found" does not count: the job board works, it is that company that is not there.
+- Empty list: when a company that has open postings suddenly has no jobs at all, nothing is closed the first time. The company stays behind, so the next start (within an hour)
+  asks again, and if the list is still empty the postings are closed. Why: a mistake of the job board took all the postings of a company off the site until the next good download.
+  Accepted downside: when a company really closes everything, its postings stay up to one hour more. No new column: openings, which is 0 after the first time, is the memory.
+  Rejected: waiting for the next scheduled time (12 hours with postings that can be closed).
 - Broken company: after 7 days without its job board the company is switched off, because it closed the page or it moved to another system.
   Its open postings are closed, nobody downloads it any more, and there is no email: only a WARN log and the failing list.
   To switch it on again: a migration that empties switched_off_at and failing_since.

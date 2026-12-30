@@ -15,7 +15,7 @@ public enum Moving {
     MUST_ALREADY_LIVE_THERE;
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
-    private static final String TO_MOVE = "(?:\\brelocat\\w*|\\bmov(?:e|ing) (?:to|here|there|abroad|countries)\\b|\\bvisas?\\b|\\bfrom abroad\\b"
+    private static final String TO_MOVE = "(?:\\brelocat\\w*|\\bmov(?:e|ing) (?:to|here|there|abroad|countries)\\b|\\bvisas?\\b|(?<!\\bwork )(?<!\\bworking )\\bfrom abroad\\b"
             + "|\\binternational (?:candidates|applicants)\\b|\\bumzug\\w*|\\bumzieh\\w*|\\bdéménag\\w*|\\brelocali[sz]\\w*|\\breubica\\w*|\\btraslado\\b"
             + "|\\btrasferi(?:mento|rti|rsi)\\b|\\brelokac\\w*|\\bverhui[sz]\\w*)";
     private static final Pattern TALKS_ABOUT_MOVING = Pattern.compile(TO_MOVE, FLAGS);
@@ -24,9 +24,10 @@ public enum Moving {
             + "|\\bmay (?:also )?(?:include|be eligible for)\\b.*" + TO_MOVE + "|" + TO_MOVE + "(?:\\s+[\\w/-]+){0,3}\\s+may\\b", FLAGS);
     /** "We are able to offer visa sponsorship for this role, but do require that someone is based in Spain". */
     private static final Pattern OFFERED = Pattern.compile("\\b(?:offer|provide|help|support)\\w*\\s+(?:[\\w/-]+\\s+){0,3}?" + TO_MOVE, FLAGS);
-    /** "We cannot sponsor visas", "no relocation", "relocation is not available". A "not" about something else does not count. */
+    /** "We cannot sponsor visas", "not eligible for visa sponsorship", "no relocation", "relocation is not available". A "not" about something else does not count. */
     private static final Pattern NOT_OFFERED = Pattern.compile("\\b(?:no|without)\\s+(?:need to\\s+|(?:requir|need)ing\\s+)?" + TO_MOVE
-            + "|(?:\\b(?:not|unable|cannot)|n['’]t)\\s+(?:\\w+\\s+){0,2}?(?:offer|provide|support|sponsor|cover|need|have)\\w*\\s+(?:[\\w/-]+\\s+){0,4}?" + TO_MOVE
+            + "|(?:\\b(?:not|unable|cannot)|n['’]t)\\s+(?:\\w+\\s+){0,2}?(?:offer|provide|support|sponsor|cover|need|have|eligible)\\w*\\s+(?:[\\w/-]+\\s+){0,4}?" + TO_MOVE
+            + "|(?:unable to|cannot|n['’]t)\\s+sponsor or take over sponsorship\\s+(?:\\w+\\s+){0,3}?" + TO_MOVE
             + "|" + TO_MOVE + "(?:\\s+[\\w/-]+){0,3}?\\s+(?:unavailable\\b|(?:(?:(?:is|are|will|can)\\s+)?not|cannot|(?:is|are|ca|wo)n['’]t)\\s+(?:be\\s+|currently\\s+)?"
             + "(?:available|possible|offer|provid|support|requir|need|includ|cover))", FLAGS);
 

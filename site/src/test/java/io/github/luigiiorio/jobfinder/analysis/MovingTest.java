@@ -22,6 +22,9 @@ class MovingTest {
             "Relocation support if you are not in Berlin yet",
             "If you're not based in Berlin we support relocation",
             "We can support with visa sponsorship from any location.",
+            "We do sponsor and take over sponsorship of employment visas for this role.",
+            "A relocation package when moving from abroad",
+            "If you join Picnic from abroad, we'll cover your trip to Amsterdam",
             "Wir unterstützen dich beim Umzug nach Berlin",
             "Aide au déménagement à Paris",
             "Wsparcie relokacyjne do Krakowa"})
@@ -49,6 +52,13 @@ class MovingTest {
             "Visa sponsorship is not available for this role",
             "Remote in all of Europe, no relocation needed",
             "Relocation isn't required",
+            "This position is not eligible for visa sponsorship.",
+            "We are unable to sponsor or take over sponsorship of an employment visa for this role",
+            "This role is not eligible for immigration sponsorship or relocation assistance at this time",
+            "This role isn't eligible for relocation & immigration support.",
+            // Some weeks a year, not moving
+            "Working from abroad - up to 6 weeks per calendar year",
+            "Work from abroad for up to 30 days a year",
             // The sentence cannot be shown, and perhaps it is not about our countries
             "We offer relocation support to London"})
     void otherwiseItDoesNotSayIt(String sentence) {

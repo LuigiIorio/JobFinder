@@ -19,10 +19,10 @@ import java.util.stream.LongStream;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;

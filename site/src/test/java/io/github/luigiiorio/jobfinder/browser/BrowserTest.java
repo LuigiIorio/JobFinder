@@ -199,15 +199,15 @@ class BrowserTest {
     /** An open menu covers the first jobs of the list: who goes on with Tab would not see where they are. */
     @Test
     void aMenuClosesWhenTabGoesOutOfIt() {
-        Locator lastLanguage = page.locator("#languages input").last();
+        Locator endOfTheMenu = page.getByText("More languages");
         page.locator("summary:has(#languages-chosen)").focus();
         page.keyboard().press("Enter");
-        lastLanguage.focus();
-        assertThat(lastLanguage).isVisible();
+        endOfTheMenu.focus();
+        assertThat(endOfTheMenu).isVisible();
 
         page.keyboard().press("Tab");
         assertThat(filter(page, "Remote")).isFocused();
-        assertThat(lastLanguage).not().isVisible();
+        assertThat(endOfTheMenu).not().isVisible();
     }
 
     @Test

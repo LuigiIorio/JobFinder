@@ -54,6 +54,7 @@ const update = async () => {
             for (const id of CHANGES) {
                 document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
             }
+            document.dispatchEvent(new Event('list-changed')); // jobs.js stops the ad that was arriving
             topOfThePage = page;
             changeTheTop();
             document.getElementById('list').dataset.list = page.getElementById('list').dataset.list;

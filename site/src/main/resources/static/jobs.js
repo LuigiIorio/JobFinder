@@ -131,3 +131,10 @@ const linked = new URL(location).searchParams.get('job');
 if (linked && !twoColumns.matches) {
     location.replace(`/postings/${linked}`);
 }
+
+// With other filters the first ad of the new list is open: one asked before them, still arriving, must not take its place
+document.addEventListener('list-changed', () => {
+    asked++;
+    onItsWay?.abort();
+    open.inert = false;
+});

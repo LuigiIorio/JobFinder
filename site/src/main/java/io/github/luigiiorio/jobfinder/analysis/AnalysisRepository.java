@@ -32,6 +32,18 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
             """)
     List<AnalyzedPosting> findOpenPostings();
 
+    /**
+     * Another answer when an ad, its facts or a company changed, much faster than reading them. xmin is the number that PostgreSQL gives to
+     * each change, always a new one: a row that is added or changed moves the sum, and one that is deleted moves the count too.
+     */
+    @Query(nativeQuery = true, value = """
+            select concat_ws(' ',
+                (select count(*) || '/' || coalesce(sum(cast(cast(xmin as text) as bigint)), 0) from analysis),
+                (select count(*) || '/' || coalesce(sum(cast(cast(xmin as text) as bigint)), 0) from job_posting),
+                (select count(*) || '/' || coalesce(sum(cast(cast(xmin as text) as bigint)), 0) from company))
+            """)
+    String version();
+
     /** One posting with everything to show on its page, closed or not. Empty if it was never analyzed. */
     @Query("""
             select a from Analysis a

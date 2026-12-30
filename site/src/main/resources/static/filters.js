@@ -3,7 +3,7 @@ const filters = document.getElementById('filters');
 let updating = false;
 let changedAgain = false;
 let topOfThePage = null;
-let period = -1; // "All", "Last 24 hours" or "Last 7 days", clicked while the list was changing
+let period = -1; // "All", "Last 7 days" or "Last 24 hours", clicked while the list was changing
 
 // Everything in the page that has the filters in its address, or shows them. ListPagesTest fails if something is missing here: its links
 // would bring back the filters of before

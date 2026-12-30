@@ -6,7 +6,7 @@
 - R3 Quick summary: every job in the list is a low card: title, company, place, and one line with level, years, languages and work mode. At least 6 fit in a window.
   What the ad does not say is not on the card, and neither are the technologies: both are in the ad next to it (R14).
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
-- R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
+- R5 New only: I can see only the postings that are new in the last 7 days or 24 hours. What "new" means: see "New only (R5)".
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back in the list. An ad has three states and no others: available, Applied, Hidden. Marking needs a login, applying does not: see "Applied and hidden (R6)".
 - R7 Original link: every ad links to the original one on the company's careers site. Without a login the link is "Apply", with a login there is "Original ad" too (R6). If that link does not open the ad, it goes to the page of the ad on the job board
   (Squarepoint Capital, Form3 and Upsun, found on 28 December 2026 by checking all the 154 companies).
@@ -276,7 +276,9 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   "You applied to a similar job here", with the date. After a "Hide" they say nothing.
 
 ## New only (R5)
-Decided: "new" means published in the last 24 hours or 7 days. The published date also gives the order of the list and the age on each card.
+The choices, from left to right: "All", "Last 7 days", "Last 24 hours". A visit always starts from "All": the choice is only in the address, and it is not saved with the filters.
+So it stays when a filter changes, with "back" and in a link sent to somebody, and who opens the site again sees all the jobs.
+Decided: "new" means published in the last 7 days or 24 hours. The published date also gives the order of the list and the age on each card.
 Why: an ad of 2021 that a company uses again looked like "Yesterday", next to its real date. Nobody trusts a list that does it.
 Accepted downside: a job that comes back with its old date is not among the new ones.
 Rejected (it was so until 29 December 2026): the day the app found the ad.

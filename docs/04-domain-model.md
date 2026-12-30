@@ -485,10 +485,11 @@ How many people use the site. The numbers must be true. They are at `/visits`, w
   search does not count the first filter again. It finds nothing if the visitor sees "No jobs with these filters today".
   With "Last 24 hours" or "Last 7 days" an empty list is not counted as empty: it only says that nothing is new.
   Not counted as searches: the filters that arrive with a link, the ones saved from the last time, and the pages like /jobs/berlin.
-- Each filter is counted on its own. Which ones were together is not saved, and neither is who chose them: with few visitors a whole search could
-  say something about one person. Accepted downside: an empty search for "Berlin, junior" counts for both, and the numbers do not say that it was the pair.
+- Each filter is counted on its own. Which ones were together is not saved, and neither is who chose them. On a day with one visitor all the totals are about
+  that person, so the privacy page says that who did what is not saved, not that the totals say nothing. Accepted downside: an empty search for "Berlin, junior" counts for both, and the numbers do not say that it was the pair.
 - Who clicks "Apply" more than once in a day is one visitor. The mark is next to the code of that day, and goes away with it.
-- Who comes back is known only for the accounts: last_seen_at after created_at. Rejected for the others: a number in the browser of each visitor, or the
+- Who comes back is known only for the accounts: last_seen_at after created_at. It moves only 24 hours after the visit before, so who comes back
+  only sooner is not counted. Rejected for the others: a number in the browser of each visitor, or the
   same secret for more days. Both recognize a person.
 - The page answers first, the visit is counted after, one at a time. If the database does not answer or more than 1,000 wait, some visits are lost and the site goes on.
 - One visitor counts at most 1,000 times in a day, against programs that try to make the numbers grow.

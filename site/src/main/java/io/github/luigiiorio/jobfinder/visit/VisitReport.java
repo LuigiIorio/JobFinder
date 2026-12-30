@@ -54,7 +54,7 @@ public record VisitReport(LocalDate since, List<Period> periods, List<Day> days,
     /**
      * The ones that exist now: a deleted account leaves nothing behind.
      *
-     * @param back seen again at least a day after they were made
+     * @param back seen again at least 24 hours after they were made
      */
     public record Accounts(long all, long back) {
     }

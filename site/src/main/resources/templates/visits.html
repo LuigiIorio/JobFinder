@@ -44,7 +44,7 @@
             <tr><th scope="row">Ricerche con i filtri</th><td th:each="period : ${report.periods}" th:text="${period.numbers.searches}">30</td></tr>
             <tr><th scope="row">Ricerche senza lavori</th><td th:each="period : ${report.periods}" th:text="${period.numbers.searchesWithoutJobs}">4</td></tr>
             <tr><th scope="row">Account<br><small class="unknown">quelli che esistono adesso, anche il tuo</small></th><td th:each="period : ${report.periods}" th:text="${periodStat.last ? report.accounts.all : ''}">5</td></tr>
-            <tr><th scope="row">Account tornati<br><small class="unknown">almeno un giorno dopo l'iscrizione</small></th><td th:each="period : ${report.periods}" th:text="${periodStat.last ? report.accounts.back : ''}">2</td></tr>
+            <tr><th scope="row">Account tornati<br><small class="unknown">almeno 24 ore dopo l'iscrizione</small></th><td th:each="period : ${report.periods}" th:text="${periodStat.last ? report.accounts.back : ''}">2</td></tr>
             </tbody>
         </table></div>
     </section>
@@ -87,6 +87,7 @@
             <li>Due persone con la stessa rete e lo stesso browser contano una volta. Una persona con telefono e computer conta due volte.</li>
             <li>Una ricerca è una lista aperta cambiando un filtro. Chi sceglie Berlino e poi junior fa due ricerche, ma ogni filtro è scelto una volta.</li>
             <li>Una ricerca senza lavori conta per tutti i suoi filtri: con Berlino e junior insieme, vale per tutti e due. Con "Last 24 hours" o "Last 7 days" non conta: vuol dire solo che non c'è niente di nuovo.</li>
+            <li>È senza lavori anche se ci sono annunci che non dicono qualcosa ("Show them"), o se chi ha fatto il login li ha già segnati tutti.</li>
             <li>Chi arriva con i filtri già scelti, da un link o da una pagina come /jobs/berlin, non fa una ricerca finché non ne cambia uno.</li>
             <li>Ricerche e persone che cliccano "Apply" sono contate da quando ci sono queste righe: nei giorni prima sono zero.</li>
             <li>Con il login, nascondere un annuncio ricarica la pagina: conta come una pagina vista.</li>

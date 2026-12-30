@@ -139,7 +139,7 @@ public class VisitService {
                 .query((row, number) -> new VisitReport.FilterDay(row.getObject("day", LocalDate.class),
                         new Search.Filter(row.getString("kind"), row.getString("value")), row.getInt("chosen"), row.getInt("without_jobs")))
                 .list();
-        // The day of the last visit moves only a day after the one before (Account), so these are the ones that came back on another day
+        // The last visit moves only 24 hours after the one before (Account), so who came back only sooner is not among these
         VisitReport.Accounts accounts = database.sql("select count(*) as all_of_them, count(*) filter (where last_seen_at > created_at) as back from account")
                 .query((row, number) -> new VisitReport.Accounts(row.getLong("all_of_them"), row.getLong("back"))).single();
         return VisitReport.of(day(now), days, origins, filters, accounts);

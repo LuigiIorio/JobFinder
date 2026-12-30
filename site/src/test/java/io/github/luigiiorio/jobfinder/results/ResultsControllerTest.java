@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,8 @@ import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
+import org.jsoup.Jsoup;
+import org.jsoup.parser.Parser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +48,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The home page on a real PostgreSQL. */
 @SpringBootTest
@@ -384,6 +388,35 @@ class ResultsControllerTest {
                 mockMvc.perform(get(page)).andExpect(content().string(not(containsString("noindex"))));
             }
         }
+    }
+
+    /** Without it a search engine can choose the address of the site as its name. */
+    @Test
+    void theHomePageSaysTheNameOfTheSite() throws Exception {
+        String home = mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertThat(JsonMapper.shared().readTree(Jsoup.parse(home).select("script[type=application/ld+json]").html()))
+                .isEqualTo(JsonMapper.shared().readTree("""
+                        {"@context": "https://schema.org", "@type": "WebSite", "name": "JobFinder", "url": "https://jobfinderfordevs.com/"}"""));
+        mockMvc.perform(get("/jobs/berlin")).andExpect(content().string(not(containsString("ld+json"))));
+    }
+
+    /** The same page can have many addresses, for example the ones with what LinkedIn adds to a link: search engines must keep the one of the map. */
+    @Test
+    void everyPageOfTheMapSaysItsOnlyAddressAndHasItsOwnTitle() throws Exception {
+        String map = mockMvc.perform(get("/sitemap.xml")).andReturn().getResponse().getContentAsString();
+        List<String> addresses = Jsoup.parse(map, Parser.xmlParser()).select("loc").eachText();
+        List<String> titles = new ArrayList<>();
+        List<String> descriptions = new ArrayList<>();
+        for (String address : addresses) {
+            String page = mockMvc.perform(get(address.substring("https://jobfinderfordevs.com".length())).param("utm_source", "somebody"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(Jsoup.parse(page).select("link[rel=canonical]").eachAttr("href")).containsExactly(address);
+            assertThat(Jsoup.parse(page).select("h1")).as(address).hasSize(1);
+            titles.add(Jsoup.parse(page).title());
+            descriptions.add(Jsoup.parse(page).select("meta[name=description]").attr("content"));
+        }
+        assertThat(titles).hasSizeGreaterThan(20).doesNotHaveDuplicates();
+        assertThat(descriptions).doesNotHaveDuplicates().doesNotContain("");
     }
 
     @Test

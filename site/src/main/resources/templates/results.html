@@ -4,6 +4,8 @@
     <th:block th:if="${listPage == null}" th:with="opened = ${job != null and !missing}"><th:block th:replace="~{head :: tags(${opened ? page.open.card.title + ' - JobFinder' : 'JobFinder - Developer jobs in Europe'}, 'We read developer job ads all over Europe and show you only the ones that fit you.')}"></th:block></th:block>
     <th:block th:if="${listPage != null}"><th:block th:replace="~{head :: tags(|${listPage.title} - JobFinder|, |${listPage.title}: ${page.shown} open today, straight from the companies' own pages and checked twice a day. See the level, the languages and the work mode before you apply.|)}"></th:block>
     <meta name="robots" content="noindex" th:if="${fewJobs}"></th:block>
+    <!--/* The name that Google shows over the link. It is only read, never run: the browser does not refuse it like a script */-->
+    <script type="application/ld+json" th:if="${listPage == null}">{"@context": "https://schema.org", "@type": "WebSite", "name": "JobFinder", "url": "https://jobfinderfordevs.com/"}</script>
     <!--/* The same list has many addresses, one for each choice of the filters: a search engine must keep only this one */-->
     <link rel="canonical" th:href="|https://jobfinderfordevs.com/${listPage == null ? '' : 'jobs/' + listPage.address}|">
     <script th:src="@{/apply.js}" defer></script>

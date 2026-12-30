@@ -118,7 +118,7 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         if (!countries.isEmpty()) {
             return anywhere || countries.stream().anyMatch(facts.getCountries()::contains);
         }
-        if (cities.isEmpty() || places.cities().stream().map(ChosenCity::keyOf).anyMatch(cities::contains)) {
+        if (cities.isEmpty() || namesAChosenCity(places)) {
             return true;
         }
         if (!anywhere && cities.stream().map(ChosenCity::countryOf).noneMatch(facts.getCountries()::contains)) {
@@ -127,6 +127,18 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         // A remote job can be done living in that city. Another one can still be there, if the ad names only the country, a city that we do
         // not know, or only a city outside: "San Francisco or Europe" does not say where in Europe
         return possibleModes.contains(WorkMode.REMOTE) ? YES : places.inDoubt() || places.cities().isEmpty() ? null : (Boolean) false;
+    }
+
+    private boolean namesAChosenCity(AdCities places) {
+        return places.cities().stream().map(ChosenCity::keyOf).anyMatch(cities::contains);
+    }
+
+    /**
+     * Somebody goes to work in one of the chosen cities. False for the remote jobs, also when the ad names the city: like in the lists
+     * with an address of their own (/jobs/berlin), they are the ones to do from there.
+     */
+    public boolean isInAChosenCity(AdCities places, List<WorkMode> possibleModes) {
+        return namesAChosenCity(places) && !possibleModes.equals(List.of(WorkMode.REMOTE));
     }
 
     /** All the languages of the ad are needed, but only one where the ad gives a choice. */

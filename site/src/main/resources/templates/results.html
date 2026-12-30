@@ -55,7 +55,9 @@
     <p class="warning" th:if="${missing}">The job you were looking for is not here any more. These are the others.</p>
     <div class="counts">
         <p id="count" role="status"><strong th:text="${#numbers.formatInteger(page.shown, 1, 'COMMA')}">97</strong>
-            <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.updatedToday}"> · updated today</span></p>
+            <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.inTheCity != null}"
+                th:text="|: ${#numbers.formatInteger(page.inTheCity.there, 1, 'COMMA')} in ${page.inTheCity.name}, ${#numbers.formatInteger(page.inTheCity.remote, 1, 'COMMA')} remote|">: 2 in Leuven, 306 remote</span><span
+                th:if="${page.inTheCity == null and page.updatedToday}"> · updated today</span></p>
         <nav class="period" id="period" aria-label="New jobs">
             <a th:href="@{${page.list.period(null)}}" th:attr="aria-current=${page.list.days == null ? 'page' : null}">All</a>
             <a th:href="@{${page.list.period(7)}}" th:attr="aria-current=${page.list.days == 7 ? 'page' : null}">Last 7 days</a>

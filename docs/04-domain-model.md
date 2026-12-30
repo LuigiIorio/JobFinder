@@ -192,6 +192,9 @@ visit_day: day, visitors, pages, ads_opened, apply_clicks. One row for each day 
 visit_origin: day, kind (SITE | COUNTRY), name, visitors. Who is not here came directly, or the browser did not say it.
 visit_secret and visitor_today: only for the day that is going on, then deleted. The rules are in [Visits](#visits).
 
+### UnknownCity (one per city that our list does not have)
+name, found_at. So the email about a city goes out once, and not for every ad that names it ([cities](09-cities.md)).
+
 ### Sessions (spring_session, spring_session_attributes)
 Tables of Spring Session. A session has the number of the account and nothing else about the person.
 Before the login it lasts 10 minutes, and it has the job that waits to be marked. Who only reads the site has no session.

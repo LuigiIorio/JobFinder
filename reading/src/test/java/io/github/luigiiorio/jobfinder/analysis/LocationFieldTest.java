@@ -165,6 +165,8 @@ class LocationFieldTest {
             "Barcelona, Barcelona, Spain | DE       | Berlin    | Please note this role would require relocation to Berlin, Germany.",
             "Munich, Bavaria, Germany    | DE       | Bremen    | This role is based at our daughter company Krause Automation in Bremen.",
             "Zurich; Stuttgart           | CH       | Zurich    | This role is based in our Zurich office, offering a vibrant ecosystem.",
+            "Berlin; Copenhagen          | DK       | Copenhagen | This is a full-time position based in Copenhagen.",
+            "Berlin; Copenhagen          | DK       | Copenhagen | The role is a full-time one based in Copenhagen.",
             "Shenzhen; Madrid            | CN       | Shenzhen  | This full-time position is based in our Ultralytics office in Shenzhen, China.",
             "Malmö                       | GB,CZ,IT |           | We are aiming to hire someone in the the UK, Czechia or Italy.",
             "Croatia; Cyprus; Ireland    | BG,HR,GR |           | We accept candidates residing in the following countries: Bulgaria, Croatia, Greece."})
@@ -173,6 +175,18 @@ class LocationFieldTest {
 
         assertThat(LocationField.correct(facts, new JobText("Developer", location, sentence))).isSameAs(facts);
         assertThat(LocationField.correct(facts, new JobText("Developer " + sentence, location, "We build payments."))).isSameAs(facts);
+    }
+
+    /** Back Market, 30 December 2026: the job page says Paris, where the company is, and a line of the text says where the job is. */
+    @Test
+    void aLineThatSaysWhereTheJobIsIsEnough() {
+        Facts facts = facts("Based in Bordeaux, France", List.of("FR"), List.of("Bordeaux"));
+
+        assertThat(LocationField.correct(facts, new JobText("Senior Analytics Engineer", "Paris", "Who we are\n📍 Based in Bordeaux, France\nYour team")))
+                .isSameAs(facts);
+        // Inside a sentence it can be about the company
+        assertThat(LocationField.correct(facts, new JobText("Senior Analytics Engineer", "Paris", "We are a company based in Bordeaux, France")).cities())
+                .containsExactly("Bordeaux", "Paris");
     }
 
     /** Real ads of 29 December 2026, as if Claude had found only one of their places. */

@@ -38,6 +38,67 @@ class CorrectionsTest {
         }
     }
 
+    /** Perk, Mistral and Pinterest, 30 December 2026: help for who moves, but perhaps not for this job. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "For certain roles, we can help with relocation from anywhere in the world",
+            "Benefits vary by country and may include healthcare coverage, parental leave, retirement plans, relocation support",
+            "This position may be eligible for relocation assistance."})
+    void helpThatPerhapsIsNotForThisJobIsNotOpenToRelocation(String sentence) {
+        JobText text = new JobText("Backend Developer", "Poland", "We build payments.\n" + sentence);
+
+        assertThat(Corrections.correct(residence(false, Origin.Source.STATED, sentence), text).residenceRequired()).isNull();
+        assertThat(Corrections.correct(residence(false, Origin.Source.INFERRED, "The ad lists relocation support."), text).residenceRequired()).isNull();
+    }
+
+    /** 29 December 2026: 5 ads of 100. That a job is open in a few countries does not say that one can move there. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "We build payments.",
+            "Please note that we are unable to sponsor visas.",
+            "We don't offer relocation support.",
+            "Visa sponsorship is not available for this role",
+            "Work from anywhere in Europe for up to 30 days a year"})
+    void aFewCountriesAreNotOpenToRelocation(String description) {
+        Facts facts = openToRelocation(Origin.Source.INFERRED, "The job can be done from two countries.", "PL", "DE");
+
+        Facts corrected = Corrections.correct(facts, new JobText("Backend Developer", "Remote", description));
+
+        assertThat(corrected.residenceRequired()).isNull();
+        assertThat(corrected.origins()).containsOnlyKeys(Fact.PLACE);
+        assertThat(corrected.countries()).containsExactly("PL", "DE");
+    }
+
+    /** Tigera, Tripledot, voize and Xebia, 30 December 2026: the "not" and the "may be" are about something else, or the job is anywhere in the EU. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "If you're not in the [Vancouver] area today, we'll cover reasonable relocation expenses",
+            "Reasonable relocation support is available and remote work may be considered",
+            "Work when and from where you work best, anywhere in the EU/EEA",
+            "Work from the European Union region and a work permit are required"})
+    void aRealOfferStays(String sentence) {
+        JobText text = new JobText("Backend Developer", "Remote", "We build payments.\n" + sentence);
+        Facts guessed = openToRelocation(Origin.Source.INFERRED, "The job can be done from two countries.", "PL", "DE");
+        Facts stated = openToRelocation(Origin.Source.STATED, sentence, "PL");
+
+        assertThat(Corrections.correct(guessed, text)).isSameAs(guessed);
+        assertThat(Corrections.correct(stated, text)).isSameAs(stated);
+    }
+
+    @Test
+    void whoReallyWelcomesWhoMovesStaysOpenToRelocation() {
+        JobText help = new JobText("Backend Developer", "Remote", "We build payments.\nVisa sponsorship and relocation support for who joins us");
+        JobText bothSentences = new JobText("Backend Developer", "Remote", "Benefits may include relocation support.\nWe help you to relocate to Warsaw.");
+        Facts guessed = openToRelocation(Origin.Source.INFERRED, "The job can be done from two countries.", "PL", "DE");
+        Facts anywhere = openToRelocation(Origin.Source.INFERRED, "The job can be done from anywhere in Europe.", "PL", "EU");
+        Facts stated = openToRelocation(Origin.Source.STATED, "We offer visa sponsorship", "PL", "DE");
+
+        assertThat(Corrections.correct(guessed, help)).isSameAs(guessed);
+        assertThat(Corrections.correct(guessed, bothSentences)).isSameAs(guessed);
+        assertThat(Corrections.correct(anywhere, TEXT)).isSameAs(anywhere);
+        assertThat(Corrections.correct(stated, TEXT)).isSameAs(stated);
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             Full business-level fluency in Norwegian and/or English | English         | English,Norwegian
@@ -71,6 +132,11 @@ class CorrectionsTest {
     private static Facts residence(boolean value, Origin.Source source, String evidence) {
         return new Facts(true, List.of("PL"), List.of(), null, null, List.of(), value, null, null, List.of(),
                 Map.of(Fact.RESIDENCE, new Origin(source, evidence), Fact.PLACE, new Origin(Origin.Source.STATED, "Poland")));
+    }
+
+    private static Facts openToRelocation(Origin.Source source, String evidence, String... countries) {
+        return new Facts(true, List.of(countries), List.of(), null, null, List.of(), false, null, null, List.of(),
+                Map.of(Fact.RESIDENCE, new Origin(source, evidence), Fact.PLACE, new Origin(Origin.Source.STATED, "Remote")));
     }
 
     private static Facts languages(String evidence, Origin.Source source, String required) {

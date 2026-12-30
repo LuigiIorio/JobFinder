@@ -17,7 +17,7 @@ final class LanguageName {
         add("JavaScript", "js", "nodejs", "node.js", "node js", "node", "ecmascript", "es6");
         add("TypeScript", "ts");
         add("C++", "cpp");
-        add("C#", "csharp", "c sharp");
+        add("C#", "csharp", "c sharp", ".net", "dotnet", ".net core", "asp.net");
         add("Objective-C", "objective c", "objc", "obj-c");
     }
 

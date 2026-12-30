@@ -23,6 +23,29 @@ What was tried, when, and what each number does not prove. The README rounds mos
 - **What it does not prove.** 100 ads are a sample: on the whole site the ads with a mistake can be between 3% and 14%. The assistants are Claude, like the AI of the app,
   so a mistake that both make is not seen. An older check, with other rules, is in the [scope](03-v1-scope.md#quality-check-the-rules-28-december-2026).
 
+## Three rounds of 100 ads (30 December 2026)
+
+- **What was tried.** The instructions that Claude follows to read an ad, before paying for the next big reading.
+- **Which ads.** 300 open ads that were never used in a trial, 100 for each round. No company comes back in a later round, at most 8 ads of a round have the same place, and half of each round are
+  difficult ads: many cities, relocation, remote work, other languages, contracts.
+- **How.** One group of AI assistants read each ad with the instructions of the app, word for word, on the same model, and their answers went through the same checks of the app.
+  A second group read the same ads without seeing those answers and wrote what is true. A third one looked for mistakes with the answers in front.
+  Where they did not agree, the ad was read again and decided. After each round the common causes were corrected, not the single ads.
+
+| Round | Instructions | Ads with a mistake | False "Open to relocation" |
+|---|---|---|---|
+| 1 | the ones online on 30 December 2026 | 7 of 100 | 2 |
+| 2 | corrected after round 1 | 3 of 100 | 0 |
+| 3 | corrected after round 2 | 4 of 100 | 0 |
+
+- **After round 3** four rules for rare cases were taken away ([which ones](04-domain-model.md#rules)). The 100 ads of round 3 were read again with the final instructions: still 4 wrong and no false
+  "Open to relocation". It is a check on ads already seen, not a fourth round.
+- **Before and after on the same ads.** Of the 7 mistakes of round 1 the final instructions and the code correct 4. The other 3 are rare cases.
+- **What was wrong in round 3.** Three ads about the programming languages, where the app has only one choice for each ad. One that asks to live in Poland already, and did not say it.
+- **What it does not prove.** 4 of 100 is a sample: on many ads the mistakes can be between 1 and 10 in 100, so 3 and 4 are the same result, and the fall from 7 can be partly chance.
+  Some ads can be read in two ways: a stricter reader would count 1 or 2 more in round 3. The assistants are Claude, like the AI of the app, so a mistake that all of them make is not seen.
+  They read about 10 ads in a row and not one at a time like the app: the first 50 ads read by the app with these instructions are checked again.
+
 ## 4,000+ requests during eight updates (until 29 December 2026)
 
 - **How.** During eight real updates the live site was called every few seconds or less: more than 4,000 requests, all answered.

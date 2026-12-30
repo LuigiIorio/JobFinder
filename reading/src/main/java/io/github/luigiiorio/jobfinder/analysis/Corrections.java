@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
+import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 
 /**
  * The known mistakes of Claude that we can correct without asking it again. They hold for every new answer, and by command for the ads
@@ -22,12 +23,27 @@ final class Corrections {
     /** "Norwegian and/or English", "Ukrainian/Russian", but not the end of a longer list: "Dutch, French or English". */
     private static final Pattern ONE_OF_TWO = Pattern.compile("(?<!,\\s{0,3})" + LANGUAGE + "\\s*(?:\\band/or\\b|\\bor\\b|/)\\s*" + LANGUAGE, FLAGS);
 
+    /** Help for who moves, or the wish to have people from elsewhere. */
+    private static final String HELP = "(?:\\brelocat\\w*|\\bvisa (?:sponsorship|support)|\\bsponsor\\w*\\b.{0,30}\\bvisas?\\b|\\bfrom abroad\\b"
+            + "|\\binternational (?:candidates|applicants)\\b|\\bwork permit support|\\bumzug\\w*|\\bumzieh\\w*)";
+    private static final Pattern WELCOMES_WHO_MOVES = Pattern.compile(HELP, FLAGS);
+    /** "Work from anywhere in the EU": who moves there can do the job. Not a perk of some weeks a year. */
+    private static final Pattern FROM_ANYWHERE_IN_EUROPE = Pattern.compile("^(?!.*\\b(?:days|weeks|months)\\b).*(?:\\banywhere (?:in|within|across) (?:the )?(?:EU|EEA|Europe|European Union)\\b"
+            + "|\\bfrom the (?:EU|European Union) region\\b)", FLAGS);
+    /** "For certain roles we can help with relocation", "benefits may include relocation support", "relocation assistance may be provided". */
+    private static final Pattern PERHAPS_NOT_THIS_JOB = Pattern.compile("\\bfor (?:certain|some|eligible|select|selected|specific) (?:roles|positions|candidates)\\b"
+            + "|\\bmay (?:also )?(?:include|be eligible for)\\b.*" + HELP + "|" + HELP + "(?:\\s+[\\w/-]+){0,3}\\s+may\\b", FLAGS);
+    /** "We are unable to sponsor visas", "relocation is not available". A "not" about something else does not count. */
+    private static final Pattern NOT_OFFERED = Pattern.compile("(?:\\b(?:no|not|unable|cannot|without)|n['’]t)(?:\\s+[\\w/-]+){0,6}?\\s+" + HELP
+            + "|" + HELP + "(?:\\s+[\\w/-]+){0,5}?\\s+(?:(?:is|are|can|will)\\s+(?:\\w+\\s+)?not\\b|(?:is|are)n['’]t\\b|cannot\\b|unavailable\\b)", FLAGS);
+    private static final Pattern SENTENCES = Pattern.compile("[.!?](?=\\s)|\\n");
+
     private Corrections() {
     }
 
     /** @return the same facts, if there is nothing to correct */
     static Facts correct(Facts facts, JobText text) {
-        return withTheOtherLanguage(withoutGuessedResidence(LocationField.correct(facts, text)));
+        return withTheOtherLanguage(withoutGuessedRelocation(withoutGuessedResidence(LocationField.correct(facts, text)), text));
     }
 
     /**
@@ -38,6 +54,30 @@ final class Corrections {
         Origin origin = facts.origins().get(Fact.RESIDENCE);
         boolean guessed = Boolean.TRUE.equals(facts.residenceRequired()) && origin != null && origin.source() == Origin.Source.INFERRED;
         return guessed ? facts.withoutResidence() : facts;
+    }
+
+    /**
+     * "The job can be done from three countries, so one can move there", or a help that this job perhaps does not have: the ad does not
+     * say that it is open to who moves. It was so in 4 of 100 ads (29 December 2026). From anywhere in Europe it is.
+     */
+    private static Facts withoutGuessedRelocation(Facts facts, JobText text) {
+        Origin origin = facts.origins().get(Fact.RESIDENCE);
+        if (!Boolean.FALSE.equals(facts.residenceRequired()) || origin == null || facts.countries().contains(AllowedCountries.ANYWHERE)) {
+            return facts;
+        }
+        if (origin.source() == Origin.Source.STATED) {
+            boolean perhaps = WELCOMES_WHO_MOVES.matcher(origin.evidence()).find() && PERHAPS_NOT_THIS_JOB.matcher(origin.evidence()).find();
+            return perhaps ? facts.withoutResidence() : facts;
+        }
+        List<String> sentences = SENTENCES.splitAsStream(text.title() + "\n" + text.description()).map(String::strip).toList();
+        if (sentences.stream().anyMatch(sentence -> FROM_ANYWHERE_IN_EUROPE.matcher(sentence).find())) {
+            return facts;
+        }
+        List<String> aboutMoving = sentences.stream().filter(sentence -> WELCOMES_WHO_MOVES.matcher(sentence).find()).toList();
+        boolean welcome = aboutMoving.stream()
+                .anyMatch(sentence -> !PERHAPS_NOT_THIS_JOB.matcher(sentence).find() && !NOT_OFFERED.matcher(sentence).find());
+        boolean perhaps = aboutMoving.stream().anyMatch(sentence -> PERHAPS_NOT_THIS_JOB.matcher(sentence).find());
+        return !welcome && (perhaps || facts.countries().size() > 1) ? facts.withoutResidence() : facts;
     }
 
     /** "Norwegian and/or English": Claude sometimes gives only one of the two, and who speaks the other one loses the job. */

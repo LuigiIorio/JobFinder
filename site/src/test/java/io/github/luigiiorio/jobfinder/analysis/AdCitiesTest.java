@@ -20,10 +20,50 @@ class AdCitiesTest {
         assertThat(names("Bolzano/Bozen", "IT")).containsExactly("Bolzano");
     }
 
+    /** Before, one of them was lost without a word, and the job was hidden from who looks there. */
+    @Test
+    void noneOfTheCitiesIsLost() {
+        assertThat(names("Berlin, Munich or Hamburg", "DE")).containsExactlyInAnyOrder("Berlin", "Munich", "Hamburg");
+        assertThat(names("Milano, Roma e Torino", "IT")).containsExactlyInAnyOrder("Milan", "Rome", "Turin");
+        assertThat(names("Helsinki, Tampere or Oulu", "FI")).containsExactlyInAnyOrder("Helsinki", "Tampere", "Oulu");
+        assertThat(names("Espoo/Helsinki", "FI")).containsExactlyInAnyOrder("Espoo", "Helsinki");
+        assertThat(names("Solna/Stockholm", "SE")).containsExactlyInAnyOrder("Solna", "Stockholm");
+        assertThat(names("Winterthur/Zürich", "CH")).containsExactlyInAnyOrder("Winterthur", "Zurich");
+        assertThat(names("Stockholm eller Malmö", "SE")).containsExactlyInAnyOrder("Stockholm", "Malmo");
+        assertThat(names("Madrid - Barcelona", "ES")).containsExactlyInAnyOrder("Madrid", "Barcelona");
+        assertThat(names("Fornebu (Oslo)", "NO")).containsExactlyInAnyOrder("Fornebu", "Oslo");
+        for (String name : List.of("Berlin or Munich, Germany", "Berlin / Munich / Remote", "Berlin, Germany; Munich, Germany", "Berlin - Munich")) {
+            assertThat(AdCities.of(List.of(name), List.of("DE"), null)).as(name).satisfies(all -> assertThat(all.inDoubt()).isFalse())
+                    .extracting(all -> all.cities().stream().map(City::name).sorted().toList()).isEqualTo(List.of("Berlin", "Munich"));
+        }
+        assertThat(AdCities.of(List.of("Zürich, Switzerland or Berlin, Germany"), List.of("CH", "DE"), null).cities()).hasSize(2);
+        assertThat(names("Alcobendas, Madrid", "ES")).containsExactly("Alcobendas"); // here the second one is the region
+    }
+
+    @Test
+    void theRegionIsTheOneOfItsCity() {
+        assertThat(AdCities.of(List.of("Frankfurt/Brandenburg"), List.of("DE"), null).cities()).singleElement().extracting(City::region).isEqualTo("Brandenburg");
+    }
+
+    @Test
+    void theyAreShownInEnglish() {
+        assertThat(AdCities.inEnglish("Milano e Torino", List.of("IT"))).isEqualTo("Milan, Turin");
+        assertThat(AdCities.inEnglish("Bolzano/Bozen", List.of("IT"))).isEqualTo("Bolzano");
+        assertThat(AdCities.inEnglish("Kreuzberg", List.of("DE"))).isEqualTo("Kreuzberg");
+        assertThat(AdCities.inEnglish("Berlin / Atlantis", List.of("DE"))).isEqualTo("Berlin / Atlantis");
+    }
+
+    @Test
+    void onlyThePartThatIsNotInTheListIsUnknown() {
+        assertThat(AdCities.unknownIn("Berlin / Atlantis / Remote", List.of("DE"))).containsExactly("Atlantis");
+    }
+
     /** One of the two can be the right one, so the job is not left out of the other cities. */
     @Test
     void ifOneOfThemIsNotKnownThereIsADoubt() {
         assertThat(AdCities.of(List.of("Berlin", "Atlantis"), List.of("DE"), null).inDoubt()).isTrue();
+        assertThat(AdCities.of(List.of("Berlin or Atlantis"), List.of("DE"), null)).satisfies(all -> assertThat(all.inDoubt()).isTrue())
+                .satisfies(all -> assertThat(all.cities()).hasSize(1));
         assertThat(AdCities.of(List.of("Berlin"), List.of("DE"), null).inDoubt()).isFalse();
     }
 

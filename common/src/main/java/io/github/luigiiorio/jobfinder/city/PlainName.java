@@ -22,10 +22,10 @@ public final class PlainName {
 
     /** "Frankfurt a. M.", "Freiburg i. Br.", "Garching b. München", "St. Gallen", "Boulogne s/ Mer". Longest first. */
     private static final Map<String, List<String>> SHORT = Map.ofEntries(Map.entry("a m", List.of("am main")), Map.entry("a main", List.of("am main")),
-            Map.entry("i br", List.of("im breisgau")), Map.entry("i b", List.of("im breisgau")), Map.entry("a d", List.of("an der")),
+            Map.entry("i br", List.of("im breisgau")), Map.entry("i b", List.of("im breisgau")), Map.entry("i u", List.of("im uechtland")), Map.entry("i ue", List.of("im uechtland")), Map.entry("a d", List.of("an der")),
             Map.entry("o d t", List.of("ob der tauber")), Map.entry("i d", List.of("in der")), Map.entry("b", List.of("bei")), Map.entry("a", List.of("am", "an der")),
             Map.entry("st", List.of("sankt", "saint", "sint", "san")), Map.entry("sankt", List.of("st")), Map.entry("saint", List.of("st")),
-            Map.entry("ste", List.of("sainte")), Map.entry("s", List.of("sur")));
+            Map.entry("tg", List.of("targu")), Map.entry("ste", List.of("sainte")), Map.entry("s", List.of("sur")));
     /** Left out when it is the only difference: "Frankfurt/Main", "Boulogne-Mer". */
     private static final Set<String> SMALL_WORDS = Set.of("am", "an", "der", "den", "dem", "im", "in", "ob", "bei", "sur", "sous", "les", "aan", "op", "nad", "pod");
 

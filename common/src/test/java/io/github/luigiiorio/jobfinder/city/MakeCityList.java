@@ -43,16 +43,33 @@ final class MakeCityList {
     private static final Set<String> NOT_NAMES = Set.of("link", "wkdt", "post", "iata", "icao", "faac", "tcid", "unlc", "abbr", "lauc", "phon", "piny", "fr_1793", "nuts");
     private static final Set<String> KNOWN_ELSEWHERE = Set.of("link", "post", "unlc");
     /** The number on GeoNames -> the name that everybody uses, where GeoNames has the official one or the one of the old town. */
-    private static final Map<Integer, String> USUAL_NAMES = Map.of(2759879, "Almere", 2749812, "Noordwijk", 3110044, "San Sebastián", 3175628, "Jesi", 3171728, "Padua", 2523083, "Syracuse",
-            2519752, "Castellón de la Plana");
+    private static final Map<Integer, String> USUAL_NAMES = Map.ofEntries(Map.entry(2759879, "Almere"), Map.entry(2749812, "Noordwijk"), Map.entry(3110044, "San Sebastián"),
+            Map.entry(3175628, "Jesi"), Map.entry(3171728, "Padua"), Map.entry(2523083, "Syracuse"), Map.entry(2519752, "Castellón de la Plana"), Map.entry(3416706, "Hafnarfjörður"),
+            Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"),
+            Map.entry(2739723, "Santa Maria da Feira"), Map.entry(3133819, "Trysil"));
+    /** Names that GeoNames does not have. */
+    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem");
+    /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". */
+    private static final int LA_DEFENSE = 8504417;
+    private static final int PARIS = 2988507;
+    /** The areas that are parts of a city, where GeoNames does not say it. Bratislava and Košice are more than one county, and so is Dublin with its suburbs. */
+    private static final Map<String, Integer> AREAS_OF_A_CITY = Map.ofEntries(Map.entry("SK.02.101", 3060972), Map.entry("SK.02.102", 3060972), Map.entry("SK.02.103", 3060972),
+            Map.entry("SK.02.104", 3060972), Map.entry("SK.02.105", 3060972), Map.entry("SK.03.802", 724443), Map.entry("SK.03.803", 724443), Map.entry("SK.03.804", 724443),
+            Map.entry("SK.03.805", 724443), Map.entry("IE.L.33", 2964574), Map.entry("IE.L.34", 2964574), Map.entry("IE.L.35", 2964574), Map.entry("IE.L.39", 2964574));
+    /** Not a part of the larger one near them: Dún Laoghaire, Swords, Malahide, Portmarnock, Kinsealy, Rivermeade, Saggart, the airport of Amsterdam, and El Ejido. */
+    private static final Set<Integer> ON_THEIR_OWN = Set.of(2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494);
+    /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol. */
+    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838);
+    /** Here a municipality is one city with its quarters. In the others it can have many towns: Haarlemmermeer, Sintra. */
+    private static final Set<String> ONE_CITY_EACH = Set.of("AT", "BE", "CZ", "DE", "ES", "FI", "FR", "HU", "IT", "PL", "SK");
     /** The level of the area that has a town hall. In the other countries it is 2 (ADM3). */
     private static final Map<String, Integer> TOWN_HALL = Map.ofEntries(Map.entry("DE", 3), Map.entry("FR", 3), Map.entry("BE", 3), Map.entry("DK", 1),
             Map.entry("SE", 1), Map.entry("NO", 1), Map.entry("NL", 1), Map.entry("PT", 1), Map.entry("EE", 1), Map.entry("LT", 1), Map.entry("LU", 1),
             Map.entry("RO", 1), Map.entry("BG", 1), Map.entry("HR", 1), Map.entry("MT", 1));
     /** Not how people call a city: "Ballerup Municipality", "Gmina Śrem", "Province of Macerata". */
-    private static final Pattern AN_OFFICE = Pattern.compile("(?i)\\b(municipality|gmina|province|district|county|commune|comune|city|town|tower|rajonas|kommune?|region|canton|metropolitan|station|castle)\\b");
+    private static final Pattern AN_OFFICE = Pattern.compile("(?i)\\b(municipality|gmina|province|district|county|commune|comune|city|town|tower|rajonas|kommune?|region|canton|metropolitan|station|castle|parish)\\b");
     /** "am Neckar", after the name of the town. */
-    private static final Pattern WHERE_IT_IS = Pattern.compile(" (am|an|im|in|bei|ob|a|i|b|der|auf|unter|vor) ");
+    private static final Pattern WHERE_IT_IS = Pattern.compile(" (am|an|im|in|bei|ob|a|i|b|der|auf|unter|vor|di) ");
     private static final int LARGE = 200_000;
     /** Berlin is the largest city: a village with more people is a mistake of GeoNames. */
     private static final int NOT_POSSIBLE = 4_000_000;
@@ -80,6 +97,8 @@ final class MakeCityList {
         final Map<String, Boolean> keys = new HashMap<>();
         /** A page on Wikipedia, a post code or a code of the UN: somebody else knows it too. */
         boolean known;
+        /** All its names, not yet the main ones. */
+        final Set<String> others;
         /** The first is the best one. */
         final List<String> english = new ArrayList<>();
 
@@ -93,11 +112,13 @@ final class MakeCityList {
             name = clean(row[1]);
             areas = Arrays.copyOfRange(row, 10, 14);
             population = (int) Long.parseLong(row[14]);
+            others = code.startsWith("PPLA") ? Arrays.stream(row[3].split(",")).map(PlainName::of).collect(Collectors.toSet()) : Set.of();
         }
 
-        /** The Romanian letters have a comma, but GeoNames writes many of them with a cedilla. */
+        /** The Romanian letters have a comma, but GeoNames writes many of them with a cedilla. "Kirchheim b.München", "Volketswil / Volketswil (Dorf)". */
         String clean(String written) {
-            return (country.equals("RO") ? written.replace('ş', 'ș').replace('ţ', 'ț').replace('Ş', 'Ș').replace('Ţ', 'Ț') : written).replaceAll("\\s+", " ").strip();
+            return (country.equals("RO") ? written.replace('ş', 'ș').replace('ţ', 'ț').replace('Ş', 'Ș').replace('Ţ', 'Ț') : written)
+                    .replaceAll("\\bb\\.(?=\\p{Lu})", "bei ").replaceAll("^([^/]+) / \\1 .*$", "$1").replace('’', '\'').replaceAll("\\s+", " ").strip();
         }
 
         /** Its town hall: the most precise area it has. Null without one. */
@@ -143,6 +164,13 @@ final class MakeCityList {
             }
         }
 
+        /** "Brøndbyvester" is in Brøndby, "Ottobrunn bei München" in Ottobrunn. */
+        void takeTheShorterName(Place hall) {
+            if (name.startsWith(hall.name) && !hall.name.isEmpty()) {
+                name = hall.name;
+            }
+        }
+
         void key(String plain, boolean main) {
             if (!plain.isEmpty()) {
                 keys.merge(plain, main, Boolean::logicalOr);
@@ -180,7 +208,7 @@ final class MakeCityList {
         });
         for (String country : AllowedCountries.CODES) {
             lines(country + ".zip", country + ".txt", row -> {
-                if (row[6].equals("P") && LIVED_IN.contains(row[7])) {
+                if (row[6].equals("P") && LIVED_IN.contains(row[7]) && !NOT_PLACES.contains(Integer.parseInt(row[0]))) {
                     Place place = new Place(row);
                     add(place, row[7].equals("PPLX") ? Kind.DISTRICT : known.contains(place.id) ? Kind.CITY : Kind.HAMLET);
                 } else if (row[7].equals("ADM1") || row[7].equals("ADM2") || AREAS.contains(row[7])) {
@@ -223,9 +251,9 @@ final class MakeCityList {
                 continue;
             }
             List<Place> towns = byTownHall.getOrDefault(hall.area(levelOfTheTownHall(hall.country)), List.of());
-            hall.name = hall.name.replaceAll("(?i)\\b(gemeente|gmina|kommune?|obshtina|comuna|općina|grad|municipality( of)?|municipiul|oraș)\\b", "").strip();
+            hall.name = hall.name.replaceAll("(?iU)\\b(gemeente|gmina|vald|parish|kommune?|obshtina|comuna|općina|grad|municipality( of)?|municipiul|oraș)\\b", "").strip();
             String name = PlainName.of(hall.name);
-            Optional<Place> town = towns.stream().filter(place -> name.equals(PlainName.of(place.name)) || name.equals(PlainName.of(place.ascii))
+            Optional<Place> town = towns.stream().filter(place -> name.equals(PlainName.of(place.name)) || name.equals(PlainName.of(place.ascii)) || place.others.contains(name)
                     || name.startsWith(PlainName.of(place.name) + " ") && WHERE_IT_IS.matcher(name.substring(PlainName.of(place.name).length())).lookingAt())
                     .max(Comparator.comparingInt(place -> place.population));
             if (town.isPresent()) {
@@ -234,6 +262,7 @@ final class MakeCityList {
                 place.population = Math.max(place.population, hall.population);
                 place.kind = place.population >= 500 ? Kind.CITY : place.kind;
                 place.key(name, true);
+                place.takeTheShorterName(hall);
                 continue;
             }
             // "Torino", where the town is "Turin", and "Haarlemmermeer", where almost everybody lives in Hoofddorp
@@ -241,9 +270,7 @@ final class MakeCityList {
             if (center.isPresent()) {
                 center.get().key(name, true);
                 center.get().isATownHall = true;
-                if (center.get().name.startsWith(hall.name)) {
-                    center.get().name = hall.name; // "Brøndbyvester" is in Brøndby
-                }
+                center.get().takeTheShorterName(hall);
             } else if (hall.population >= 1_000 && !AN_OFFICE.matcher(hall.name).find()) {
                 add(hall, Kind.CITY);
                 hall.isATownHall = true;
@@ -257,15 +284,21 @@ final class MakeCityList {
     }
 
     /**
-     * A part of a city is one that GeoNames calls so, or a place in the municipality of a large city, not far from its middle: the larger the
-     * city, the farther. Without a city like this it is a town of its own.
+     * A part of a city is one that GeoNames calls so, or a place in the municipality of a large city. In some countries it must not be far from
+     * its middle: the larger the city, the farther. Without a city like this it is a town of its own.
      */
     private void findTheCitiesOfTheDistricts() {
         Map<String, Place> cities = citiesByTownHall();
         Map<String, Place> capitals = places.values().stream().filter(place -> place.code.equals("PPLC"))
                 .collect(Collectors.toMap(place -> place.area(1), place -> place, (one, other) -> one));
+        Map<String, List<Place>> large = places.values().stream().filter(place -> place.kind == Kind.CITY && !place.code.equals("PPLX") && place.population >= LARGE)
+                .collect(Collectors.groupingBy(place -> place.country));
         for (Place place : places.values()) {
             if (place.kind == Kind.REGION || place.kind == Kind.OUTSIDE || place.code.equals("PPLC")) {
+                continue;
+            }
+            if (ON_THEIR_OWN.contains(place.id)) {
+                place.kind = Kind.CITY;
                 continue;
             }
             // "Paris 09 Opéra" is a town for GeoNames
@@ -274,11 +307,22 @@ final class MakeCityList {
             for (int level = 3; level >= 0 && city == null; level--) {
                 Place near = place.areas[level].isEmpty() ? null : cities.get(place.area(level));
                 city = near != null && (itSaysSo || near.population >= LARGE && !place.isATownHall || place.name.startsWith(near.name + " ") && place.name.matches(".* \\d.*"))
-                        && place.isInside(near) ? near : null;
+                        && (place.isInside(near) || near != place && near.population >= LARGE && level == levelOfTheTownHall(place.country) && ONE_CITY_EACH.contains(place.country)) ? near : null;
+            }
+            Place whole = places.get(AREAS_OF_A_CITY.getOrDefault(place.area(1), 0));
+            if (city == null && whole != null && place.isInside(whole)) {
+                city = whole;
+            }
+            // "Újpalota" is a part of Budapest, but GeoNames has it in the county around it
+            if (city == null && itSaysSo && !cities.containsKey(place.area(levelOfTheTownHall(place.country)))) {
+                city = large.getOrDefault(place.country, List.of()).stream().filter(place::isInside).min(Comparator.comparingDouble(place::kilometresTo)).orElse(null);
             }
             if (city == null && WITH_AREAS_NEXT_TO_EACH_OTHER.contains(place.country) && !place.areas[1].isEmpty()) {
                 Place capital = capitals.get(place.area(1));
                 city = capital != null && place.isInside(capital) && !place.isATownHall ? capital : null;
+            }
+            if (place.id == LA_DEFENSE) {
+                city = places.get(PARIS);
             }
             if (city != null) {
                 place.kind = Kind.DISTRICT;
@@ -314,6 +358,7 @@ final class MakeCityList {
     }
 
     private void addTheNames() throws IOException {
+        ALSO_CALLED.forEach((id, name) -> places.get(id).key(PlainName.of(name), true));
         for (Place place : places.values()) {
             place.key(PlainName.of(place.name), true);
             place.key(PlainName.of(place.ascii), true);
@@ -334,6 +379,7 @@ final class MakeCityList {
             }
             place.key(PlainName.of(row[3]), false);
             place.key(PlainName.withTwoLetters(row[3]), false);
+            place.key(PlainName.of(row[3].replaceAll("['’]", "")), false); // "St Julians"
         });
         addTheNamesOfWikidata();
         places.values().stream().filter(place -> place.kind != Kind.DISTRICT).forEach(Place::chooseTheEnglishName);
@@ -354,6 +400,7 @@ final class MakeCityList {
         Map<String, List<Place>> byName = new HashMap<>();
         places.values().stream().filter(place -> place.kind != Kind.REGION && place.kind != Kind.OUTSIDE && !place.code.equals("PPLX"))
                 .forEach(place -> place.keys.keySet().forEach(key -> byName.computeIfAbsent(place.country + key, none -> new ArrayList<>()).add(place)));
+        Map<Place, List<Place>> quarters = places.values().stream().filter(place -> place.parent != null).collect(Collectors.groupingBy(place -> place.parent));
         for (Place hall : addedHalls) {
             hall.keys.keySet().stream().flatMap(key -> byName.get(hall.country + key).stream())
                     .filter(place -> !addedHalls.contains(place) && place.kilometresTo(hall) < 15).max(Comparator.comparingInt(place -> place.population))
@@ -361,7 +408,7 @@ final class MakeCityList {
                         town.population = Math.max(town.population, hall.population);
                         town.kind = Kind.CITY;
                         town.parent = null;
-                        places.values().stream().filter(place -> place.parent == hall).forEach(place -> place.parent = town);
+                        quarters.getOrDefault(hall, List.of()).forEach(place -> place.parent = town);
                         if (areas.containsValue(hall)) {
                             hall.kind = Kind.REGION;
                         } else {

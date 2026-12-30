@@ -2,10 +2,8 @@ package io.github.luigiiorio.jobfinder.analysis;
 
 import java.util.List;
 
-import io.github.luigiiorio.jobfinder.city.CityFinder.Answer;
 import io.github.luigiiorio.jobfinder.city.PlainName;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
-import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -32,8 +30,7 @@ public class UnknownCities {
         if (!Boolean.TRUE.equals(analysis.getSoftwareDeveloper()) || !countries.stream().allMatch(AllowedCountries::isAllowed)) {
             return;
         }
-        analysis.getCities().stream().filter(city -> !LocationFilter.namesOutsidePlace(city) && !PlainName.of(city).isEmpty())
-                .filter(city -> AdCities.find(city, countries, null).answer() == Answer.UNKNOWN && isNew(city))
+        analysis.getCities().stream().flatMap(city -> AdCities.unknownIn(city, countries).stream()).filter(city -> !PlainName.of(city).isEmpty() && isNew(city))
                 .forEach(city -> log.error("City not in our list: \"{}\" ({}). Its jobs are shown, but the search by city does not find them",
                         city, String.join(", ", countries)));
     }

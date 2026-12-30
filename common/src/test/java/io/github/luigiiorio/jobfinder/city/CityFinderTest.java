@@ -167,6 +167,50 @@ class CityFinderTest {
         assertThat(List.of("España", "Sverige", "On", "Metzingen", "Google", "Frankfurt Hahn")).allSatisfy(name -> assertThat(CityFinder.largeCity(name)).as(name).isEmpty());
     }
 
+    /** GeoNames has them as towns of their own. */
+    @ParameterizedTest
+    @CsvSource({"Mestre, IT, Venice", "Marghera, IT, Venice", "Venezia, IT, Venice", "Petržalka, SK, Bratislava", "Bratislava - Petržalka, SK, Bratislava", "Staré Mesto, SK, Bratislava",
+            "Fordon, PL, Bydgoszcz", "Vegesack, DE, Bremen", "Travemünde, DE, Lübeck", "Worringen, DE, Cologne", "Myyrmäki, FI, Vantaa", "Paris La Défense, FR, Paris",
+            "Sandyford, IE, Dublin", "Blanchardstown, IE, Dublin", "Tallaght, IE, Dublin", "Leopardstown, IE, Dublin", "Praha 4 - Chodov, CZ, Prague"})
+    void aQuarterIsItsCity(String name, String country, String city) {
+        assertThat(nameOf(name, country, null)).isEqualTo(city);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"Swords, IE, Swords", "Dún Laoghaire, IE, Dún Laoghaire", "Schiphol, NL, Schiphol", "Schiphol-Rijk, NL, Schiphol", "Hoofddorp, NL, Hoofddorp", "Chodov, CZ, Chodov",
+            "Fiumicino, IT, Fiumicino", "Espoo, FI, Espoo", "El Ejido, ES, El Ejido", "Nacka, SE, Nacka"})
+    void aTownNextToALargeCityIsItself(String name, String country, String city) {
+        assertThat(nameOf(name, country, null)).isEqualTo(city);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"Unterföhring, Germany | DE | Unterföhring", "Germering, Germany | DE | Germering", "Hjørring, Denmark | DK | Hjørring",
+            "Unterfoehring bei München | DE | Unterföhring", "Ismaning bei München | DE | Ismaning", "Umeå kommun | SE | Umeå", "Bruxelles-Ville | BE | Brussels", "Hybrid in Berlin | DE | Berlin",
+            "Comune di Milano | IT | Milan", "гр. Варна | BG | Varna", "St Julians | MT | St. Julian's", "Il-Belt Valletta | MT | Valletta", "Tg. Mureș | RO | Târgu Mureș",
+            "Trondhjem | NO | Trondheim", "Freiburg i. Üe. | CH | Fribourg", "Risch-Rotkreuz | CH | Rotkreuz", "Walldorf (Baden) | DE | Walldorf", "Ηράκλειο | GR | Heraklion",
+            "Mittlerer Ring 5, 80331 München | DE | Munich"})
+    void theWordsAroundTheNameAreNotInTheWay(String name, String country, String city) {
+        assertThat(nameOf(name, country, null)).isEqualTo(city);
+    }
+
+    @Test
+    void theRegionOfTheAdDecides() {
+        assertThat(find("Munster, Lower Saxony", "DE", null).city().region()).isEqualTo("Lower Saxony");
+        assertThat(find("Munster", "DE", "Munster, Lower Saxony").city().region()).isEqualTo("Lower Saxony");
+        assertThat(find("Münster", "DE", null).city().region()).isEqualTo("North Rhine-Westphalia");
+    }
+
+    @Test
+    void aWordOfEveryDayIsNotAVillage() {
+        assertThat(List.of("Any", "EU", "Nord", "All")).allSatisfy(name -> assertThat(find(name, "-", null).answer()).isEqualTo(Answer.NOT_A_CITY));
+        assertThat(CityFinder.largeCity("South Dublin")).isEmpty();
+    }
+
+    @Test
+    void aVeryLongNameDoesNotTakeLong() {
+        assertThat(find("Berlin, " + "a b ".repeat(20_000), "DE", null).city().name()).isEqualTo("Berlin");
+    }
+
     @Test
     void aCityHasANamesakeOnlyInItsCountry() {
         assertThat(CityFinder.hasANamesake(find("Halle", "DE", null).city())).isTrue();

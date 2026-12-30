@@ -6,11 +6,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import io.github.luigiiorio.jobfinder.city.City;
 import io.github.luigiiorio.jobfinder.city.CityFinder;
 import io.github.luigiiorio.jobfinder.city.CityFinder.Answer;
 import io.github.luigiiorio.jobfinder.city.CityFinder.Found;
+import io.github.luigiiorio.jobfinder.city.PlainName;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 
@@ -23,36 +26,58 @@ import io.github.luigiiorio.jobfinder.sync.LocationFilter;
  */
 public record AdCities(Set<City> cities, boolean inDoubt) {
 
-    private static final Pattern MORE_THAN_ONE = Pattern.compile("[/|;,&+]| (?i:or|and|und|oder|et|ou|e|o|y|i|en|of|och) ");
+    /** Between two cities, never between a city and where it is. */
+    private static final Pattern OTHER_CITY = Pattern.compile("[/|;&+]| (?i:or|and|und|oder|et|ou|e|o|y|i|en|of|och|og|eller|tai|ja|lub|oraz|nebo) ");
+    /** Between two cities, but also in "Alcobendas, Madrid" and "Monza (MB)". */
+    private static final Pattern MORE_WORDS = Pattern.compile("[,()]| - ");
+    /** The longest true names are lists of offices. */
+    private static final int LONGEST = 300;
 
     /** @param place the one in the words of the job board, for its region: "Frankfurt, Brandenburg". Null if there is none */
     public static AdCities of(List<String> names, List<String> countries, String place) {
         Set<City> cities = new HashSet<>();
         boolean inDoubt = false;
         for (String name : names) {
-            Found found = find(name, countries, place);
-            // "Monaco di Baviera" is not in the country Monaco
-            if (LocationFilter.namesOutsidePlace(name) && (found.city() == null || found.city().population() < 100_000)) {
-                continue;
+            List<String> parts = partsOf(name, countries);
+            String whole = parts.size() < 2 ? place : place == null ? name : name + "," + place;
+            for (String part : parts) {
+                Found found = find(part, countries, whole);
+                // "Monaco di Baviera" is not in the country Monaco
+                if (LocationFilter.namesOutsidePlace(part) && (found.city() == null || found.city().population() < 100_000)) {
+                    continue;
+                }
+                List<Found> all = found.answer() == Answer.IN_DOUBT ? eachOf(part, countries, whole) : List.of(found);
+                all.stream().map(Found::city).filter(Objects::nonNull).forEach(cities::add);
+                inDoubt |= all.stream().anyMatch(one -> one.answer() == Answer.UNKNOWN || one.answer() == Answer.IN_DOUBT);
             }
-            List<City> all = found.city() != null ? List.of(found.city()) : eachOf(name, countries);
-            cities.addAll(all);
-            inDoubt |= all.isEmpty() && (found.answer() == Answer.UNKNOWN || found.answer() == Answer.IN_DOUBT);
         }
         return new AdCities(Set.copyOf(cities), inDoubt);
     }
 
     /** "Milan" for "Milano". A part of a city keeps its name: "Kreuzberg" says more than "Berlin". */
     public static String inEnglish(String name, List<String> countries) {
-        City city = find(name, countries, null).city();
-        return city != null && CityFinder.isItsName(city, name) ? city.name() : name;
+        List<String> parts = partsOf(name, countries);
+        List<City> cities = parts.stream().map(part -> find(part, countries, null).city()).toList();
+        boolean allAreNames = IntStream.range(0, parts.size()).allMatch(i -> cities.get(i) != null && CityFinder.isItsName(cities.get(i), parts.get(i)));
+        return allAreNames ? cities.stream().map(City::name).distinct().collect(Collectors.joining(", ")) : name;
     }
 
-    /** "Berlin/Munich", "Milano e Torino": the cities, if every part is one. */
-    private static List<City> eachOf(String name, List<String> countries) {
-        String[] parts = MORE_THAN_ONE.split(name);
-        List<City> cities = parts.length < 2 ? List.of() : Arrays.stream(parts).map(part -> CityFinder.find(part, countries, null).city()).filter(Objects::nonNull).toList();
-        return cities.size() == parts.length ? cities : List.of();
+    /** The names in this one that are not in the list. */
+    static List<String> unknownIn(String name, List<String> countries) {
+        return partsOf(name, countries).stream().filter(part -> !LocationFilter.namesOutsidePlace(part) && find(part, countries, name).answer() == Answer.UNKNOWN).toList();
+    }
+
+    /** "Berlin/Munich" are two, "Bolzano/Bozen" is one. */
+    private static List<String> partsOf(String name, List<String> countries) {
+        String start = name.length() > LONGEST ? name.substring(0, LONGEST) : name;
+        List<String> parts = Arrays.stream(OTHER_CITY.split(start)).map(String::strip).filter(part -> !PlainName.of(part).isEmpty()).toList();
+        return parts.size() < 2 || CityFinder.isOneName(start, countries) ? List.of(name) : parts;
+    }
+
+    /** "Berlin, Munich": a name that is more than one city can still be a list of them. */
+    private static List<Found> eachOf(String name, List<String> countries, String place) {
+        List<Found> all = Arrays.stream(MORE_WORDS.split(name)).filter(part -> !PlainName.of(part).isEmpty()).map(part -> find(part, countries, place)).toList();
+        return all.stream().allMatch(found -> found.city() == null) ? List.of(new Found(Answer.IN_DOUBT, null)) : all;
     }
 
     /** If the countries of the ad do not have the city, one of the two is wrong. Then the job is also in the list of the city, if it is a large one. */

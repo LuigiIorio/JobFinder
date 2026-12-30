@@ -133,8 +133,8 @@ Decided on 29 December 2026: a wrong fact is worse than no fact. If an ad says t
   almost all the remote jobs (Madrid: 1 job instead of 17).
 - "All countries" is the widest choice, with the countries named under it.
 - One posting can list several cities: one of mine is enough.
-- The same city can have different names (e.g. Munich / München): the analysis saves the English name, so the filter compares only that.
-- The cities I can choose are a fixed list in the code, with their country: the app must know that Madrid is in Spain to find the remote jobs.
+- The same city can have different names (Munich, München, Monaco di Baviera): the app recognises them all and compares one number for each city. In doubt the job is shown ([cities](09-cities.md)).
+- I can choose every city that has open jobs, with a search in English, "Milan, Italy". The main cities stay in a list. The app knows the country of each city, to find the remote jobs.
 - If the location is unclear the posting is saved, the analysis looks for the place in the full text, and if it is still unclear the
   posting is not shown (R8), whatever the filters are.
 - Lever also sends the country code and the work mode (remote, hybrid, onsite) as separate fields. The country code is used

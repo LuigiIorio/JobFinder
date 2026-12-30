@@ -159,6 +159,16 @@ class CitySearchTest {
         assertThat(found()).hasText(new String[] {"Mainz, Germany", "Malaga, Spain"});
     }
 
+    /** As in "Frankfurt am Main": who writes the whole name finds the city too. */
+    @Test
+    void aLongerNameFindsTheCityThatItStartsWith() {
+        openTheMenu();
+        field().fill("Augsburg am Lech");
+        assertThat(found()).hasText(new String[] {"Augsburg, Germany"});
+        field().fill("Augsburger");
+        assertThat(page.locator("#no-city")).isVisible();
+    }
+
     @Test
     void neverMoreThanEight() {
         page.route("**/cities", route -> route.fulfill(new Route.FulfillOptions().setContentType("application/json").setBody("["

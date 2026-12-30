@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Every place of our countries with its names in all the languages, from GeoNames (docs/10-cities.md). MakeCityList writes the file.
+ * Every place of our countries with its names in all the languages, from GeoNames (docs/09-cities.md). MakeCityList writes the file.
  * As objects it would take ten times the memory: here everything is in a few arrays, and a name is found by halving.
  */
 final class CityList {

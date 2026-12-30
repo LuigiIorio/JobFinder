@@ -226,6 +226,11 @@ class AdCitiesTest {
             Frankfurt (Oder) | DE | Frankfurt/O.
             Parekklisha | CY | Παρεκκλησιά, Λεμεσός
             Verl       | DE | 33415 Verl
+            Leuven     | BE | Heverlee, Belgium
+            Leuven     | BE | Kessel-Lo
+            Leverkusen | DE | Opladen
+            Weinstadt  | DE | Weinstadt
+            Geldern    | DE | Geldern
             Vilagarcía de Arousa | ES | Villagarcía de Arosa, Pontevedra
             Hendrik-Ido-Ambacht | NL | H.I. Ambacht
             Larissa    | GR | Λάρισα

@@ -48,7 +48,7 @@ final class MakeCityList {
     /** The number on GeoNames -> the name that everybody uses, where GeoNames has the official one or the one of the old town. */
     private static final Map<Integer, String> USUAL_NAMES = Map.ofEntries(Map.entry(2759879, "Almere"), Map.entry(2749812, "Noordwijk"), Map.entry(3110044, "San Sebastián"),
             Map.entry(3175628, "Jesi"), Map.entry(3171728, "Padua"), Map.entry(2523083, "Syracuse"), Map.entry(2519752, "Castellón de la Plana"), Map.entry(3416706, "Hafnarfjörður"),
-            Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"), Map.entry(2760416, "Zwettl"), Map.entry(2766643, "Sankt Johann im Pongau"), Map.entry(2896817, "Ibbenbüren"), Map.entry(146732, "Agios Dometios"), Map.entry(733515, "Balchik"), Map.entry(2622372, "Faxe"), Map.entry(2849156, "Reichenbach im Vogtland"),
+            Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"), Map.entry(2760416, "Zwettl"), Map.entry(726141, "Tutrakan"), Map.entry(730987, "Galabovo"), Map.entry(3143034, "Øvre Årdal"), Map.entry(2766643, "Sankt Johann im Pongau"), Map.entry(2896817, "Ibbenbüren"), Map.entry(146732, "Agios Dometios"), Map.entry(733515, "Balchik"), Map.entry(2622372, "Faxe"), Map.entry(2849156, "Reichenbach im Vogtland"),
             Map.entry(2876147, "Lohr am Main"), Map.entry(3113157, "O Porriño"), Map.entry(3159954, "Brønnøysund"), Map.entry(2659529, "Murten"), Map.entry(2661001, "Domat/Ems"), Map.entry(2562518, "Santa Venera"), Map.entry(3110458, "San Lorenzo de El Escorial"), Map.entry(2762714, "Premstätten"), Map.entry(3107112, "Rivas-Vaciamadrid"), Map.entry(2627309, "Sauðárkrókur"),
             Map.entry(2739723, "Santa Maria da Feira"), Map.entry(3133819, "Trysil"), Map.entry(678817, "Drobeta-Turnu Severin"), Map.entry(2659219, "Pfäffikon"), Map.entry(2659220, "Pfäffikon"),
             Map.entry(146796, "Aradippou"), Map.entry(2965694, "Carrigtwohill"), Map.entry(3189386, "Sveta Nedelja"), Map.entry(3415496, "Keflavík"), Map.entry(3415021, "Mosfellsbær"),
@@ -58,7 +58,7 @@ final class MakeCityList {
     /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes, Skärholmen of Stockholm, Starý Bohumín of Bohumín, Katwijk aan Zee of Katwijk. */
     private static final Map<Integer, Integer> PART_OF = Map.of(8504417, 2988507, 3012142, 3037456, 2678127, 2673730, 3065281, 3079129, 2753010, 2753011);
     /** Limbourg is a small town in Belgium, and "Limburg" the province there. Thy is the region of Hurup. El Escorial is the town next to San Lorenzo. */
-    private static final Map<Integer, String> NOT_ITS_NAME = Map.of(2792348, "limburg", 2619624, "thy", 3110458, "el escorial", 2953504, "baden");
+    private static final Map<Integer, String> NOT_ITS_NAME = Map.of(2792348, "limburg", 2619624, "thy", 3110458, "el escorial", 2953504, "baden", 2627130, "hvanneyri");
     /** Where two towns with one town hall, "Pijnacker-Nootdorp", are still two towns for everybody. */
     private static final Set<String> TWO_TOWNS = Set.of("NL", "DK");
     /** One town hall, but everybody says only Louvain-la-Neuve. */
@@ -71,12 +71,12 @@ final class MakeCityList {
      * Copenhagen, El Ejido, Søborg, and Engomi, that has the offices next to Nicosia. */
     private static final Set<Integer> ON_THEIR_OWN = Set.of(2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494, 2619030, 2613205, 146637);
     /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol, Komárno is there twice, and
-     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. There is only one Hinnerup. */
-    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505, 2620287);
+     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. There is only one Hinnerup, and the Lystrup of the offices is in Aarhus. */
+    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505, 2620287, 2617175);
     /** Here a municipality is one city with its quarters. In the others it can have many towns: Haarlemmermeer, Sintra. */
     private static final Set<String> ONE_CITY_EACH = Set.of("AT", "BE", "CZ", "DE", "ES", "FI", "FR", "HU", "IT", "NO", "PL", "SE", "SK");
-    /** Călărași has the inhabitants of a village there, and Leidschendam and Colmar-Berg have none. */
-    private static final Map<Integer, Integer> POPULATION = Map.of(673150, 58_000, 2751769, 36_000, 6693285, 2_400);
+    /** Călărași has the inhabitants of a village there, and Leidschendam, Colmar-Berg, Sandvika, Ropaži and Hvanneyri have none. */
+    private static final Map<Integer, Integer> POPULATION = Map.of(673150, 58_000, 2751769, 36_000, 6693285, 2_400, 3140128, 15_000, 456090, 3_000, 3415779, 250);
     /** "Zell (ZH)": for everybody only Zell. */
     private static final Pattern ITS_CANTON = Pattern.compile(" \\([A-Z]{2}\\)$");
     /** "Wülflingen (Kreis 6)" in Winterthur. */
@@ -170,7 +170,9 @@ final class MakeCityList {
 
         /** Without an English name it keeps its own: Bari, Metzingen. Gdansk is known without its accent, but nobody writes "Isafjordur" in Iceland. */
         void chooseTheEnglishName() {
-            english.stream().filter(one -> !AN_OFFICE.matcher(one).find() && one.chars().allMatch(letter -> letter < 0x250 || letter == 0x2019)).findFirst()
+            english.stream().filter(one -> !AN_OFFICE.matcher(one).find() && one.chars().allMatch(letter -> letter < 0x250 || letter == 0x2019)
+                            && (PlainName.of(one).equals(PlainName.of(name)) || !PlainName.of(one).equals(PlainName.withTwoLetters(name)))).findFirst() // not "Guessing" for Güssing
+                   
                     .filter(best -> population >= KNOWN_TO_ALL || !PlainName.of(best).equals(PlainName.of(name)) || !best.chars().allMatch(letter -> letter < 0x80)).ifPresent(best -> name = clean(best));
             key(PlainName.of(name), true);
         }

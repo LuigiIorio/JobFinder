@@ -162,6 +162,11 @@ class AdCitiesTest {
             Alkmaar             | NL | Netherlands > Alkmaar
             Stuttgart           | DE | Stuttgart-Vaihingen
             Sankt Veit an der Glan | AT | St. Veit/Glan, Kärnten
+            Waidhofen an der Ybbs, Vienna | AT | Waidhofen/Ybbs oder Wien
+            Frankfurt (Oder), Berlin | DE | Frankfurt/Oder oder Berlin
+            Kirchdorf an der Krems, Linz | AT | Kirchdorf/Krems - Linz
+            Chalon-sur-Saône, Dijon | FR | Chalon/Saône ou Dijon
+            Bolzano, Milan | IT | Milano o Bolzano/Bozen
             """)
     void twoCitiesInOneName(String cities, String country, String name) {
         assertThat(names(name, country)).containsExactlyInAnyOrder(cities.split(", "));
@@ -212,6 +217,14 @@ class AdCitiesTest {
             Leidschendam, Voorburg | NL | Leidschendam-Voorburg, Netherlands
             Colmar-Berg | LU | Colmar-Berg (Goodyear)
             Ås         | NO | Ås, Akershus
+            Frankfurt (Oder) | DE | Frankfurt/O.
+            Aarhus     | DK | 8520 Lystrup
+            Hvanneyri  | IS | Hvanneyri, Borgarbyggð
+            Riga, Ropaži | LV | Ropaži / Rīga
+            Sandvika   | NO | Sandvika
+            Barcelona  | ES | Barcelona Spain
+            Bucharest  | RO | Romania-Bucharest Office
+            Porto      | PT | PT Porto
             """)
     void quartersAndSmallTowns(String cities, String country, String name) {
         assertThat(names(name, country)).containsExactlyInAnyOrder(cities.split(", "));

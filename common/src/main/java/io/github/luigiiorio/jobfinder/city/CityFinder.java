@@ -480,7 +480,15 @@ public final class CityFinder {
             for (int space = plain.indexOf(' '); found.answer == Answer.UNKNOWN && space > 0; space = plain.indexOf(' ', space + 1)) {
                 Found city = one(plain.substring(0, space));
                 String rest = plain.substring(space + 1);
-                if (city.city != null && (rest.equals(plain.substring(0, space)) || rest.length() <= 2 && !PlainName.of(city.city.name()).startsWith(plain.substring(0, space) + " ") || here(list.named(rest)).stream()
+                String before = plain.substring(0, space);
+                // "Romania Bucharest Office", "PT Porto"
+                if (COUNTRIES.contains(before) || before.length() == 2 && countries.contains(before.toUpperCase(Locale.ROOT))) {
+                    Found after = one(rest);
+                    if (after.city != null) {
+                        return after;
+                    }
+                }
+                if (city.city != null && (COUNTRIES.contains(rest) || rest.equals(before) || rest.length() <= 2 && !PlainName.of(city.city.name()).startsWith(plain.substring(0, space) + " ") || here(list.named(rest)).stream()
                         .anyMatch(match -> list.kind(match.place()) == Kind.DISTRICT && list.cityOf(match.place()) == list.placeOf(city.city.id())
                                 || list.kind(match.place()) == Kind.REGION && isIn(list.placeOf(city.city.id()), match.place())))) {
                     return city;

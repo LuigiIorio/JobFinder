@@ -89,6 +89,9 @@ const findCities = () => {
     }
     const all = openCities.map(city => ({city, at: foundAt(city, text)})).filter(({at}) => at >= 0)
         .sort((one, other) => (one.at > 0) - (other.at > 0)).map(({city}) => city); // the others stay as they are: the most jobs first
+    if (!all.length) { // "Frankfurt am Main" is only Frankfurt here
+        all.push(...openCities.filter(city => text.startsWith(`${city.places[0].slice(0, city.length)} `)));
+    }
     const chosen = chosenCities();
     found = all.filter(city => !chosen.some(box => box.value === city.key)).slice(0, MOST_FOUND);
     if (found.length) {

@@ -1,5 +1,6 @@
 package io.github.luigiiorio.jobfinder.message;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -57,8 +58,11 @@ public class KafkaServer {
     }
 
     private String id() throws Exception {
-        try (AdminClient client = AdminClient.create(admin.getConfigurationProperties())) {
+        AdminClient client = AdminClient.create(admin.getConfigurationProperties());
+        try {
             return client.describeCluster().clusterId().get(10, TimeUnit.SECONDS);
+        } finally {
+            client.close(Duration.ofSeconds(1)); // without a limit it waits for the answer that did not come, for minutes
         }
     }
 }

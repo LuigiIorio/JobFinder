@@ -10,10 +10,6 @@ Parameters:
   Email:
     Type: String
     Description: Who gets the emails when something breaks. Given at launch, not written here
-  BackupDays:
-    Type: Number
-    Default: 7
-    Description: How many days of database backups. If AWS refuses 7 on the Free plan, give 1 at launch
 
 Resources:
 
@@ -140,7 +136,8 @@ Resources:
       VPCSecurityGroups: [!Ref DatabaseFirewall]
       PubliclyAccessible: false
       MultiAZ: false
-      BackupRetentionPeriod: !Ref BackupDays
+      # Days. AWS may refuse more than 1 on the Free plan
+      BackupRetentionPeriod: 7
       CopyTagsToSnapshot: true
       AutoMinorVersionUpgrade: true
       # At night (UTC), far from the two syncs of 07:00 and 19:00 Berlin time

@@ -143,7 +143,7 @@ a:focus-visible { border-radius: 2px; }
 .counts p { margin: 0; }
 .counts strong { color: var(--text); font-size: 1.15rem; }
 
-/* All, last 24 hours, last 7 days: one control with three positions */
+/* All, last 7 days, last 24 hours: one control with three positions */
 .period { display: inline-flex; padding: .15rem; border-radius: 9px; background: var(--soft); }
 .period a { padding: .25rem .8rem; border-radius: 7px; color: var(--muted); font-size: .85rem; font-weight: 500; text-decoration: none; }
 .period a:hover { color: var(--text); }

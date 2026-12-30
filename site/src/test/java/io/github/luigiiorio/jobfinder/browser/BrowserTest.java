@@ -196,6 +196,20 @@ class BrowserTest {
         assertThat(page).hasURL(Pattern.compile("levels=MID&.*workModes=REMOTE"));
     }
 
+    /** An open menu covers the first jobs of the list: who goes on with Tab would not see where they are. */
+    @Test
+    void aMenuClosesWhenTabGoesOutOfIt() {
+        Locator lastLanguage = page.locator("#languages input").last();
+        page.locator("summary:has(#languages-chosen)").focus();
+        page.keyboard().press("Enter");
+        lastLanguage.focus();
+        assertThat(lastLanguage).isVisible();
+
+        page.keyboard().press("Tab");
+        assertThat(filter(page, "Remote")).isFocused();
+        assertThat(lastLanguage).not().isVisible();
+    }
+
     @Test
     void theJobsThatDoNotSayItAreShownAtTheEnd() {
         filter(page, "Remote").check();
@@ -350,6 +364,23 @@ class BrowserTest {
         page.navigate(home() + "postings/28");
         assertThat(page.locator(".text pre")).isVisible();
         assertThat(page.evaluate("() => document.documentElement.scrollWidth - innerWidth")).isEqualTo(0);
+    }
+
+    @Test
+    void theBoxOfHideClosesWithEsc() {
+        card(page, 28).click();
+        assertThatIsOpen(28);
+        Locator hide = page.locator("#open .needs-login summary");
+        hide.focus();
+        page.keyboard().press("Enter");
+        page.keyboard().press("Tab");
+        assertThat(page.getByText("Log in and hide it")).isFocused();
+
+        page.keyboard().press("Escape");
+        assertThat(page.getByText("Log in and hide it")).not().isVisible();
+        assertThat(hide).isFocused();
+        page.keyboard().press("Escape");
+        assertThat(card(page, 28)).isFocused();
     }
 
     // Apply

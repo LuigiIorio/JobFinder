@@ -246,6 +246,7 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   After the logout the browser has the filters it had before.
 - Without the keys of Google and GitHub there is no login: "Apply" is only a link to the ad, and "Hide" is not shown.
 - If Google or GitHub do not answer, or the visitor cancels, the page says that nothing was saved, and the rest of the site works.
+  If they do not answer, or refuse the keys of the site, I get an email: until then nobody can log in. Not for a login that waited too long.
 - Two accounts with different emails cannot be joined.
 
 ## Applied and hidden (R6)

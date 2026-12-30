@@ -85,7 +85,7 @@ class ListPageTest {
         assertThat(page.select("#filters input[checked]").eachAttr("value")).containsExactly("CITIES", "Berlin", "HYBRID", "ONSITE");
 
         assertThat(page.select(".welcome a").text()).isEqualTo("2 remote jobs you can do from Berlin");
-        assertThat(open(page.select(".welcome a").attr("href")).select(".card h2").eachText()).containsExactly("Remote German Developer", "Remote Developer");
+        assertThat(open(page.select(".welcome a").attr("href")).select(".card h2").eachText()).containsExactly("Remote Developer", "Remote German Developer"); // the one that names Berlin first
     }
 
     @Test

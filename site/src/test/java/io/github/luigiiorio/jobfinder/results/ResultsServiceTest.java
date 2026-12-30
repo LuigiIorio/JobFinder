@@ -195,20 +195,34 @@ class ResultsServiceTest {
         assertThat(service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards()).isEmpty();
     }
 
-    /** In a small city two jobs are there and hundreds are remote: the two come first, and the numbers say it. */
+    /**
+     * In a small city two jobs are there and hundreds are remote: the two come first, and the numbers say it. After them the remote ones that
+     * name the city: in Bologna they are the only ones.
+     */
     @Test
     void theJobsInTheCityComeBeforeTheRemoteOnes() {
         postings(inMalaga("There, old", 9, WorkMode.ONSITE), inMalaga("There, new", 5, WorkMode.HYBRID), inMalaga("There, not said", 7, null),
                 inMalaga("Remote, of a company there", 2, WorkMode.REMOTE), remote("Remote, today", 0), remote("Remote, old", 20));
 
         filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, null, null);
-        assertThat(titles(null)).containsExactly("There, new", "There, not said", "There, old", "Remote, today", "Remote, of a company there", "Remote, old");
+        assertThat(titles(null)).containsExactly("There, new", "There, not said", "There, old", "Remote, of a company there", "Remote, today", "Remote, old");
         assertThat(inTheCity()).isEqualTo(new InTheCity("Malaga", 3, 3));
 
         filters = new FilterSettings(Where.CITIES, null, List.of("Malaga", "Madrid"), null, null, null, null);
         assertThat(inTheCity()).isEqualTo(new InTheCity("these cities", 3, 3));
         filters = new FilterSettings(Where.CITIES, null, List.of("Seville"), null, null, null, null);
         assertThat(inTheCity()).isEqualTo(new InTheCity("Seville", 0, 3));
+    }
+
+    /** Metzingen is not one of the main cities: the filters have its number. */
+    @Test
+    void aCityOfTheSearchComesFirstToo() {
+        postings(remote("Remote, today", 0), posting("Remote, of a company there", 5, WorkMode.REMOTE, List.of("DE"), "METZINGEN"),
+                posting("There", 9, WorkMode.ONSITE, List.of("DE"), "Metzingen, Baden-Württemberg"));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("2871486"), null, null, null, null);
+        assertThat(titles(null)).containsExactly("There", "Remote, of a company there", "Remote, today");
+        assertThat(inTheCity()).isEqualTo(new InTheCity("Metzingen", 1, 2));
     }
 
     @Test
@@ -238,8 +252,12 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(String title, int daysAgo, WorkMode workMode, List<String> countries, String... cities) {
         Facts facts = new Facts(true, countries, List.of(cities), null, null, List.of(), null, workMode, null, List.of(), Map.of());
-        return new AnalyzedPosting(1L, analysis(facts), AnalysisStatus.DONE, title, "https://example.com/1",
-                NOW.minus(Duration.ofDays(daysAgo)), THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null, (Moving) null);
+        Company company = mock(Company.class);
+        when(company.getName()).thenReturn("N26");
+        when(company.getLastSyncedAt()).thenReturn(THIS_MORNING);
+        Analysis analysis = new Analysis(MadeUpAd.of(1, title, NOW.minus(Duration.ofDays(daysAgo))).posting(company));
+        analysis.update(facts, "claude-opus-5-6", NOW);
+        return AnalyzedPosting.of(analysis);
     }
 
     /** New means published recently. An old ad that a company uses again is not new, also if the app found it today. */

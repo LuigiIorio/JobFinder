@@ -226,9 +226,10 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - On a computer there are two columns, and each one scrolls on its own. The first ad is already open. A click anywhere on a card opens its ad on the right without loading the page again.
 - The address changes with the open job (`/?days=7&page=3&job=1234`), and nothing about it is kept by the site. So "back" works, and the link can be sent to somebody:
   it opens the job also if their filters would hide it. A job that is not in the list opens anyway.
-- With a city chosen the jobs there come first, the newest before, and then the remote ones. At the top: "308 jobs: 2 in Leuven, 306 remote".
+- With a city chosen the jobs there come first, the newest before, then the remote ones that name the city, and then the other remote ones. At the top: "308 jobs: 2 in Leuven, 306 remote".
   Why: in a small city almost all the jobs are remote, and by date the two that are there were lost among them. Accepted downside: an ad of some months ago can be the first.
   "There" is in an office, hybrid, or without a work mode in the ad. A remote job counts as remote also if the ad names the city, as in the page of a city (R25).
+  It is only higher in the list: in some cities, like Bologna, only remote jobs name the city, and they were lost among 300.
 - 25 jobs in a page. The number at the top counts all of them. New filters start again from the first page.
   Rejected: a button "Show more" that adds jobs to the same page. After going back the list would start again from the first 25.
 - After Apply or Hide there is one line to undo it where the card was, and the next job is open.

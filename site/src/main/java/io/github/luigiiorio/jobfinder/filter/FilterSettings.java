@@ -129,7 +129,8 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         return possibleModes.contains(WorkMode.REMOTE) ? YES : places.inDoubt() || places.cities().isEmpty() ? null : (Boolean) false;
     }
 
-    private boolean namesAChosenCity(AdCities places) {
+    /** Also for the remote jobs. */
+    public boolean namesAChosenCity(AdCities places) {
         return places.cities().stream().map(ChosenCity::keyOf).anyMatch(cities::contains);
     }
 

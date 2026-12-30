@@ -6,7 +6,7 @@
 |---|---|
 | **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
 | **Missing to close v1** | Delete the old tables of the site, in early January 2027 |
-| **After** | A cheaper setup on AWS · v2: a filter by programming language, maybe Personio |
+| **After** | A cheaper setup on AWS · v2: a filter by programming language |
 
 After that v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
 
@@ -19,7 +19,7 @@ After that v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#d
 Later, after v1.
 
 - A filter by programming language.
-- Personio, maybe. Workable, Teamtailor and the other job boards: no.
+- No other job board is added after Teamtailor and Personio.
 
 **Not planned**: an email with the new ads (the site already shows them), the "needs review" list, the order by preferences, the filters for agencies, freelance and on-call.
 

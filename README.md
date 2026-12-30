@@ -74,13 +74,19 @@ I split it this way so that a failure stays where it happens. If a job board, Cl
 
 **Kafka.** I run Kafka on a small server of my own, so I made sure that losing it would lose no data. Collection and Reading save everything in their own database first, and mark a message as sent only when Kafka confirms it (the outbox pattern). If Kafka comes back empty, they send everything again. I tested it on a local copy of the production server: I deleted the server and its disk, and the databases ended up identical.
 
+## How I test it
+
+**The code.** 700+ automated tests run on every push, including integration tests against a real PostgreSQL and a real Kafka, and tests that click through the site in a real browser. If one fails, nothing goes online.
+
+**The AI.** I test the instructions before paying for them. One group of agents reads 100 real ads with the same instructions as the app, and another group reads them without seeing the answers. Where they disagree, the ad is read again, and I fix the cause of the mistake, not the single ad. Every round uses new ads. In 3 rounds, the ads with a mistake went from 7 to 4 out of 100.
+
+**The site under pressure.** On a local copy, 30 made-up visitors clicked at random more than 10,000 times. I also tried up to 200 users together and stopped the database while the site was in use. What broke was fixed.
+
 ## How I built it
 
 I built JobFinder by directing a team of AI agents.
 
 I decided what to build and how: the product, the data model, the architecture, and what happens when something fails. I write every decision down before the code. Several Claude Code agents work in parallel and write most of the code from those decisions. I supervise their work, and nothing goes online until I approve it.
-
-700+ automated tests run on every push, including integration tests against a real PostgreSQL and a real Kafka, and a failing test blocks the deployment.
 
 <details>
 <summary>Tech stack</summary>

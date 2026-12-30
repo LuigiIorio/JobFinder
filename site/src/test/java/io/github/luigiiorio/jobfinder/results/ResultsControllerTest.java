@@ -286,7 +286,7 @@ class ResultsControllerTest {
                             "Level", "Mid", "Years", "2+ years", "<q>2+ years</q>",
                             "Not stated: ", "programming language, languages, work mode, relocation, contract", "A7", "<p>Good <b>job</b></p>")))
                     .andExpect(content().string(not(containsString("alert(1)"))))
-                    .andExpect(content().string(not(matchesPattern("(?s).*<img(?! src=\"/favicon\\.svg\").*")))); // only the logo
+                    .andExpect(content().string(not(matchesPattern("(?s).*<img(?! src=\"/favicon\\.svg\\?v=).*")))); // only the logo
         }
         mockMvc.perform(get("/postings/" + posting.id())).andExpect(content().string(containsString("noindex")));
         mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.id() + "\"")));
@@ -336,7 +336,7 @@ class ResultsControllerTest {
         for (var error : Map.of(404, "This page does not exist", 400, "This page cannot be opened", 500, "Something went wrong").entrySet()) {
             mockMvc.perform(get("/error").accept(MediaType.TEXT_HTML).requestAttr(RequestDispatcher.ERROR_STATUS_CODE, error.getKey()))
                     .andExpect(status().is(error.getKey()))
-                    .andExpect(content().string(stringContainsInOrder("<img src=\"/favicon.svg\"", "href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
+                    .andExpect(content().string(stringContainsInOrder("<img src=\"/favicon.svg?v=", "href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
         }
     }
 
@@ -348,7 +348,7 @@ class ResultsControllerTest {
     void everyPageHasTheButtonForLightOrDark() throws Exception {
         MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
-        String[] button = {"<script src=\"/theme.js\"></script>", "</head>", "<nav class=\"top\"",
+        String[] button = {"<script src=\"/theme.js?v=", "</head>", "<nav class=\"top\"",
                 "<button type=\"button\" class=\"theme\" id=\"theme\" aria-label=\"Dark theme\" aria-pressed=\"false\" hidden>", "</nav>"};
 
         for (String page : List.of("/", "/postings/" + posting.id(), "/how-jobfinder-works", "/contact", "/feedback", "/privacy")) {
@@ -364,7 +364,7 @@ class ResultsControllerTest {
     @Test
     void aSharedLinkHasATitleADescriptionAndAPicture() throws Exception {
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<title>JobFinder - Developer jobs in Europe</title>",
-                "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon", "<img src=\"/favicon.svg\"")));
+                "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon", "<img src=\"/favicon.svg?v=")));
         for (String file : List.of("/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/preview.png")) {
             mockMvc.perform(get(file)).andExpect(status().isOk());
         }

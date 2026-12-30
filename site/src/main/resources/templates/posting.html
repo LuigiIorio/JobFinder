@@ -10,6 +10,8 @@
 <body>
 <nav th:replace="~{top :: links(null)}"></nav>
 <main class="posting">
+    <!--/* Many come here from a link to this ad, and do not know that there are others */-->
+    <p class="all-jobs"><a th:href="@{/}">See all the developer jobs in Europe</a></p>
     <article th:replace="~{ad :: own-page(${ad})}"></article>
 </main>
 <footer th:replace="~{top :: bottom}"></footer>

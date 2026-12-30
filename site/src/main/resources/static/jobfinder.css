@@ -327,6 +327,7 @@ button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; col
 .ad .text :is(ul, ol) { padding-left: 1.25rem; }
 .ad .text li { margin-bottom: .3rem; }
 .ad .text li > p { margin: 0; }
+.ad .text pre { white-space: pre-wrap; } /* its lines never break on their own, and made the page as wide as the longest one */
 .ad .text > * { max-width: 46rem; }
 .ad .text > :first-child { margin-top: 0; }
 

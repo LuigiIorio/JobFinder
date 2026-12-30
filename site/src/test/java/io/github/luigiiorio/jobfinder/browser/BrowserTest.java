@@ -303,6 +303,18 @@ class BrowserTest {
         assertThat(cards(page)).hasCount(25);
     }
 
+    /** Some companies write a notice as if it were code: its line does not break on its own. */
+    @Test
+    void aLongLineInAnAdDoesNotMakeThePageWider() {
+        String notice = "We will only contact you from our own email address. ".repeat(10);
+        MadeUpAd ad = ad(28).withText("<p>The job</p><pre><code>" + notice + "</code></pre>").arrivesIn(siteCopy);
+        siteCopy.receive(ad.read(facts(28), ad.message().publishedAt()));
+
+        page.navigate(home() + "postings/28");
+        assertThat(page.locator(".text pre")).isVisible();
+        assertThat(page.evaluate("() => document.documentElement.scrollWidth - innerWidth")).isEqualTo(0);
+    }
+
     // Apply
 
     @Test

@@ -193,6 +193,20 @@ class SyncServiceTest {
         assertThat(stored("1").getClosedAt()).isNull();
     }
 
+    /** The job board changed its answers, or they are broken: the ads that we have are not gone. */
+    @Test
+    void jobsWithoutTheirIdCloseNothing() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+
+        for (String noId : new String[] {null, " "}) {
+            boardReturns(posting(noId, "Java Developer", "Berlin"));
+            CompanySyncResult result = syncN26();
+            assertThat(stored("1").isOpen()).isTrue();
+            assertThat(result.error()).contains("without its external_id");
+        }
+    }
+
     @Test
     void failedSaveDoesNotStopTheOtherCompanies() {
         boardReturns(posting("1", "Java Developer", "Berlin"), thatCannotBeSaved("2"));

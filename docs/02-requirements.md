@@ -265,6 +265,14 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   The address of the computer stays only in memory, for about an hour. Accepted downside: with 100 false reports in a day the real ones wait until the day after, and the email in Contact still works.
 - I read them at `/problem-reports`, with the password of the administrator. An alarm of AWS sends me an email when one arrives, without the text. If many arrive close together there is one email for all of them.
 
+## Errors in the browser
+- If a script of the site breaks, or the site answers with an error instead of a script or the style, the browser says it to the site (`errors.js`). It becomes an ERROR in the log, and I get the same email as for an error of the server.
+- What is sent: the error, the file, the line and the page without its filters. No cookie is read, no address or browser is written, and nothing goes in the database. The log is kept for 30 days.
+- A script lost by the connection of the visitor, or blocked by their browser, is not said: the site is not broken.
+- The same error is written once until the site starts again, however many visitors have it. Each copy of the site remembers its own: with two copies the emails can be two.
+- At most 20 new ones in a day: anybody can write there.
+- Rejected: a service of another company (it would get the address of the visitors, and the privacy page says that there is none).
+
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.
 - The same verified email on Google and GitHub is the same account. On GitHub only the main email counts, and only if it is verified.

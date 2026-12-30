@@ -437,16 +437,20 @@ class BrowserTest {
 
     // A script that breaks
 
-    /** Two visitors with the same problem are one email. */
+    /** Two visitors with the same problem are one email. They are not the visitor of the other tests, whose scripts never stop. */
     @Test
     void whenAScriptBreaksIKnowIt(CapturedOutput output) {
         for (int time = 0; time < 2; time++) {
-            page.route("**/jobs.js*", route -> {
-                String script = route.fetch().text().replace("choose(id);", "notThere.click();");
-                route.fulfill(new Route.FulfillOptions().setContentType("text/javascript").setBody(script));
-            });
-            page.navigate(home());
-            page.waitForResponse("**/script-error", () -> page.locator("a[data-job]").nth(1).click());
+            try (BrowserContext unlucky = local.browser().newContext()) {
+                unlucky.setDefaultTimeout(PATIENCE.toMillis());
+                Page broken = unlucky.newPage();
+                broken.route("**/jobs.js*", route -> {
+                    String script = route.fetch().text().replace("choose(id);", "notThere.click();");
+                    route.fulfill(new Route.FulfillOptions().setContentType("text/javascript").setBody(script));
+                });
+                broken.navigate(home());
+                broken.waitForResponse("**/script-error", () -> broken.locator("a[data-job]").nth(1).click());
+            }
         }
 
         assertThat(output.toString().lines().filter(line -> line.contains("A script broke"))).singleElement().asString()

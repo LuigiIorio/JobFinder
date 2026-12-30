@@ -237,6 +237,9 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   With fewer than 10 jobs the page stays, but it asks search engines not to show it.
 - The filters saved by the visitor are not used there, and do not change.
 - All the other addresses of the list, one for each choice of the filters, tell search engines that the page to keep is the home page.
+  Every other page of `sitemap.xml` says its own address: a link can arrive with something added to it, and search engines must not see two pages.
+- The home page also says the name of the site as data for search engines (`WebSite` of schema.org), because Google can show the address in place of the name.
+  Not the data of a job (`JobPosting`): it goes on the page of one job, and those stay out of search engines.
 - No pages by programming language: there is no filter for it.
 
 ## Feedback (R23)

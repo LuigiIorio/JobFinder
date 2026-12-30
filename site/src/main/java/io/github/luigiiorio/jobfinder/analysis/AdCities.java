@@ -32,7 +32,7 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
     /** Between two cities, never between a city and where it is. */
     private static final Pattern OTHER_CITY = Pattern.compile("[|;&+]|" + CityFinder.A_SLASH);
     /** The same, but they can also be in one name: "Son en Breugel", "Community of Madrid". */
-    private static final Pattern OR = Pattern.compile(" (?iu:or|and|und|oder|et|ou|e|o|y|i|en|of|och|og|eller|tai|ja|lub|oraz|nebo|alebo|vagy|és|si|și|sau|arba|ir|või|un|vai|ali|ili|in|или|и|ή|και) ");
+    private static final Pattern OR = Pattern.compile(" (?iu:or|and|und|oder|et|ou|e|o|y|i|oppure|bzw|sowie|en|of|och|og|eller|tai|ja|lub|oraz|nebo|alebo|vagy|és|si|și|sau|arba|ir|või|un|vai|ali|ili|in|или|и|ή|και) ");
     private static final Pattern BETWEEN_COMMAS = Pattern.compile("(?:(?! - )[^,()/|;&+])+");
     /** "St. Veit/Glan, Kärnten": with its state after it the whole text is not a name of the list. */
     private static final Pattern WITH_A_SLASH = Pattern.compile("[^,()/|;&+]+/[^,()/|;&+]+");

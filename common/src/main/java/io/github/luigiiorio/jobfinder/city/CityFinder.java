@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -37,6 +38,8 @@ public final class CityFinder {
 
     /** A mistake in the name of a small town makes the name of another one, or of a town that we do not know. */
     private static final int KNOWN_TO_ALL = 100_000;
+    private static final int A_CITY_BY_ITSELF = 50_000;
+    private static final Set<String> WITHOUT_PROVINCES = Set.of("DE", "FI");
 
     /** "Munich area", "Greater Munich", "Province of Milan": wider than the city. */
     private static final Pattern WIDER = Pattern.compile("(?:^| )(?:greater|metropolitan|metro|area|region|province|county|raum|umland|grossraum|landkreis|kreis"
@@ -44,15 +47,17 @@ public final class CityFinder {
     /** "Paris 9e", "9th arrondissement of Paris", "Lyon 03", "20121 Milano": the city without the number. */
     private static final Pattern NUMBERS = Pattern.compile("(?:^| )(?:(?:d|a|nl|ch|f|fl|i|b|l|sk|cz|pl|se|dk|lv|lt|ee|[a-z]{3}) (?=\\d))?[a-z]{0,2}\\d[\\d ]*(?:e|er|eme|th|st|nd|rd|arrondissement|[a-z]{2}(?= [a-z]{3}))?(?= |$)|\\barrondissement(?: (?:of|de))?\\b|\\bcedex\\b");
     /** "Berlin office", "Metzingen HQ". */
-    private static final Pattern THE_OFFICE = Pattern.compile("(?:^| )(?:in office|on site|home ?office|office|offices|headquart?ers?|hq|hub|site|campus|city|stadt|centre|center|remote(?: from)?|hybrid|onsite|homeoffice|teletrabajo|teletravail|remoto|zdalnie|fernarbeit|deutschlandweit|bundesweit|nord|sud"
+    private static final Pattern THE_OFFICE = Pattern.compile("(?:^| )(?:in office|industrial (?:area|estate|zone|park)|(?:business|science|technology|tech) (?:park|center|centre)|(?:gewerbe|industrie)(?:gebiet|park)|zona industriale|poligono industrial|on site|home ?office|office|offices|headquart?ers?|hq|hub|site|campus|city|stadt|centre|center|remote(?: from)?|hybrid|onsite|homeoffice|teletrabajo|teletravail|remoto|zdalnie|fernarbeit|deutschlandweit|bundesweit|nord|sud"
             + "|kommune?|gemeente|gemeinde|gmina|comune|municipality|ville|stad|town|linn|vald|novads|pagasts|гр|град)(?= |$)");
     /** What is left before the name: "Hybrid in Berlin", "Comune di Milano". */
     private static final Pattern BEFORE_IT = Pattern.compile("^(?:based in|in|of|di|de) ");
     /** "Ismaning bei München" is Ismaning. */
-    private static final Pattern NEAR_ANOTHER = Pattern.compile("^(.+?) (?:bei|b|nahe|near|close|am|pri|pod|bij|kod|langa|k|u|kolo|nord|sud|innopole) .+$");
+    private static final Pattern NEAR_ANOTHER = Pattern.compile("^(.+?) (?:bei|b|nahe|near|close|am|pri|pod|bij|kod|langa|k|u|kolo|nord|sud|innopole|kraj) .+$");
     /** Words that a small village has as its name too. */
     private static final Set<String> NOWHERE = Set.of("any", "all", "eu", "nord", "sud", "ost", "ouest", "west", "est", "north", "south", "east",
             "centro", "centrum", "zentrum", "port", "bodensee", "moldova",
+            "balaton", "pfalz", "crisana", "salento", "karjala", "berry", "anjou", "bourgogne", "valles", "baix llobregat", "douro", "gooi", "lolland",
+            "bornholm", "gotland", "zemplin", "gemer", "родопи",
             "tenerife", "gran canaria", "mallorca", "majorca", "menorca", "lanzarote", "fuerteventura");
     private static final Set<String> CAPITALS_LIKE_THEIR_COUNTRY = Set.of("luxembourg", "luxemburg", "letzebuerg", "lussemburgo", "luxemburgo");
     /** The longest true ones are lists of offices. */
@@ -66,6 +71,7 @@ public final class CityFinder {
     /** Signs that people write in place of the usual ones: "Berlin – Munich", "Paris • Lyon". */
     private static final Pattern A_DASH = Pattern.compile("[‐‑‒–—―−]");
     private static final Pattern A_SIGN = Pattern.compile("\\s[•·>»→∙|]+\\s");
+    private static final Pattern OF_THE = Pattern.compile(" (?:de|do|da|dos|das|del|della|di|la|el) ");
     private static final List<String> ON_THE_RIVER = List.of("", "an der ", "am ", "a d ", "ob der ", "im ", "nad ", "sur ");
     /** Not the one of "Nové Mesto n/V" and "Tarnowo Podgórne k/Poznania". */
     public static final String A_SLASH = "(?<!(?<!\\p{L})\\p{L})/";
@@ -210,7 +216,7 @@ public final class CityFinder {
             this.place = place;
             this.anywhere = countries.isEmpty() || countries.contains(AllowedCountries.ANYWHERE);
             String text = place == null ? name : name + ";" + place;
-            this.regions = Arrays.stream(ANOTHER_PLACE.split(text)).flatMap(this::regionsIn).toList();
+            this.regions = Arrays.stream(ANOTHER_PLACE.split(countries.contains("CH") ? PlainName.withTheCantons(text) : text)).flatMap(this::regionsIn).toList();
             this.statesOfThePostCode = GermanPostCodes.statesIn(text);
         }
 
@@ -261,20 +267,17 @@ public final class CityFinder {
                 return List.of(new Part(name, Found.IN_DOUBT));
             }
             int first = IntStream.range(0, names.size()).filter(i -> found.get(i).city != null).findFirst().orElse(names.size());
-            List<Part> parts = new ArrayList<>();
-            for (int i = 0; i < names.size(); i++) {
-                Found one = found.get(i);
-                boolean aPlace = switch (one.answer) {
-                    case FOUND -> !isOneOfTheCountries(names.get(i), names) && !isTheAreaOfAnother(names.get(i), one.city, found.subList(0, i)) && !isTheAreaOfADoubt(names.get(i), one.city, names.subList(0, i), found);
-                    // In "Grodzisk Maz., Warszawa" the job is in the first one. After the city there is only its quarter or its building
-                    case UNKNOWN -> i < first && names.get(i).length() > 2 && !addresses.contains(names.get(i));
-                    case IN_DOUBT, OUTSIDE -> true;
-                    case NOT_A_CITY -> false;
-                };
-                if (aPlace) {
-                    parts.add(new Part(names.get(i), one.answer == Answer.UNKNOWN ? withAMistake(names.get(i)) : one));
-                }
-            }
+            List<Integer> places = IntStream.range(0, names.size()).filter(i -> switch (found.get(i).answer) {
+                case FOUND -> !isOneOfTheCountries(names.get(i), names) && !isTheAreaOfAnother(names.get(i), found.get(i).city, found.subList(0, i))
+                        && !isTheAreaOfADoubt(names.get(i), found.get(i).city, names.subList(0, i), found);
+                // In "Grodzisk Maz., Warszawa" the job is in the first one. After the city there is only its quarter or its building
+                case UNKNOWN -> i < first && names.get(i).length() > 2 && !addresses.contains(names.get(i));
+                case IN_DOUBT, OUTSIDE -> true;
+                case NOT_A_CITY -> false;
+            }).boxed().toList();
+            List<City> cities = places.stream().map(i -> found.get(i).city).filter(Objects::nonNull).toList();
+            List<Part> parts = places.stream().map(i -> new Part(names.get(i), found.get(i).answer == Answer.UNKNOWN ? withAMistake(names.get(i))
+                    : isOnlyByChance(names.get(i), found.get(i).city, i > first, cities) ? Found.IN_DOUBT : found.get(i))).toList();
             if (!parts.isEmpty()) {
                 return parts;
             }
@@ -288,8 +291,11 @@ public final class CityFinder {
         }
 
         /** "Świdnica, Polska" is not the village Świdnica Polska, and Ceuta has a quarter called España. Luxembourg can be the city. */
-        private static String withoutTheCountry(String name) {
+        private String withoutTheCountry(String name) {
             List<String> parts = Arrays.stream(BETWEEN_PLACES.split(name)).filter(part -> !PlainName.of(part).isEmpty()).toList();
+            if (parts.size() > 1 && CAPITALS_LIKE_THEIR_COUNTRY.contains(PlainName.of(parts.getLast())) && !isACountry(parts.getFirst()) && countries.size() > 1 && countries.contains("LU")) {
+                return name; // "Metz, Thionville, Luxembourg"
+            }
             boolean onlyCountries = parts.stream().allMatch(CityFinder::isACountry);
             List<String> others = IntStream.range(0, parts.size()).filter(i -> !isACountry(parts.get(i))
                     || i == 0 && !onlyCountries && CAPITALS_LIKE_THEIR_COUNTRY.contains(PlainName.of(parts.get(i)))).mapToObj(parts::get).toList();
@@ -365,11 +371,20 @@ public final class CityFinder {
             }
             // "Lucca (LU)" is not in the village Lu, and "Leudelange, Luxembourg" not in the capital
             if (name.length() < 3 || COUNTRIES.contains(name)) {
-                return true;
+                return name.length() < 3 || !city.country().equals("LU") || before.stream().anyMatch(other -> other.city != null && other.city.country().equals("LU"));
             }
             List<Integer> areas = list.named(name).stream().map(Match::place).filter(place -> list.kind(place) == Kind.REGION && isHere(place)).toList();
             return before.stream().map(Found::city).filter(other -> other != null && other.id() != city.id()).mapToInt(other -> list.placeOf(other.id()))
-                    .anyMatch(other -> areas.stream().anyMatch(area -> isIn(other, area)) || isInTheNameOfItsArea(name, other) || isInTheNameOfItsArea(PlainName.of(city.name()), other));
+                    .anyMatch(other -> areas.stream().anyMatch(area -> isIn(other, area) && (list.state(other) == area || !isALargeCityToo(other, city)))
+                            || isInTheNameOfItsArea(name, other, city) || isInTheNameOfItsArea(PlainName.of(city.name()), other, city));
+        }
+
+        /** In "Drammen, Viken" and "Vesterbro, Aalborg" one of the two is a village or a part of another city, that only by chance has this name. */
+        private boolean isOnlyByChance(String name, City city, boolean afterACity, List<City> all) {
+            if (city == null || all.stream().filter(city::equals).count() > 1 || all.stream().allMatch(city::equals)) {
+                return false;
+            }
+            return named(name).stream().allMatch(match -> list.kind(match.place()) == Kind.DISTRICT) || afterACity && city.population() < A_REAL_TOWN;
         }
 
         /** There are two towns called Malsch, but in "Malsch, Karlsruhe" the second one is only where it is. */
@@ -379,13 +394,18 @@ public final class CityFinder {
             return IntStream.range(0, before.size()).filter(i -> found.get(i).answer == Answer.IN_DOUBT && named(before.get(i)).stream()
                             .noneMatch(match -> list.kind(match.place()) == Kind.DISTRICT && list.cityOf(match.place()) == list.placeOf(city.id())))
                     .anyMatch(i -> named(before.get(i)).stream().filter(match -> list.kind(match.place()) == Kind.CITY && match.place() != list.placeOf(city.id()))
-                            .anyMatch(match -> areas.stream().anyMatch(area -> isIn(match.place(), area)) || isInTheNameOfItsArea(name, match.place())));
+                            .anyMatch(match -> areas.stream().anyMatch(area -> isIn(match.place(), area)) || isInTheNameOfItsArea(name, match.place(), city)));
+        }
+
+        /** "Bonn, Köln": in Germany and Finland nobody writes the district after a city, also if it has the name of another one. */
+        private boolean isALargeCityToo(int city, City after) {
+            return WITHOUT_PROVINCES.contains(list.country(city)) && list.population(city) >= KNOWN_TO_ALL && after.population() >= A_CITY_BY_ITSELF;
         }
 
         /** "Walldorf (Baden)" is in Baden-Württemberg, and "Sesto San Giovanni, Milan" in the Metropolitan City of Milan. */
-        private boolean isInTheNameOfItsArea(String name, int city) {
+        private boolean isInTheNameOfItsArea(String name, int city, City after) {
             // Not in "Sittard-Geleen", that has the names of both
-            return IntStream.of(list.state(city), list.province(city)).filter(area -> area >= 0).mapToObj(area -> PlainName.of(list.name(area)))
+            return IntStream.of(list.state(city), isALargeCityToo(city, after) ? -1 : list.province(city)).filter(area -> area >= 0).mapToObj(area -> PlainName.of(list.name(area)))
                     .anyMatch(area -> isIn(name, area) && !isIn(PlainName.of(list.name(city)), area));
         }
 
@@ -417,7 +437,8 @@ public final class CityFinder {
                 Found city = one(plain.substring(0, space));
                 String rest = plain.substring(space + 1);
                 if (city.city != null && (rest.equals(plain.substring(0, space)) || rest.length() <= 2 && !PlainName.of(city.city.name()).startsWith(plain.substring(0, space) + " ") || here(list.named(rest)).stream()
-                        .anyMatch(match -> list.kind(match.place()) == Kind.DISTRICT && list.cityOf(match.place()) == list.placeOf(city.city.id())))) {
+                        .anyMatch(match -> list.kind(match.place()) == Kind.DISTRICT && list.cityOf(match.place()) == list.placeOf(city.city.id())
+                                || list.kind(match.place()) == Kind.REGION && isIn(list.placeOf(city.city.id()), match.place())))) {
                     return city;
                 }
             }
@@ -431,15 +452,15 @@ public final class CityFinder {
             return found.answer == Answer.UNKNOWN ? withShortWords(plain) : found;
         }
 
-        /** "Ústí n. Orl.", "Pruszcz Gd.", "Žiar n/H": the first word is there, and only one town has the others. */
+        /** "Ústí n. Orl.", "Pruszcz Gd.", "Havl. Brod", "Vila Franca Xira": only one town has these words. */
         private Found withShortWords(String plain) {
             String[] words = plain.split(" ");
-            if (words.length < 2 || words[0].length() < 4 || words[words.length - 1].length() > 4) {
+            if (words.length < 2 || words[0].length() < 4) {
                 return Found.UNKNOWN;
             }
-            List<String> names = list.namesFrom(words[0] + " ").filter(name -> {
-                String[] full = name.split(" ");
-                return full.length == words.length && IntStream.range(1, words.length).allMatch(i -> full[i].startsWith(words[i]));
+            List<String> names = list.namesFrom(words[0]).filter(name -> {
+                String[] full = OF_THE.matcher(name).replaceAll(" ").split(" ");
+                return full.length == words.length && IntStream.range(0, words.length).allMatch(i -> full[i].startsWith(words[i]));
             }).toList();
             List<Match> cities = names.stream().flatMap(name -> here(list.named(name)).stream()).filter(this::isItself).toList();
             return cities.stream().map(Match::place).distinct().count() == 1 && weight(cities.getFirst()) >= KNOWN_TO_MANY
@@ -455,7 +476,8 @@ public final class CityFinder {
             }
             List<Match> matches = named(plain);
             if (matches.isEmpty()) {
-                return WIDER.matcher(plain).find() || COUNTRIES.contains(plain) ? Found.NOT_A_CITY : Found.UNKNOWN;
+                boolean aRegion = here(list.named(PlainName.regionInFull(plain))).stream().anyMatch(match -> list.kind(match.place()) == Kind.REGION);
+                return aRegion || WIDER.matcher(plain).find() || COUNTRIES.contains(plain) ? Found.NOT_A_CITY : Found.UNKNOWN;
             }
             return choose(plain, matches);
         }
@@ -481,7 +503,10 @@ public final class CityFinder {
 
         private Found choose(String plain, List<Match> matches) {
             List<Match> cities = matches.stream().filter(match -> list.kind(match.place()) != Kind.REGION).toList();
-            if (cities.isEmpty()) {
+            // The Sauerland, and not the part of Wiesbaden with this name
+            boolean onlySmallParts = matches.stream().anyMatch(match -> match.main() && list.kind(match.place()) == Kind.REGION)
+                    && cities.stream().allMatch(match -> list.kind(match.place()) == Kind.DISTRICT && weight(match) < KNOWN_TO_MANY);
+            if (cities.isEmpty() || onlySmallParts) {
                 return Found.NOT_A_CITY;
             }
             List<Match> inTheRegion = cities.stream().filter(match -> isInTheRegion(match.place(), plain, false)).toList();
@@ -499,7 +524,13 @@ public final class CityFinder {
             }
             List<Match> possible = inTheRegion.isEmpty() ? cities : inTheRegion;
             // Salamanca is also a part of Madrid, and "Padova" of Milan
-            if (possible.stream().anyMatch(match -> isItself(match) && weight(match) >= KNOWN_TO_MANY)) {
+            int town = possible.stream().filter(this::isItself).mapToInt(this::weight).max().orElse(0);
+            int quarter = possible.stream().filter(match -> match.main() && list.kind(match.place()) == Kind.DISTRICT).mapToInt(this::weight).max().orElse(0);
+            if (town >= KNOWN_TO_MANY && town < A_REAL_CITY && quarter >= (long) MUCH_LARGER * town) {
+                possible = possible.stream().filter(match -> list.kind(match.place()) == Kind.DISTRICT).toList(); // Berchem and Deurne are in Antwerp
+            } else if (town >= KNOWN_TO_MANY && quarter > town && town < A_REAL_CITY) {
+                return Found.IN_DOUBT;
+            } else if (town >= KNOWN_TO_MANY) {
                 possible = possible.stream().filter(match -> list.kind(match.place()) != Kind.DISTRICT).toList();
             }
             Match best = possible.stream().max(Comparator.comparingInt(this::weight).thenComparing(Match::main)).orElseThrow();

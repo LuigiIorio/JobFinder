@@ -140,6 +140,55 @@ class AdCitiesTest {
         assertThat(names(name, country)).containsExactlyInAnyOrder(cities.split(", "));
     }
 
+    /** Many regions have the name of a village, or of a part of a city far away. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Drammen       | NO | Drammen, Viken, Norway
+            Arnsberg      | DE | Arnsberg (Sauerland)
+            -             | DE | Sauerland
+            Kaiserslautern | DE | Kaiserslautern (Pfalz)
+            Siófok        | HU | Siofok, Balaton
+            Gallipoli     | IT | Gallipoli (Salento)
+            Joensuu       | FI | Joensuu, Karjala
+            Egersund      | NO | Egersund, Dalane
+            Aalborg       | DK | Vesterbro, Aalborg
+            Porto         | PT | Baixa, Porto
+            """)
+    void aRegionIsNotAVillageFarAway(String city, String country, String name) {
+        assertThat(names(name, country)).isEqualTo(city.equals("-") ? List.of() : List.of(city));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Antwerp    | BE | 2600 Berchem
+            Antwerp    | BE | Deurne
+            Stockholm  | SE | Skärholmen
+            Bergen     | NO | Kokstad, Bergen
+            Winterthur | CH | Winterthur Wülflingen
+            Salamanca  | ES | Salamanca
+            Thessaloniki, Sindos | GR | Thessaloniki / Sindos Industrial Area
+            Kolossi    | CY | Κολόσσι
+            Zell       | CH | Zell, Zürich
+            Saint-Sulpice | CH | Saint-Sulpice (VD)
+            Mariehamn  | FI | Maarianhamina, Ahvenanmaa
+            Vila Franca de Xira | PT | Vila Franca Xira, Lisboa
+            Megara     | GR | Μέγαρα Αττικής
+            Lodi, Milan | IT | Milano oppure Lodi
+            Bonn, Cologne | DE | Bonn, Köln
+            Bremerhaven | DE | Bremerhaven, Bremen
+            Kuřim      | CZ | Kuřim u Brna
+            """)
+    void quartersAndSmallTowns(String cities, String country, String name) {
+        assertThat(names(name, country)).containsExactlyInAnyOrder(cities.split(", "));
+    }
+
+    /** The country and the city have one name. */
+    @Test
+    void luxembourgAfterTheCitiesOfAnotherCountry() {
+        assertThat(AdCities.of(List.of("Metz, Thionville, Luxembourg"), List.of("FR", "LU"), null).cities()).extracting(City::name)
+                .containsExactlyInAnyOrder("Metz", "Thionville", "Luxembourg");
+    }
+
     /** There are two towns called Malsch near Karlsruhe: we do not know which one, but it is not Karlsruhe. */
     @Test
     void theRegionOfATownInDoubtIsNotItsCity() {

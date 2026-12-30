@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** The name of a place without what people write in different ways: capital letters, accents, hyphens. In any alphabet. */
@@ -22,21 +23,33 @@ public final class PlainName {
 
     /** "Frankfurt a. M.", "Freiburg i. Br.", "Garching b. München", "St. Gallen", "Boulogne s/ Mer". Longest first. */
     private static final Map<String, List<String>> SHORT = Map.ofEntries(Map.entry("a m", List.of("am main")), Map.entry("a main", List.of("am main")),
-            Map.entry("i br", List.of("im breisgau")), Map.entry("a n", List.of("am neckar")), Map.entry("i", List.of("im")), Map.entry("s n", List.of("sul naviglio")), Map.entry("n n", List.of("nad nisou")), Map.entry("n v", List.of("nad vahom")), Map.entry("n", List.of("nad")),
+            Map.entry("i br", List.of("im breisgau")), Map.entry("a n", List.of("am neckar")), Map.entry("i", List.of("im")), Map.entry("s n", List.of("sul naviglio")), Map.entry("i ts", List.of("im taunus")), Map.entry("n n", List.of("nad nisou")), Map.entry("n v", List.of("nad vahom")), Map.entry("n", List.of("nad")),
             Map.entry("t se", List.of("torinese")), Map.entry("m se", List.of("milanese")), Map.entry("f no", List.of("fiorentino")), Map.entry("maz", List.of("mazowiecki", "mazowiecka")),
             Map.entry("tryb", List.of("trybunalski")), Map.entry("sto", List.of("santo")), Map.entry("sta", List.of("santa")), Map.entry("sf", List.of("sfantu")), Map.entry("v n", List.of("vila nova de")),
             Map.entry("d", List.of("del")), Map.entry("kr", List.of("kralove")), Map.entry("val", List.of("valasske")), Map.entry("i b", List.of("im breisgau")), Map.entry("i u", List.of("im uechtland")), Map.entry("i ue", List.of("im uechtland")), Map.entry("a d", List.of("an der")),
             Map.entry("o d t", List.of("ob der tauber")), Map.entry("i d", List.of("in der")), Map.entry("b", List.of("bei")), Map.entry("a", List.of("am", "an der")),
             Map.entry("st", List.of("sankt", "saint", "sint", "san")), Map.entry("sankt", List.of("st")), Map.entry("saint", List.of("st")),
             Map.entry("fd", List.of("ferrand")), Map.entry("tg", List.of("targu")), Map.entry("rm", List.of("ramnicu")), Map.entry("u", List.of("unter")), Map.entry("i t", List.of("in tirol")),
-            Map.entry("v d h", List.of("vor der hohe")), Map.entry("wlkp", List.of("wielkopolski", "wielkopolska")), Map.entry("p r", List.of("pod radhostem")), Map.entry("ste", List.of("sainte")), Map.entry("s", List.of("sur", "san", "sant", "sao")));
+            Map.entry("v d h", List.of("vor der hohe")), Map.entry("wlkp", List.of("wielkopolski", "wielkopolska")), Map.entry("p r", List.of("pod radhostem")), Map.entry("ste", List.of("sainte")), Map.entry("s", List.of("sur", "san", "sant", "santa", "santo", "sao")));
     /** Left out when it is the only difference: "Frankfurt/Main", "Boulogne-Mer". */
     private static final Set<String> SMALL_WORDS = Set.of("am", "an", "der", "den", "dem", "im", "in", "ob", "bei", "sur", "sous", "les", "aan", "op", "nad", "pod");
 
-    private static final Map<String, String> REGIONS = Map.of("nrw", "north rhine westphalia", "nw", "north rhine westphalia", "bw", "baden wurttemberg", "nds", "lower saxony", "rlp", "rhineland palatinate",
+    private static final Map<String, String> REGIONS = Map.of("baden", "baden wurttemberg", "nrw", "north rhine westphalia", "nw", "north rhine westphalia", "bw", "baden wurttemberg", "nds", "lower saxony", "rlp", "rhineland palatinate",
             "mv", "mecklenburg vorpommern", "sh", "schleswig holstein", "westf", "north rhine westphalia", "westfalen", "north rhine westphalia");
 
+    private static final Map<String, String> CANTONS = Map.ofEntries(Map.entry("ZH", "Zurich"), Map.entry("BE", "Bern"), Map.entry("LU", "Lucerne"), Map.entry("UR", "Uri"),
+            Map.entry("SZ", "Schwyz"), Map.entry("OW", "Obwalden"), Map.entry("NW", "Nidwalden"), Map.entry("GL", "Glarus"), Map.entry("ZG", "Zug"), Map.entry("FR", "Fribourg"),
+            Map.entry("SO", "Solothurn"), Map.entry("BS", "Basel-City"), Map.entry("BL", "Basel-Landschaft"), Map.entry("SH", "Schaffhausen"), Map.entry("AR", "Appenzell Ausserrhoden"),
+            Map.entry("AI", "Appenzell Innerrhoden"), Map.entry("SG", "St. Gallen"), Map.entry("GR", "Graubünden"), Map.entry("AG", "Aargau"), Map.entry("TG", "Thurgau"),
+            Map.entry("TI", "Ticino"), Map.entry("VD", "Vaud"), Map.entry("VS", "Valais"), Map.entry("NE", "Neuchâtel"), Map.entry("GE", "Geneva"), Map.entry("JU", "Jura"));
+    private static final Pattern A_CANTON = Pattern.compile("(?<=\\S[ (,]{1,3})(" + String.join("|", CANTONS.keySet()) + ")(?!\\p{L})");
+
     private PlainName() {
+    }
+
+    /** "Stein AG" and "Zell (ZH)" as "Stein , Aargau" and "Zell (, Zurich)". */
+    static String withTheCantons(String place) {
+        return A_CANTON.matcher(place).replaceAll(canton -> ", " + CANTONS.get(canton.group()));
     }
 
     /** "Sant Cugat del Vallès" is "sant cugat del valles", "ΑΘΉΝΑ" is "αθηνα". */

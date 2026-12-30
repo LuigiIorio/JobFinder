@@ -42,6 +42,12 @@ class CityFinderTest {
             Weßling     | DE | Weßling, Wessling
             Padua       | IT | Padova, Padua, PADOVA
             Heraklion   | GR | Heraklion, Irakleion
+            Bergisch Gladbach | DE | Berg. Gladbach
+            Königstein im Taunus | DE | Königstein i. Ts.
+            Havlíčkův Brod | CZ | Havl. Brod
+            Santa Croce sull'Arno | IT | S. Croce sull'Arno
+            Ivanić-Grad | HR | Ivanić-Grad, Ivanic Grad
+            Călărași    | RO | Călărași
             Weil am Rhein | DE | Weil am Rhein, Weil a. Rh.
             Ústí nad Orlicí | CZ | Ústí n. Orl., Usti nad Orlici
             Pruszcz Gdański | PL | Pruszcz Gd.
@@ -91,6 +97,7 @@ class CityFinderTest {
     @Test
     void inDoubtThereIsNoAnswer() {
         assertThat(find("Neustadt", "DE", null).answer()).isEqualTo(Answer.IN_DOUBT);
+        assertThat(find("Chodov", "CZ", null).answer()).isEqualTo(Answer.IN_DOUBT); // a town, or the larger part of Prague
         assertThat(find("Neustadt", "DE", null).city()).isNull();
     }
 
@@ -187,7 +194,7 @@ class CityFinderTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"Swords, IE, Swords", "Dún Laoghaire, IE, Dún Laoghaire", "Schiphol, NL, Schiphol", "Schiphol-Rijk, NL, Schiphol", "Hoofddorp, NL, Hoofddorp", "Chodov, CZ, Chodov",
+    @CsvSource({"Swords, IE, Swords", "Dún Laoghaire, IE, Dún Laoghaire", "Schiphol, NL, Schiphol", "Schiphol-Rijk, NL, Schiphol", "Hoofddorp, NL, Hoofddorp",
             "Fiumicino, IT, Fiumicino", "Espoo, FI, Espoo", "El Ejido, ES, El Ejido", "Nacka, SE, Nacka"})
     void aTownNextToALargeCityIsItself(String name, String country, String city) {
         assertThat(nameOf(name, country, null)).isEqualTo(city);

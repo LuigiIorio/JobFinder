@@ -135,9 +135,8 @@ class ResultsService {
     private static List<OpenCity> openCities(List<OpenJob> jobs) {
         Map<City, Long> times = jobs.stream().flatMap(job -> job.ads().stream().flatMap(ad -> ad.places().cities().stream()).distinct())
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
-        Map<String, Long> sameName = times.keySet().stream().collect(Collectors.groupingBy(city -> city.name() + city.country(), Collectors.counting()));
         return times.keySet().stream().sorted(Comparator.comparing((City city) -> -times.get(city)).thenComparing(City::name).thenComparing(City::id))
-                .map(city -> new OpenCity(ChosenCity.keyOf(city), ChosenCity.inFull(city, sameName.get(city.name() + city.country()) > 1))).toList();
+                .map(city -> new OpenCity(ChosenCity.keyOf(city), ChosenCity.inFull(city))).toList();
     }
 
     /** @param sure how many jobs come before them. firstInThePage: the number of the first card of the page, in the whole list */

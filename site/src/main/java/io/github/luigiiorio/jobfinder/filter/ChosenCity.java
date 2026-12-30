@@ -7,7 +7,6 @@ import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.city.City;
 import io.github.luigiiorio.jobfinder.city.CityFinder;
-import io.github.luigiiorio.jobfinder.city.CityFinder.Answer;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 
 /**
@@ -59,21 +58,15 @@ public final class ChosenCity {
         return country != null ? country : CityFinder.countryOf(Integer.parseInt(key));
     }
 
-    /** "Milan, Italy". With the region if the name alone does not say which city of the country it is. */
+    /** "Milan, Italy". */
     static String inFull(String key) {
-        String country = countryOf(key);
-        return Cities.countryOf(key) != null ? key + ", " + AllowedCountries.nameOf(country) : inFull(byNumber(key).orElseThrow(), false);
+        return Cities.countryOf(key) != null ? key + ", " + AllowedCountries.nameOf(Cities.countryOf(key)) : inFull(byNumber(key).orElseThrow());
     }
 
-    /** @param withTheRegion always, because another city of the page has the same name */
-    public static String inFull(City city, boolean withTheRegion) {
-        boolean clear = !withTheRegion && isTheOneMeantBy(city);
-        return city.name() + (clear || city.region() == null ? "" : ", " + city.region()) + ", " + AllowedCountries.nameOf(city.country());
-    }
-
-    private static boolean isTheOneMeantBy(City city) {
-        CityFinder.Found found = CityFinder.find(city.name(), List.of(city.country()), null);
-        return found.answer() != Answer.IN_DOUBT && (found.city() == null || found.city().id() == city.id());
+    /** With the region if another city of the country has the same name. Not for the main ones, that everybody knows. */
+    public static String inFull(City city) {
+        boolean clear = city.region() == null || Main.KEYS.containsKey(city.id()) || !CityFinder.hasANamesake(city);
+        return city.name() + (clear ? "" : ", " + city.region()) + ", " + AllowedCountries.nameOf(city.country());
     }
 
     private static Optional<City> byNumber(String key) {

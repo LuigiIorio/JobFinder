@@ -40,6 +40,14 @@ class CityFinderTest {
             Metzingen   | DE | Metzingen, Metzingen HQ
             Bari        | IT | Bari
             Weßling     | DE | Weßling, Wessling
+            Padua       | IT | Padova, Padua, PADOVA
+            Heraklion   | GR | Heraklion, Irakleion
+            Prague      | CZ | Praha, Praha 4, Prague 4, Praha 8, Praag
+            Ottobrunn   | DE | Ottobrunn
+            Rottenburg  | DE | Rottenburg am Neckar
+            Wettenberg  | DE | Wettenberg
+            Bærum       | NO | Bærum, Baerum
+            Järfälla    | SE | Järfälla
             """)
     void aCityIsTheSameInEveryLanguage(String name, String country, String written) {
         assertThat(written.split(",")).allSatisfy(one -> assertThat(nameOf(one, country, null)).as(one).isEqualTo(name));
@@ -55,6 +63,11 @@ class CityFinderTest {
             Frankfurt an der Oder | DE | -                                | Frankfurt (Oder), Brandenburg
             Frankfurt (Oder)      | DE | -                                | Frankfurt (Oder), Brandenburg
             Halle                 | DE | -                                | Halle, Saxony-Anhalt
+            Salamanca             | ES | -                                | Salamanca, Castile and León
+            Walldorf              | DE | -                                | Walldorf, Baden-Württemberg
+            Alcobendas, Madrid    | ES | -                                | Alcobendas, Community of Madrid
+            Assago (Milano)       | IT | -                                | Assago, Lombardy
+            Frankfurt, Brandenburg | DE | -                               | Frankfurt (Oder), Brandenburg
             Neustadt an der Weinstraße | DE | -                           | Neustadt an der Weinstraße, Rhineland-Palatinate
             Berlin                | DE | -                                | Berlin, State of Berlin
             Paris                 | FR US | -                             | Paris, Île-de-France
@@ -82,7 +95,11 @@ class CityFinderTest {
     @ParameterizedTest
     @CsvSource({"Kreuzberg, DE, Berlin", "'Kreuzberg, Berlin', DE, Berlin", "Berlin-Mitte, DE, Berlin", "Södermalm, SE, Stockholm", "Paris 9e, FR, Paris",
             "9th arrondissement of Paris, FR, Paris", "Dublin 8, IE, Dublin", "Assago, IT, Assago", "Issy-les-Moulineaux, FR, Issy-les-Moulineaux",
-            "Garching, DE, Garching", "Amstelveen, NL, Amstelveen"})
+            "Garching, DE, Garching", "Amstelveen, NL, Amstelveen", "Favoriten, AT, Vienna", "'Wien, Favoriten', AT, Vienna", "Eixample, ES, Barcelona",
+            "'Madrid, Chamberí', ES, Madrid", "Újbuda, HU, Budapest", "Budapest XI. kerület, HU, Budapest", "Mokotów, PL, Warsaw", "Warszawa-Mokotów, PL, Warsaw",
+            "Karlín, CZ, Prague", "Lambrate, IT, Milan", "Valby, DK, Copenhagen", "København V, DK, Copenhagen", "Lasnamäe, EE, Tallinn", "Kista, SE, Stockholm",
+            "Zürich-Oerlikon, CH, Zurich", "Stuttgart-Vaihingen, DE, Stuttgart", "München-Pasing, DE, Munich", "Ixelles, BE, Brussels",
+            "Marousi, GR, Marousi", "Schwechat, AT, Schwechat", "Offenbach, DE, Offenbach", "Solna, SE, Solna", "Puteaux, FR, Puteaux", "Bærum, NO, Bærum"})
     void aPartOfACityIsTheCity(String name, String country, String expected) {
         assertThat(nameOf(name, country, null)).isEqualTo(expected);
     }
@@ -103,6 +120,10 @@ class CityFinderTest {
             D-70173 Stuttgart                   | DE | Stuttgart
             75009 Paris                         | FR | Paris
             Milano, Lombardia, Italia           | IT | Milan
+            Hauptstraße 5, 80331 München        | DE | Munich
+            Bahnhofstrasse 10, 8001 Zürich      | CH | Zurich
+            1017 BZ Amsterdam                   | NL | Amsterdam
+            20121 Milano MI                     | IT | Milan
             """)
     void theCityIsFoundInAnAddress(String address, String country, String expected) {
         assertThat(nameOf(address, country, null)).isEqualTo(expected);
@@ -119,7 +140,7 @@ class CityFinderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "?", "Remote", "HQ", "Home office", "Atlantis", "-", "1234", "()", "🏙"})
+    @ValueSource(strings = {"", " ", "?", "Remote", "HQ", "Home office", "Atlantis", "On-site", "Remote/Hybrid/On-site", "Deutschland", "Hauptstraße 5", "-", "1234", "()", "🏙"})
     void whatIsNotACityHasNoAnswer(String name) {
         assertThat(find(name, "DE", null).city()).isNull();
         assertThat(find(name, "-", null).city()).isNull();
@@ -130,6 +151,27 @@ class CityFinderTest {
         assertThat(find("Toronto", "CA", null).answer()).isEqualTo(Answer.OUTSIDE);
         assertThat(find("Vienna", "US", null).city()).isNull();
         assertThat(find("Berlin", "FR", null).city()).isNull();
+    }
+
+    /** Milan is also "Mirano" for somebody, but Mirano is a town. */
+    @ParameterizedTest
+    @CsvSource({"Mirano, IT, Milan", "Turi, IT, Turin", "Aken, DE, Aachen"})
+    void theNameOfATownIsNotTheOneOfALargerCityInAnotherLanguage(String name, String country, String notThis) {
+        assertThat(nameOf(name, country, null)).isNotEqualTo(notThis);
+    }
+
+    /** For an ad that forgot a country. Never for a small town, or for a name in another language. */
+    @Test
+    void aLargeCityIsKnownWithoutItsCountry() {
+        assertThat(CityFinder.largeCity("Athens")).map(City::country).contains("GR");
+        assertThat(List.of("España", "Sverige", "On", "Metzingen", "Google", "Frankfurt Hahn")).allSatisfy(name -> assertThat(CityFinder.largeCity(name)).as(name).isEmpty());
+    }
+
+    @Test
+    void aCityHasANamesakeOnlyInItsCountry() {
+        assertThat(CityFinder.hasANamesake(find("Halle", "DE", null).city())).isTrue();
+        assertThat(CityFinder.hasANamesake(find("Valencia", "ES", null).city())).isFalse();
+        assertThat(CityFinder.hasANamesake(find("Augsburg", "DE", null).city())).isFalse();
     }
 
     @Test

@@ -91,9 +91,9 @@ class FilterSettingsTest {
 
     @Test
     void theRegionIsThereOnlyIfTheNameIsNotEnough() {
-        assertThat(cities("2867543").citiesInFull()).containsExactly(Map.entry("2867543", "Münster, Germany"));
-        // Germany has more than one, and none is the one that everybody knows
-        assertThat(cities("2867838").citiesInFull()).containsExactly(Map.entry("2867838", "Mülheim, North Rhine-Westphalia, Germany"));
+        assertThat(cities("2954172").citiesInFull()).containsExactly(Map.entry("2954172", "Augsburg, Germany"));
+        assertThat(cities("Berlin").citiesInFull()).containsExactly(Map.entry("Berlin", "Berlin, Germany"));
+        assertThat(cities("2911522").citiesInFull()).containsExactly(Map.entry("2911522", "Halle, Saxony-Anhalt, Germany"));
     }
 
     @Test
@@ -113,7 +113,7 @@ class FilterSettingsTest {
 
     @Test
     void ofManyCitiesOneIsEnough() {
-        Analysis ad = place(WorkMode.ONSITE, List.of("DE", "IT"), "München", "Bozen", "Αθήνα");
+        Analysis ad = place(WorkMode.ONSITE, List.of("DE", "IT"), "München", "Bozen", "Athens");
 
         assertThat(passes(cities("Munich"), ad)).isTrue();
         assertThat(passes(cities("3181913"), ad)).isTrue(); // Bolzano

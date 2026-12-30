@@ -163,6 +163,10 @@ final class CityList {
         return place < 0 ? -1 : place;
     }
 
+    int idOf(int place) {
+        return ids[place];
+    }
+
     int size() {
         return ids.length;
     }

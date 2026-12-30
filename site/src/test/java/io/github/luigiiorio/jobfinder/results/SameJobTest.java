@@ -164,6 +164,22 @@ class SameJobTest {
         assertThat(page(Marks.NONE, null).cards().getFirst().places()).extracting(Place::name).containsExactly("Board 1", "Board 2");
     }
 
+    /** Real ones of 30 December 2026. */
+    @Test
+    void thePlaceOfTheJobBoardNeverNamesAPlaceWhereAVisaIsNeeded() {
+        ads(onTheBoard("London; Kyiv; Barcelona", 1), onTheBoard("Europe, Estonia, Tallinn; UK & Ireland, United Kingdom, London", 2),
+                onTheBoard("Estonia; Greece; Ukraine", 3), onTheBoard("London", 4), onTheBoard(" ", 5));
+
+        assertThat(page(Marks.NONE, null).cards().getFirst().places()).extracting(Place::name)
+                .containsExactly("Barcelona", "Estonia; Greece", "Europe, Estonia, Tallinn", "Spain", "Spain");
+    }
+
+    private static AnalyzedPosting onTheBoard(String location, long id) {
+        AnalyzedPosting p = ad(id, "Go Developer", "ES", 3, "Go");
+        return new AnalyzedPosting(p.id(), p.analysis(), p.status(), p.title(), p.url(), p.publishedAt(), p.lastSeenAt(), p.companyId(),
+                p.company(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), location);
+    }
+
     @Test
     void theFiltersChooseThePlacesAndAJobIsCountedOnce() {
         filters = new FilterSettings(Where.COUNTRIES, List.of("ES", "DE"), null, null, null, null, null);

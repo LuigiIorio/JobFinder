@@ -215,6 +215,40 @@ class BrowserTest {
         assertThat(filter(page, "Junior")).not().isChecked();
     }
 
+    /** The filters are saved for the next visit, the period is not: nobody must miss the older jobs without knowing why. */
+    @Test
+    void everyVisitStartsFromAllTheDays() {
+        assertThat(page.locator("#period a")).hasText(new String[]{"All", "Last 7 days", "Last 24 hours"});
+        assertThat(chosenPeriod(page)).hasText("All");
+
+        filter(page, "Junior").check();
+        assertThat(count(page)).hasText("10");
+        page.getByText("Last 24 hours").click();
+        assertThat(chosenPeriod(page)).hasText("Last 24 hours");
+        assertThat(cards(page)).hasText(developers(IntStream.of(30)));
+        page.reload();
+        assertThat(chosenPeriod(page)).hasText("Last 24 hours");
+
+        Page nextVisit = visitor.newPage();
+        nextVisit.navigate(home());
+        assertThat(filter(nextVisit, "Junior")).isChecked();
+        assertThat(chosenPeriod(nextVisit)).hasText("All");
+        assertThat(count(nextVisit)).hasText("10");
+    }
+
+    /** On a slow connection the period waits for the new list, and must still be the one that was clicked. */
+    @Test
+    void aPeriodClickedWhileTheListChangesIsTheOneThatOpens() {
+        List<Route> onItsWay = new ArrayList<>();
+        page.route("**/filters", onItsWay::add);
+        filter(page, "Junior").check();
+        page.getByText("Last 7 days").click();
+        onItsWay.forEach(Route::resume);
+
+        assertThat(chosenPeriod(page)).hasText("Last 7 days");
+        assertThat(cards(page)).hasText(developers(IntStream.of(30, 27, 24, 21)));
+    }
+
     /** Also after "reload": the saved filters are the last ones chosen in any tab. */
     @Test
     void twoTabsHaveDifferentFilters() {
@@ -391,6 +425,10 @@ class BrowserTest {
 
     private static Locator filter(Page page, String name) {
         return page.locator("#filters").getByLabel(name, new Locator.GetByLabelOptions().setExact(true));
+    }
+
+    private static Locator chosenPeriod(Page page) {
+        return page.locator("#period a[aria-current]");
     }
 
     private static Locator count(Page page) {

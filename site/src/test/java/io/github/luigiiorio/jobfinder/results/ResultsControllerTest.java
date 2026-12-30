@@ -94,7 +94,7 @@ class ResultsControllerTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("JobFinder", "Beta", "Spend your time applying, not scrolling.", "What other job sites show you", "What the ad really asks for", "Polish, C1",
-                        "See the difference", "<strong>3</strong>", "jobs", "Last 24 hours", "Last 7 days", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "title=\"Published 5 Dec 2026\"", "2+ years", "Java &lt;Developer&gt;",
+                        "See the difference", "<strong>3</strong>", "jobs", ">All</a>", "Last 7 days", "Last 24 hours", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "title=\"Published 5 Dec 2026\"", "2+ years", "Java &lt;Developer&gt;",
                         "class=\"ad\"", "Changed Developer", "the AI has not read the new text yet")))
                 .andExpect(content().string(not(containsString("Waiting Developer"))))
                 .andExpect(content().string(not(containsString("waiting for analysis"))))

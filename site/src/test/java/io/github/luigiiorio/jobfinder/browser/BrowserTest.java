@@ -442,6 +442,43 @@ class BrowserTest {
         assertThat(count(page)).hasText("10");
     }
 
+    /** The page was loaded again, and the list was at the top: who was at the last job had to look for the place again. */
+    @Test
+    void backToAListWithAnAddressOfItsOwnKeepsThePlaceInIt() {
+        page.navigate(home() + "jobs/junior");
+        card(page, 3).click();
+        assertThatIsOpen(3);
+        Object place = page.evaluate("() => document.getElementById('list').scrollTop");
+        assertThat(((Number) place).doubleValue()).isPositive();
+
+        page.goBack();
+        assertThat(page).hasURL(home() + "jobs/junior");
+        assertThatIsOpen(30);
+        assertThat(page).hasTitle("Junior developer jobs in Europe for English speakers - JobFinder");
+        assertThat(page.evaluate("() => document.getElementById('list').scrollTop")).isEqualTo(place);
+    }
+
+    /** With other filters chosen in between, or after "reload", the page of the city is not there any more: it is loaded again. */
+    @Test
+    void backToThePageOfACityBringsItsListBack() {
+        page.navigate(home() + "jobs/berlin");
+        card(page, 3).click();
+        assertThatIsOpen(3);
+        filter(page, "Junior").check();
+        assertThat(count(page)).hasText("2");
+        page.goBack();
+        assertThat(count(page)).hasText("6");
+        assertThat(page.locator("h1")).hasText("Developer jobs in Berlin");
+
+        card(page, 3).click();
+        assertThatIsOpen(3);
+        page.reload();
+        assertThatIsOpen(3);
+        page.goBack();
+        assertThat(page.locator("h1")).hasText("Developer jobs in Berlin");
+        assertThat(count(page)).hasText("6");
+    }
+
     @Test
     void theOtherJobsAreOnTheNextPage() {
         assertThat(cards(page)).hasText(developers(IntStream.iterate(30, id -> id >= 6, id -> id - 1)));

@@ -280,6 +280,17 @@ class SyncServiceTest {
         assertThat(result.saved()).isEqualTo(1);
     }
 
+    /** Kafka would refuse it, and with it all the ads after it. The longest one that we take goes through Kafka in KafkaDownTest. */
+    @Test
+    void anAdTooLongForKafkaIsSkipped() {
+        boardReturns(withText("1", "x".repeat(SyncService.LONGEST_TEXT + 1)), withText("2", "x".repeat(SyncService.LONGEST_TEXT)));
+
+        CompanySyncResult result = syncN26();
+
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 1, 0, 0, 1, 0, 0, null));
+        assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("2");
+    }
+
     @Test
     void savedPostingThatBecomesInvalidIsSkippedNotClosed() {
         boardReturns(posting("1", "Java Developer", "Berlin"));
@@ -491,6 +502,10 @@ class SyncServiceTest {
                 .filter(posting -> posting.getExternalId().equals(externalId))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    private static FetchedPosting withText(String id, String text) {
+        return new FetchedPosting(id, "Java Developer", "Berlin", null, text, "https://example.com/" + id, PUBLISHED, null);
     }
 
     private static FetchedPosting posting(String id, String title, String location) {

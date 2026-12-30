@@ -16,6 +16,7 @@ import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.Outbox;
 import io.github.luigiiorio.jobfinder.posting.PostingContent;
 import io.github.luigiiorio.jobfinder.posting.PostingMessage;
+import io.github.luigiiorio.jobfinder.sync.SyncService;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -65,8 +66,9 @@ class KafkaDownTest {
     @Test
     void withKafkaDownTheAdsWaitAndGoWhenItIsBack(CapturedOutput output) {
         outbox.sendChanged(); // the companies that the migrations changed
+        String longest = "€".repeat(SyncService.LONGEST_TEXT); // 3 bytes each: Kafka takes also the biggest ad that we save
         JobPosting posting = jobPostingRepository.save(new JobPosting(companyRepository.findAll().getFirst(), "1",
-                new PostingContent("Backend Developer", "Berlin, Germany", "<p>Text</p>", "https://example.com/1", NOW, null), NOW));
+                new PostingContent("Backend Developer", "Berlin, Germany", longest, "https://example.com/1", NOW, null), NOW));
         kafkaContainer.getDockerClient().pauseContainerCmd(kafkaContainer.getContainerId()).exec();
         try {
             outbox.sendChanged();

@@ -39,6 +39,11 @@ public class SyncService {
     static final int ALERT_AFTER_DAYS = 3;
     /** More failures than one company out of this many are not a problem of the companies: the job board is down or has changed. */
     private static final int ONE_OUT_OF = 10;
+    /**
+     * In characters. A longer text has pictures inside, and may not fit in a message of Kafka (1 MB): it could never leave, and
+     * the ads after it would wait forever (Outbox).
+     */
+    public static final int LONGEST_TEXT = 300_000;
 
     private final CompanyRepository companyRepository;
     private final JobPostingRepository jobPostingRepository;
@@ -280,6 +285,7 @@ public class SyncService {
         if (isBlank(posting.title())) return "missing title";
         if (isBlank(posting.location())) return "missing location";
         if (isBlank(posting.description())) return "missing description";
+        if (posting.description().length() > LONGEST_TEXT) return "description too long, " + posting.description().length() + " characters";
         if (isBlank(posting.url())) return "missing url";
         // It becomes the link of "Apply": an address like javascript:... would run code in the browser of the visitor
         if (!posting.url().strip().toLowerCase(Locale.ROOT).matches("https?://.+")) return "url is not a web address";

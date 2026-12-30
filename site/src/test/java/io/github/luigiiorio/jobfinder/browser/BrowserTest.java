@@ -270,6 +270,19 @@ class BrowserTest {
         assertThat(count(page)).hasText("10");
     }
 
+    /** The first ad opens on its own: the tab must have the title of the list, as when the page was opened. */
+    @Test
+    void backToTheListGivesItsTitleBackToTheTab() {
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
+        card(page, 28).click();
+        assertThat(page).hasTitle("Developer 28 - JobFinder");
+
+        page.goBack();
+        assertThatIsOpen(30);
+        assertThat(page).hasURL(home());
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
+    }
+
     @Test
     void theOtherJobsAreOnTheNextPage() {
         assertThat(cards(page)).hasText(developers(IntStream.iterate(30, id -> id >= 6, id -> id - 1)));

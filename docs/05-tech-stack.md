@@ -19,7 +19,7 @@ One line per choice: what we use and why. A new technology is added only when a 
 | Look of the site | One CSS file, no frontend framework | Four pages do not need more. Clean and easy to read, on computer and phone, light or dark like the device, or as the visitor chooses with a button ([how](#light-or-dark-the-button-29-december-2026)) |
 | API docs | Swagger (OpenAPI), with springdoc: `/swagger-ui.html` | API documentation generated from the code. Behind the password, like the addresses it describes: since 29 December 2026 they are all for the administrator. A test checks that the locks are where the password is really asked |
 | AI | Claude API, with Opus 5.6 | Turns the text of a posting into structured facts. Accuracy comes before cost. The model is a setting: see "Comparison of the models" for the measured costs |
-| Tests | JUnit, Mockito, Testcontainers | Unit tests, plus integration tests on a real PostgreSQL and a real Kafka |
+| Tests | JUnit, Mockito, Testcontainers, Playwright | Unit tests, integration tests on a real PostgreSQL and a real Kafka, and a few that click on the site in a real browser ([which ones](#tests-in-a-real-browser-30-december-2026)) |
 | Containers | Docker | Same environment on my PC, in CI and in production |
 | HTML to text | jsoup | Claude reads the ads without HTML tags: fewer tokens, and the copied sentences can be found in the text |
 | Local database | spring-boot-docker-compose | Starts PostgreSQL and Kafka automatically with the first service during development |
@@ -167,7 +167,20 @@ A click is remembered by that browser, without a login ([what the visitor sees](
 - **Nothing changes in what a page can run.** `theme.js` is a file of the site, and no script is written inside a page: a test checks every page.
 - **The Privacy page** says what the button keeps and that it is never sent. A test fails if the script keeps something with another name, or sends anything.
 - The logo and the picture of the shared links are the same with light and dark. The API docs are a page of springdoc and stay light. The pages of the reading are another service: they follow the device.
-- The tests read the files and write the pages from the real templates, without the database (`ThemeTest`). What a browser draws is looked at by eye, in the two themes.
+- The tests read the files and write the pages from the real templates, without the database (`ThemeTest`). A click on the button is tried in a real browser (`BrowserTest`). How the pages look is checked by eye, in the two themes.
+
+## Tests in a real browser (30 December 2026)
+
+`BrowserTest` opens the site in Chromium, without a window, and clicks as a visitor does: filters, ads, back and forward, the next page, Apply, light and dark, two tabs, a closed job.
+It runs with all the other tests, on every pull request and every push to main. If one fails, nothing goes online.
+
+- **Few tests, 15 at most when they were written, only on the paths that matter.** What the server answers is tried by the other tests, which are faster.
+- **From now on every mistake found in the scripts of the pages becomes a test here**, also over 15.
+- **Everything is made up and stays on the computer of the test**: the site, the database, the login, the site of the company where Apply goes. The browser cannot reach any other address.
+- **No fixed waits.** Every check tries again until it is true, for 20 seconds at most. A wait of a fixed time is too short on a slow day and too long on the others.
+- **Playwright for Java**, because the tests stay in the same language and start with the same command. Rejected: Selenium, where the waits must be written by hand, and Playwright in JavaScript, which would need a second set of tools.
+- **Only Chromium.** Accepted downside: a mistake that happens only in Firefox or Safari is not found.
+- The first time on a computer the tests download the browser, about 260 MB on the disk.
 
 ## After v1
 

@@ -220,7 +220,7 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
 ## Teamtailor and the reader of job pages: decisions (29 December 2026)
 - Why now: the [measure of the coverage](09-coverage.md) opened the careers pages of 1,056 companies. Of the developer jobs that we do not have, Teamtailor was the biggest piece on one system.
 - One reader for many sites, and not a special one for each system. Many careers pages describe each job also for the search engines, all in the same way ([schema.org JobPosting](https://schema.org/JobPosting)):
-  the reader (`JobPages`, `JobPage`) takes the list of the jobs from the sitemap of the site, and then opens the pages. Teamtailor is the first one that uses it. Next: the careers sites of big companies.
+  the reader (`JobPages`, `JobPage`) takes the list of the jobs from the sitemap of the site, and then opens the pages. Teamtailor is the only one that uses it today.
   Rejected: the feed of Teamtailor (`/jobs.rss`). It has all the text with one request, but not what the page shows next to it (salary, kind of contract), and it works only for Teamtailor.
 - The whole ad, never a part of it: the text, and the short facts that the page shows next to it. The link opens the original.
   Not the kind of contract that the page declares for programs: where the page says "CDI", a permanent job, it declared "contractor".

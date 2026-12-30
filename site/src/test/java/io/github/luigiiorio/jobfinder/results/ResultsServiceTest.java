@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
@@ -252,6 +253,7 @@ class ResultsServiceTest {
 
     /** Different jobs, also when the test gives them the same title: the same job in many places is in SameJobTest. */
     private void postings(AnalyzedPosting... postings) {
+        when(repository.version()).thenAnswer(call -> UUID.randomUUID().toString());
         when(repository.findOpenPostings()).thenReturn(IntStream.range(0, postings.length).mapToObj(i -> i == 0 ? postings[i]
                 : withTitle(postings[i], postings[i].title().equals("Backend Developer") ? "Backend Developer " + i : postings[i].title())).toList());
     }

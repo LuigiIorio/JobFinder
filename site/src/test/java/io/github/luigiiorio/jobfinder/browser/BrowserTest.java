@@ -37,10 +37,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -59,6 +62,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class BrowserTest {
 
     private static final int JOBS = 30;
@@ -734,6 +738,39 @@ class BrowserTest {
 
     private static String companySite(int id) {
         return "http://localhost:" + companies.getAddress().getPort() + "/jobs/" + id;
+    }
+
+    // A script that breaks
+
+    /** Two visitors with the same problem are one email. They are not the visitor of the other tests, whose scripts never stop. */
+    @Test
+    void whenAScriptBreaksIKnowIt(CapturedOutput output) {
+        for (int time = 0; time < 2; time++) {
+            try (BrowserContext unlucky = local.browser().newContext()) {
+                unlucky.setDefaultTimeout(PATIENCE.toMillis());
+                Page broken = unlucky.newPage();
+                broken.route("**/jobs.js*", route -> {
+                    String script = route.fetch().text().replace("choose(id);", "notThere.click();");
+                    route.fulfill(new Route.FulfillOptions().setContentType("text/javascript").setBody(script));
+                });
+                broken.navigate(home());
+                broken.waitForResponse("**/script-error", () -> broken.locator("a[data-job]").nth(1).click());
+            }
+        }
+
+        assertThat(output.toString().lines().filter(line -> line.contains("A script broke"))).singleElement().asString()
+                .contains(" ERROR ", "/jobs.js line ", "page /: ", "notThere is not defined");
+    }
+
+    /** The style, which the connection of the visitor lost, is not a mistake of the site. */
+    @Test
+    void whenTheSiteDoesNotGiveAScriptIKnowIt(CapturedOutput output) {
+        page.route("**/jobfinder.css*", Route::abort);
+        page.route("**/filters.js*", route -> route.fulfill(new Route.FulfillOptions().setStatus(500)));
+        page.waitForResponse("**/script-error", () -> page.navigate(home()));
+
+        assertThat(output).containsPattern(" ERROR .*A script broke in a browser: /filters.js line 0, page /: The answer is 500")
+                .doesNotContain("A script broke in a browser: /jobfinder.css");
     }
 
     // The made-up jobs

@@ -19,7 +19,7 @@ After that v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#d
 Later, after v1.
 
 - A filter by programming language.
-- Teamtailor and Personio: written, not online yet. They are the last two: after them no other job board is added.
+- No other job board is added after Teamtailor and Personio.
 
 **Not planned**: an email with the new ads (the site already shows them), the "needs review" list, the order by preferences, the filters for agencies, freelance and on-call.
 

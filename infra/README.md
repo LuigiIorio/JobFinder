@@ -37,6 +37,27 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 The other two services come after, with their own order: [docs/07-services.md](../docs/07-services.md#the-order-on-the-day).
 
 After that, every push to main with green tests goes online on its own. If the new version does not start, the old one stays.
+If it starts but its pages do not work, the old one comes back: [how](#after-every-update).
+
+## After every update
+
+AWS only asks a new version if it is ready. So `.github/put-online.sh` also opens the main pages of the live site, with `.github/check-site.sh`: home, lists, a filter, a city, an ad.
+If one of them does not work five times in a row, in about a minute, the version before comes back, the job on GitHub ends in red and GitHub sends an email.
+
+- **It happens before the reading and the collection change**, so the three services are never left with versions that do not know each other.
+- **It needs no new permission:** going back is the same command as going on, with the number of the version before. For this reason it is not made with the alarms of AWS, which need new permissions and
+  a lot of visitors to notice something.
+- **If the pages did not work before the update either, the new version stays.** It can be the correction, and the version before would not help.
+- **The database does not go back.** So a migration must leave the version before able to work: first the code stops using a column, and only a later update deletes it.
+  It was already needed, because during an update the two versions work together.
+  Tried on a PC: the version from before the last migration starts and shows its pages on the migrated database.
+  If the version before does not start any more, the new one stays online and the error says it.
+- **What is broken stays online for about five minutes:** the check, and the start of the version before. Rejected: opening the pages of the new version before the visitors get it. It needs a second group of
+  copies on AWS, and few updates would need it.
+- After an update that went back, main still has the broken version: the next push goes online only if it works.
+- By hand, on any address: `bash .github/check-site.sh https://jobfinderfordevs.com`. It changes nothing and does not count as a visit.
+- The scripts are tried with a made-up AWS and a made-up site (`PutOnlineTest`), and the check on the real pages with a made-up ad (`CheckSiteTest`): a page that changes too much for the check fails there,
+  and not online. On the real AWS going back has not happened yet.
 
 ## Login with Google and GitHub
 

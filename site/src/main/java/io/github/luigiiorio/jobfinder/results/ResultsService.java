@@ -45,7 +45,9 @@ class ResultsService {
     private final Duration keptFor;
 
     private List<List<AnalyzedPosting>> openJobs;
-    private Instant readAgainAt;
+    /** Which data the open jobs come from. */
+    private String version;
+    private Instant lookAgainAt;
     /** The open jobs that were counted for jobsOfTheListPages. */
     private List<List<AnalyzedPosting>> countedJobs;
     private Map<String, Long> jobsOfTheListPages;
@@ -241,15 +243,21 @@ class ResultsService {
 
     /**
      * All the open jobs, each one with all its ads, the newest first. They are the same for every visitor and change twice a day, so
-     * they are read once for everybody and kept for a moment.
+     * they are read once for everybody and kept for a moment. Then they are read again only if something changed: with thousands of ads it
+     * takes longer than the page itself, and with few visitors almost each one of them would wait for it.
      */
     private synchronized List<List<AnalyzedPosting>> openJobs() {
-        if (openJobs == null || !Instant.now().isBefore(readAgainAt)) {
-            openJobs = SameJob.group(analysisRepository.findOpenPostings().stream()
-                    .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS && !NotOneJob.matches(posting.title()))
-                    .sorted(Comparator.comparing(AnalyzedPosting::publishedAt).reversed())
-                    .toList());
-            readAgainAt = Instant.now().plus(keptFor);
+        if (openJobs == null || !Instant.now().isBefore(lookAgainAt)) {
+            // Asked before the jobs: a change that arrives in between is read the next time
+            String now = analysisRepository.version();
+            if (!now.equals(version)) {
+                openJobs = SameJob.group(analysisRepository.findOpenPostings().stream()
+                        .filter(posting -> Verdict.of(posting.analysis(), posting.status()) == Verdict.PASS && !NotOneJob.matches(posting.title()))
+                        .sorted(Comparator.comparing(AnalyzedPosting::publishedAt).reversed())
+                        .toList());
+                version = now;
+            }
+            lookAgainAt = Instant.now().plus(keptFor);
         }
         return openJobs;
     }

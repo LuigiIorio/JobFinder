@@ -30,7 +30,7 @@ final class JobReader {
      * @param listName   the field with the list of the jobs, null if the answer is the list itself
      * @param toPosting  null for a job to leave out
      * @param textNeeded from the title: false if the description can be thrown away
-     * @return null if there is no list in the answer
+     * @throws IllegalStateException there is no list in the answer. It is not an empty list: that one closes the jobs we have
      */
     static <J> List<FetchedPosting> read(RestClient client, String address, String board, String listName, Class<J> job,
                                          Function<J, FetchedPosting> toPosting, Predicate<String> textNeeded) {
@@ -38,15 +38,15 @@ final class JobReader {
             if (response.getStatusCode().isError()) {
                 throw response.createException();
             }
-            return read(response.getBody(), listName, job, toPosting, textNeeded);
+            return read(response.getBody(), board, listName, job, toPosting, textNeeded);
         });
     }
 
-    private static <J> List<FetchedPosting> read(InputStream answer, String listName, Class<J> job, Function<J, FetchedPosting> toPosting,
-                                                 Predicate<String> textNeeded) throws IOException {
+    private static <J> List<FetchedPosting> read(InputStream answer, String board, String listName, Class<J> job,
+                                                 Function<J, FetchedPosting> toPosting, Predicate<String> textNeeded) throws IOException {
         try (JsonParser parser = JSON.createParser(answer)) {
             if (!goToList(parser, listName)) {
-                return null;
+                throw new IllegalStateException("No list of jobs in the answer about " + board);
             }
             List<FetchedPosting> postings = new ArrayList<>();
             while (parser.nextToken() != JsonToken.END_ARRAY) { // an answer cut in the middle is an error, not a short list

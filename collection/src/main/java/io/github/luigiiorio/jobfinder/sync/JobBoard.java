@@ -7,8 +7,15 @@ import java.util.function.Predicate;
 import io.github.luigiiorio.jobfinder.company.AtsType;
 
 /**
- * A system where companies publish their jobs. To add one: a class that implements this, its name in AtsType, and the companies
- * in a migration. The sync finds the class on its own.
+ * A system where companies publish their jobs. To add one:
+ * <ul>
+ * <li>a class that implements this, and its name in AtsType. The sync finds the class on its own. If the answer of the job board is
+ * one list in JSON, JobReader does the rest: see GreenhouseClient
+ * <li>its companies, in a migration
+ * <li>its line in FindCompanies, for the weekly search of new companies: a test fails until it is there
+ * <li>a fake one in SyncServiceTest: without it the test asks the real job board
+ * <li>the address of its job pages in OriginalAd, in the site. Nothing fails without it, but "Apply" does not check if the job is still there
+ * </ul>
  */
 public interface JobBoard {
 

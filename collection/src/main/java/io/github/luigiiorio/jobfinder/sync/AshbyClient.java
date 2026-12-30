@@ -36,13 +36,9 @@ public class AshbyClient implements JobBoard {
 
     @Override
     public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
-        List<FetchedPosting> postings = JobReader.read(restClient, "/{board}?includeCompensation=true", board, "jobs", AshbyJob.class,
+        return JobReader.read(restClient, "/{board}?includeCompensation=true", board, "jobs", AshbyJob.class,
                 // The company does not show these on its page: only who has the link can open them
                 job -> Boolean.FALSE.equals(job.isListed()) ? null : toFetchedPosting(job), textNeeded);
-        if (postings == null) {
-            throw new IllegalStateException("Ashby returned no job list for board " + board);
-        }
-        return postings;
     }
 
     private static FetchedPosting toFetchedPosting(AshbyJob job) {

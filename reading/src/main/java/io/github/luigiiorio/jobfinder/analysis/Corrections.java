@@ -36,6 +36,10 @@ final class Corrections {
     /** "We are unable to sponsor visas", "relocation is not available". A "not" about something else does not count. */
     private static final Pattern NOT_OFFERED = Pattern.compile("(?:\\b(?:no|not|unable|cannot|without)|n['’]t)(?:\\s+[\\w/-]+){0,6}?\\s+" + HELP
             + "|" + HELP + "(?:\\s+[\\w/-]+){0,5}?\\s+(?:(?:is|are|can|will)\\s+(?:\\w+\\s+)?not\\b|(?:is|are)n['’]t\\b|cannot\\b|unavailable\\b)", FLAGS);
+    /** "Mid/Senior", "[Medior/Senior]", "(Senior/Mid)", "Mid-Senior". Not "Senior Engineer, Mid-Market". */
+    private static final String MID = "(?:mid(?:dle|[- ]?level)?|medior|intermediate)";
+    private static final Pattern MID_OR_SENIOR = Pattern.compile("\\b(?:" + MID + "\\s*[-/]\\s*senior|senior\\s*[-/]\\s*" + MID + ")\\b(?!-)", FLAGS);
+    private static final Pattern JUNIOR_OR_MID = Pattern.compile("\\b(?:junior\\s*[-/]\\s*" + MID + "|" + MID + "\\s*[-/]\\s*junior)\\b(?!-)", FLAGS);
     private static final Pattern SENTENCES = Pattern.compile("[.!?](?=\\s)|\\n");
 
     private Corrections() {
@@ -43,7 +47,10 @@ final class Corrections {
 
     /** @return the same facts, if there is nothing to correct */
     static Facts correct(Facts facts, JobText text) {
-        return withTheLanguageOfTheAd(withTheOtherLanguage(withoutGuessedRelocation(withoutGuessedResidence(LocationField.correct(facts, text)), text)), text);
+        Facts corrected = withoutGuessedResidence(LocationField.correct(facts, text));
+        corrected = withoutGuessedRelocation(corrected, text);
+        corrected = withTheLanguageOfTheAd(withTheOtherLanguage(corrected), text);
+        return withBothLevelsOfTheTitle(corrected, text);
     }
 
     /**
@@ -110,6 +117,20 @@ final class Corrections {
                 .map(language -> facts.withRequiredLanguages(List.of(language, "English"),
                         new Origin(Origin.Source.INFERRED, "The ad asks for English and is written in " + language + ".")))
                 .orElse(facts);
+    }
+
+    /**
+     * "Mid/Senior Backend Engineer": the company looks for both, but Claude chooses one, and who looks for the other does not find the job.
+     * 6 ads of 30 December 2026. If the level of Claude is none of the two, it stays.
+     */
+    private static Facts withBothLevelsOfTheTitle(Facts facts, JobText text) {
+        if (facts.seniority() == null || facts.otherSeniority() != null) {
+            return facts;
+        }
+        List<Seniority> both = MID_OR_SENIOR.matcher(text.title()).find() ? List.of(Seniority.MID, Seniority.SENIOR)
+                : JUNIOR_OR_MID.matcher(text.title()).find() ? List.of(Seniority.JUNIOR, Seniority.MID) : List.of();
+        return !both.contains(facts.seniority()) ? facts
+                : facts.withDoubts(both.getFirst() == facts.seniority() ? both.getLast() : both.getFirst(), facts.unclear());
     }
 
     /** With the capital letter, as in the filters. */

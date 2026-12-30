@@ -191,6 +191,47 @@ class CorrectionsTest {
         };
     }
 
+    /** Sensor Tower, Strivacity, Xebia, SumUp and Nord Security, 30 December 2026: the company looks for both. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Mid/Senior Backend Engineer - Ruby       | MID    | SENIOR
+            [Medior/Senior] Software engineer (Java) | MID    | SENIOR
+            Middle/ Senior Angular Developer         | MID    | SENIOR
+            (Senior/Mid) Software Engineer, Golang   | SENIOR | MID
+            Software Engineer, Mid- Senior, Python   | SENIOR | MID
+            DevOps Engineer, Junior - Mid            | JUNIOR | MID
+            """)
+    void bothLevelsOfTheTitleCount(String title, Seniority level, Seniority other) {
+        Facts corrected = Corrections.correct(level(level, null), title(title));
+
+        assertThat(corrected.seniority()).isEqualTo(level);
+        assertThat(corrected.otherSeniority()).isEqualTo(other);
+        assertThat(Corrections.correct(corrected, title(title))).isSameAs(corrected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Senior Software Engineer-International Mid-Market | SENIOR
+            Senior/Mid-Market Software Engineer               | SENIOR
+            Senior/Staff Software Engineer                    | SENIOR
+            (Senior) Backend Engineer                         | MID
+            Mid/Senior Backend Engineer                       | JUNIOR
+            Mid/Senior Backend Engineer                       |
+            """)
+    void otherwiseTheLevelStays(String title, Seniority level) {
+        Facts facts = level(level, null);
+
+        assertThat(Corrections.correct(facts, title(title))).isSameAs(facts);
+    }
+
+    private static JobText title(String title) {
+        return new JobText(title, "Poland", "We build payments.");
+    }
+
+    private static Facts level(Seniority level, Seniority other) {
+        return new Facts(true, List.of("PL"), List.of(), null, level, List.of(), null, null, null, List.of(), Map.of()).withDoubts(other, Map.of());
+    }
+
     private static Facts residence(boolean value, Origin.Source source, String evidence) {
         return new Facts(true, List.of("PL"), List.of(), null, null, List.of(), value, null, null, List.of(),
                 Map.of(Fact.RESIDENCE, new Origin(source, evidence), Fact.PLACE, new Origin(Origin.Source.STATED, "Poland")));

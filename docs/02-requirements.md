@@ -68,6 +68,7 @@ An ad that contradicts itself is shown with both answers ("The ad is not clear",
   The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
 - Two levels, "Junior or Mid" or "Mid or Senior", only when a person who reads the whole ad would have the same doubt, and only next to each other. Work that is clearly for a senior stays Senior,
   also if the ad asks for 3 years. Why: one level alone hid the job from half of the people it could be for. Too many doubts would make the filter useless: in the trial they are 27 ads of 200.
+  A title that names both, like "Mid/Senior Backend Engineer", always counts for both: the company says it (30 December 2026).
 - Why the level and not the years: half of the ads do not say the years (51 of the 97 in the trial), and all of them have a level.
   With all the old ads read (29 December 2026): 1,065 jobs of 2,384 do not say the years (45%), and 37 have no level.
   Until 28 December 2026 there was a filter on the years too, and they won over the level. Two filters on the same question were hard to explain.

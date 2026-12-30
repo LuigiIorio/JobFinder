@@ -35,6 +35,7 @@ import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -122,6 +123,36 @@ class LoginTest {
         mockMvc.perform(get("/login/oauth2/code/google").param("error", "access_denied").param("state", asked(start).get("state"))
                 .cookie(session(start))).andExpect(redirectedUrl("/login?problem=cancelled"));
         mockMvc.perform(get("/")).andExpect(status().isOk());
+    }
+
+    /** The ad or the city that the visitor was looking at. The filters in the address stay out: after the login the ones of the account count. */
+    @ParameterizedTest
+    @CsvSource({"/postings/7, /postings/7", "/jobs/berlin, /jobs/berlin", "/jobs/berlin?from=here, /jobs/berlin", "/jobs, /jobs",
+            "/?where=CITIES&cities=Rome&job=7, /?job=7", "/?job=7&days=1, /?job=7", "/?where=CITIES&cities=Rome, /", "/, /", "/feedback, /",
+            "/postings/99999999999999999999, /", "//example.com/jobs/berlin, /"})
+    void afterTheLoginTheVisitorIsBackWhereTheyWere(String before, String after) throws Exception {
+        MockHttpServletRequestBuilder click = get("/login").header("Referer", "https://jobfinderfordevs.com" + before);
+        MvcResult page = mockMvc.perform(click).andExpect(status().isOk()).andReturn();
+        Cookie[] others = page.getResponse().getCookie("SESSION") == null ? new Cookie[0] : new Cookie[]{session(page)};
+        assertThat(others.length).isEqualTo(after.equals("/") ? 0 : 1);
+
+        MvcResult start = mockMvc.perform(others.length == 0 ? get("/oauth2/authorization/github") : get("/oauth2/authorization/github").cookie(others)).andReturn();
+        mockMvc.perform(back("github", FakeProviders.ANNA, start, others)).andExpect(redirectedUrl(after));
+    }
+
+    /** The page of before stays after a login that did not work, and goes away when "Log in" is clicked on another one. */
+    @Test
+    void thePageBeforeTheLoginIsTheLastOne() throws Exception {
+        Cookie visitor = session(mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/postings/7")).andReturn());
+        mockMvc.perform(get("/login?problem=cancelled").header("Referer", "https://accounts.google.com/").cookie(visitor));
+        mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/login?problem=cancelled").cookie(visitor));
+        MvcResult start = mockMvc.perform(get("/oauth2/authorization/github").cookie(visitor)).andReturn();
+        mockMvc.perform(back("github", FakeProviders.ANNA, start, visitor)).andExpect(redirectedUrl("/postings/7"));
+
+        Cookie another = session(mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/postings/7")).andReturn());
+        mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/").cookie(another));
+        start = mockMvc.perform(get("/oauth2/authorization/github").cookie(another)).andReturn();
+        mockMvc.perform(back("github", FakeProviders.ANNA, start, another)).andExpect(redirectedUrl("/"));
     }
 
     /** The answer of a login that this browser never started: somebody could log me in to their account. */

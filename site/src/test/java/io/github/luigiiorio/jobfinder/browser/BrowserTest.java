@@ -555,6 +555,21 @@ class BrowserTest {
 
     // Hide, and the account
 
+    /** Who comes from a link to an ad, or from Google to a city, does not look for it again after the login. */
+    @Test
+    void theLoginGoesBackToTheAdOrToTheCity() {
+        page.navigate(home() + "postings/24");
+        logIn();
+        assertThat(page).hasURL(home() + "postings/24");
+        page.getByText("Account").click();
+        page.getByText("Log out").click();
+
+        page.navigate(home() + "jobs/berlin");
+        logIn();
+        assertThat(page).hasURL(home() + "jobs/berlin");
+        assertThat(page.locator("h1")).hasText("Developer jobs in Berlin");
+    }
+
     /** The visitor comes back to the list as it was, and the job is already hidden. "My jobs" can bring it back. */
     @Test
     void whoHidesAJobWithoutALoginFindsItHiddenAfterIt() {

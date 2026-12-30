@@ -148,6 +148,39 @@ class SyncServiceTest {
         assertThat(stored("1").getChanges()).isEqualTo(before.getChanges() + 1);
     }
 
+    /** A company that hires nobody any more, or a mistake of the job board: the next start asks again, and only then the ads are closed. */
+    @Test
+    void anEmptyListClosesTheAdsOnlyTheSecondTime(CapturedOutput output) {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncDue();
+        jdbcTemplate.update("UPDATE company SET last_synced_at = now() - INTERVAL '13 hours' WHERE board_slug = 'n26'");
+
+        boardReturns();
+        assertThat(syncDue()).containsExactly("n26");
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(output).contains("Sync n26: no jobs");
+
+        assertThat(syncDue()).containsExactly("n26");
+        assertThat(stored("1").isOpen()).isFalse();
+        assertThat(syncDue()).isEmpty();
+    }
+
+    @Test
+    void anEmptyListSentByMistakeClosesNothing() {
+        boardReturns(posting("1", "Java Developer", "Berlin"));
+        syncN26();
+
+        for (int i = 0; i < 2; i++) {
+            boardReturns();
+            syncN26();
+            boardReturns(posting("1", "Java Developer", "Berlin"));
+            syncN26();
+        }
+
+        assertThat(stored("1").isOpen()).isTrue();
+        assertThat(stored("1").getChanges()).isEqualTo(1); // never closed, not even for a moment
+    }
+
     @Test
     void failedFetchClosesNothing() {
         boardReturns(posting("1", "Java Developer", "Berlin"));
@@ -344,7 +377,7 @@ class SyncServiceTest {
         assertThat(stored("1").isOpen()).isTrue();
         assertThat(jobPostingRepository.findAll()).hasSize(1);
 
-        boardReturns();
+        boardReturns(posting("3", "Cook", "Berlin"));
         assertThat(syncN26().closed()).isEqualTo(1);
     }
 

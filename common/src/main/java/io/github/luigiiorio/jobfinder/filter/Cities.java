@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 
@@ -13,6 +14,19 @@ import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
  * English names, like the ones the analysis saves.
  */
 public final class Cities {
+
+    /** The names that an ad can use for them, in small letters. The analysis should save the English one, but some ads have these. */
+    public static final Map<String, String> OTHER_NAMES = Map.ofEntries(
+            Map.entry("münchen", "Munich"), Map.entry("köln", "Cologne"), Map.entry("nürnberg", "Nuremberg"), Map.entry("hannover", "Hanover"),
+            Map.entry("wien", "Vienna"), Map.entry("milano", "Milan"), Map.entry("roma", "Rome"), Map.entry("torino", "Turin"),
+            Map.entry("lisboa", "Lisbon"), Map.entry("sevilla", "Seville"), Map.entry("praha", "Prague"), Map.entry("warszawa", "Warsaw"),
+            Map.entry("cracow", "Krakow"), Map.entry("den haag", "The Hague"), Map.entry("göteborg", "Gothenburg"),
+            Map.entry("københavn", "Copenhagen"), Map.entry("genève", "Geneva"), Map.entry("gent", "Ghent"), Map.entry("cluj", "Cluj-Napoca"),
+            Map.entry("bruxelles", "Brussels"), Map.entry("brussel", "Brussels"), Map.entry("antwerpen", "Antwerp"), Map.entry("genf", "Geneva"),
+            Map.entry("napoli", "Naples"), Map.entry("mailand", "Milan"), Map.entry("bucurești", "Bucharest"), Map.entry("frankfurt am main", "Frankfurt"));
+
+    private static final Map<String, String> PLAIN_OTHER_NAMES = OTHER_NAMES.entrySet().stream()
+            .collect(Collectors.toUnmodifiableMap(name -> plain(name.getKey()), name -> plain(name.getValue())));
 
     private static final Map<String, List<String>> BY_COUNTRY = byCountry();
 
@@ -35,9 +49,14 @@ public final class Cities {
         return BY_COUNTRY.values().stream().flatMap(List::stream).anyMatch(known -> same(known, city));
     }
 
-    /** Kraków and Krakow are the same city. */
+    /** Kraków, Krakow and Cracow are the same city. */
     public static boolean same(String city, String other) {
-        return plain(city).equals(plain(other));
+        return oneName(city).equals(oneName(other));
+    }
+
+    private static String oneName(String city) {
+        String plain = plain(city);
+        return PLAIN_OTHER_NAMES.getOrDefault(plain, plain);
     }
 
     /** Small letters without accents: "Kraków" is "krakow". */

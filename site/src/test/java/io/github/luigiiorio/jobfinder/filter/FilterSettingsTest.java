@@ -23,6 +23,8 @@ import io.github.luigiiorio.jobfinder.filter.FilterSettings.Where;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Which jobs each filter shows. One rule for all: who chooses something sees only the jobs that say it. */
 class FilterSettingsTest {
@@ -53,6 +55,19 @@ class FilterSettingsTest {
         assertThat(passes(filters, place(WorkMode.REMOTE, List.of("NL", "EU"), "Amsterdam"))).isTrue();
         assertThat(passes(filters, place(WorkMode.REMOTE, List.of("DE")))).isFalse();
         assertThat(passes(filters, place(WorkMode.HYBRID, List.of("ES"), "Barcelona"))).isFalse();
+    }
+
+    /** Three ads of 30 December 2026 were missing from the filter, because the analysis kept the name that the company wrote. */
+    @ParameterizedTest
+    @CsvSource({"Krakow, PL, Cracow", "Frankfurt, DE, Frankfurt am Main", "Hanover, DE, Hannover", "The Hague, NL, Den Haag", "Bucharest, RO, București"})
+    void aCityAlsoFindsItsOtherNames(String chosen, String country, String named) {
+        assertThat(passes(cities(chosen), place(WorkMode.ONSITE, List.of(country), named))).isTrue();
+        assertThat(passes(cities("Paris"), place(WorkMode.ONSITE, List.of(country), named))).isFalse();
+    }
+
+    @Test
+    void everyOtherNameIsOfACityThatCanBeChosen() {
+        assertThat(Cities.OTHER_NAMES.values()).allSatisfy(city -> assertThat(cities(city).cities()).containsExactly(city));
     }
 
     /** "Spain", in an office: it could be Madrid, but the ad does not say it. */

@@ -106,7 +106,7 @@ Log, images and backups should stay under 1 dollar. A third copy costs about 20 
 | | When |
 |---|---|
 | Site down | for 3 minutes no copy of the app has answered |
-| Error in the log | the app wrote an ERROR, for example a company that fails for 3 days |
+| Error in the log | the app wrote an ERROR, for example a company that fails for 3 days, a page that does not open, or a login refused by Google or GitHub |
 | Database almost full | less than 2 GB left out of 20 |
 | Credits | most of them are used |
 | Spending | a month costs more than expected |

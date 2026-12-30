@@ -29,12 +29,6 @@ What was tried, when, and what each number does not prove. The README rounds the
 - **Why it works.** The new version starts next to the old one, opens its own pages to warm up, and only then gets the visitors.
 - **What it does not prove.** Eight updates that went well. The return to the old version when a new one does not start was not tried ([AWS](../infra/README.md#what-was-checked-and-what-was-not)).
 
-## The site under pressure (29 December 2026)
-
-- **How.** On a local copy, 30 made-up visitors in a real browser clicked at random more than 10,000 times. Then up to 200 made-up users were on the site together, and the database was stopped.
-- **What broke.** What was found is corrected ([the list](06-roadmap.md#done)). With 230 people the memory was full and the site stopped answering: now it works on [at most 40 requests at once](05-tech-stack.md#security-29-december-2026).
-- **What it does not prove.** The copy was not on AWS, and made-up visitors do not do everything that real ones do.
-
 ## The others
 
 - **7 minutes for 100,000+ ads:** the time of a whole download online. Tried on a PC with the same processor and memory it took 8 ([scope](03-v1-scope.md#job-boards-and-companies-decisions-28-december-2026)).

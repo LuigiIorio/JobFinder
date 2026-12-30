@@ -164,6 +164,12 @@ class AdCitiesTest {
             Sankt Veit an der Glan | AT | St. Veit/Glan, Kärnten
             Waidhofen an der Ybbs, Vienna | AT | Waidhofen/Ybbs oder Wien
             Frankfurt (Oder), Berlin | DE | Frankfurt/Oder oder Berlin
+            Limassol, Larnaca, Nicosia | CY | Limassol, Larnaca, Nicosia
+            Frankfurt, Essen | DE | Frankfurt, Essen
+            Freiburg im Breisgau, Hamburg | DE | Freiburg / Hamburg
+            Freiburg im Breisgau, Hamburg | DE | Freiburg, Hamburg
+            Wertheim, Tauberbischofsheim | DE | Wertheim und/oder Tauberbischofsheim
+            Caldaro sulla Strada del Vino | IT | Kaltern an der Weinstraße, Bozen
             Kirchdorf an der Krems, Linz | AT | Kirchdorf/Krems - Linz
             Chalon-sur-Saône, Dijon | FR | Chalon/Saône ou Dijon
             Bolzano, Milan | IT | Milano o Bolzano/Bozen
@@ -218,6 +224,11 @@ class AdCitiesTest {
             Colmar-Berg | LU | Colmar-Berg (Goodyear)
             Ås         | NO | Ås, Akershus
             Frankfurt (Oder) | DE | Frankfurt/O.
+            Parekklisha | CY | Παρεκκλησιά, Λεμεσός
+            Verl       | DE | 33415 Verl
+            Vilagarcía de Arousa | ES | Villagarcía de Arosa, Pontevedra
+            Hendrik-Ido-Ambacht | NL | H.I. Ambacht
+            Larissa    | GR | Λάρισα
             Aarhus     | DK | 8520 Lystrup
             Hvanneyri  | IS | Hvanneyri, Borgarbyggð
             Riga, Ropaži | LV | Ropaži / Rīga
@@ -235,6 +246,13 @@ class AdCitiesTest {
     void theStateOfAnAmericanCityIsNotAVillage() {
         assertThat(AdCities.of(List.of("Portland, OR / Stockholm"), List.of("US", "SE"), null).cities()).extracting(City::name).containsExactly("Stockholm");
         assertThat(AdCities.of(List.of("Birmingham, AL / Oslo"), List.of("US", "NO"), null).cities()).extracting(City::name).containsExactly("Oslo");
+    }
+
+    /** We do not know if it is the village near Thessaloniki, or Heraklion. */
+    @Test
+    void aVillageWithTheNameOfALargeCityIsADoubt() {
+        assertThat(AdCities.of(List.of("Ηράκλειο, Θεσσαλονίκη"), List.of("GR"), null)).isEqualTo(new AdCities(Set.of(), true));
+        assertThat(AdCities.of(List.of("Navàs, Barcelona"), List.of("ES"), null).inDoubt()).isTrue();
     }
 
     /** The town is hidden from nobody: it has more people than the quarter of Oslo with its name. */

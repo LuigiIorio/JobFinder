@@ -56,7 +56,7 @@ public final class CityFinder {
     /** What is left before the name: "Hybrid in Berlin", "Comune di Milano". */
     private static final Pattern BEFORE_IT = Pattern.compile("^(?:based in|in|of|di|de) ");
     /** "Ismaning bei München" is Ismaning. */
-    private static final Pattern NEAR_ANOTHER = Pattern.compile("^(.+?) (?:bei|b|nahe|near|close|am|pri|pod|bij|kod|langa|k|u|kolo|nord|sud|innopole|kraj|ved|sor for|im|aan) .+$");
+    private static final Pattern NEAR_ANOTHER = Pattern.compile("^(.+?) (?:bei|b|nahe|near|close|am|pri|pod|bij|kod|langa|k|u|kolo|nord|sud|innopole|kraj|ved|an der|sor for|im|aan) .+$");
     /** Words that a small village has as its name too. */
     private static final Set<String> NOWHERE = Set.of("any", "all", "downtown", "central", "room", "city center", "city centre", "eu", "nord", "sud", "ost", "ouest", "west", "est", "north", "south", "east",
             "centro", "centrum", "zentrum", "port", "bodensee", "moldova",
@@ -173,7 +173,8 @@ public final class CityFinder {
 
     /** If the list has a place with exactly this name: "Bolzano/Bozen", but not "Berlin/Munich". */
     public static boolean isOneName(String name, Collection<String> countries) {
-        return name.length() <= LONGEST && new Search(name, countries, null).one(PlainName.of(name)).answer != Answer.UNKNOWN;
+        Search search = new Search(name, countries, null);
+        return name.length() <= LONGEST && !search.areLargeCities(BETWEEN_PLACES.split(name)) && search.one(PlainName.of(name)).answer != Answer.UNKNOWN;
     }
 
     /** If the word from start to end is in the middle of a name: the "en" of "2651 AB Berkel en Rodenrijs", but not the one of "Delft en Leiden". */
@@ -260,7 +261,7 @@ public final class CityFinder {
             Found whole = one(plain);
             // "Bolzano/Bozen" is also the name of a province, and "Praha 4" the one of an area
             String[] written = Arrays.stream(BETWEEN_PLACES.split(name)).flatMap(this::twoCities).toArray(String[]::new);
-            if (whole.answer != Answer.UNKNOWN && (whole.answer != Answer.NOT_A_CITY || written.length < 2 && !NUMBERS.matcher(plain).find() && !THE_OFFICE.matcher(plain).find())) {
+            if (whole.answer != Answer.UNKNOWN && !areLargeCities(written) && (whole.answer != Answer.NOT_A_CITY || written.length < 2 && !NUMBERS.matcher(plain).find() && !THE_OFFICE.matcher(plain).find())) {
                 return List.of(new Part(name, inTheWordsOfThePlace(plain, whole)));
             }
             List<String> texts = inOne(Arrays.stream(written).map(PlainName::of).filter(part -> !part.isEmpty()).toList()).stream()
@@ -272,7 +273,7 @@ public final class CityFinder {
             List<Found> alone = names.stream().map(this::onePart).toList();
             boolean oneWithoutANumber = IntStream.range(0, names.size()).anyMatch(i -> alone.get(i).city != null && !streets.contains(names.get(i)));
             // "Vilnius, Kauno 16" is a street, but "Graz, Wien 10" is a city
-            List<Found> found = IntStream.range(0, names.size()).mapToObj(i -> oneWithoutANumber && streets.contains(names.get(i)) && alone.get(i).city != null
+            List<Found> found = IntStream.range(0, names.size()).mapToObj(i -> alone.get(i).answer == Answer.IN_DOUBT && isATownInTheStateOf(names.get(i), alone) ? alone.get(i) : oneWithoutANumber && streets.contains(names.get(i)) && alone.get(i).city != null
                     && !(WITH_NUMBERS.contains(alone.get(i).city.name()) && isItsName(alone.get(i).city, names.get(i))) ? Found.IN_DOUBT : theCityOfTheQuarter(names.get(i), alone.get(i).city, alone).orElse(alone.get(i))).toList();
             // "Fürth (Odenwald)" is not the large one, but we do not know the Odenwald
             boolean anotherOne = name.contains("(") && IntStream.range(0, names.size()).anyMatch(i -> found.get(i).answer == Answer.UNKNOWN && names.get(i).length() > 2)
@@ -338,7 +339,7 @@ public final class CityFinder {
             for (int i = 0; i < parts.size(); i++) {
                 String first = parts.get(i);
                 String second = i + 1 < parts.size() ? parts.get(i + 1) : "";
-                Optional<String> both = second.isEmpty() ? Optional.empty() : ON_THE_RIVER.stream().map(small -> first + " " + small + second)
+                Optional<String> both = second.isEmpty() || areLargeCities(new String[] {first, second}) ? Optional.empty() : ON_THE_RIVER.stream().map(small -> first + " " + small + second)
                         .filter(name -> named(name).stream().anyMatch(match -> list.kind(match.place()) == Kind.CITY)).findFirst();
                 names.add(both.orElse(first));
                 i += both.isPresent() ? 1 : 0;
@@ -355,6 +356,12 @@ public final class CityFinder {
                     .filter(this::areTwoCities).findFirst().map(List::stream).orElse(Stream.of(name));
         }
 
+        /** "Freiburg, Hamburg" is not the village Freiburg near Hamburg. */
+        private boolean areLargeCities(String[] names) {
+            List<Integer> cities = Arrays.stream(names).map(PlainName::of).map(this::one).filter(one -> one.city != null && one.city.population() >= A_REAL_CITY).map(one -> one.city.id()).distinct().toList();
+            return cities.size() > 1;
+        }
+
         private boolean areTwoCities(List<String> names) {
             List<Integer> cities = names.stream().map(PlainName::of).map(this::one).filter(one -> one.city != null).map(one -> list.placeOf(one.city.id())).distinct().toList();
             if (cities.size() < 2 || IntStream.range(0, 2).anyMatch(i -> list.named(PlainName.of(names.get(i))).stream().noneMatch(match -> match.place() == cities.get(i) && match.main()))) {
@@ -363,6 +370,12 @@ public final class CityFinder {
             int province = list.province(cities.getFirst());
             int smallest = cities.stream().mapToInt(list::population).min().orElseThrow();
             return smallest >= A_REAL_CITY || smallest >= A_REAL_TOWN && province >= 0 && province == list.province(cities.getLast());
+        }
+
+        /** "Navàs, Barcelona": Barcelona has a quarter with this name, and its province a town. */
+        private boolean isATownInTheStateOf(String name, List<Found> all) {
+            return named(name).stream().filter(match -> isItself(match) && weight(match) >= KNOWN_TO_MANY)
+                    .anyMatch(town -> all.stream().anyMatch(other -> other.city != null && list.state(town.place()) == list.state(list.placeOf(other.city.id()))));
         }
 
         /** Chodov is a town, but in "Praha 4 - Chodov" it is the part of Prague. Not if the town is near the other city too: "Egkomi, Nicosia". */
@@ -399,9 +412,9 @@ public final class CityFinder {
             if (COUNTRIES.contains(name)) {
                 return !city.country().equals("LU") || before.stream().anyMatch(other -> other.city != null && other.city.country().equals("LU"));
             }
-            List<Integer> areas = list.named(name).stream().map(Match::place).filter(place -> list.kind(place) == Kind.REGION && isHere(place)).toList();
-            // "Marina di Carrara, Carrara": the second one is not where it is, but its city
-            if (city.country().equals("CY") && !areas.isEmpty()) {
+            List<Integer> areas = list.named(name).stream().map(Match::place).filter(place -> list.kind(place) == Kind.REGION && isHere(place)
+                    && (city.population() < KNOWN_TO_ALL || isIn(list.placeOf(city.id()), place))).toList(); // somewhere Hesse is called "Essen", but Essen is not there
+            if (city.country().equals("CY") && !areas.isEmpty() && before.stream().noneMatch(other -> other.city != null && other.city.population() >= A_REAL_CITY)) {
                 return true; // GeoNames has many of its towns in another district
             }
             return before.stream().map(Found::city).filter(other -> other != null && other.id() != city.id() && !PlainName.of(other.name()).matches("(?:marina|lido) (?:di )?" + name)).mapToInt(other -> list.placeOf(other.id()))
@@ -468,6 +481,10 @@ public final class CityFinder {
 
         /** Germering and Unterföhring are towns, not streets like the "Mittlerer Ring". */
         private boolean isAStreet(String part) {
+            int where = part.indexOf(" an der ");
+            if (where > 0 && one(part.substring(0, where)).answer != Answer.UNKNOWN) {
+                return false; // "Weinheim an der Bergstraße"
+            }
             Matcher street = A_STREET.matcher(part);
             // "Neustadt an der Weinstraße"
             return street.find() && (A_HOUSE.matcher(part).find() || here(list.named(part)).stream().noneMatch(match -> isItself(match) && weight(match) >= KNOWN_TO_MANY)) && named(part.substring(part.lastIndexOf(' ', street.start()) + 1, street.end()).strip()).stream()
@@ -566,7 +583,7 @@ public final class CityFinder {
             if (inTheRegion.isEmpty()) {
                 inTheRegion = cities.stream().filter(match -> isInTheRegion(match.place(), plain, true) && (weight(match) >= KNOWN_TO_MANY || weight(largest) < KNOWN_TO_MANY)).toList();
                 // "Ferrara, Verona": the city, or the village near Verona?
-                if (!inTheRegion.isEmpty() && !inTheRegion.contains(largest) && isItself(largest)
+                if (!inTheRegion.isEmpty() && !inTheRegion.contains(largest) && (isItself(largest) || weight(largest) >= KNOWN_TO_ALL)
                         && inTheRegion.stream().allMatch(match -> weight(largest) > (long) MUCH_LARGER * weight(match))) {
                     return Found.IN_DOUBT;
                 }

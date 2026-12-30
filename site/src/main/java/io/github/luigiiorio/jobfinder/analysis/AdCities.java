@@ -33,6 +33,7 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
     private static final Pattern OTHER_CITY = Pattern.compile("[|;&+]|" + CityFinder.A_SLASH);
     /** The same, but they can also be in one name: "Son en Breugel", "Community of Madrid". */
     private static final Pattern OR = Pattern.compile(" (?iu:or|and|und|oder|et|ou|e|o|y|i|oppure|bzw|sowie|en|of|och|og|eller|tai|ja|lub|oraz|nebo|alebo|vagy|és|si|și|sau|arba|ir|või|un|vai|ali|ili|in|или|и|ή|και) ");
+    private static final Pattern AND_OR = Pattern.compile(" (?iu:und/oder|and/or|e/o|y/o|et/ou|en/of|i/lub|og/eller|och/eller) ");
     private static final Pattern BETWEEN_COMMAS = Pattern.compile("(?:(?! - )[^,()/|;&+])+");
     /** "St. Veit/Glan, Kärnten": with its state after it the whole text is not a name of the list. */
     private static final Pattern WITH_A_SLASH = Pattern.compile("(?:(?! - )[^,()/|;&+])+/(?:(?! - )[^,()/|;&+])+");
@@ -78,7 +79,7 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
     /** "Berlin/Munich" are two, "Bolzano/Bozen" is one. */
     private static List<String> partsOf(String name, List<String> countries) {
         String start = CityFinder.withTheUsualSigns(name.length() > LONGEST ? name.substring(0, LONGEST) : name);
-        String oneByOne = BETWEEN_COMMAS.matcher(start).replaceAll(part -> Matcher.quoteReplacement(
+        String oneByOne = BETWEEN_COMMAS.matcher(AND_OR.matcher(start).replaceAll(" ; ")).replaceAll(part -> Matcher.quoteReplacement(
                 CityFinder.isOneName(part.group(), countries) ? part.group() : withoutTheOr(part.group(), countries)));
         String withoutASlash = WITH_A_SLASH.matcher(oneByOne).replaceAll(part -> Matcher.quoteReplacement(
                 CityFinder.isOneName(part.group(), countries) ? part.group().replace('/', ' ') : part.group()));

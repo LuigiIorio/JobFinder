@@ -54,11 +54,13 @@ final class MakeCityList {
             Map.entry(146796, "Aradippou"), Map.entry(2965694, "Carrigtwohill"), Map.entry(3189386, "Sveta Nedelja"), Map.entry(3415496, "Keflavík"), Map.entry(3415021, "Mosfellsbær"),
             Map.entry(3073789, "Karviná"), Map.entry(2629833, "Húsavík"), Map.entry(146735, "Agios Athanasios"), Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
     /** Names that GeoNames does not have. */
-    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki/Αττικής", 3174659, "Leghorn", 2960457, "Hesperingen", 2960391, "Käl", 667227, "Sighetul Marmației");
+    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki/Αττικής", 3174659, "Leghorn", 2960457, "Hesperingen", 2960391, "Käl", 667227, "Sighetul Marmației", 3105575, "Villagarcía de Arosa");
     /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes, Skärholmen of Stockholm, Starý Bohumín of Bohumín, Katwijk aan Zee of Katwijk. */
     private static final Map<Integer, Integer> PART_OF = Map.of(8504417, 2988507, 3012142, 3037456, 2678127, 2673730, 3065281, 3079129, 2753010, 2753011);
-    /** Limbourg is a small town in Belgium, and "Limburg" the province there. Thy is the region of Hurup. El Escorial is the town next to San Lorenzo. */
-    private static final Map<Integer, String> NOT_ITS_NAME = Map.of(2792348, "limburg", 2619624, "thy", 3110458, "el escorial", 2953504, "baden", 2627130, "hvanneyri");
+    /** Limbourg is a small town in Belgium, and "Limburg" the province there. Thy is the region of Hurup. El Escorial is the town next to San Lorenzo.
+     * Verl and Werl, Għajnsielem and Mġarr, Habo and Bålsta are two towns. */
+    private static final Map<Integer, String> NOT_ITS_NAME = Map.of(2792348, "limburg", 2619624, "thy", 3110458, "el escorial", 2953504, "baden", 2627130, "hvanneyri",
+            2562734, "ghajnsielem", 2810878, "verl", 2723567, "habo", 453751, "ruse");
     /** Where two towns with one town hall, "Pijnacker-Nootdorp", are still two towns for everybody. */
     private static final Set<String> TWO_TOWNS = Set.of("NL", "DK");
     /** One town hall, but everybody says only Louvain-la-Neuve. */
@@ -69,10 +71,10 @@ final class MakeCityList {
             Map.entry("SK.03.805", 724443), Map.entry("IE.L.33", 2964574), Map.entry("IE.L.34", 2964574), Map.entry("IE.L.35", 2964574), Map.entry("IE.L.39", 2964574));
     /** Not a part of the larger one near them: Dún Laoghaire, Swords, Malahide, Portmarnock, Kinsealy, Rivermeade, Saggart, the airports of Amsterdam and
      * Copenhagen, El Ejido, Søborg, and Engomi, that has the offices next to Nicosia. */
-    private static final Set<Integer> ON_THEIR_OWN = Set.of(2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494, 2619030, 2613205, 146637);
+    private static final Set<Integer> ON_THEIR_OWN = Set.of(2744904, 2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494, 2619030, 2613205, 146637);
     /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol, Komárno is there twice, and
-     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. There is only one Hinnerup, and the Lystrup of the offices is in Aarhus. */
-    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505, 2620287, 2617175);
+     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. There is only one Hinnerup and one Nykvarn, and the Lystrup of the offices is in Aarhus. */
+    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505, 2620287, 2617175, 2687690);
     /** Here a municipality is one city with its quarters. In the others it can have many towns: Haarlemmermeer, Sintra. */
     private static final Set<String> ONE_CITY_EACH = Set.of("AT", "BE", "CZ", "DE", "ES", "FI", "FR", "HU", "IT", "NO", "PL", "SE", "SK");
     /** Călărași has the inhabitants of a village there, and Leidschendam, Colmar-Berg, Sandvika, Ropaži and Hvanneyri have none. */
@@ -475,7 +477,8 @@ final class MakeCityList {
             same.sort(Comparator.comparing((Place place) -> place.population).thenComparing(place -> place.isATownHall).reversed());
             for (int i = 1; i < same.size(); i++) {
                 Place place = same.get(i);
-                same.subList(0, i).stream().filter(larger -> larger.kind == Kind.CITY && larger.kilometresTo(place) < 4).findFirst().ifPresent(larger -> becomesAPartOf(larger, place));
+                same.subList(0, i).stream().filter(larger -> larger.kind == Kind.CITY && (larger.kilometresTo(place) < 4
+                        || larger.municipality() != null && larger.municipality().equals(place.municipality()) && larger.kilometresTo(place) < 10)).findFirst().ifPresent(larger -> becomesAPartOf(larger, place));
             }
         });
     }
@@ -523,9 +526,11 @@ final class MakeCityList {
         Map<String, List<Place>> cities = citiesByName();
         List<Place> all = places.values().stream().filter(place -> place.kind == Kind.REGION && place.country.equals("CY") && place.code.equals("ADM2")).toList();
         for (Place area : all) {
-            cities.getOrDefault("CY" + PlainName.of(area.name), List.of()).stream().filter(town -> town.kilometresTo(area) < 4).findFirst().ifPresent(town -> {
+            cities.values().stream().flatMap(List::stream).filter(town -> town.country.equals("CY") && town.keys.containsKey(PlainName.of(area.name)) && town.kilometresTo(area) < 4).findFirst().ifPresent(town -> {
                 area.keys.keySet().forEach(name -> town.key(name, true));
-                area.keys.clear();
+                if (town.population < 20_000) { // Larnaca is also the name of its district
+                    area.keys.clear();
+                }
                 town.areas[0] = area.areas[0]; // Kolossi is not in Larnaca
             });
         }

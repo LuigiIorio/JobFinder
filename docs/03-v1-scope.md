@@ -112,6 +112,8 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   addresses 11, database 14, domain 0.5). Since 28 December 2026 about 84 dollars, with the reading, the collection (14 together) and the server of Kafka (11). The app runs in containers, behind a load balancer that shares the visitors among the copies.
   Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if many
   visitors arrive together, more copies are added.
+  Two copies of the site are always on, in two different zones of AWS, for about 20 dollars more a month: with one, when it stops the site is offline
+  for some minutes, until AWS starts another.
   What follows: there can be more than one copy of the app, so "one sync at a time" must hold for all of them: the lock lives in the database
   (04-domain-model.md). And no copy keeps anything about a visitor in its memory, because the next click can reach another copy.
   Rejected (prices of Frankfurt): everything on one server (about 20 dollars: the cheapest, but backups and database updates are my job, and the site stops at every

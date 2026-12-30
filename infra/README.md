@@ -88,18 +88,18 @@ Nothing is deleted from the old one, and nobody pays Claude. With PostgreSQL on:
 
 ## What it costs
 
-730 hours a month, one copy of the app, prices of 27 December 2026 without VAT:
+730 hours a month, two copies of the app, prices of 30 December 2026 without VAT:
 
 | | Dollars a month |
 |---|---|
-| App (half a processor, 1 GB) | 15.9 |
+| App (two copies, each with half a processor and 1 GB) | 31.7 |
 | Load balancer | 17.5 |
-| 3 public addresses | 11.0 |
+| 4 public addresses | 14.6 |
 | Database (machine 11.7, 20 GB of disk 2.4) | 14.1 |
 | Domain addresses | 0.5 |
-| **Total**, without the other two services and Kafka (about 25 more) | **about 59** |
+| **Total**, without the other two services and Kafka (about 25 more) | **about 78** |
 
-Log, images and backups should stay under 1 dollar. Each extra copy costs about 20 dollars a month (with its address), only for the time it is on.
+Log, images and backups should stay under 1 dollar. A third copy costs about 20 dollars a month (with its address), only for the time it is on.
 
 ## Emails that warn me
 

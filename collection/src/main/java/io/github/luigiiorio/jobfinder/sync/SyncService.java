@@ -174,6 +174,11 @@ public class SyncService {
             // One transaction per company: if saving fails halfway, this company's changes are undone
             result = transactionTemplate.execute(status -> {
                 Company current = reload(company);
+                if (fetched.isEmpty() && !current.hadNoOpenings() && jobPostingRepository.existsByCompanyAndClosedAtIsNull(current)) {
+                    current.openingsGone();
+                    log.warn("Sync {}: no jobs any more, or a mistake of the job board. Its postings stay open until it says it again", slug);
+                    return new CompanySyncResult(slug, 0, 0, 0, 0, 0, 0, 0, null);
+                }
                 CompanySyncResult saved = save(current, fetched);
                 current.syncSucceeded(Instant.now(), fetched.size());
                 return saved;

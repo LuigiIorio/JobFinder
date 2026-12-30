@@ -19,7 +19,7 @@ import static org.mockito.Mockito.doAnswer;
 
 class VisitQueueTest {
 
-    private static final Visit VISIT = new Visit("10.0.0.1", "Mozilla/5.0", true, false, false, null, null);
+    private static final Visit VISIT = new Visit("10.0.0.1", "Mozilla/5.0", true, false, false, null, null, null);
 
     private final VisitService visits = mock(VisitService.class);
     private final VisitQueue queue = new VisitQueue(visits);

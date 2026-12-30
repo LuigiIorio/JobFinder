@@ -187,9 +187,10 @@ message, email (empty: no answer wanted), page (empty: not known), reported_at
 
 It is not tied to an account: who reports a problem does not need one. After 12 months it is deleted (jobfinder.problem.months-kept).
 
-### The visits (visit_day, visit_origin, visit_secret, visitor_today)
-visit_day: day, visitors, pages, ads_opened, apply_clicks. One row for each day (Berlin), kept forever: only numbers.
+### The visits (visit_day, visit_origin, visit_filter, visit_secret, visitor_today)
+visit_day: day, visitors, pages, ads_opened, apply_clicks, apply_visitors, searches, searches_without_jobs. One row for each day (Berlin), kept forever: only numbers.
 visit_origin: day, kind (SITE | COUNTRY), name, visitors. Who is not here came directly, or the browser did not say it.
+visit_filter: day, kind, value, chosen, without_jobs. One row for each filter used in that day, like "levels, JUNIOR".
 visit_secret and visitor_today: only for the day that is going on, then deleted. The rules are in [Visits](#visits).
 
 ### Sessions (spring_session, spring_session_attributes)
@@ -470,8 +471,8 @@ JobPosting 1 -> many SavedJob, only by number
 
 ## Visits
 How many people use the site. The numbers must be true. They are at `/visits`, with the password of the administrator.
-- A small script (seen.js) says that a page was opened, that an ad was opened next to the list, or that "Apply" was clicked. Health checks, the
-  warm-up and most bots only download the page, so they are not counted. The bots that run the script are left out by their name.
+- A small script (seen.js) says that a page was opened, that an ad was opened next to the list, that a filter was changed, or that "Apply" was
+  clicked. Health checks, the warm-up and most bots only download the page, so they are not counted. The bots that run the script are left out by their name.
   Accepted downside: who blocks scripts is not counted. Counting the downloads on the server would count many hidden bots as people.
 - A visitor of a day is a code: HMAC of the address and the browser, with a random secret of that day. The address is never saved or logged.
   The secret is in the database, so two copies of the site make the same code. Up to 10 minutes after the end of the day the secret and the codes are deleted.
@@ -480,6 +481,15 @@ How many people use the site. The numbers must be true. They are at `/visits`, w
 - Not perfect in a day either: two people with the same network and browser are one visitor, a person with a phone and a computer is two.
 - The site and the country of a visitor are the ones of the first page of the day: after a login the site before would be Google or GitHub.
   The country comes from the time zone of the browser (time-zone-countries.properties): free, and without the address. The apps of the phones often do not say the site.
+- A search is a list that a visitor asked for by changing a filter. A filter is "chosen" when it was not there before the change, so who refines the same
+  search does not count the first filter again. It finds nothing if the visitor sees "No jobs with these filters today".
+  With "Last 24 hours" or "Last 7 days" an empty list is not counted as empty: it only says that nothing is new.
+  Not counted as searches: the filters that arrive with a link, the ones saved from the last time, and the pages like /jobs/berlin.
+- Each filter is counted on its own. Which ones were together is not saved, and neither is who chose them: with few visitors a whole search could
+  say something about one person. Accepted downside: an empty search for "Berlin, junior" counts for both, and the numbers do not say that it was the pair.
+- Who clicks "Apply" more than once in a day is one visitor. The mark is next to the code of that day, and goes away with it.
+- Who comes back is known only for the accounts: last_seen_at after created_at. Rejected for the others: a number in the browser of each visitor, or the
+  same secret for more days. Both recognize a person.
 - The page answers first, the visit is counted after, one at a time. If the database does not answer or more than 1,000 wait, some visits are lost and the site goes on.
 - One visitor counts at most 1,000 times in a day, against programs that try to make the numbers grow.
 - My visits: opening `/visits` writes a note in that browser (localStorage), and from then on it is not counted.

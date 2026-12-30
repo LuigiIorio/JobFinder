@@ -40,7 +40,11 @@
             <tr><th scope="row">Pagine viste</th><td th:each="period : ${report.periods}" th:text="${period.numbers.pages}">40</td></tr>
             <tr><th scope="row">Annunci aperti</th><td th:each="period : ${report.periods}" th:text="${period.numbers.adsOpened}">20</td></tr>
             <tr><th scope="row">Clic su "Apply"</th><td th:each="period : ${report.periods}" th:text="${period.numbers.applyClicks}">3</td></tr>
-            <tr><th scope="row">Account<br><small class="unknown">quelli che esistono adesso, anche il tuo</small></th><td th:each="period : ${report.periods}" th:text="${periodStat.last ? report.accounts : ''}">5</td></tr>
+            <tr><th scope="row">Persone che cliccano "Apply"<br><small class="unknown">somma delle persone di ogni giorno</small></th><td th:each="period : ${report.periods}" th:text="${period.numbers.applyVisitors}">2</td></tr>
+            <tr><th scope="row">Ricerche con i filtri</th><td th:each="period : ${report.periods}" th:text="${period.numbers.searches}">30</td></tr>
+            <tr><th scope="row">Ricerche senza lavori</th><td th:each="period : ${report.periods}" th:text="${period.numbers.searchesWithoutJobs}">4</td></tr>
+            <tr><th scope="row">Account<br><small class="unknown">quelli che esistono adesso, anche il tuo</small></th><td th:each="period : ${report.periods}" th:text="${periodStat.last ? report.accounts.all : ''}">5</td></tr>
+            <tr><th scope="row">Account tornati<br><small class="unknown">almeno un giorno dopo l'iscrizione</small></th><td th:each="period : ${report.periods}" th:text="${periodStat.last ? report.accounts.back : ''}">2</td></tr>
             </tbody>
         </table></div>
     </section>
@@ -58,19 +62,21 @@
         <details>
             <summary>Tutti i numeri, giorno per giorno</summary>
             <div class="wide"><table class="numbers">
-                <thead><tr><th scope="col">Giorno</th><th scope="col">Visitatori</th><th scope="col">Pagine</th><th scope="col">Annunci</th><th scope="col">Apply</th></tr></thead>
+                <thead><tr><th scope="col">Giorno</th><th scope="col">Visitatori</th><th scope="col">Pagine</th><th scope="col">Annunci</th><th scope="col">Apply</th><th scope="col">Persone Apply</th><th scope="col">Ricerche</th><th scope="col">Senza lavori</th></tr></thead>
                 <tbody><tr th:each="i : ${#numbers.sequence(report.days.size() - 1, 0, -1)}" th:with="day = ${report.days[i]}">
                     <th scope="row" th:text="${#temporals.format(day.date, 'dd/MM/yyyy')}">29/12/2026</th><td th:text="${day.numbers.visitors}">12</td><td th:text="${day.numbers.pages}">40</td>
-                    <td th:text="${day.numbers.adsOpened}">20</td><td th:text="${day.numbers.applyClicks}">3</td></tr></tbody>
+                    <td th:text="${day.numbers.adsOpened}">20</td><td th:text="${day.numbers.applyClicks}">3</td>
+                    <td th:text="${day.numbers.applyVisitors}">2</td><td th:text="${day.numbers.searches}">30</td><td th:text="${day.numbers.searchesWithoutJobs}">4</td></tr></tbody>
             </table></div>
         </details>
     </section>
 
-    <section th:each="table : ${ { {'Da dove arrivano', report.sites}, {'Paese, dal fuso orario del browser', report.countries} } }" th:unless="${table[1].isEmpty()}">
+    <section th:each="table : ${ { {'Da dove arrivano', report.sites, 'Visitatori'}, {'Paese, dal fuso orario del browser', report.countries, 'Visitatori'},
+            {'Cosa cercano', report.chosen, 'Volte che è stato scelto'}, {'Filtri delle ricerche senza lavori', report.nothing, 'Ricerche'} } }" th:unless="${table[1].isEmpty()}">
         <h2 th:text="${table[0]}">Da dove arrivano</h2>
         <div class="wide"><table class="numbers">
-            <thead><tr><th scope="col">Visitatori</th><th scope="col" th:each="period : ${report.periods}" th:text="${period.name}">Oggi</th></tr></thead>
-            <tbody><tr th:each="row : ${table[1]}"><th scope="row" th:text="${row.name}">linkedin.com</th><td th:each="visitors : ${row.visitors}" th:text="${visitors}">5</td></tr></tbody>
+            <thead><tr><th scope="col" th:text="${table[2]}">Visitatori</th><th scope="col" th:each="period : ${report.periods}" th:text="${period.name}">Oggi</th></tr></thead>
+            <tbody><tr th:each="row : ${table[1]}"><th scope="row" th:text="${row.name}">linkedin.com</th><td th:each="count : ${row.counts}" th:text="${count}">5</td></tr></tbody>
         </table></div>
     </section>
 
@@ -79,6 +85,10 @@
         <ul>
             <li>Chi torna in un altro giorno è contato di nuovo: è la somma dei visitatori giornalieri, non il numero di persone diverse.</li>
             <li>Due persone con la stessa rete e lo stesso browser contano una volta. Una persona con telefono e computer conta due volte.</li>
+            <li>Una ricerca è una lista aperta cambiando un filtro. Chi sceglie Berlino e poi junior fa due ricerche, ma ogni filtro è scelto una volta.</li>
+            <li>Una ricerca senza lavori conta per tutti i suoi filtri: con Berlino e junior insieme, vale per tutti e due. Con "Last 24 hours" o "Last 7 days" non conta: vuol dire solo che non c'è niente di nuovo.</li>
+            <li>Chi arriva con i filtri già scelti, da un link o da una pagina come /jobs/berlin, non fa una ricerca finché non ne cambia uno.</li>
+            <li>Ricerche e persone che cliccano "Apply" sono contate da quando ci sono queste righe: nei giorni prima sono zero.</li>
             <li>Con il login, nascondere un annuncio ricarica la pagina: conta come una pagina vista.</li>
             <li>Non sono contati: i bot conosciuti, i controlli di AWS, le prove di Claude, chi blocca gli script.</li>
             <li id="mine">Per non contare le tue visite apri questa pagina una volta in ogni browser che usi.</li>

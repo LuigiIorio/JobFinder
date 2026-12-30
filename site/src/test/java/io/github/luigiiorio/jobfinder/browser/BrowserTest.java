@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.browser;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -140,7 +142,9 @@ class BrowserTest {
         if (visitor != null) {
             visitor.close();
         }
-        jdbc.update("delete from account");
+        for (String table : List.of("visit_origin", "visit_filter", "visit_day", "visitor_today", "visit_secret", "account")) {
+            jdbc.update("delete from " + table);
+        }
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
     }
@@ -213,6 +217,41 @@ class BrowserTest {
         filter(page, "Junior").uncheck();
         assertThat(cards(page)).hasText(developers(IntStream.iterate(30, id -> id >= 21, id -> id - 1)));
         assertThat(filter(page, "Junior")).not().isChecked();
+    }
+
+    /** seen.js counts them. A browser guided by a program is not counted, so this one says that it is not. */
+    @Test
+    void whatAVisitorLooksForIsCounted() {
+        try (BrowserContext person = local.browser().newContext(new Browser.NewContextOptions()
+                .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0"))) {
+            person.setDefaultTimeout(PATIENCE.toMillis());
+            person.addInitScript("Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false})");
+            Page list = person.newPage();
+            list.navigate(home());
+
+            filter(list, "Junior").check();
+            assertThat(count(list)).hasText("10");
+            list.locator("summary:has(#places-chosen)").click();
+            list.getByLabel("Some cities").check(); // no city yet: it is still the same search
+            assertThat(list).hasURL(Pattern.compile("where=CITIES"));
+            list.locator("summary:has(#languages-chosen)").click();
+            filter(list, "Italian").check();
+            assertThat(list.locator("#list .empty")).hasText("No jobs with these filters today. Try with fewer.");
+            filter(list, "Italian").uncheck();
+            assertThat(count(list)).hasText("10");
+            list.getByText("Last 24 hours").click(); // an empty list here only says that nothing is new
+            assertThat(list.locator("#period [aria-current]")).hasText("Last 24 hours");
+            list.locator("summary:has(#languages-chosen)").click();
+            filter(list, "Italian").check();
+            assertThat(list.locator("#list .empty")).isVisible();
+
+            await().untilAsserted(() -> {
+                assertThat(jdbc.queryForMap("select searches, searches_without_jobs from visit_day"))
+                        .isEqualTo(Map.of("searches", 4, "searches_without_jobs", 1));
+                assertThat(jdbc.queryForList("select kind || ' ' || value || ' ' || chosen || ' ' || without_jobs from visit_filter", String.class))
+                        .containsExactlyInAnyOrder("levels JUNIOR 1 1", "languages Italian 2 1");
+            });
+        }
     }
 
     /** Also after "reload": the saved filters are the last ones chosen in any tab. */

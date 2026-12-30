@@ -22,7 +22,7 @@
   The page is /contact.
 - R19 First look: who opens the site understands in 10 seconds what it does, and feels calm: no negative words and no big words. See "First look (R19)".
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, and its places are in the ad. See "The same job in many places (R20)".
-- R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".
+- R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first (with a city, first the ones there). See "The list (R21)".
 - R22 Computer first: people use the site from a computer. On a phone it must only not break: there is the list, and a job opens its own page.
 - R23 Feedback: "Feedback" at the top of every page, and "Something wrong? Tell me" at the bottom of every page and of every ad, open a short form: "What happened, or what would you like?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Feedback (R23)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
@@ -210,6 +210,9 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - On a computer there are two columns, and each one scrolls on its own. The first ad is already open. A click anywhere on a card opens its ad on the right without loading the page again.
 - The address changes with the open job (`/?days=7&page=3&job=1234`), and nothing about it is kept by the site. So "back" works, and the link can be sent to somebody:
   it opens the job also if their filters would hide it. A job that is not in the list opens anyway.
+- With a city chosen the jobs there come first, the newest before, and then the remote ones. At the top: "308 jobs: 2 in Leuven, 306 remote".
+  Why: in a small city almost all the jobs are remote, and by date the two that are there were lost among them. Accepted downside: an ad of some months ago can be the first.
+  "There" is in an office, hybrid, or without a work mode in the ad. A remote job counts as remote also if the ad names the city, as in the page of a city (R25).
 - 25 jobs in a page. The number at the top counts all of them. New filters start again from the first page.
   Rejected: a button "Show more" that adds jobs to the same page. After going back the list would start again from the first 25.
 - After Apply or Hide there is one line to undo it where the card was, and the next job is open.

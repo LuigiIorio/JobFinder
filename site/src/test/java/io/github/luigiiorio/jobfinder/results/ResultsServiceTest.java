@@ -62,13 +62,27 @@ class ResultsServiceTest {
     @Test
     void onlyTheAllowedPlacesAreShown() {
         assertThat(place(List.of("GB", "CA", "SG", "PL"), "London", "Montreal", "Singapore", "Warsaw")).isEqualTo("Warsaw (Poland)");
-        assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands, anywhere in the EU)");
+        assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands) or anywhere in the EU");
         assertThat(place(List.of("US", "EU"), "New York City")).isEqualTo("anywhere in the EU");
         assertThat(place(List.of("DE"), "Berlin", "London")).isEqualTo("Berlin (Germany)");
         // A small town: with only allowed countries it is surely there, otherwise it could be anywhere
         assertThat(place(List.of("DE"), "Parsdorf")).isEqualTo("Parsdorf (Germany)");
         assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Germany");
         assertThat(place(List.of("GB"), "London")).isEqualTo("outside the countries of JobFinder");
+    }
+
+    /** Some ads name twenty countries of the EU after "anywhere in the EU". The ones outside it say something more: they stay. */
+    @Test
+    void anywhereInTheEuStandsForItsCountries() {
+        assertThat(place(List.of("EU", "LV", "SK", "MT", "ES"))).isEqualTo("anywhere in the EU");
+        assertThat(place(List.of("NL", "CH", "DE", "EU", "NO"))).isEqualTo("anywhere in the EU, Switzerland, Norway");
+        assertThat(place(List.of("DE", "CH", "EU"), "Berlin", "Zurich")).isEqualTo("Berlin, Zurich (Germany, Switzerland) or anywhere in the EU");
+        assertThat(place(List.of("EU"), "Paris", "Berlin")).isEqualTo("Paris, Berlin or anywhere in the EU");
+        // Only the countries of the cities: this ad names twenty-eight
+        assertThat(place(List.of("FR", "IT", "NO", "PT", "HU", "EU"), "Paris")).isEqualTo("Paris (France) or anywhere in the EU, Norway");
+        assertThat(place(List.of("DE", "EU"), "Parsdorf")).isEqualTo("Parsdorf (Germany) or anywhere in the EU"); // not in our list of cities
+        assertThat(place(List.of("DE", "FR", "EU"), "Parsdorf")).isEqualTo("Parsdorf or anywhere in the EU");
+        assertThat(place(List.of("NL", "CH", "DE"))).isEqualTo("Netherlands, Switzerland, Germany"); // without it all of them count
     }
 
     @Test

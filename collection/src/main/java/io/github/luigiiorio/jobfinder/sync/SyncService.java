@@ -238,9 +238,13 @@ public class SyncService {
                 continue;
             }
 
+            if (isBlank(posting.externalId())) {
+                // Nobody can say which of the saved ones it is, and that one would be closed: the answer of the job board is wrong
+                throw new IllegalStateException("a job without its external_id: " + posting.title());
+            }
             String problem = findProblem(posting);
             // Mark it as still on the board even if invalid, so an old saved copy is not closed
-            boolean firstTime = posting.externalId() == null || onBoard.add(posting.externalId());
+            boolean firstTime = onBoard.add(posting.externalId());
             if (problem == null && !firstTime) {
                 problem = "duplicate external_id";
             }
@@ -276,7 +280,6 @@ public class SyncService {
 
     /** Returns why the posting cannot be saved, or null if it is valid. */
     private static String findProblem(FetchedPosting posting) {
-        if (isBlank(posting.externalId())) return "missing external_id";
         if (isBlank(posting.title())) return "missing title";
         if (isBlank(posting.location())) return "missing location";
         if (isBlank(posting.description())) return "missing description";

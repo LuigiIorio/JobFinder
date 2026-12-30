@@ -407,6 +407,15 @@ class BrowserTest {
         assertThat(page.locator("h1")).hasText("Developer 27");
     }
 
+    /** Who comes from a link to one ad finds the others. */
+    @Test
+    void thePageOfAnAdLeadsToAllTheJobs() {
+        page.navigate(home() + "postings/24");
+        page.getByText("See all the developer jobs in Europe").click();
+        assertThat(page).hasURL(home());
+        assertThat(count(page)).hasText("30");
+    }
+
     /** On a slow connection: the ad was asked before the filter, and arrives after the new list. */
     @Test
     void aSlowAdDoesNotOpenOverTheListOfANewFilter() {

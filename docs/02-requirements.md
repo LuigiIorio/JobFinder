@@ -187,7 +187,8 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - Apply and Hide are never inside a part that closes, and they stay at the top while the ad scrolls.
 - It is not compared with my filters: the list already has only the jobs that pass. Decided on 28 December 2026, after a first idea to keep the comparison.
 - A job in many places has "Apply: choose one of 8 places", closed. Inside there is one row for each place, with its own Apply and Hide. A fact that changes from one place to the other says "Depends on the place", and is on the rows.
-- On its own page there is one ad, with its place, and the links to the other places.
+- On its own page there is one ad, with its place, and the links to the other places. Above it, "See all the developer jobs in Europe":
+  who comes from a link to one ad did not see that there are others.
 
 ## The same job in many places (R20)
 - It also holds for the same job found on two job boards of the same company: it is there once ([rule](04-domain-model.md#rules)).

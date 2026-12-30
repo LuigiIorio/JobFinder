@@ -21,7 +21,7 @@
                     <input type="text" id="find-city" placeholder="City in English, e.g. Milan" aria-label="Search a city" autocomplete="off" autocapitalize="off" spellcheck="false"
                            role="combobox" aria-expanded="false" aria-controls="found-cities" aria-autocomplete="list">
                     <ul id="found-cities" role="listbox" aria-label="Cities" hidden></ul>
-                    <p id="no-city" hidden><span>No city found. Try the English name.</span> <button type="button" class="quiet">Search a whole country</button></p>
+                    <p id="no-city" hidden><span id="wrong-name">No city found. Try the English name.</span><span id="no-jobs">No open jobs in this city.</span> <button type="button" class="quiet">Search a whole country</button></p>
                     <p id="no-cities" hidden><span>Could not load the cities.</span> <button type="button" class="quiet">Try again</button></p>
                     <p id="same-city" hidden></p>
                     <div class="chips cities" id="chosen-cities" role="group" aria-label="Chosen cities"></div>

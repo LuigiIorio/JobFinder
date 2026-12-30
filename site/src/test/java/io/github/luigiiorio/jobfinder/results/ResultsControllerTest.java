@@ -551,6 +551,14 @@ class ResultsControllerTest {
     }
 
     @Test
+    void theSearchKnowsIfTheNameOfACityIsRight() throws Exception {
+        for (String[] name : new String[][] {{"Gdynia", "true"}, {"Gdynia, Poland", "true"}, {"Milano", "false"}, {"", "false"}, {"Gdynia" + " ".repeat(200), "false"}}) {
+            mockMvc.perform(get("/cities/known").param("name", name[0])).andExpect(status().isOk()).andExpect(content().string(name[1]));
+        }
+        mockMvc.perform(get("/cities/known")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void anEmptyListOfACityOffersItsCountry() throws Exception {
         assertThat(empty("cities=2954172&levels=MID&days=7")).isEqualTo("No jobs in Augsburg with these filters today. See the jobs in all of Germany"
                 + " -> /?where=COUNTRIES&countries=DE&levels=MID&days=7");

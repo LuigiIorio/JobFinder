@@ -199,6 +199,27 @@ public final class CityFinder {
         return cities.size() == 1 && !outside ? Optional.of(list.city(cities.getFirst().place())) : Optional.empty();
     }
 
+    /**
+     * If this is how we write a city, in our countries or outside: "Gdynia", "Gdynia, Poland". Not "Milano", that is Milan, and not "Roma":
+     * there is a small Swedish town with this name, but nobody means it.
+     */
+    public static boolean isAnEnglishName(String text) {
+        String name = PlainName.of(text.split(",", 2)[0]);
+        return isWritten(name) || COUNTRIES.stream().anyMatch(country -> name.endsWith(" " + country)
+                && isWritten(name.substring(0, name.length() - country.length() - 1)));
+    }
+
+    /** "Neustadt" and "Reggio" are right too: they are the start of the name of more than one city. */
+    private static boolean isWritten(String name) {
+        CityList list = CityList.all();
+        List<Integer> places = list.named(name).stream().map(Match::place).toList();
+        boolean aRegion = places.stream().anyMatch(place -> list.kind(place) == Kind.REGION); // Bavaria is also a hamlet somewhere
+        long largest = places.stream().filter(place -> list.kind(place) == Kind.CITY).mapToInt(list::population).max().orElse(0);
+        return places.stream().filter(place -> list.kind(place) == Kind.CITY || list.kind(place) == Kind.OUTSIDE || list.kind(place) == Kind.HAMLET && !aRegion)
+                .filter(place -> (long) MUCH_LARGER * list.population(place) >= largest)
+                .anyMatch(place -> (PlainName.of(list.name(place)) + " ").startsWith(name + " "));
+    }
+
     /** If the country has another city with the same name: then the name alone does not say which one it is. */
     public static boolean hasANamesake(City city) {
         CityList list = CityList.all();

@@ -306,6 +306,21 @@ class CityFinderTest {
         assertThat(CityFinder.isItsName(berlin, "Kreuzberg")).isFalse();
     }
 
+    /** What the search of the site answers to who writes a city without open jobs. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Gdynia", "gdynia", "Gdynia, Poland", "Gdynia Poland", "Gdynia, Pomerania, Poland", "Poznan", "Zürich", "Catania", "Luxembourg",
+            "London", "Neustadt", "Reggio", "Santa Cruz"})
+    void theNameOfACityIsRight(String text) {
+        assertThat(CityFinder.isAnEnglishName(text)).isTrue();
+    }
+
+    /** Roma is also a small town in Sweden, Praha a hamlet, Vienne a town in France: most people who write them mean the large city. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Milano", "Milano, Italy", "Roma", "Praha", "Vienne", "Wien", "Gdyn", "Gdinya", "Kreuzberg", "Italy", "Saxony", "Bavaria", "", " ", ",", "asdf"})
+    void theNameOfACityIsWrong(String text) {
+        assertThat(CityFinder.isAnEnglishName(text)).isFalse();
+    }
+
     private static String nameOf(String name, String countries, String place) {
         City city = find(name, countries, place).city();
         return city == null ? null : city.name();

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
+import io.github.luigiiorio.jobfinder.city.CityFinder;
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.VisitorFilters;
@@ -27,6 +28,9 @@ import org.springframework.web.server.ResponseStatusException;
 /** The home page, with the list on the left and an ad on the right, the same list with an address for each city, and the page of one ad. */
 @Controller
 class ResultsController {
+
+    /** Longer than every name of a city with its region and country. */
+    private static final int LONGEST_CITY = 100;
 
     private final ResultsService resultsService;
     private final VisitorFilters visitorFilters;
@@ -102,6 +106,14 @@ class ResultsController {
     @Hidden
     List<OpenCity> cities() {
         return resultsService.openCities();
+    }
+
+    /** For the same search, when no city with open jobs has this name: if the name is right, there is nothing to correct in it. */
+    @GetMapping("/cities/known")
+    @ResponseBody
+    @Hidden
+    boolean isKnown(@RequestParam String name) {
+        return name.length() <= LONGEST_CITY && CityFinder.isAnEnglishName(name);
     }
 
     private static ListAddress listOf(FilterSettings filters) {

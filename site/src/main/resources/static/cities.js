@@ -3,18 +3,22 @@
 const cityField = document.getElementById('find-city');
 const foundCities = document.getElementById('found-cities');
 const chips = document.getElementById('chosen-cities');
-const noCity = document.getElementById('no-city'); // the server has no city with this name
+const noCity = document.getElementById('no-city'); // no city with open jobs has this name
+const wrongName = document.getElementById('wrong-name');
+const noJobs = document.getElementById('no-jobs'); // the name is right
 const noCities = document.getElementById('no-cities'); // the server did not answer
 const sameCity = document.getElementById('same-city');
 const otherCities = document.getElementById('other-cities');
 const someCities = document.getElementById('where-cities');
 const whereMenu = cityField.closest('.menu');
 const MOST_FOUND = 8;
+const AFTER_THE_LAST_LETTER = 300; // milliseconds: while a name is half written it is not a wrong one
 
 let openCities = null; // the ones with open jobs, null until they are here
 let loadingCities = false;
 let found = [];
 let active = 0; // the one that Enter chooses
+let nextQuestion = null;
 
 // Letters that are not a letter with an accent for Unicode. The server has the same ones (PlainName)
 const LETTERS = {ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ð: 'd', þ: 'th', ł: 'l', ı: 'i', ħ: 'h'};
@@ -72,9 +76,24 @@ const showFound = () => {
     say(found.length === 1 ? '1 city' : `${found.length} cities`);
 };
 
+/** Only who wrote a wrong name must write another one: "Gdynia" is right, there are just no jobs there. */
+const showNoCity = async () => {
+    const text = cityField.value;
+    const answer = await fetch(`/cities/known?${new URLSearchParams({name: text})}`, {credentials: 'omit'}).catch(() => null);
+    const known = answer?.ok ? await answer.json().catch(() => null) : null;
+    if (cityField.value !== text) {
+        return;
+    }
+    wrongName.hidden = known !== false; // without an answer there is only the button
+    noJobs.hidden = known !== true;
+    noCity.hidden = false;
+    say(known === null ? '' : (known ? noJobs : wrongName).textContent);
+};
+
 /** Shows what there is for the text in the field. */
 const findCities = () => {
     const text = plain(cityField.value);
+    clearTimeout(nextQuestion);
     closeFound();
     noCity.hidden = true;
     sameCity.hidden = true;
@@ -101,8 +120,7 @@ const findCities = () => {
         sameCity.hidden = false;
         say(sameCity.textContent);
     } else {
-        noCity.hidden = false;
-        say(noCity.querySelector('span').textContent);
+        nextQuestion = setTimeout(showNoCity, AFTER_THE_LAST_LETTER);
     }
 };
 

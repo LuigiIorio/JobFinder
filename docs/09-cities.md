@@ -8,6 +8,8 @@ Why: before, only 88 cities could be chosen. 149 open ads (147 jobs, 6 of 100) w
 - Names only in English. A city without an English name keeps its own: Bari, Metzingen. Capital letters and accents do not count.
 - The region is there only when two cities of the same country have the same name: "Halle, North Rhine-Westphalia, Germany".
 - Only cities with open jobs are proposed. No regions and no "Munich area".
+- When none is found, the browser asks the server if the name is right. "Gdynia" is a city without open jobs: "No open jobs in this city."
+  "Milano", a region or a mistake: "No city found. Try the English name." Who wrote the right name is never told to change it.
 - A saved city without jobs stays in the filters.
 - The addresses /jobs/berlin and the saved filters of before still work.
 

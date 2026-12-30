@@ -15,6 +15,7 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
@@ -353,10 +354,9 @@ class CitySearchTest {
     @Test
     void aNameInAnotherLanguageIsNotFoundAndTheButtonGoesToTheCountries() {
         openTheMenu();
-        for (String text : List.of("Milano", "italy", "saxony")) {
+        for (String text : List.of("Milano", "italy", "saxony", "Gdinya")) {
             field().fill(text);
-            assertThat(page.locator("#no-city span")).hasText("No city found. Try the English name.");
-            assertThat(page.locator("#no-city")).isVisible();
+            assertThat(page.locator("#no-city span:visible")).hasText("No city found. Try the English name.");
             assertThat(said()).hasText("No city found. Try the English name.");
         }
 
@@ -367,6 +367,51 @@ class CitySearchTest {
         assertThat(field()).hasValue("");
         page.getByLabel("Italy").check();
         assertThat(page.locator("#places-chosen")).hasText("Italy");
+    }
+
+    /** The name is right: nobody has to look for another one. */
+    @Test
+    void aCityWithoutJobsOnlySaysThatThereAreNone() {
+        openTheMenu();
+        for (String text : List.of("Gdynia", "gdynia, poland", "London")) {
+            field().fill(text);
+            assertThat(page.locator("#no-city span:visible")).hasText("No open jobs in this city.");
+            assertThat(said()).hasText("No open jobs in this city.");
+        }
+        assertThat(page.getByText("Search a whole country")).isVisible();
+
+        field().fill("Milano");
+        assertThat(page.locator("#no-city")).not().isVisible();
+        assertThat(page.locator("#no-city span:visible")).hasText("No city found. Try the English name.");
+        field().fill("");
+        assertThat(page.locator("#no-city")).not().isVisible();
+    }
+
+    /** The answer for "Gdynia" arrives when the field already says "Milan". */
+    @Test
+    void anAnswerForAnOlderTextIsForgotten() {
+        List<Route> onItsWay = new ArrayList<>();
+        page.route("**/cities/known?*", onItsWay::add);
+        openTheMenu();
+        field().fill("Gdynia");
+        page.waitForCondition(() -> onItsWay.size() == 1);
+        field().fill("Milan");
+        assertThat(found()).hasText(new String[] {"Milan, Italy"});
+        Response late = page.waitForResponse("**/cities/known?*", onItsWay.getFirst()::resume);
+        late.finished();
+        page.evaluate("() => new Promise(done => setTimeout(done))");
+        assertThat(found()).hasText(new String[] {"Milan, Italy"});
+        assertThat(page.locator("#no-city")).not().isVisible();
+    }
+
+    @Test
+    void withoutAnAnswerOnTheNameTheFieldOffersOnlyTheCountries() {
+        page.route("**/cities/known?*", Route::abort);
+        openTheMenu();
+        field().fill("Gdynia");
+        assertThat(page.getByText("Search a whole country")).isVisible();
+        assertThat(page.locator("#no-city span:visible")).hasCount(0);
+        assertThat(said()).hasText("");
     }
 
     /** On a slow or broken connection "No city found" would be false. */

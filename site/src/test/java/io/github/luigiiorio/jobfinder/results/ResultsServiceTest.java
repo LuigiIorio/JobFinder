@@ -19,6 +19,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.company.Company;
@@ -47,13 +48,14 @@ class ResultsServiceTest {
     @Test
     void theCardSaysTheFactsInWords() {
         Facts facts = new Facts(true, List.of("FR", "DE"), List.of("Paris", "Berlin"), 2, Seniority.JUNIOR,
-                List.of("English", "French"), false, WorkMode.HYBRID, ContractType.FIXED_TERM, List.of("Java"), Map.of());
+                List.of("English", "French"), false, WorkMode.HYBRID, ContractType.FIXED_TERM, List.of("Java"),
+                Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "We help you to move here")));
 
         JobCard card = onlyCard(posting(facts, AnalysisStatus.DONE));
 
         assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026", new Age("Today", "Published 10 Dec 2026"),
                 new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior", null,
-                "English, French", "Hybrid", "Open to relocation", "Fixed term", List.of()));
+                "English, French", "Hybrid", "Relocation welcome", "Fixed term", List.of()));
         assertThat(card.getInShort()).containsExactly("Junior", "2+ years", "English, French", "Hybrid");
     }
 
@@ -75,8 +77,8 @@ class ResultsServiceTest {
         Facts facts = new Facts(true, List.of("PL", "GB"), List.of(), null, null, List.of(), true, null, null, List.of(),
                 Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland")));
 
-        assertThat(AdFact.of("Relocation", "For people already living there", facts, Fact.RESIDENCE))
-                .isEqualTo(new AdFact("Relocation", "For people already living there", null, null, List.of()));
+        assertThat(AdFact.of("Relocation", "Must already live there", facts, Fact.RESIDENCE))
+                .isEqualTo(new AdFact("Relocation", "Must already live there", null, null, List.of()));
         assertThat(Words.leavesOutPlaces(analysis(facts))).isTrue();
         assertThat(Words.leavesOutPlaces(analysis(facts(true, "PL")))).isFalse();
     }
@@ -196,7 +198,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(String title, Instant publishedAt) {
         return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
-                publishedAt, THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null);
+                publishedAt, THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null, (Moving) null);
     }
 
     @Test
@@ -239,7 +241,7 @@ class ResultsServiceTest {
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
-                "https://example.com/1", NOW, syncedAt, 1L, "N26", syncedAt, failingSince, null, null));
+                "https://example.com/1", NOW, syncedAt, 1L, "N26", syncedAt, failingSince, null, null, (Moving) null));
         return service.page(now, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards().getFirst().card().freshness();
     }
 
@@ -258,7 +260,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting withTitle(AnalyzedPosting p, String title) {
         return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.lastSeenAt(), p.companyId(), p.company(),
-                p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
+                p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation(), p.moving());
     }
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status) {
@@ -267,7 +269,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status, WorkMode boardWorkMode) {
         return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
-                THIS_MORNING, 1L, "N26", THIS_MORNING, null, boardWorkMode, null);
+                THIS_MORNING, 1L, "N26", THIS_MORNING, null, boardWorkMode, null, facts.origins().get(Fact.RESIDENCE));
     }
 
     private static Analysis analysis(Facts facts) {

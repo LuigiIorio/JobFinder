@@ -68,11 +68,10 @@ class FilterCookie {
             if (wasOff(saved, "languagesMode")) {
                 filters = filters.withLanguages(List.of());
             }
-            return Optional.of(switch (saved.path("relocationMode").asString("")) {
-                case "WEAK" -> filters.withRelocation(List.of(Relocation.NOT_ONLY_RESIDENTS));
-                case "STRICT" -> filters.withRelocation(List.of(Relocation.OPEN_TO_RELOCATION));
-                default -> filters;
-            });
+            if (saved.path("relocationMode").asString("").equals("STRICT")) {
+                filters = filters.withRelocation(List.of(Relocation.OPEN_TO_RELOCATION));
+            }
+            return Optional.of(filters);
         } catch (RuntimeException e) {
             log.info("Filters of a visitor not readable, starting without: {}", e.toString());
             return Optional.empty();

@@ -79,15 +79,10 @@
 
     <div role="group" aria-labelledby="relocation-name">
         <span class="name" id="relocation-name">Relocation</span>
-        <details class="menu" name="filter">
-            <summary><span id="relocation-chosen" th:text="${filters.relocationInWords()}">Any</span></summary>
-            <div class="right">
-                <p class="options lines">
-                    <label><input type="checkbox" name="relocation" value="NOT_ONLY_RESIDENTS" th:checked="${#lists.contains(filters.relocation.![name()], 'NOT_ONLY_RESIDENTS')}"> Hide jobs for people already living there</label>
-                    <label><input type="checkbox" name="relocation" value="OPEN_TO_RELOCATION" th:checked="${#lists.contains(filters.relocation.![name()], 'OPEN_TO_RELOCATION')}"> Only jobs open to relocation</label>
-                </p>
-            </div>
-        </details>
+        <p class="options">
+            <label><input type="checkbox" name="relocation" value="OPEN_TO_RELOCATION" aria-describedby="relocation-note" th:checked="${!filters.relocation.isEmpty()}"> Relocation welcome</label>
+        </p>
+        <small id="relocation-note">Only jobs that say it</small>
     </div>
     <p class="difference" id="difference" th:classappend="${welcome} ? 'new'">These filters read the whole ad, not just the title.
         <a th:href="@{/how-jobfinder-works#filters}">See the difference</a></p>

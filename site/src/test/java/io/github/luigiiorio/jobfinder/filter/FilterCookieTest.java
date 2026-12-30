@@ -48,7 +48,20 @@ class FilterCookieTest {
         });
         assertThat(saved("STRICT", "OFF", "OFF").languages()).isEmpty();
         assertThat(saved("STRICT", "STRICT", "STRICT").relocation()).containsExactly(Relocation.OPEN_TO_RELOCATION);
-        assertThat(saved("STRICT", "STRICT", "WEAK").relocation()).containsExactly(Relocation.NOT_ONLY_RESIDENTS);
+        assertThat(saved("STRICT", "STRICT", "WEAK").relocation()).isEmpty();
+    }
+
+    /** Until 30 December 2026 the relocation had two choices. The version before reads what this one saves, and the other way round. */
+    @Test
+    void ofTheTwoOldChoicesOnTheRelocationOnlyOneIsTheButtonOfToday() {
+        String old = "{\"where\":\"EVERYWHERE\",\"countries\":[],\"cities\":[],\"levels\":[\"JUNIOR\"],\"languages\":[],\"workModes\":[],\"relocation\":[%s]}";
+        FilterSettings junior = new FilterSettings(null, null, null, List.of(Seniority.JUNIOR), null, null, null);
+        FilterSettings juniorWhoMoves = junior.withRelocation(List.of(Relocation.OPEN_TO_RELOCATION));
+
+        assertThat(cookie.fromJson(old.formatted("\"OPEN_TO_RELOCATION\""))).isEqualTo(juniorWhoMoves);
+        assertThat(cookie.fromJson(old.formatted("\"NOT_ONLY_RESIDENTS\",\"OPEN_TO_RELOCATION\""))).isEqualTo(juniorWhoMoves);
+        assertThat(cookie.fromJson(old.formatted("\"NOT_ONLY_RESIDENTS\""))).isEqualTo(junior);
+        assertThat(cookie.toJson(juniorWhoMoves)).isEqualTo(old.formatted("\"OPEN_TO_RELOCATION\""));
     }
 
     private FilterSettings saved(String levelMode, String languagesMode, String relocationMode) {

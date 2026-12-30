@@ -23,7 +23,9 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.login.FakeProviders;
 import io.github.luigiiorio.jobfinder.login.LoginProviders;
@@ -50,7 +52,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * tried by the other tests, which are faster. Every mistake found in the scripts of the pages becomes a test here.
  *
  * <p>There are 30 jobs, "Developer 30" is the newest. By number: every third one is junior, then mid, then senior. The odd ones are in
- * Berlin, the even ones in Paris. Of every five, two are remote, one hybrid, one in the office, and one does not say it.
+ * Berlin, the even ones in Paris. Of every five, two are remote, one hybrid, one in the office, and one does not say it. Of every ten, one
+ * helps who moves there, one wants who already lives there, and one can be done from anywhere.
  *
  * <p>No fixed waits: every check of Playwright tries again until it is true, or until {@link #PATIENCE} is over.
  */
@@ -201,6 +204,40 @@ class BrowserTest {
         page.getByText("Show them").click();
         assertThat(page.locator("#not-said")).hasText("These jobs don't say the work mode");
         assertThat(cards(page)).hasText(developers(IntStream.of(27, 26, 22, 21, 17, 16, 12, 11, 7, 6, 2, 1, 30, 25, 20, 15, 10, 5)));
+    }
+
+    @Test
+    void relocationWelcomeIsAButtonAndALabel() {
+        assertThat(card(page, 30).locator("xpath=ancestor::article")).not().containsText("Relocation");
+        assertThat(page.locator("#list .moving")).hasText(new String[]{"Relocation welcome", "Relocation welcome"});
+        assertThat(page.locator("#list .residents")).hasText(new String[]{"Must already live there", "Must already live there"});
+        assertThat(filter(page, "Relocation welcome")).not().isChecked();
+
+        assertThat(page.getByText("Only jobs that say it")).isVisible();
+        filter(page, "Relocation welcome").check();
+        assertThat(cards(page)).hasText(developers(IntStream.of(21, 11, 1)));
+        assertThat(page.locator("#list .moving")).hasCount(3);
+        assertThat(page.locator("#open .facts .moving")).hasText("Relocation welcome");
+        assertThat(page.locator("#open .facts div:has(.moving) q")).hasText("We help you to move here");
+
+        Page nextVisit = visitor.newPage();
+        nextVisit.navigate(home());
+        assertThat(filter(nextVisit, "Relocation welcome")).isChecked();
+        filter(page, "Relocation welcome").uncheck();
+        assertThat(count(page)).hasText("30");
+    }
+
+    /** From the page with its own address, the next clicks stay among the same jobs. */
+    @Test
+    void thePageOfTheRelocationHasTheButtonOn() {
+        page.navigate(home() + "jobs/relocation");
+        assertThat(filter(page, "Relocation welcome")).isChecked();
+        assertThat(cards(page)).hasText(developers(IntStream.of(21, 11, 1)));
+
+        filter(page, "Hybrid").check();
+        assertThat(count(page)).hasText("0");
+        filter(page, "Hybrid").uncheck();
+        assertThat(cards(page)).hasText(developers(IntStream.of(21, 11, 1)));
     }
 
     @Test
@@ -452,7 +489,13 @@ class BrowserTest {
             default -> null;
         };
         boolean berlin = id % 2 == 1;
-        return new Facts(true, List.of(berlin ? "DE" : "FR"), List.of(berlin ? "Berlin" : "Paris"), null, level, List.of("English"), null, workMode,
-                null, List.of("Java"), Map.of());
+        Boolean onlyResidents = switch (id % 10) {
+            case 1, 3 -> false;
+            case 2 -> true;
+            default -> null;
+        };
+        String sentence = id % 10 == 1 ? "We help you to move here" : id % 10 == 2 ? "You must already live in France" : "Work from anywhere";
+        return new Facts(true, List.of(berlin ? "DE" : "FR"), List.of(berlin ? "Berlin" : "Paris"), null, level, List.of("English"), onlyResidents, workMode,
+                null, List.of("Java"), onlyResidents == null ? Map.of() : Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, sentence)));
     }
 }

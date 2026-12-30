@@ -158,7 +158,7 @@ Why in the database: a batch is paid when Claude reads it, not when we collect i
 
 ### FilterSettings (one per visitor, in the browser or in the account)
 where, countries, cities, levels, languages, work_modes, relocation
-where: EVERYWHERE | COUNTRIES | CITIES. relocation: NOT_ONLY_RESIDENTS, OPEN_TO_RELOCATION, both or none. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
+where: EVERYWHERE | COUNTRIES | CITIES. relocation: OPEN_TO_RELOCATION (the button "Relocation welcome") or none. NOT_ONLY_RESIDENTS is still accepted and means nothing. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
 An empty value means that the filter hides nothing.
 Without a login each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
@@ -352,6 +352,7 @@ JobPosting 1 -> many SavedJob, only by number
     That a job is open in three countries does not say it: Claude guessed it in 4 ads of 100, all wrong. Neither does help that perhaps is not for this job: "for certain roles we can help with relocation".
     So the code takes away a guess when no sentence of the ad welcomes who moves or says "anywhere in the EU", and an answer that stands only on a "perhaps". The ad then says nothing about it.
     Accepted downside: an ad that says it in words the code does not know loses "Open to relocation", and stays in the list as an ad that does not say it.
+    The site shows "Relocation welcome" for fewer ads than these: only when the sentence talks about moving there or about a visa ([rule](02-requirements.md#relocation)).
   - Programming languages: ".NET" is C# and "Node.js" is JavaScript, because an ad that asks for "Java, Kotlin or .NET" seemed to ask for none.
   - Languages: in "Norwegian and/or English" Claude gave only English. The other one is added when the sentence has a choice between two languages and is not about a plus or a team.
     A "/" is a choice too ("Ukrainian/Russian"), but not in "bilingual French/English". A comma before it is not: in "English, Ukrainian/Russian" English is needed.

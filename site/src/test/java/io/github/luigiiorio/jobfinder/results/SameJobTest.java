@@ -11,6 +11,7 @@ import java.util.Map;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
@@ -177,7 +178,7 @@ class SameJobTest {
     private static AnalyzedPosting onTheBoard(String location, long id) {
         AnalyzedPosting p = ad(id, "Go Developer", "ES", 3, "Go");
         return new AnalyzedPosting(p.id(), p.analysis(), p.status(), p.title(), p.url(), p.publishedAt(), p.lastSeenAt(), p.companyId(),
-                p.company(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), location);
+                p.company(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), location, p.moving());
     }
 
     @Test
@@ -258,7 +259,7 @@ class SameJobTest {
 
     private static AnalyzedPosting onAnotherBoard(AnalyzedPosting p) {
         return new AnalyzedPosting(p.id(), p.analysis(), p.status(), p.title(), p.url(), p.publishedAt(), p.lastSeenAt(), 2L,
-                p.company(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
+                p.company(), p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation(), p.moving());
     }
 
     private ResultsPage page(Marks marks, Long justMarked) {
@@ -287,6 +288,6 @@ class SameJobTest {
         analysis.update(new Facts(true, List.of(country), List.of(), years, null, List.of(), null, WorkMode.REMOTE, null,
                 List.of(technologies), Map.of()), "claude-opus-5-6", NOW);
         return new AnalyzedPosting(id, analysis, AnalysisStatus.DONE, title, "https://example.com/" + id, NOW, NOW, 1L, "N26", NOW,
-                null, null, "Board " + id);
+                null, null, "Board " + id, (Moving) null);
     }
 }

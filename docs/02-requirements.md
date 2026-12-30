@@ -190,6 +190,8 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 
 ## The ad (R14)
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.
+- The place says "anywhere in the EU" without the other countries of the EU: some ads name twenty. A country outside the EU stays ("anywhere in the EU, Switzerland"),
+  and so do the cities with their own country: "Berlin (Germany) or anywhere in the EU".
 - "Summary": the facts two by two, one in a line if there is no room, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
 - What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because almost half of the ads do not say them.
 - A fact on which the ad contradicts itself says "The ad is not clear", with both sentences ([the rule](#the-ad-is-not-clear)).

@@ -54,7 +54,7 @@ final class MakeCityList {
             Map.entry(146796, "Aradippou"), Map.entry(2965694, "Carrigtwohill"), Map.entry(3189386, "Sveta Nedelja"), Map.entry(3415496, "Keflavík"), Map.entry(3415021, "Mosfellsbær"),
             Map.entry(3073789, "Karviná"), Map.entry(2629833, "Húsavík"), Map.entry(146735, "Agios Athanasios"), Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
     /** Names that GeoNames does not have. */
-    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki/Αττικής", 3174659, "Leghorn", 2960457, "Hesperingen", 2960391, "Käl", 667227, "Sighetul Marmației", 3105575, "Villagarcía de Arosa");
+    private static final Map<Integer, String> ALSO_CALLED = Map.ofEntries(Map.entry(2658950, "Risch-Rotkreuz"), Map.entry(2562305, "Il-Belt Valletta"), Map.entry(3133880, "Trondhjem"), Map.entry(6692632, "Attiki/Αττικής"), Map.entry(3174659, "Leghorn"), Map.entry(2960457, "Hesperingen"), Map.entry(2960391, "Käl"), Map.entry(667227, "Sighetul Marmației"), Map.entry(3105575, "Villagarcía de Arosa"), Map.entry(2977824, "Saint-Ouen"), Map.entry(3169522, "Reggio"), Map.entry(2523630, "Reggio"));
     /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes, Skärholmen of Stockholm, Starý Bohumín of Bohumín, Katwijk aan Zee of Katwijk, Wijgmaal of Leuven. */
     private static final Map<Integer, Integer> PART_OF = Map.of(2783692, 2792482, 8504417, 2988507, 3012142, 3037456, 2678127, 2673730, 3065281, 3079129, 2753010, 2753011);
     /** Limbourg is a small town in Belgium, and "Limburg" the province there. Thy is the region of Hurup. El Escorial is the town next to San Lorenzo.
@@ -95,6 +95,7 @@ final class MakeCityList {
     private static final Pattern WHERE_IT_IS = Pattern.compile(" (am|an|im|in|bei|ob|a|i|b|der|auf|unter|vor|di) ");
     private static final int LARGE = 200_000;
     private static final int KNOWN_TO_ALL = 100_000;
+    private static final int MUCH_LARGER = 5;
     /** Berlin is the largest city: a village with more people is a mistake of GeoNames. */
     private static final int NOT_POSSIBLE = 4_000_000;
     /** The districts of their capital are not inside its area but next to it, in the same county. */
@@ -443,6 +444,33 @@ final class MakeCityList {
                 place.key(PlainName.withoutSmallWords(key.getKey()), false);
             }
         }
+        shareTheShortNames();
+    }
+
+    /** For GeoNames only one city is called "Bad Soden", but there are two that start like this, almost as large: then both have it, and it is a doubt. */
+    private void shareTheShortNames() {
+        Map<String, List<Place>> byStart = new HashMap<>();
+        places.values().stream().filter(place -> place.kind == Kind.CITY && place.population >= 5_000).forEach(place -> {
+            String name = PlainName.of(place.name);
+            for (int space = name.indexOf(' '); space > 0; space = name.indexOf(' ', space + 1)) {
+                byStart.computeIfAbsent(place.country + name.substring(0, space), start -> new ArrayList<>()).add(place);
+            }
+        });
+        Map<String, Integer> wholeNames = new HashMap<>();
+        places.values().stream().filter(place -> place.kind == Kind.CITY).forEach(place -> place.keys.forEach((name, main) -> {
+            if (main) {
+                wholeNames.merge(place.country + name, place.population, Math::max);
+            }
+        }));
+        byStart.forEach((start, cities) -> {
+            String name = start.substring(2);
+            int largest = cities.stream().mapToInt(city -> city.population).max().orElseThrow();
+            // San Sebastián has all its name, but Colmenar is a village, and Colmenar Viejo a city
+            boolean isShort = wholeNames.containsKey(start) ? largest > (long) MUCH_LARGER * wholeNames.get(start) : cities.stream().anyMatch(city -> city.keys.containsKey(name));
+            if (isShort) {
+                cities.stream().filter(city -> (long) MUCH_LARGER * city.population > largest).forEach(city -> city.key(name, false));
+            }
+        });
     }
 
     /** With all the names it is clear that the area "Laholms" is the town Laholm, also where the town does not say its area. */

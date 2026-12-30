@@ -3,8 +3,10 @@ package io.github.luigiiorio.jobfinder.analysis;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -40,8 +42,22 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
     /** The longest true names are lists of offices. */
     private static final int LONGEST = 300;
 
+    /** The ads are read again after each change, and most of them are the same as before. */
+    private static final Map<Asked, AdCities> FOUND = new ConcurrentHashMap<>();
+    private static final int MOST_FOUND = 50_000;
+
+    private record Asked(List<String> names, List<String> countries, String place) {
+    }
+
     /** @param place the one in the words of the job board, for its region: "Frankfurt, Brandenburg". Null if there is none */
     public static AdCities of(List<String> names, List<String> countries, String place) {
+        if (FOUND.size() >= MOST_FOUND) {
+            FOUND.clear();
+        }
+        return FOUND.computeIfAbsent(new Asked(List.copyOf(names), List.copyOf(countries), place), asked -> look(asked.names(), asked.countries(), asked.place()));
+    }
+
+    private static AdCities look(List<String> names, List<String> countries, String place) {
         Set<City> cities = new HashSet<>();
         boolean inDoubt = false;
         for (String name : names) {

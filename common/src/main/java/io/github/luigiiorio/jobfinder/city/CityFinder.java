@@ -650,7 +650,9 @@ public final class CityFinder {
 
         /** One letter wrong, missing or too many after the first one, and only one place that can be meant. */
         private Found withAMistake(String plain) {
-            if (plain.length() < LONG_ENOUGH_FOR_A_MISTAKE) {
+            boolean aShortName = list.namesFrom(plain + " ").flatMap(name -> here(list.named(name)).stream())
+                    .anyMatch(match -> list.kind(match.place()) == Kind.CITY && weight(match) >= KNOWN_TO_ALL); // "Reggio", without what comes after it
+            if (plain.length() < LONG_ENOUGH_FOR_A_MISTAKE || aShortName) {
                 return Found.UNKNOWN;
             }
             List<Found> near = list.namesFrom(plain.substring(0, 1)).filter(name -> Mistakes.isOne(plain, name))

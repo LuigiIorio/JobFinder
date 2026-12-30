@@ -253,6 +253,18 @@ class AdCitiesTest {
         assertThat(AdCities.of(List.of("Birmingham, AL / Oslo"), List.of("US", "NO"), null).cities()).extracting(City::name).containsExactly("Oslo");
     }
 
+    /** The two cities are almost as large, and one of them would lose its jobs. */
+    @Test
+    void aShortNameOfTwoCitiesIsADoubt() {
+        assertThat(AdCities.of(List.of("Reggio"), List.of("IT"), null)).isEqualTo(new AdCities(Set.of(), true));
+        assertThat(AdCities.of(List.of("Bad Soden"), List.of("DE"), null).inDoubt()).isTrue();
+        for (String name : List.of("Reggio Emilia", "Reggio Calabria", "Aix-les-Bains", "Bad Soden am Taunus")) {
+            AdCities one = AdCities.of(List.of(name), List.of("IT", "FR", "DE"), null);
+            assertThat(one.inDoubt()).as(name).isFalse();
+            assertThat(one.cities()).extracting(City::name).containsExactly(name);
+        }
+    }
+
     /** We do not know if it is the village near Thessaloniki, or Heraklion. */
     @Test
     void aVillageWithTheNameOfALargeCityIsADoubt() {

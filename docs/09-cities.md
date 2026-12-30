@@ -25,6 +25,7 @@ The numbers are worked out from the ads when the services start: no new column i
 | "Alcobendas, Madrid" | Alcobendas. The second name is where it is |
 | "Bonn, Köln", "Berlin / Munich" | Both |
 | "Halle" | The one in Saxony-Anhalt, which is much larger. "Halle (Westf.)" is the other one |
+| "Reggio" | In doubt: Reggio Emilia and Reggio Calabria are almost as large |
 | "Neustadt" | In doubt: there are many, and none is much larger |
 | "Drammen, Viken" | Drammen. Viken is a region, even if a village has this name |
 | "Pärnu mnt 139, Tallinn" | Tallinn. The first one is a street |

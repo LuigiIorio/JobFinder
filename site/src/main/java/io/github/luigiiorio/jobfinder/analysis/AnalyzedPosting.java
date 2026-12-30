@@ -14,9 +14,17 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
  * @param companyId     a company that uses two job boards has two numbers and one name
  * @param boardWorkMode what the company chose in the form of its job board, null if there is nothing
  * @param boardLocation the place in the words of the job board
+ * @param places        the cities of the ad that a visitor can look for
  */
 public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
-                              Instant lastSeenAt, Long companyId, String company, Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation) {
+                              Instant lastSeenAt, Long companyId, String company, Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation, AdCities places) {
+
+    /** The query that reads the ads uses this one. */
+    public AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt, Instant lastSeenAt,
+                           Long companyId, String company, Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation) {
+        this(id, analysis, status, title, url, publishedAt, lastSeenAt, companyId, company, companySyncedAt, companyFailingSince, boardWorkMode,
+                boardLocation, AdCities.of(analysis.getCities(), analysis.getCountries(), boardLocation));
+    }
 
     public static AnalyzedPosting of(Analysis analysis) {
         JobPosting posting = analysis.getJobPosting();

@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import io.github.luigiiorio.jobfinder.analysis.AdCities;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
@@ -38,7 +39,8 @@ final class Words {
         if (AllowedCountries.isOutside(facts.getCountries())) {
             return "outside the countries of JobFinder";
         }
-        String cities = String.join(", ", facts.citiesWithoutVisa());
+        String cities = facts.citiesWithoutVisa().stream().map(city -> AdCities.inEnglish(city, facts.getCountries())).distinct()
+                .collect(Collectors.joining(", "));
         String countries = countries(facts.getCountries().stream().filter(AllowedCountries::isAllowed).toList());
         return Stream.of(cities, countries).filter(text -> !text.isEmpty())
                 .reduce((first, second) -> first + " (" + second + ")").orElse(null);

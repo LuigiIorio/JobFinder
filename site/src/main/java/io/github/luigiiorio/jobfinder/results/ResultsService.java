@@ -22,6 +22,8 @@ import java.util.stream.Stream;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
+import io.github.luigiiorio.jobfinder.city.City;
+import io.github.luigiiorio.jobfinder.filter.ChosenCity;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings.Question;
 import io.github.luigiiorio.jobfinder.results.JobGroup.Place;
@@ -55,6 +57,9 @@ class ResultsService {
     /** The open jobs that were counted for jobsOfTheListPages. */
     private OpenJobs countedJobs;
     private Map<String, Long> jobsOfTheListPages;
+    /** The same for openCities. */
+    private OpenJobs jobsOfTheCities;
+    private List<OpenCity> openCities;
     /** Not the lock of openJobs: every page needs that one, and would wait for the count. */
     private final Object counting = new Object();
 
@@ -113,6 +118,26 @@ class ResultsService {
             }
             return jobsOfTheListPages;
         }
+    }
+
+    /** The cities where a visitor finds a job today, the ones with the most jobs first. The same for everybody, like the count above. */
+    List<OpenCity> openCities() {
+        synchronized (counting) {
+            OpenJobs now = openJobs();
+            if (jobsOfTheCities != now) {
+                openCities = openCities(now.all());
+                jobsOfTheCities = now;
+            }
+            return openCities;
+        }
+    }
+
+    private static List<OpenCity> openCities(List<OpenJob> jobs) {
+        Map<City, Long> times = jobs.stream().flatMap(job -> job.ads().stream().flatMap(ad -> ad.places().cities().stream()).distinct())
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+        Map<String, Long> sameName = times.keySet().stream().collect(Collectors.groupingBy(city -> city.name() + city.country(), Collectors.counting()));
+        return times.keySet().stream().sorted(Comparator.comparing((City city) -> -times.get(city)).thenComparing(City::name).thenComparing(City::id))
+                .map(city -> new OpenCity(ChosenCity.keyOf(city), ChosenCity.inFull(city, sameName.get(city.name() + city.country()) > 1))).toList();
     }
 
     /** @param sure how many jobs come before them. firstInThePage: the number of the first card of the page, in the whole list */
@@ -207,7 +232,7 @@ class ResultsService {
         List<AnalyzedPosting> unsure = new ArrayList<>();
         Set<Question> unanswered = EnumSet.noneOf(Question.class);
         for (AnalyzedPosting ad : ads) {
-            Set<Question> questions = filters.unanswered(ad.analysis(), ad.possibleWorkModes(), levels).orElse(null);
+            Set<Question> questions = filters.unanswered(ad.analysis(), ad.places(), ad.possibleWorkModes(), levels).orElse(null);
             boolean inTheList = questions != null && (questions.isEmpty() || list.more());
             // The job just marked stays whatever the filters are: after the first login they can be other ones
             if (questions != null && questions.isEmpty() || !inTheList && lastClick.containsKey(ad.id())) {

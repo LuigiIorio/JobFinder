@@ -5,6 +5,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.ReadingMessage;
 import io.github.luigiiorio.jobfinder.analysis.ReadingStatus;
 import io.github.luigiiorio.jobfinder.analysis.ReadingStatusRepository;
+import io.github.luigiiorio.jobfinder.analysis.UnknownCities;
 import io.github.luigiiorio.jobfinder.company.Company;
 import io.github.luigiiorio.jobfinder.company.CompanyMessage;
 import io.github.luigiiorio.jobfinder.company.CompanyRepository;
@@ -27,12 +28,15 @@ public class SiteCopy {
     private final JobPostingRepository postings;
     private final AnalysisRepository analyses;
     private final ReadingStatusRepository readings;
+    private final UnknownCities unknownCities;
 
-    SiteCopy(CompanyRepository companies, JobPostingRepository postings, AnalysisRepository analyses, ReadingStatusRepository readings) {
+    SiteCopy(CompanyRepository companies, JobPostingRepository postings, AnalysisRepository analyses, ReadingStatusRepository readings,
+             UnknownCities unknownCities) {
         this.companies = companies;
         this.postings = postings;
         this.analyses = analyses;
         this.readings = readings;
+        this.unknownCities = unknownCities;
     }
 
     @Transactional
@@ -64,6 +68,7 @@ public class SiteCopy {
                     .orElseGet(() -> new Analysis(postings.getReferenceById(message.postingId())));
             analysis.update(message);
             analyses.save(analysis);
+            unknownCities.lookIn(analysis);
         }
     }
 }

@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
+import io.github.luigiiorio.jobfinder.analysis.AdCities;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
@@ -70,6 +72,54 @@ class FilterSettingsTest {
         assertThat(Cities.OTHER_NAMES.values()).allSatisfy(city -> assertThat(cities(city).cities()).containsExactly(city));
     }
 
+    /** Augsburg has the number 2954172 on GeoNames. The main cities keep their name, so the filters saved before still work. */
+    @Test
+    void everyCityCanBeChosenAndTheMainOnesKeepTheirName() {
+        FilterSettings filters = cities("2954172", "2950159", "Berlin", "99999999999", "0", "-1", "Augsburg", "berlin");
+
+        assertThat(filters.cities()).containsExactly("2954172", "Berlin");
+        assertThat(filters.placesInWords()).isEqualTo("Augsburg, Berlin");
+        assertThat(filters.citiesInFull()).containsExactly(Map.entry("2954172", "Augsburg, Germany"), Map.entry("Berlin", "Berlin, Germany"));
+        assertThat(filters.asParameters()).containsEntry("cities", "2954172,Berlin");
+        assertThat(filters.inTheWholeCountry()).isEqualTo(countries("DE"));
+        assertThat(passes(filters, place(WorkMode.ONSITE, List.of("DE"), "Augsburg"))).isTrue();
+        assertThat(passes(filters, place(WorkMode.ONSITE, List.of("DE"), "Berlin Kreuzberg"))).isTrue();
+        assertThat(unanswered(filters, place(WorkMode.ONSITE, List.of("DE"), "Munich"))).isEmpty();
+        assertThat(passes(filters, place(WorkMode.REMOTE, List.of("DE"), "Munich"))).isTrue();
+    }
+
+    @Test
+    void theRegionIsThereOnlyIfTheNameIsNotEnough() {
+        assertThat(cities("2867543").citiesInFull()).containsExactly(Map.entry("2867543", "Münster, Germany"));
+        // Germany has more than one, and none is the one that everybody knows
+        assertThat(cities("2867838").citiesInFull()).containsExactly(Map.entry("2867838", "Mülheim, North Rhine-Westphalia, Germany"));
+    }
+
+    @Test
+    void theFiltersNeverGrowMoreThanWhatABrowserKeeps() {
+        assertThat(cities(IntStream.range(2_800_000, 2_960_000).mapToObj(Integer::toString).toArray(String[]::new)).cities()).hasSize(200);
+    }
+
+    /** A wrong "no" hides the job from who looks for it: the ad goes with the ones that do not say the city. */
+    @ParameterizedTest
+    @CsvSource({"DE, Neustadt", "DE, Bavaria", "DE, Atlantisstadt", "IT, Puglia"})
+    void aJobInAPlaceThatIsNotClearIsNotLost(String country, String place) {
+        FilterSettings filters = cities("Berlin", "Milan");
+
+        assertThat(unanswered(filters, place(WorkMode.ONSITE, List.of(country), place))).contains(Set.of(Question.CITY));
+        assertThat(unanswered(cities("Paris"), place(WorkMode.ONSITE, List.of(country), place))).isEmpty();
+    }
+
+    @Test
+    void ofManyCitiesOneIsEnough() {
+        Analysis ad = place(WorkMode.ONSITE, List.of("DE", "IT"), "München", "Bozen", "Αθήνα");
+
+        assertThat(passes(cities("Munich"), ad)).isTrue();
+        assertThat(passes(cities("3181913"), ad)).isTrue(); // Bolzano
+        assertThat(passes(cities("Athens"), ad)).isTrue(); // the ad forgot Greece among its countries
+        assertThat(unanswered(cities("Milan"), ad)).isEmpty();
+    }
+
     /** "Spain", in an office: it could be Madrid, but the ad does not say it. */
     @Test
     void aJobThatNamesOnlyTheCountryIsNotInTheCity() {
@@ -81,8 +131,8 @@ class FilterSettingsTest {
     /** "San Francisco or Europe": the city that it names is not one of ours, so it does not say which one is. */
     @Test
     void aJobThatNamesOnlyACityOutsideDoesNotSayTheCity() {
-        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco"), List.of(), List.of())).contains(Set.of(Question.CITY));
-        assertThat(cities("Rotterdam").unanswered(place(null, List.of("US", "EU"), "San Francisco", "Amsterdam"), List.of(), List.of())).isEmpty();
+        assertThat(unanswered(cities("Rotterdam"), place(null, List.of("US", "EU"), "San Francisco"))).contains(Set.of(Question.CITY));
+        assertThat(unanswered(cities("Rotterdam"), place(null, List.of("US", "EU"), "San Francisco", "Amsterdam"))).isEmpty();
     }
 
     @Test
@@ -206,7 +256,7 @@ class FilterSettingsTest {
     private static Optional<Set<Question>> unanswered(FilterSettings filters, Analysis analysis) {
         List<WorkMode> modes = analysis.getWorkMode() != null ? List.of(analysis.getWorkMode())
                 : analysis.sidesOf(Fact.WORK_MODE).stream().map(side -> WorkMode.valueOf(side.says().getFirst())).toList();
-        return filters.unanswered(analysis, modes, analysis.getLevels());
+        return filters.unanswered(analysis, AdCities.of(analysis.getCities(), analysis.getCountries(), null), modes, analysis.getLevels());
     }
 
     private static boolean passes(FilterSettings filters, Analysis analysis) {

@@ -10,6 +10,7 @@ import io.github.luigiiorio.jobfinder.account.LoggedInAccount;
 import io.github.luigiiorio.jobfinder.filter.FilterChoices;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.github.luigiiorio.jobfinder.filter.VisitorFilters;
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
 /** The home page, with the list on the left and an ad on the right, the same list with an address for each city, and the page of one ad. */
@@ -92,6 +94,14 @@ class ResultsController {
         model.addAttribute("cities", ListPage.CITIES);
         model.addAttribute("others", ListPage.OTHERS);
         return "job-lists";
+    }
+
+    /** For the search of the filters (filters.js), that asks for them when it opens: most visitors never do. */
+    @GetMapping("/cities")
+    @ResponseBody
+    @Hidden
+    List<OpenCity> cities() {
+        return resultsService.openCities();
     }
 
     private static ListAddress listOf(FilterSettings filters) {

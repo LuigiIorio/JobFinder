@@ -65,10 +65,19 @@ class ResultsServiceTest {
         assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands, anywhere in the EU)");
         assertThat(place(List.of("US", "EU"), "New York City")).isEqualTo("anywhere in the EU");
         assertThat(place(List.of("DE"), "Berlin", "London")).isEqualTo("Berlin (Germany)");
-        // A small town: with only allowed countries it is surely there, otherwise it could be anywhere
+        // A town that nobody knows: with only allowed countries it is surely there, otherwise it could be anywhere
+        assertThat(place(List.of("DE"), "Atlantisdorf")).isEqualTo("Atlantisdorf (Germany)");
+        assertThat(place(List.of("DE", "GB"), "Atlantisdorf")).isEqualTo("Germany");
         assertThat(place(List.of("DE"), "Parsdorf")).isEqualTo("Parsdorf (Germany)");
-        assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Germany");
+        assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Parsdorf (Germany)");
         assertThat(place(List.of("GB"), "London")).isEqualTo("outside the countries of JobFinder");
+    }
+
+    /** The names are in English, also where the ad has another one. A part of a city says more than the city. */
+    @Test
+    void theCitiesAreShownInEnglish() {
+        assertThat(place(List.of("PL", "DE"), "Cracow", "Kraków", "München")).isEqualTo("Krakow, Munich (Poland, Germany)");
+        assertThat(place(List.of("DE"), "Metzingen", "Kreuzberg")).isEqualTo("Metzingen, Kreuzberg (Germany)");
     }
 
     @Test

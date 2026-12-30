@@ -1,0 +1,95 @@
+package io.github.luigiiorio.jobfinder.city;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** The name of a place without what people write in different ways: capital letters, accents, hyphens. In any alphabet. */
+public final class PlainName {
+
+    /** Letters that are not a letter with an accent for Unicode, and the Greek s at the end of a word. */
+    private static final Map<Character, String> LETTERS = Map.ofEntries(Map.entry('ß', "ss"), Map.entry('æ', "ae"), Map.entry('œ', "oe"),
+            Map.entry('ø', "o"), Map.entry('đ', "d"), Map.entry('ð', "d"), Map.entry('þ', "th"), Map.entry('ł', "l"), Map.entry('ı', "i"),
+            Map.entry('ħ', "h"), Map.entry('ς', "σ"));
+    /** How they are written without the keys for them: "Duesseldorf", "Malmoe", "Aarhus". */
+    private static final Map<Character, String> TWO_LETTERS = Map.of('ä', "ae", 'ö', "oe", 'ü', "ue", 'ø', "oe", 'å', "aa");
+
+    /** "Frankfurt a. M.", "Freiburg i. Br.", "Garching b. München", "St. Gallen", "Boulogne s/ Mer". Longest first. */
+    private static final Map<String, List<String>> SHORT = Map.ofEntries(Map.entry("a m", List.of("am main")), Map.entry("a main", List.of("am main")),
+            Map.entry("i br", List.of("im breisgau")), Map.entry("i b", List.of("im breisgau")), Map.entry("a d", List.of("an der")),
+            Map.entry("o d t", List.of("ob der tauber")), Map.entry("i d", List.of("in der")), Map.entry("b", List.of("bei")), Map.entry("a", List.of("am", "an der")),
+            Map.entry("st", List.of("sankt", "saint", "sint", "san")), Map.entry("sankt", List.of("st")), Map.entry("saint", List.of("st")),
+            Map.entry("ste", List.of("sainte")), Map.entry("s", List.of("sur")));
+    /** Left out when it is the only difference: "Frankfurt/Main", "Boulogne-Mer". */
+    private static final Set<String> SMALL_WORDS = Set.of("am", "an", "der", "den", "dem", "im", "in", "ob", "bei", "sur", "sous", "les", "aan", "op", "nad", "pod");
+
+    private PlainName() {
+    }
+
+    /** "Sant Cugat del Vallès" is "sant cugat del valles", "ΑΘΉΝΑ" is "αθηνα". */
+    public static String of(String name) {
+        return plain(name, LETTERS);
+    }
+
+    /** The other way to write it, "duesseldorf". The same as "of" if there is none. */
+    static String withTwoLetters(String name) {
+        StringBuilder text = new StringBuilder();
+        for (char letter : Normalizer.normalize(name, Normalizer.Form.NFC).toLowerCase(Locale.ROOT).toCharArray()) {
+            text.append(TWO_LETTERS.getOrDefault(letter, String.valueOf(letter)));
+        }
+        return of(text.toString());
+    }
+
+    private static String plain(String name, Map<Character, String> letters) {
+        String text = Normalizer.normalize(name.toLowerCase(Locale.ROOT), Normalizer.Form.NFKD);
+        StringBuilder plain = new StringBuilder(text.length());
+        boolean space = false;
+        for (int i = 0; i < text.length(); ) {
+            int letter = text.codePointAt(i);
+            i += Character.charCount(letter);
+            int type = Character.getType(letter);
+            if (type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK || type == Character.ENCLOSING_MARK) {
+                continue;
+            }
+            if (!Character.isLetterOrDigit(letter)) {
+                space = true;
+                continue;
+            }
+            if (space && !plain.isEmpty()) {
+                plain.append(' ');
+            }
+            space = false;
+            String other = letter < 0x10000 ? letters.get((char) letter) : null;
+            if (other == null) {
+                plain.appendCodePoint(letter);
+            } else {
+                plain.append(other);
+            }
+        }
+        return plain.toString();
+    }
+
+    /** With the abbreviations written in full, one at a time. */
+    static List<String> inFull(String plain) {
+        Set<String> names = new LinkedHashSet<>();
+        String around = " " + plain + " ";
+        SHORT.forEach((abbreviation, words) -> {
+            if (around.contains(" " + abbreviation + " ") && !plain.equals(abbreviation)) {
+                words.forEach(word -> names.add(around.replaceFirst(" " + abbreviation + " ", " " + word + " ").strip()));
+            }
+        });
+        return new ArrayList<>(names);
+    }
+
+    /** "frankfurt main". The same name if it has none, or if only one word would stay. */
+    static String withoutSmallWords(String plain) {
+        List<String> words = Arrays.stream(plain.split(" ")).filter(word -> !SMALL_WORDS.contains(word)).toList();
+        return words.size() < 2 ? plain : words.stream().collect(Collectors.joining(" "));
+    }
+}

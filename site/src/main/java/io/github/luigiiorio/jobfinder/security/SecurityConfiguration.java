@@ -85,7 +85,7 @@ class SecurityConfiguration {
                         .failureHandler(result))
                 .logout(logout -> logout.logoutSuccessUrl("/"))
                 .securityContext(context -> context.securityContextRepository(session))
-                // After a login the visitor goes back to the job they clicked (PendingMark): nothing else to remember
+                // After a login the visitor goes back to the job they clicked (PendingMark), or to the page they were on (PageBeforeLogin)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .headers(SecurityConfiguration::headers)
                 // The token of the forms is in a cookie: who only reads does not need a session in the database

@@ -280,6 +280,8 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
 - The login lasts 30 days from the last visit, also through the updates of the site. The logout and the deletion of the account hold at once on every device.
 - Filters: an account without filters takes the ones of the browser at the login. After that the account always wins, on every device.
   After the logout the browser has the filters it had before.
+- After the login the visitor is back on the ad or on the list of the city where they clicked "Log in". From every other page they go to the home page.
+  Why: who came from a link to one ad, or from Google to the jobs in Berlin, found all the jobs of Europe in its place.
 - Without the keys of Google and GitHub there is no login: "Apply" is only a link to the ad, and "Hide" is not shown.
 - If Google or GitHub do not answer, or the visitor cancels, the page says that nothing was saved, and the rest of the site works.
   If they do not answer, or refuse the keys of the site, I get an email: until then nobody can log in. Not for a login that waited too long.

@@ -42,9 +42,10 @@ public class LoginResult implements AuthenticationSuccessHandler, Authentication
         Long accountId = ((LoggedInAccount) user.getPrincipal()).id();
         LoginsStarted.forget(request);
         visitorFilters.copyToAccount(accountId, request);
+        String pageBefore = PageBeforeLogin.take(request);
         PendingMark pending = PendingMark.of(request);
         if (pending == null) {
-            response.sendRedirect("/");
+            response.sendRedirect(pageBefore);
             return;
         }
         savedJobs.mark(accountId, pending.postingIds(), pending.status(), Instant.now());

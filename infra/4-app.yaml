@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  JobFinder 4/4. The app: https, load balancer, one to three copies. Launched by deploy-app.sh. It can be deleted and
+  JobFinder 4/4. The app: https, load balancer, two to three copies. Launched by deploy-app.sh. It can be deleted and
   created again without losing any data.
 
 Parameters:
@@ -181,7 +181,7 @@ Resources:
           Subnets: !Split [',', !ImportValue jobfinder-public-subnets]
           SecurityGroups: [!ImportValue jobfinder-app-firewall]
 
-  # ---------- More copies during a peak ----------
+  # ---------- Two copies always on, more during a peak ----------
 
   Scaling:
     Type: AWS::ApplicationAutoScaling::ScalableTarget
@@ -190,7 +190,8 @@ Resources:
       ServiceNamespace: ecs
       ScalableDimension: ecs:service:DesiredCount
       ResourceId: service/jobfinder/jobfinder
-      MinCapacity: 1
+      # AWS puts them in the two zones of the subnets: if a copy or a zone stops, the other one answers
+      MinCapacity: 2
       MaxCapacity: !Ref MaxCopies
 
   ScalingRule:

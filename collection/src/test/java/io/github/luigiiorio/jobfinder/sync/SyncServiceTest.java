@@ -162,8 +162,7 @@ class SyncServiceTest {
 
     @Test
     void failedSaveDoesNotStopTheOtherCompanies() {
-        // PostgreSQL refuses the null character, so saving n26 fails
-        boardReturns(posting("1", "Java Developer", "Berlin"), posting("2", "Java Developer \0", "Berlin"));
+        boardReturns(posting("1", "Java Developer", "Berlin"), thatCannotBeSaved("2"));
         when(greenhouseClient.fetchPostings(eq("monzo"), any())).thenReturn(List.of(posting("3", "Go Developer", "Paris")));
 
         List<CompanySyncResult> results = syncService.syncAll();
@@ -171,6 +170,19 @@ class SyncServiceTest {
         assertThat(results).filteredOn(result -> result.error() != null)
                 .extracting(CompanySyncResult::company).containsExactly("n26");
         assertThat(jobPostingRepository.findAll()).extracting(JobPosting::getExternalId).containsExactly("3");
+    }
+
+    /** PostgreSQL refuses the null character: one of them stopped all the ads of the company. */
+    @Test
+    void theNullCharacterIsTakenAway() {
+        boardReturns(new FetchedPosting("1\0", "Java\0 Developer", "Ber\0lin", "D\0E", "<p>We build\0 things.</p>", "https://example.com/\0" + "1",
+                PUBLISHED, null), posting("2", "Kotlin Developer", "Berlin"));
+
+        CompanySyncResult result = syncN26();
+
+        assertThat(result).isEqualTo(new CompanySyncResult("n26", 2, 2, 0, 0, 0, 0, 0, null));
+        assertThat(stored("1")).extracting("title", "location", "description", "url")
+                .containsExactly("Java Developer", "Berlin", "<p>We build things.</p>", "https://example.com/1");
     }
 
     @Test
@@ -251,7 +263,7 @@ class SyncServiceTest {
 
     @Test
     void postingsThatCannotBeSavedForThreeDaysAreAnAlert(CapturedOutput output) {
-        boardReturns(posting("1", "Java Developer \0", "Berlin"));
+        boardReturns(thatCannotBeSaved("1"));
         syncDue();
         assertThat(output).doesNotContain(" ERROR ");
 
@@ -263,7 +275,7 @@ class SyncServiceTest {
 
     @Test
     void failedSaveIsRetriedToo() {
-        boardReturns(posting("1", "Java Developer \0", "Berlin"));
+        boardReturns(thatCannotBeSaved("1"));
 
         assertThat(syncDue()).hasSize(allCompanies());
         assertThat(syncDue()).containsExactly("n26");
@@ -444,6 +456,12 @@ class SyncServiceTest {
         assertThat(textNeeded.get()).accepts("Cook", "Go Developer").rejects("Waiter");
         assertThat(stored("1").isOpen()).isTrue();
         assertThat(stored("1").getDescription()).isEqualTo("<p>We build things.</p>");
+    }
+
+    /** PostgreSQL has no dates so far away. */
+    private static FetchedPosting thatCannotBeSaved(String id) {
+        return new FetchedPosting(id, "Java Developer", "Berlin", null, "<p>We build things.</p>", "https://example.com/" + id,
+                Instant.parse("+300000-01-01T00:00:00Z"), null);
     }
 
     private int allCompanies() {

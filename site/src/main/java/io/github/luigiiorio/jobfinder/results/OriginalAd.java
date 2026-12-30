@@ -78,7 +78,7 @@ class OriginalAd {
                 answers.put(posting.id(), new Answer(address, Instant.now()));
             }
             return address;
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) { // the second one: the company wrote an address that is not right, like ".../100%"
             log.info("The job board did not say if the ad {} is still open: {}", posting.id(), e.toString());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -97,6 +97,13 @@ class OriginalAdTest {
         }
     }
 
+    /** The site cannot ask, but a browser can often open it anyway. */
+    @Test
+    void anAddressThatIsNotRightStillOpens() {
+        assertThat(addressOf("https://jobs.lever.co/acme/100%")).isEqualTo("https://jobs.lever.co/acme/100%");
+        assertThat(asked).isEmpty();
+    }
+
     @Test
     void manyClicksOnTheSameJobAreOneQuestion() {
         addressOf("https://jobs.lever.co/acme/a-1");

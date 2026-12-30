@@ -65,7 +65,7 @@ class ResultsServiceTest {
     @Test
     void onlyTheAllowedPlacesAreShown() {
         assertThat(place(List.of("GB", "CA", "SG", "PL"), "London", "Montreal", "Singapore", "Warsaw")).isEqualTo("Warsaw (Poland)");
-        assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands, anywhere in the EU)");
+        assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands) or anywhere in the EU");
         assertThat(place(List.of("US", "EU"), "New York City")).isEqualTo("anywhere in the EU");
         assertThat(place(List.of("DE"), "Berlin", "London")).isEqualTo("Berlin (Germany)");
         // A town that nobody knows: with only allowed countries it is surely there, otherwise it could be anywhere
@@ -81,6 +81,21 @@ class ResultsServiceTest {
     void theCitiesAreShownInEnglish() {
         assertThat(place(List.of("PL", "DE"), "Cracow", "Kraków", "München")).isEqualTo("Krakow, Munich (Poland, Germany)");
         assertThat(place(List.of("DE"), "Metzingen", "Kreuzberg")).isEqualTo("Metzingen, Kreuzberg (Germany)");
+    }
+
+    /** Some ads name twenty countries of the EU after "anywhere in the EU". The ones outside it say something more: they stay. */
+    @Test
+    void anywhereInTheEuStandsForItsCountries() {
+        assertThat(place(List.of("EU", "LV", "SK", "MT", "ES"))).isEqualTo("anywhere in the EU");
+        assertThat(place(List.of("NL", "CH", "DE", "EU", "NO"))).isEqualTo("anywhere in the EU, Switzerland, Norway");
+        assertThat(place(List.of("DE", "CH", "EU"), "Berlin", "Zurich")).isEqualTo("Berlin, Zurich (Germany, Switzerland) or anywhere in the EU");
+        assertThat(place(List.of("EU"), "Paris", "Berlin")).isEqualTo("Paris, Berlin or anywhere in the EU");
+        // Only the countries of the cities: this ad names twenty-eight
+        assertThat(place(List.of("FR", "IT", "NO", "PT", "HU", "EU"), "Paris")).isEqualTo("Paris (France) or anywhere in the EU, Norway");
+        assertThat(place(List.of("DE", "EU"), "Atlantisdorf")).isEqualTo("Atlantisdorf (Germany) or anywhere in the EU"); // not in our list of cities
+        assertThat(place(List.of("DE", "FR", "EU"), "Atlantisdorf")).isEqualTo("Atlantisdorf or anywhere in the EU");
+        assertThat(place(List.of("DE", "FR", "EU"), "Parsdorf")).isEqualTo("Parsdorf (Germany) or anywhere in the EU");
+        assertThat(place(List.of("NL", "CH", "DE"))).isEqualTo("Netherlands, Switzerland, Germany"); // without it all of them count
     }
 
     @Test
@@ -224,7 +239,7 @@ class ResultsServiceTest {
     private static AnalyzedPosting posting(String title, int daysAgo, WorkMode workMode, List<String> countries, String... cities) {
         Facts facts = new Facts(true, countries, List.of(cities), null, null, List.of(), null, workMode, null, List.of(), Map.of());
         return new AnalyzedPosting(1L, analysis(facts), AnalysisStatus.DONE, title, "https://example.com/1",
-                NOW.minus(Duration.ofDays(daysAgo)), THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null);
+                NOW.minus(Duration.ofDays(daysAgo)), THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null, (Moving) null);
     }
 
     /** New means published recently. An old ad that a company uses again is not new, also if the app found it today. */

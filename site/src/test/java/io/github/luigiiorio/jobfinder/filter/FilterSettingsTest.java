@@ -256,6 +256,16 @@ class FilterSettingsTest {
         assertThat(languages("English").languagesInWords()).isEqualTo("English");
     }
 
+    /** The jobs that come first and are counted in "2 in Metzingen, 306 remote": a doubt is shown, but it is not surely there. */
+    @Test
+    void theJobsOfACityAreTheOnesThatSurelyNameItAndAreNotOnlyRemote() {
+        FilterSettings metzingen = cities("2871486");
+
+        assertThat(metzingen.isInAChosenCity(AdCities.of(List.of("METZINGEN"), List.of("DE"), null), List.of())).isTrue();
+        assertThat(metzingen.isInAChosenCity(AdCities.of(List.of("Metzingen"), List.of("DE"), null), List.of(WorkMode.REMOTE))).isFalse();
+        assertThat(cities("3169522").isInAChosenCity(AdCities.of(List.of("Reggio"), List.of("IT"), null), List.of(WorkMode.ONSITE))).isFalse();
+    }
+
     private static Optional<Set<Question>> unanswered(FilterSettings filters, Analysis analysis) {
         List<WorkMode> modes = analysis.getWorkMode() != null ? List.of(analysis.getWorkMode())
                 : analysis.sidesOf(Fact.WORK_MODE).stream().map(side -> WorkMode.valueOf(side.says().getFirst())).toList();

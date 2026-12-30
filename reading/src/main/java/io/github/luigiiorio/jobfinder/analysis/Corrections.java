@@ -43,7 +43,7 @@ final class Corrections {
 
     /** @return the same facts, if there is nothing to correct */
     static Facts correct(Facts facts, JobText text) {
-        return withTheOtherLanguage(withoutGuessedRelocation(withoutGuessedResidence(LocationField.correct(facts, text)), text));
+        return withTheLanguageOfTheAd(withTheOtherLanguage(withoutGuessedRelocation(withoutGuessedResidence(LocationField.correct(facts, text)), text)), text);
     }
 
     /**
@@ -96,6 +96,20 @@ final class Corrections {
             }
         }
         return languages.size() == facts.requiredLanguages().size() ? facts : facts.withRequiredLanguages(languages);
+    }
+
+    /**
+     * "Anglais courant" in an ad in French: Claude gives only English, the one language that the ad asks for. But who writes so takes French
+     * for granted, and who speaks only English cannot do the job. It was so in 8 of the 2,459 ads of 30 December 2026.
+     */
+    private static Facts withTheLanguageOfTheAd(Facts facts, JobText text) {
+        if (!facts.requiredLanguages().equals(List.of("English"))) {
+            return facts;
+        }
+        return AdLanguage.takenForGranted(text).map(AdLanguage::inEnglish)
+                .map(language -> facts.withRequiredLanguages(List.of(language, "English"),
+                        new Origin(Origin.Source.INFERRED, "The ad asks for English and is written in " + language + ".")))
+                .orElse(facts);
     }
 
     /** With the capital letter, as in the filters. */

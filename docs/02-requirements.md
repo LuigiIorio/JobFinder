@@ -78,6 +78,8 @@ An ad that contradicts itself is shown with both answers ("The ad is not clear",
   1. If the ad asks for one or more languages, all the mandatory ones count. If a sentence asks for the CV or the application in a language, that one counts too.
   2. If the ad does not ask for any language, the language is the one the ad is written in, English included. It is estimated, and the ad says so.
   3. The languages that are only nice to have do not count.
+  4. If an ad in French, German or Spanish asks only for English, and never speaks of its own language, that one counts too (30 December 2026). Who writes "Anglais courant" in an ad in French takes French
+     for granted, and who speaks only English cannot do the job. The ad says why: "The ad asks for English and is written in French."
 
   Why: a company that wants another language usually writes it. Of the 97 ads of the trial 71 say nothing about languages, and none of them asks for another one anywhere.
   Accepted downside: an ad in English that forgets to say that it wants German passes for who speaks only English.

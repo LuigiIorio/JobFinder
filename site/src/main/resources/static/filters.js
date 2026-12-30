@@ -7,7 +7,7 @@ let period = -1; // "All", "Last 7 days" or "Last 24 hours", clicked while the l
 
 // Everything in the page that has the filters in its address, or shows them. ListPagesTest fails if something is missing here: its links
 // would bring back the filters of before
-const CHANGES = ['count', 'period', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen', 'relocation-chosen'];
+const CHANGES = ['count', 'period', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen'];
 
 // The example of the first visit goes away with the first filter. Not while a menu is open: it would move away from under the mouse
 const changeTheTop = () => {

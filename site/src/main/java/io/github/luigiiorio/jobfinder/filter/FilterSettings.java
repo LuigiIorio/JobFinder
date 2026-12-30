@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 
 import io.github.luigiiorio.jobfinder.analysis.AdCities;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Fact;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -27,7 +27,7 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
  * @param cities     as ChosenCity writes them
  * @param levels     empty for all, like the others below
  * @param languages  the ones the visitor speaks
- * @param relocation what matters to who would move there for the job
+ * @param relocation OPEN_TO_RELOCATION for the button "Relocation welcome", or empty
  */
 public record FilterSettings(Where where, List<String> countries, List<String> cities, List<Seniority> levels, List<String> languages,
                              List<WorkMode> workModes, List<Relocation> relocation) {
@@ -63,7 +63,10 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
 
     public enum Relocation {
 
-        /** Hides only the jobs that say it. The one choice that also shows the jobs that say nothing. */
+        /**
+         * Until 30 December 2026 it hid the jobs for people who already live there. Now it means nothing, and it is here because the links
+         * and the filters of that time still have it: a browser keeps its filters for a year.
+         */
         NOT_ONLY_RESIDENTS,
         OPEN_TO_RELOCATION
     }
@@ -75,7 +78,7 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         levels = once(levels);
         languages = among(Set.copyOf(FilterChoices.LANGUAGES), languages);
         workModes = once(workModes);
-        relocation = once(relocation);
+        relocation = once(relocation).stream().filter(Relocation.OPEN_TO_RELOCATION::equals).toList();
     }
 
     /**
@@ -88,14 +91,16 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
      * @param places         the cities of the ad
      * @param possibleModes  not always the ones of the facts: when the text does not say it, the job board can. Empty if nobody says it
      * @param possibleLevels not always the ones of the facts: the same job in many places has one answer
+     * @param moving         null if the ad does not say it, or is not clear
      */
-    public Optional<Set<Question>> unanswered(Analysis facts, AdCities places, List<WorkMode> possibleModes, List<Seniority> possibleLevels) {
+    public Optional<Set<Question>> unanswered(Analysis facts, AdCities places, List<WorkMode> possibleModes, List<Seniority> possibleLevels,
+                                              Moving moving) {
         Map<Question, Boolean> answers = new EnumMap<>(Question.class);
         answers.put(Question.CITY, placeMatches(facts, places, possibleModes));
         answers.put(Question.LEVEL, oneIsAmong(levels, possibleLevels));
         answers.put(Question.LANGUAGES, languages.isEmpty() ? YES : languagesMatch(facts));
         answers.put(Question.WORK_MODE, oneIsAmong(workModes, possibleModes));
-        answers.put(Question.RELOCATION, relocationMatches(facts));
+        answers.put(Question.RELOCATION, relocation.isEmpty() ? YES : moving == null ? null : (Boolean) (moving == Moving.WELCOME));
         if (answers.containsValue(false)) {
             return Optional.empty();
         }
@@ -106,18 +111,6 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
     /** Null if the ad does not say it, like the ones below. */
     private static <T> Boolean oneIsAmong(List<T> chosen, List<T> possible) {
         return chosen.isEmpty() ? YES : possible.isEmpty() ? null : (Boolean) possible.stream().anyMatch(chosen::contains);
-    }
-
-    private Boolean relocationMatches(Analysis facts) {
-        Boolean residenceRequired = facts.getResidenceRequired();
-        // Not clear means that one of the two answers is "you can move there"
-        if (relocation.isEmpty() || Boolean.FALSE.equals(residenceRequired) || !facts.sidesOf(Fact.RESIDENCE).isEmpty()) {
-            return true;
-        }
-        if (residenceRequired != null) {
-            return false;
-        }
-        return relocation.contains(Relocation.OPEN_TO_RELOCATION) ? null : YES;
     }
 
     private Boolean placeMatches(Analysis facts, AdCities places, List<WorkMode> possibleModes) {
@@ -170,10 +163,6 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
 
     public String languagesInWords() {
         return inWords(languages, "Any");
-    }
-
-    public String relocationInWords() {
-        return relocation.isEmpty() ? "Any" : relocation.contains(Relocation.OPEN_TO_RELOCATION) ? "Open to relocation" : "No need to live there";
     }
 
     /** Short enough for a button. */

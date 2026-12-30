@@ -17,7 +17,7 @@
     </section>
     <section>
         <h2>Other lists</h2>
-        <ul class="job-lists"><li th:each="list : ${others}"><a th:href="@{/jobs/{address}(address=${list.address})}" th:text="${list.name}">Open to relocation</a> <span th:text="${#numbers.formatInteger(jobs[list.address], 1, 'COMMA')}">630</span></li></ul>
+        <ul class="job-lists"><li th:each="list : ${others}"><a th:href="@{/jobs/{address}(address=${list.address})}" th:text="${list.name}">Relocation welcome</a> <span th:text="${#numbers.formatInteger(jobs[list.address], 1, 'COMMA')}">630</span></li></ul>
     </section>
     <p>Another city? <a th:href="@{/}">Choose it in the filters</a>.</p>
 </main>

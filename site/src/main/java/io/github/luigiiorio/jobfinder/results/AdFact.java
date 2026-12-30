@@ -58,7 +58,7 @@ record AdFact(String name, String says, String quote, String note, List<SideInWo
         String only = side.says().getFirst();
         String words = switch (fact) {
             case WORK_MODE -> Words.workMode(WorkMode.valueOf(only));
-            case RESIDENCE -> Words.relocation(Boolean.parseBoolean(only));
+            case RESIDENCE -> Boolean.parseBoolean(only) ? Words.MUST_LIVE_THERE : "you don't need to live there already";
             default -> null; // two sentences on the languages explain themselves
         };
         return words == null ? null : words.toLowerCase(Locale.ROOT);

@@ -237,7 +237,7 @@ class ResultsControllerTest {
         assertThat(mine.getMaxAge()).isEqualTo(365 * 24 * 3600);
 
         mockMvc.perform(get("/").cookie(mine)).andExpect(content().string(stringContainsInOrder(">Berlin</span></summary>",
-                "value=\"MID\" checked", ">English</span></summary>", "value=\"REMOTE\" checked", ">Open to relocation</span></summary>",
+                "value=\"MID\" checked", ">English</span></summary>", "value=\"REMOTE\" checked", "value=\"OPEN_TO_RELOCATION\"", "checked", "Relocation welcome</label>", "Only jobs that say it",
                 "<strong>0</strong>", "Clear filters", "No jobs in Berlin with these filters")));
         // Another visitor, with another browser: nothing of mine
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("All countries</span></summary>", "<strong>1</strong>", "Berlin Developer")));

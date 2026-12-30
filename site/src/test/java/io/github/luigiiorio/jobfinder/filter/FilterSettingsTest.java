@@ -16,6 +16,7 @@ import io.github.luigiiorio.jobfinder.analysis.AdCities;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.analysis.Side;
@@ -183,16 +184,24 @@ class FilterSettingsTest {
     }
 
     @Test
-    void relocationCanHideWhatIsNotPossibleOrShowOnlyWhatIs() {
-        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence(true))).isFalse();
-        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence(null))).isTrue(); // hides only the jobs that say it
-        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence(false))).isTrue();
+    void relocationWelcomeShowsOnlyTheAdsWithThatLabel() {
+        FilterSettings filters = relocation(OPEN_TO_RELOCATION);
 
-        for (FilterSettings filters : List.of(relocation(OPEN_TO_RELOCATION), relocation(NOT_ONLY_RESIDENTS, OPEN_TO_RELOCATION))) {
-            assertThat(passes(filters, residence(true))).isFalse();
-            assertThat(passes(filters, residence(null))).isFalse();
-            assertThat(passes(filters, residence(false))).isTrue();
+        assertThat(unanswered(filters, Moving.WELCOME)).contains(Set.of());
+        assertThat(unanswered(filters, Moving.MUST_ALREADY_LIVE_THERE)).isEmpty();
+        assertThat(unanswered(filters, (Moving) null)).contains(Set.of(Question.RELOCATION)); // counted in the line above the list
+        for (Moving moving : new Moving[]{Moving.WELCOME, Moving.MUST_ALREADY_LIVE_THERE, null}) {
+            assertThat(unanswered(FilterSettings.NONE, moving)).contains(Set.of());
         }
+    }
+
+    /** Until 30 December 2026 there was a second choice, that hid the jobs for people who already live there. */
+    @Test
+    void theOldChoiceOfTheRelocationMeansNothing() {
+        assertThat(relocation(NOT_ONLY_RESIDENTS)).isEqualTo(FilterSettings.NONE);
+        assertThat(relocation(NOT_ONLY_RESIDENTS).inUse()).isFalse();
+        assertThat(relocation(NOT_ONLY_RESIDENTS, OPEN_TO_RELOCATION)).isEqualTo(relocation(OPEN_TO_RELOCATION));
+        assertThat(relocation(OPEN_TO_RELOCATION).asParameters()).containsEntry("relocation", "OPEN_TO_RELOCATION");
     }
 
     /** The ad contradicts itself: nobody knows which answer is right, so nobody must miss the job. */
@@ -203,10 +212,6 @@ class FilterSettingsTest {
         assertThat(passes(workModes(WorkMode.HYBRID), mode)).isTrue();
         assertThat(passes(workModes(WorkMode.ONSITE), mode)).isFalse();
         assertThat(passes(cities("Munich"), mode)).isTrue(); // it could be remote, in all Germany
-
-        Analysis residence = notClear(Fact.RESIDENCE, side("true", "You must live in Germany"), side("false", "We help you to move"));
-        assertThat(passes(relocation(NOT_ONLY_RESIDENTS), residence)).isTrue();
-        assertThat(passes(relocation(OPEN_TO_RELOCATION), residence)).isTrue();
 
         Analysis asks = notClear(Fact.LANGUAGES, side("English", "English is enough"),
                 new Side(List.of("English", "German"), "Fluent German and English", false));
@@ -237,7 +242,6 @@ class FilterSettingsTest {
         assertThat(unanswered(cities("Berlin"), place(WorkMode.ONSITE, List.of("DE")))).contains(Set.of(Question.CITY));
         assertThat(unanswered(cities("Berlin"), place(WorkMode.ONSITE, List.of("DE"), "Munich"))).isEmpty();
         assertThat(unanswered(cities("Berlin"), place(WorkMode.ONSITE, List.of("ES")))).isEmpty();
-        assertThat(unanswered(relocation(NOT_ONLY_RESIDENTS), residence(null))).contains(Set.of());
 
         assertThat(Question.inWords(Set.of(Question.WORK_MODE))).isEqualTo("the work mode");
         assertThat(Question.inWords(Set.of(Question.WORK_MODE, Question.LEVEL, Question.CITY))).isEqualTo("the city, the level or the work mode");
@@ -250,13 +254,16 @@ class FilterSettingsTest {
         assertThat(cities("Berlin", "Munich", "Madrid").placesInWords()).isEqualTo("Berlin +2");
         assertThat(FilterSettings.NONE.languagesInWords()).isEqualTo("Any");
         assertThat(languages("English").languagesInWords()).isEqualTo("English");
-        assertThat(relocation(OPEN_TO_RELOCATION).relocationInWords()).isEqualTo("Open to relocation");
     }
 
     private static Optional<Set<Question>> unanswered(FilterSettings filters, Analysis analysis) {
         List<WorkMode> modes = analysis.getWorkMode() != null ? List.of(analysis.getWorkMode())
                 : analysis.sidesOf(Fact.WORK_MODE).stream().map(side -> WorkMode.valueOf(side.says().getFirst())).toList();
-        return filters.unanswered(analysis, AdCities.of(analysis.getCities(), analysis.getCountries(), null), modes, analysis.getLevels());
+        return filters.unanswered(analysis, AdCities.of(analysis.getCities(), analysis.getCountries(), null), modes, analysis.getLevels(), null);
+    }
+
+    private static Optional<Set<Question>> unanswered(FilterSettings filters, Moving moving) {
+        return filters.unanswered(place(null, List.of("DE")), AdCities.of(List.of(), List.of("DE"), null), List.of(), List.of(), moving);
     }
 
     private static boolean passes(FilterSettings filters, Analysis analysis) {
@@ -310,10 +317,6 @@ class FilterSettingsTest {
     private static Analysis says(String sentence, String... languages) {
         return analysis(new Facts(true, List.of("DE"), List.of(), null, null, List.of(languages), null, null, null, List.of(),
                 Map.of(Fact.LANGUAGES, new Origin(Origin.Source.STATED, sentence))));
-    }
-
-    private static Analysis residence(Boolean required) {
-        return analysis(new Facts(true, List.of("DE"), List.of(), null, null, List.of(), required, null, null, List.of(), Map.of()));
     }
 
     private static Analysis analysis(Facts facts) {

@@ -96,7 +96,7 @@ class SecurityTest {
                 .filter(page -> page.getKey().getMethodsCondition().getMethods().isEmpty()
                         || page.getKey().getMethodsCondition().getMethods().contains(RequestMethod.GET))
                 .flatMap(page -> page.getKey().getPatternValues().stream()).collect(Collectors.toSet());
-        assertThat(pages).containsExactlyInAnyOrder("/", "/jobs", "/jobs/{address}", "/postings/{id}", "/postings/{id}/panel", "/postings/{id}/original", "/login", "/how-jobfinder-works",
+        assertThat(pages).containsExactlyInAnyOrder("/", "/cities", "/jobs", "/jobs/{address}", "/postings/{id}", "/postings/{id}/panel", "/postings/{id}/original", "/login", "/how-jobfinder-works",
                 "/contact", "/feedback", "/privacy",
                 "/my-jobs", "/account", // with a login
                 "/analyses", "/companies/failing", "/problem-reports", "/visits"); // with the password

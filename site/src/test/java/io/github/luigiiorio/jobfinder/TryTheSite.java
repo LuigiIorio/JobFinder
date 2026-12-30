@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -94,9 +95,15 @@ public class TryTheSite {
             boolean contradiction = i % 12 == 1; // in all the places of the job
             Map<Fact, List<Side>> unclear = !contradiction ? Map.of() : Map.of(Fact.WORK_MODE, List.of(new Side(List.of("HYBRID"), "Hybrid", true),
                     new Side(List.of("REMOTE"), "This is a fully remote role, open to everyone in the EU", false)));
+            Boolean onlyResidents = i % 12 == 0 ? Boolean.FALSE : i % 12 == 2 ? Boolean.TRUE : null; // in all the places of the job too
+            Map<Fact, Origin> origins = new EnumMap<>(Map.of(Fact.LANGUAGES, new Origin(Origin.Source.INFERRED, "The ad is in English.")));
+            if (onlyResidents != null) {
+                origins.put(Fact.RESIDENCE, new Origin(Origin.Source.STATED, onlyResidents ? "You must be currently based in the country of the office."
+                        : "We offer full visa and relocation support for international candidates."));
+            }
             site.receive(ad.read(new Facts(true, List.of(place[0]), List.of(place[1]), i % 3 == 0 ? null : i % 6, Seniority.values()[i % 3],
-                    List.of("English"), null, i % 2 == 0 && !contradiction ? WorkMode.HYBRID : null, i % 4 == 0 ? ContractType.PERMANENT : null,
-                    List.of("Java", "Spring", "PostgreSQL"), Map.of(Fact.LANGUAGES, new Origin(Origin.Source.INFERRED, "The ad is in English.")))
+                    List.of("English"), onlyResidents, i % 2 == 0 && !contradiction ? WorkMode.HYBRID : null, i % 4 == 0 ? ContractType.PERMANENT : null,
+                    List.of("Java", "Spring", "PostgreSQL"), origins)
                     .withDoubts(contradiction ? Seniority.SENIOR : null, unclear),
                     published));
         }

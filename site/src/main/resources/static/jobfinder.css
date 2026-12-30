@@ -111,6 +111,11 @@ a:focus-visible { border-radius: 2px; }
 .stack { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .85rem; padding: 0; list-style: none; }
 .stack li { padding: .15rem .6rem; border-radius: 6px; background: var(--soft); font-size: .8rem; }
 .stack .unclear { background: var(--warn-back); color: var(--warn); }
+/* "Relocation welcome", "Must already live there": in the list and in the table of the ad */
+.moving { --label: var(--good); }
+.residents { --label: var(--danger); }
+:is(.stack, .card:is(:hover, :has([aria-current])) .stack, .facts dd) > :is(.moving, .residents) { background: color-mix(in srgb, var(--label) 10%, var(--card)); color: var(--label); font-weight: 600; }
+.facts dd > :is(.moving, .residents) { display: inline-block; margin: .15rem 0; padding: .1rem .55rem; border-radius: 6px; font-size: .88rem; }
 
 /* ---------- Home: the filters, then the list on the left and an ad on the right ---------- */
 
@@ -167,6 +172,7 @@ a:focus-visible { border-radius: 2px; }
 .card .stack li:last-child { flex: 0 1 auto; }
 .card:is(:hover, :has([aria-current])) .stack li { background: var(--card); }
 .card:is(:hover, :has([aria-current])) .stack .unclear { background: var(--warn-back); }
+.card .stack:has(> :is(.moving, .residents)) { flex-wrap: wrap; } /* the label is never cut: it goes under the others if there is no room */
 .where { margin: .1rem 0 0; color: var(--muted); }
 .where strong { color: var(--text); font-weight: 600; }
 
@@ -191,14 +197,14 @@ a:focus-visible { border-radius: 2px; }
 .pages span { color: var(--muted); }
 
 /* The five filters, in one row. The long ones open a menu over the page */
-.filters { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1.25rem; margin-top: .9rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: start; gap: .6rem 1.25rem; margin-top: .9rem; }
 .filters .name { display: block; margin-bottom: .25rem; color: var(--muted); font-size: .8rem; }
-.difference { flex: 1 1 14rem; max-width: 22rem; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.filters small { margin-top: .15rem; font-size: .8rem; }
+.difference { flex: 1 1 14rem; align-self: end; max-width: 22rem; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.35; }
 .difference.new { padding: .45rem .8rem; border-left: 3px solid var(--link); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--link) 9%, var(--card)); color: var(--text); font-size: .9rem; }
 .difference a { white-space: nowrap; }
 .difference.new a { font-weight: 600; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; }
-.options.lines { flex-direction: column; align-items: start; }
 .options strong { flex: 0 0 8.5rem; color: var(--muted); font-size: .9rem; font-weight: 500; }
 .menu { position: relative; }
 .menu > summary { display: flex; align-items: center; gap: .75rem; min-width: 9.5rem; min-height: 2.25rem; padding: .3rem .85rem; border: 1px solid var(--control); border-radius: 8px; font-size: .9rem; list-style: none; cursor: pointer; }
@@ -207,7 +213,6 @@ a:focus-visible { border-radius: 2px; }
 .menu > summary:hover, .menu[open] > summary { border-color: var(--link); }
 .menu > div { position: absolute; z-index: 2; top: calc(100% + .35rem); left: 0; width: 25rem; max-width: 90vw; max-height: min(28rem, 60vh); padding: 1rem; overflow-y: auto; border: 1px solid var(--control); border-radius: 12px; background: var(--card); box-shadow: 0 8px 28px rgb(0 0 0 / .25); }
 .menu > .wide { width: 46rem; }
-.menu > .right { right: 0; left: auto; }
 .menu small { margin-top: .75rem; }
 .menu .options.countries, .menu .cities > .options { margin-top: .75rem; }
 .menu .cities > .options { padding-top: .75rem; border-top: 1px solid var(--line); }
@@ -395,7 +400,6 @@ button.danger { border-color: var(--danger); background: var(--danger); }
     .columns { display: block; height: auto; }
     .columns > .list { overflow: visible; }
     .columns > .open { display: none; }
-    .menu > .right { right: auto; left: 0; }
 }
 
 /* ---------- Tablet: a menu opens under its button, but from the edge of the page, or it would go out of it ---------- */

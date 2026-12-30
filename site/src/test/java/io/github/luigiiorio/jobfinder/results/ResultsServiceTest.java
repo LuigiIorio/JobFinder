@@ -30,6 +30,7 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.results.AdFact.SideInWords;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
+import io.github.luigiiorio.jobfinder.results.ResultsPage.InTheCity;
 import org.junit.jupiter.api.Test;
 
 /** Which postings are shown, and what their cards say. */
@@ -168,6 +169,60 @@ class ResultsServiceTest {
         postings(posting(silent, AnalysisStatus.DONE), posting(silent, AnalysisStatus.DONE, WorkMode.ONSITE),
                 posting(hybrid, AnalysisStatus.DONE, WorkMode.REMOTE));
         assertThat(service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards()).isEmpty();
+    }
+
+    /**
+     * In a small city two jobs are there and hundreds are remote: the two come first, and the numbers say it. After them the remote ones that
+     * name the city: in Bologna they are the only ones.
+     */
+    @Test
+    void theJobsInTheCityComeBeforeTheRemoteOnes() {
+        postings(inMalaga("There, old", 9, WorkMode.ONSITE), inMalaga("There, new", 5, WorkMode.HYBRID), inMalaga("There, not said", 7, null),
+                inMalaga("Remote, of a company there", 2, WorkMode.REMOTE), remote("Remote, today", 0), remote("Remote, old", 20));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, null, null);
+        assertThat(titles(null)).containsExactly("There, new", "There, not said", "There, old", "Remote, of a company there", "Remote, today", "Remote, old");
+        assertThat(inTheCity()).isEqualTo(new InTheCity("Malaga", 3, 3));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga", "Madrid"), null, null, null, null);
+        assertThat(inTheCity()).isEqualTo(new InTheCity("these cities", 3, 3));
+        filters = new FilterSettings(Where.CITIES, null, List.of("Seville"), null, null, null, null);
+        assertThat(inTheCity()).isEqualTo(new InTheCity("Seville", 0, 3));
+    }
+
+    @Test
+    void theNumbersOfTheCityAreThereOnlyIfTheySayMore() {
+        postings(inMalaga("There", 9, WorkMode.ONSITE), remote("Remote", 0));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, List.of(WorkMode.HYBRID, WorkMode.ONSITE), null);
+        assertThat(inTheCity()).isNull();
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, List.of(WorkMode.REMOTE), null);
+        assertThat(inTheCity()).isNull();
+        filters = new FilterSettings(Where.COUNTRIES, List.of("ES"), null, null, null, null, null);
+        assertThat(inTheCity()).isNull();
+        assertThat(titles(null)).containsExactly("Remote", "There"); // without a city only the date counts
+    }
+
+    private InTheCity inTheCity() {
+        return service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).inTheCity();
+    }
+
+    private static AnalyzedPosting inMalaga(String title, int daysAgo, WorkMode workMode) {
+        return posting(title, daysAgo, workMode, List.of("ES"), "Malaga");
+    }
+
+    private static AnalyzedPosting remote(String title, int daysAgo) {
+        return posting(title, daysAgo, WorkMode.REMOTE, List.of("EU"));
+    }
+
+    private static AnalyzedPosting posting(String title, int daysAgo, WorkMode workMode, List<String> countries, String... cities) {
+        Facts facts = new Facts(true, countries, List.of(cities), null, null, List.of(), null, workMode, null, List.of(), Map.of());
+        Company company = mock(Company.class);
+        when(company.getName()).thenReturn("N26");
+        when(company.getLastSyncedAt()).thenReturn(THIS_MORNING);
+        Analysis analysis = new Analysis(MadeUpAd.of(1, title, NOW.minus(Duration.ofDays(daysAgo))).posting(company));
+        analysis.update(facts, "claude-opus-5-6", NOW);
+        return AnalyzedPosting.of(analysis);
     }
 
     /** New means published recently. An old ad that a company uses again is not new, also if the app found it today. */

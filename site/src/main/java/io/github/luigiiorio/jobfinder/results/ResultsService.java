@@ -27,6 +27,8 @@ import io.github.luigiiorio.jobfinder.filter.FilterSettings.Question;
 import io.github.luigiiorio.jobfinder.results.JobGroup.Place;
 import io.github.luigiiorio.jobfinder.results.Marks.MarkedJob;
 import io.github.luigiiorio.jobfinder.results.PostingNames.PostingName;
+import io.github.luigiiorio.jobfinder.posting.WorkMode;
+import io.github.luigiiorio.jobfinder.results.ResultsPage.InTheCity;
 import io.github.luigiiorio.jobfinder.results.ResultsPage.Unsure;
 import io.github.luigiiorio.jobfinder.sync.NotOneJob;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
@@ -93,7 +95,7 @@ class ResultsService {
         Optional<AdPage> open = Optional.ofNullable(opened).flatMap(id -> ad(id, now, asked, filters, marks))
                 .or(() -> toOpen(inThePage, lastClick.keySet()).flatMap(job -> ad(job, firstAd(job, lastClick.keySet(), now), now, marks)));
         return new ResultsPage(asked.page(number), filters, inThePage.stream().map(job -> card(job, now)).toList(), pages,
-                count(all.subList(0, sure), lastClick), updatedToday(now), unsure(all.subList(sure, all.size()), asked, sure, first, lastClick),
+                count(all.subList(0, sure), lastClick), inTheCity(all.subList(0, sure), filters, lastClick), updatedToday(now), unsure(all.subList(sure, all.size()), asked, sure, first, lastClick),
                 open.orElse(null), lastClick);
     }
 
@@ -123,6 +125,16 @@ class ResultsService {
         int firstCard = Math.max(sure, firstInThePage) - firstInThePage;
         return new Unsure(count(jobs, lastClick), Question.inWords(jobs.stream().flatMap(job -> job.unanswered().stream()).collect(Collectors.toSet())),
                 asked.page(sure / JOBS_IN_A_PAGE + 1), firstCard < JOBS_IN_A_PAGE ? firstCard : -1);
+    }
+
+    /** Null if no city is chosen, or if the number of all the jobs says enough. */
+    private static InTheCity inTheCity(List<JobToShow> jobs, FilterSettings filters, Map<Long, MarkedJob> lastClick) {
+        if (filters.cities().isEmpty() || filters.workModes().equals(List.of(WorkMode.REMOTE))) {
+            return null;
+        }
+        long there = count(jobs.stream().filter(JobToShow::inTheCity).toList(), lastClick);
+        long remote = count(jobs, lastClick) - there;
+        return remote == 0 ? null : new InTheCity(filters.cities().size() == 1 ? filters.placesInWords() : "these cities", there, remote);
     }
 
     private static long count(List<JobToShow> jobs, Map<Long, MarkedJob> lastClick) {
@@ -164,7 +176,8 @@ class ResultsService {
     }
 
     /**
-     * All the jobs of the list, in every page, the newest first. At the end there are the ones that do not say what the filters ask:
+     * All the jobs of the list, in every page, the newest first. With a city the jobs there come before the remote ones: in a small city
+     * they are two or three, and nobody would find them among hundreds. At the end there are the ones that do not say what the filters ask:
      * the list has them only when the visitor wants to see more.
      */
     private List<JobToShow> jobsFor(Instant now, ListAddress list, FilterSettings filters, Marks marks, Map<Long, MarkedJob> lastClick) {
@@ -186,7 +199,8 @@ class ResultsService {
         return open.stream()
                 .map(job -> toShow(job, now, list, filters, marks, lastClick))
                 .filter(job -> !job.ads().isEmpty())
-                .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(job -> job.ads().getFirst().publishedAt()).reversed())
+                .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(JobToShow::inTheCity).thenComparing(JobToShow::namesTheCity)
+                        .thenComparing(job -> job.ads().getFirst().publishedAt()).reversed())
                 .toList();
     }
 
@@ -217,7 +231,10 @@ class ResultsService {
                 unanswered.addAll(questions);
             }
         }
-        return sure.isEmpty() ? new JobToShow(levels, unsure, unanswered) : new JobToShow(levels, sure, Set.of());
+        List<AnalyzedPosting> shown = sure.isEmpty() ? unsure : sure;
+        boolean inTheCity = shown.stream().anyMatch(ad -> filters.isInAChosenCity(ad.analysis(), ad.possibleWorkModes()));
+        boolean namesTheCity = shown.stream().anyMatch(ad -> filters.namesAChosenCity(ad.analysis()));
+        return new JobToShow(levels, shown, inTheCity, namesTheCity, sure.isEmpty() ? unanswered : Set.of());
     }
 
     /** After a mark the job is still open if it has other places, otherwise the next one is. */
@@ -274,9 +291,11 @@ class ResultsService {
      *
      * @param levels count all its ads, also the ones that are not shown, so they do not change after a mark
      * @param ads   the ones to show, the newest first
+     * @param inTheCity    one of these ads is for a job in a chosen city, not remote
+     * @param namesTheCity one of these ads names a chosen city, also if the job is remote
      * @param unanswered what the filters ask and these ads do not say
      */
-    private record JobToShow(List<Seniority> levels, List<AnalyzedPosting> ads, Set<Question> unanswered) {
+    private record JobToShow(List<Seniority> levels, List<AnalyzedPosting> ads, boolean inTheCity, boolean namesTheCity, Set<Question> unanswered) {
 
         boolean isSure() {
             return unanswered.isEmpty();

@@ -28,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -52,6 +53,9 @@ class KafkaDeliveryTest {
 
     @Autowired
     AnalysisDayRepository analysisDayRepository;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
 
     @Autowired
     KafkaTemplate<String, String> kafka;
@@ -108,6 +112,23 @@ class KafkaDeliveryTest {
 
         awaitReading(8);
         assertThat(output).contains("Message left out, topic jobfinder.postings, key 7");
+    }
+
+    /** With the disk full PostgreSQL answers, but saves nothing. The ad must not be left out: it would never come again. */
+    @Test
+    void whileTheDatabaseIsFullTheMessagesWait(CapturedOutput output) {
+        jdbcTemplate.execute("""
+                CREATE FUNCTION disk_full() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN RAISE EXCEPTION 'made up: no space left on device' USING ERRCODE = 'disk_full'; END $$""");
+        jdbcTemplate.execute("CREATE TRIGGER disk_full BEFORE INSERT ON reading FOR EACH ROW EXECUTE FUNCTION disk_full()");
+        try {
+            messages.send(ad(9));
+            await().atMost(A_WHILE).until(() -> output.getOut().split("made up: no space").length > 4); // then a wrong message is left out
+        } finally {
+            jdbcTemplate.execute("DROP FUNCTION disk_full() CASCADE");
+        }
+
+        awaitReading(9);
     }
 
     private static PostingMessage ad(long id) {

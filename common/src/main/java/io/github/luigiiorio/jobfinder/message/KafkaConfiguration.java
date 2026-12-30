@@ -1,5 +1,7 @@
 package io.github.luigiiorio.jobfinder.message;
 
+import java.sql.SQLException;
+
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.config.TopicConfig;
 import org.slf4j.Logger;
@@ -23,6 +25,11 @@ class KafkaConfiguration {
     private static final Logger log = LoggerFactory.getLogger(KafkaConfiguration.class);
     private static final long FIRST_WAIT = 1_000;
     private static final long LONGEST_WAIT = 60_000;
+    /**
+     * What PostgreSQL answers when it is there but cannot work, whatever the message: disk or memory full (53), turning off or on (57),
+     * a broken disk (58), only reading allowed (25006). Spring does not tell these apart from a message that is wrong.
+     */
+    private static final String DATABASE_CANNOT_WORK = "5[378].*|25006";
 
     @Bean
     NewTopic companiesTopic() {
@@ -62,7 +69,9 @@ class KafkaConfiguration {
     static boolean databaseIsDown(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof TransientDataAccessException || cause instanceof DataAccessResourceFailureException
-                    || cause instanceof CannotCreateTransactionException) {
+                    || cause instanceof CannotCreateTransactionException
+                    || cause instanceof SQLException refused && refused.getSQLState() != null
+                            && refused.getSQLState().matches(DATABASE_CANNOT_WORK)) {
                 return true;
             }
         }

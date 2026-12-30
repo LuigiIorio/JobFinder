@@ -85,7 +85,7 @@ The rule behind all of them: spend little, and between two valid solutions take 
 | The site | The other two go on. The ads and the answers wait in Kafka |
 | The server of Kafka, for good | A new one is made from zero, and the services send everything again on their own |
 | Kafka, while a service starts | It starts anyway: the site shows the ads it already has |
-| The database | Everything that uses it stops, and the messages are tried again until it is back |
+| The database, or its disk is full | Everything that uses it stops, and the messages are tried again until it is back |
 | A message that cannot be used | Tried 3 more times, then left out with an ERROR, so it does not block the ones after it |
 
 ## Online

@@ -36,9 +36,9 @@ final class Corrections {
     /** "We are unable to sponsor visas", "relocation is not available". A "not" about something else does not count. */
     private static final Pattern NOT_OFFERED = Pattern.compile("(?:\\b(?:no|not|unable|cannot|without)|n['’]t)(?:\\s+[\\w/-]+){0,6}?\\s+" + HELP
             + "|" + HELP + "(?:\\s+[\\w/-]+){0,5}?\\s+(?:(?:is|are|can|will)\\s+(?:\\w+\\s+)?not\\b|(?:is|are)n['’]t\\b|cannot\\b|unavailable\\b)", FLAGS);
-    /** "Mid/Senior", "[Medior/Senior]", "(Senior/Mid)", "Mid-Senior". Not "Senior Engineer, Mid-Market". */
+    /** "Mid/Senior", "[Medior/Senior]", "(Senior/Mid)", "Mid-Senior". Not "Senior/Mid-Market" and "Senior - Mid Market". */
     private static final String MID = "(?:mid(?:dle|[- ]?level)?|medior|intermediate)";
-    private static final Pattern MID_OR_SENIOR = Pattern.compile("\\b(?:" + MID + "\\s*[-/]\\s*senior|senior\\s*[-/]\\s*" + MID + ")\\b(?!-)", FLAGS);
+    private static final Pattern MID_OR_SENIOR = Pattern.compile("\\b(?:" + MID + "\\s*[-/]\\s*senior|senior\\s*[-/]\\s*" + MID + ")\\b(?!-|\\s+market\\b)", FLAGS);
     private static final Pattern JUNIOR_OR_MID = Pattern.compile("\\b(?:junior\\s*[-/]\\s*" + MID + "|" + MID + "\\s*[-/]\\s*junior)\\b(?!-)", FLAGS);
     private static final Pattern SENTENCES = Pattern.compile("[.!?](?=\\s)|\\n");
 
@@ -108,9 +108,11 @@ final class Corrections {
     /**
      * "Anglais courant" in an ad in French: Claude gives only English, the one language that the ad asks for. But who writes so takes French
      * for granted, and who speaks only English cannot do the job. It was so in 8 of the 2,459 ads of 30 December 2026.
+     * Only if the ad asks for English in a sentence of its own.
      */
     private static Facts withTheLanguageOfTheAd(Facts facts, JobText text) {
-        if (!facts.requiredLanguages().equals(List.of("English"))) {
+        Origin origin = facts.origins().get(Fact.LANGUAGES);
+        if (!facts.requiredLanguages().equals(List.of("English")) || origin == null || origin.source() != Origin.Source.STATED) {
             return facts;
         }
         return AdLanguage.takenForGranted(text).map(AdLanguage::inEnglish)

@@ -357,7 +357,9 @@ JobPosting 1 -> many SavedJob, only by number
     A "/" is a choice too ("Ukrainian/Russian"), but not in "bilingual French/English". A comma before it is not: in "English, Ukrainian/Russian" English is needed.
   - The language of the ad: an ad in French that asks only for English had only English, because Claude lists what the ad asks for. The code adds French (`AdLanguage`, 30 December 2026).
     It was so in 8 of the 2,459 ads online, all in French, and in about 1 of 20 ads of Teamtailor and Personio, also in German and Spanish. All the 8 were read one by one, and no other ad changes.
-    Not when the ad speaks of its own language ("Deutsch von Vorteil"), or says which language they speak in the company, or is written in English too.
+    The language is found by its small words, and must clearly win against ten others: "du" and "et" are Danish too, so without the comparison a Danish ad seemed French.
+    Tried on 45,145 ads of the companies, in about 30 languages, against a language library: no ad was given a wrong language, and about 7% of the ones in French, German and Spanish were not recognized. Those stay as they are.
+    Not when English is only estimated. Not when the ad speaks of its own language ("Deutsch von Vorteil"), or says which language they speak in the company, or is written in English too.
     Accepted downside: "français" about something else ("un acteur français") is enough to leave the ad as it is.
     Rejected: the same for the ads in English that ask only for German. Who reads them knows English.
   - Two levels in the title: for "Mid/Senior Backend Engineer" Claude chose one, and who looks for the other did not find the job. The code adds the other one (6 ads of 30 December 2026).

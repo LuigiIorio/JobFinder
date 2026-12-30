@@ -165,11 +165,46 @@ class CorrectionsTest {
             BOTH    | Fluent English                                     | English
             ENGLISH | Fluent in Dutch                                    | Dutch
             FRENCH  | Néerlandais courant                                | Dutch
+            FRENCH  | Anglais courant, la langue française est un plus   | English
+            FRENCH  | L'anglais est notre langue de travail              | English
+            SPANISH | El idioma de trabajo es el inglés                  | English
             """)
     void theLanguageOfTheAdIsNotAddedWhenInDoubt(String language, String sentence, String required) {
         Facts facts = languages(sentence, Origin.Source.STATED, required);
 
         assertThat(Corrections.correct(facts, new JobText("Backend Developer", "Remote", inLanguage(language) + "\n" + sentence))).isSameAs(facts);
+    }
+
+    /** They share small words with French and Spanish: "du" and "et" are Danish too, "que" and "para" Portuguese. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Vi søger en udvikler til et team i København. Du skal udvikle et system, som du får ansvar for, og du taler flydende engelsk.",
+            "Vi ser etter en utvikler til et team i Oslo. Du skal utvikle et system som du får ansvar for, og du snakker flytende engelsk.",
+            "Vi söker en utvecklare till ett team i Stockholm. Du ska utveckla ett system som du får ansvar för, och du talar flytande engelska.",
+            "Cerchiamo una persona per il nostro team, che lavora con una piattaforma per i pagamenti. Inglese fluente, per parlare con i clienti.",
+            "Procuramos uma pessoa para a equipa, que trabalha com uma plataforma para pagamentos. Inglês fluente, para falar com os clientes.",
+            "Busquem una persona per al nostre equip, que treballa amb una plataforma per als pagaments. Anglès fluid, per parlar amb els clients.",
+            "Wij zoeken een ontwikkelaar voor ons team. Je werkt met een platform voor betalingen en je spreekt vloeiend Engels."})
+    void anAdInAnotherLanguageStays(String description) {
+        Facts facts = languages("English", Origin.Source.STATED, "English");
+
+        assertThat(Corrections.correct(facts, new JobText("Backend Developer", "Remote", description))).isSameAs(facts);
+    }
+
+    /** "Tu" is Spanish and Italian too. */
+    @Test
+    void aShortAdInFrenchIsNotSpanish() {
+        JobText text = new JobText("Développeur", "Remote", "Tu développes des API, tu testes ton code, tu aimes la qualité. À l'aise en anglais.");
+
+        assertThat(Corrections.correct(languages("anglais", Origin.Source.STATED, "English"), text).requiredLanguages()).doesNotContain("Spanish");
+    }
+
+    /** Then nobody asked for English, and "The ad asks for English" would be false. */
+    @Test
+    void theLanguageOfTheAdIsNotAddedIfEnglishIsOnlyEstimated() {
+        Facts facts = languages("The team is international.", Origin.Source.INFERRED, "English");
+
+        assertThat(Corrections.correct(facts, new JobText("Backend Developer", "Remote", IN_FRENCH))).isSameAs(facts);
     }
 
     /** Decathlon: the job in French, and some lines on the company in English. */
@@ -213,6 +248,7 @@ class CorrectionsTest {
     @CsvSource(delimiter = '|', textBlock = """
             Senior Software Engineer-International Mid-Market | SENIOR
             Senior/Mid-Market Software Engineer               | SENIOR
+            Software Engineer, Senior - Mid Market            | SENIOR
             Senior/Staff Software Engineer                    | SENIOR
             (Senior) Backend Engineer                         | MID
             Mid/Senior Backend Engineer                       | JUNIOR

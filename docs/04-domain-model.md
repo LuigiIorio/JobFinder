@@ -325,10 +325,15 @@ JobPosting 1 -> many SavedJob, only by number
   | 4 | 50 of the wider title filter | about 0.55 dollars | 1 dollar |
   | 5 | 50, with the instructions of 30 December 2026 | about 0.55 dollars | 1 dollar |
   | 6 | the others, about 1,700 | about 18 dollars | 23 dollars |
+  | 7 | the ones of Teamtailor and Personio, about 2,600 | about 30 dollars | 30 dollars |
 
   Block 4 starts only after the first download that follows the update (07:00 or 19:00, Berlin time). Before it only about 265 ads saved long ago are waiting: the trial would check
   the wrong ones, and if the last block started then too, the other 1,500 would come at 150 a day.
   The last block starts only if the check of the trial before it finds no mistake. The app does not decide it: it asks for a complete check, and who approves must look at the mistakes. In the meantime the new ads of the day wait too, and they go in the last block if they arrive before it starts.
+
+  Block 7 starts only when the first download of Teamtailor and Personio is over: an ad that arrives later is not in the block, and it goes in the automatic reading.
+  A block that reaches its maximum is not finished: it cannot be approved, and the automatic reading waits. So the ads must be fewer than what the maximum can pay,
+  and before that we compare their number with what an ad of block 6 really cost.
 
   An ad cost 0.0228 dollars in block 1 and about 0.0104 in the last one, in a batch (28 December 2026). All the blocks were read that evening: 2,867 ads, 10 failed, 30.60 dollars.
   The 10 failed because Claude also gave the code of Kosovo (XK), which is not in the list of country codes of the app.

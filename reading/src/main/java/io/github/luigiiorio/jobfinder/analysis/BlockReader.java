@@ -20,7 +20,8 @@ import org.springframework.util.Assert;
 /**
  * Reads many postings that arrive together in blocks. The first three were the old ones: 50, 100, then all the others together with
  * the ones read with older instructions. Then the ones that the wider title filter let in: 50, another 50 after the instructions
- * changed, then all that are waiting. A block starts only by command, and only after the previous one was read, checked by another model and approved. It does not count for
+ * changed, then all that are waiting. The last one is for the ads of Teamtailor and Personio. A block starts only by command, and only
+ * after the previous one was read, checked by another model and approved. It does not count for
  * the daily limit, because it has two limits of its own: a fixed list of postings, and a maximum in dollars.
  * Its postings leave in batches, one after the other until the list is over. After a restart it goes on by itself.
  */

@@ -42,8 +42,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The blocks on a real PostgreSQL, with fake answers of Claude: small blocks of 2, 3 and all the others, then of 1 and the ones waiting. */
-@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.blocks.sizes=2,3,all,1,waiting",
-        "jobfinder.analysis.blocks.max-dollars=1,0.05,1,1,1", "jobfinder.analysis.batch.check-every=1h", "jobfinder.analysis.blocks.sample=2"})
+@SpringBootTest(properties = {"jobfinder.analysis.daily-limit=1", "jobfinder.analysis.blocks.sizes=2,3,all,1,waiting,waiting",
+        "jobfinder.analysis.blocks.max-dollars=1,0.05,1,1,1,1", "jobfinder.analysis.batch.check-every=1h", "jobfinder.analysis.blocks.sample=2"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class BlockReaderTest {
@@ -125,9 +125,9 @@ class BlockReaderTest {
     void beforeTheStartItSaysHowManyAdsAndHowMuch() {
         save(7);
 
-        assertThat(blockReader.blocks()).extracting(Block::ads).containsExactly(2, 3, 2, 0, 0);
+        assertThat(blockReader.blocks()).extracting(Block::ads).containsExactly(2, 3, 2, 0, 0, 0);
         assertThat(blockReader.blocks()).extracting(Block::expectedDollars)
-                .containsExactly(new BigDecimal("0.02"), new BigDecimal("0.03"), new BigDecimal("0.02"), new BigDecimal("0.00"), new BigDecimal("0.00"));
+                .containsExactly(new BigDecimal("0.02"), new BigDecimal("0.03"), new BigDecimal("0.02"), new BigDecimal("0.00"), new BigDecimal("0.00"), new BigDecimal("0.00"));
         assertThat(blockReader.blocks()).extracting(Block::state).containsOnly(Block.State.NOT_STARTED);
         verifyNoInteractions(claudeClient);
     }
@@ -178,6 +178,8 @@ class BlockReaderTest {
         assertThat(block.dollars()).isEqualByComparingTo("0.036").isLessThan(block.maxDollars());
         assertThat(readNextBlock().dollars()).isEqualByComparingTo("0.036"); // the same command does not help
         assertThat(claude.adsSent()).isEqualTo(4);
+        assertThatThrownBy(() -> blockReader.approve(2)).isInstanceOf(BlockRefused.class);
+        assertThat(new AutomaticReading(true, blockReader).isOn()).isFalse(); // the third one is not paid from another limit
     }
 
     /** Cheaper than they can be: the room left is enough for the third one, which leaves in a second batch. */
@@ -445,6 +447,9 @@ class BlockReaderTest {
         finish(4);
         assertThat(settingOn.isOn()).isFalse();
         finish(5);
+        assertThat(settingOn.isOn()).isFalse();
+        save(11); // two more job boards came in
+        finish(6);
 
         assertThat(waiting()).isZero();
         assertThat(settingOn.isOn()).isTrue();

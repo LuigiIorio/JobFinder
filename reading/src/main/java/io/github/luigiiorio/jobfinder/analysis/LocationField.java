@@ -28,9 +28,12 @@ final class LocationField {
     private static final Pattern WIDE = Pattern.compile(
             "\\b(europe|european|eu|eea|emea|dach|nordics|benelux|cet|world|worldwide|global|globally|anywhere|international|countries)\\b", FLAGS);
 
-    /** The text says plainly where one works: "relocation to Berlin", "this role is based in our Zurich office", "to hire someone in Italy". */
+    /** The text says plainly where one works: "relocation to Berlin", "this role is based in our Zurich office", "to hire someone in Italy",
+     *  or a line that starts with "Based in Bordeaux". */
     private static final String THE_JOB_IS_IN = "(?:(?<!\\bno\\s)(?<!\\bwithout\\s)\\brelocat\\w*\\s+to\\s+(?:[\\w'-]+,?\\s+){0,2}"
-            + "|\\b(?:role|position|job|vacancy)\\b[^,.!?\\n]{0,30}\\b(?:is|are)\\s+(?:\\w+\\s+){0,3}based\\b[^.!?\\n]{0,60}"
+            + "|\\b(?:role|position|job|vacancy)\\b[^,.!?\\n]{0,30}\\b(?:is|are)\\s+(?:[\\w-]+\\s+){0,3}based\\b[^.!?\\n]{0,60}"
+            + "|\\b(?:role|position|job|vacancy)\\s+based\\s+in\\b[^.!?\\n]{0,60}"
+            + "|(?<=\\n)[^\\w\\n]*based\\s+in\\s+(?:our\\s+|the\\s+)?"
             + "|\\b(?:hir(?:e|ing)(?:\\s+(?:someone|people|candidates|engineers))?|(?:candidates|people|applicants)\\s+(?:residing|based|living|located))"
             + "\\s+in\\b[^.!?\\n]{0,80})";
     /** "Candidates based in Europe, Warsaw is preferred" does not say one place. */

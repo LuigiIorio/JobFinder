@@ -4,6 +4,8 @@ Everything the app needs on AWS is written in these files, so it can be deleted 
 Nothing here is a secret: passwords and the Claude key never enter the repository. Who gets the alarms is given at launch, not written here.
 Why these services: "Online: decisions" in [docs/03-v1-scope.md](../docs/03-v1-scope.md).
 
+The first version, with one app. Today there are three services, with Kafka between them: [the diagram](../docs/07-services.md#online).
+
 ```mermaid
 flowchart LR
     V[Visitor] -->|https| LB[Load balancer]
@@ -54,6 +56,15 @@ Without the keys there is no login and no "Hide", and "Apply" only opens the ad.
 To try it on a PC: `powershell -ExecutionPolicy Bypass -File infra\try-login.ps1` opens the site on `http://localhost:8081` with made-up ads, a fake Google and a
 fake GitHub, and a database of its own. With `-RealKeys` it uses the real ones, with keys made for `http://localhost:8081/login/oauth2/code/google` and `/github`.
 
+## A local database from before the three services
+
+Only for a PC that ran the app when it was one service (before 28 December 2026): its ads and readings are moved to the databases of the collection and of the reading, once.
+Nothing is deleted from the old one, and nobody pays Claude. With PostgreSQL on:
+
+1. `docker exec -i jobfinder-postgres-1 psql -U jobfinder < infra/local-databases.sql` makes the two databases.
+2. Start the site, then the reading, then the collection with `-Dspring-boot.run.arguments=--jobfinder.sync.automatic=false`: they create or update their tables, and nothing is downloaded.
+3. `infra/move-data.sh --local`
+
 ## What it costs
 
 730 hours a month, one copy of the app, prices of 27 December 2026 without VAT:
@@ -65,7 +76,7 @@ fake GitHub, and a database of its own. With `-RealKeys` it uses the real ones, 
 | 3 public addresses | 11.0 |
 | Database (machine 11.7, 20 GB of disk 2.4) | 14.1 |
 | Domain addresses | 0.5 |
-| **Total** | **about 59** |
+| **Total**, without the other two services and Kafka (about 25 more) | **about 59** |
 
 Log, images and backups should stay under 1 dollar. Each extra copy costs about 20 dollars a month (with its address), only for the time it is on.
 
@@ -87,8 +98,8 @@ The key lasts 30 days. Anthropic sends an email to who created it, before it exp
 1. Create a new key in the Claude Console.
 2. Run `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1 -NewClaudeKey`: it checks the key, saves it and restarts the reading.
 
-If it expires anyway, the site stays on but new jobs are not read. When the automatic reading is on, after 5 postings in a row without
-an answer the app writes an ERROR, and the ERROR sends me an email.
+If it expires anyway, the site stays on but new jobs are not read. When Claude refuses the new ads
+the app writes an ERROR, and the ERROR sends me an email.
 
 ## What was checked, and what was not
 
@@ -106,9 +117,9 @@ an answer the app writes an ERROR, and the ERROR sends me an email.
   The database stays on, and `deploy-app.sh` brings the app back.
 - To remove everything: first turn off the deletion protection of the database, then delete `jobfinder-foundation`. AWS keeps a last copy of the data.
 
-## Reading the old ads
+## Reading many ads in blocks
 
-The ads collected before the automatic reading are read in 3 blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
+The ads that arrive all together, like the old ones and the ones that a wider title filter lets in, are read in blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.
 With `-Local` it works on the reading on my PC.
 
 On the live site it asks for the password, which does not appear while typing. The AWS user of the scripts cannot read it, on purpose:
@@ -127,10 +138,10 @@ Read-Host 'Password of the live site' -AsSecureString | ConvertFrom-SecureString
 | Step | Command | Cost |
 |---|---|---|
 | How far it is | `powershell -ExecutionPolicy Bypass -File infra\read-old-ads.ps1` | nothing |
-| The instructions changed: read again the ads already read | the same with `-Again` | about 0.0115 dollars each, up to 2.60 dollars. It asks for a yes |
+| The instructions changed: read again the ads already read | the same with `-Again` | about 0.0115 dollars each, up to 15 dollars (750 ads) for each command. It asks for a yes |
 | Only the ads whose old answer is probably wrong: the work mode is not the one of the job page, or the job is for an architect | the same with `-Again -Doubtful` | the same for each ad |
 | Some ads failed for a mistake of ours, now corrected: one more try | the same with `-Failed` | about 0.0115 dollars each, up to 0.20 dollars. It asks for a yes |
-| The known mistakes in the ads already read (place, languages, "must already live there") | the same with `-Corrections`: only shows them. `-Correct` corrects them | nothing |
+| The known mistakes in the ads already read (place, languages, "must already live there", "open to relocation") | the same with `-Corrections`: only shows them. `-Correct` corrects them | nothing |
 | 1. Read the next block | the same with `-Start` | the block, up to its maximum. It asks for a yes |
 | 2. Prepare the check of block 1 | `-Prepare 1`: writes the ads in the folder `blocks`, without the answers of the app | nothing |
 | 3. The other model answers | a new session of Claude Code with another model (Sonnet): `Read ...\TASK.md and do what it says`. Or Claude Code starts 3 helpers with that model, each on a third of the ads: they work only in that folder, and never see the answers of the app | the Claude Code plan |

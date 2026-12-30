@@ -18,8 +18,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.Assert;
 
 /**
- * Reads the old postings in blocks: 50, 100, then all the others together with the ones read with older instructions. A block
- * starts only by command, and only after the previous one was read, checked by another model and approved. It does not count for
+ * Reads many postings that arrive together in blocks. The first three were the old ones: 50, 100, then all the others together with
+ * the ones read with older instructions. Then the ones that the wider title filter let in: 50, another 50 after the instructions
+ * changed, then all that are waiting. A block starts only by command, and only after the previous one was read, checked by another model and approved. It does not count for
  * the daily limit, because it has two limits of its own: a fixed list of postings, and a maximum in dollars.
  * Its postings leave in batches, one after the other until the list is over. After a restart it goes on by itself.
  */
@@ -30,7 +31,10 @@ public class BlockReader {
 
     /** What one posting should cost in a batch: half of what the 50 of the first block cost, read one at a time (28 December 2026). */
     static final BigDecimal A_READING = new BigDecimal("0.0115");
+    /** Every posting that is waiting, and also the ones read with older instructions. */
     private static final String ALL = "all";
+    /** Every posting that is waiting. What was already read is not paid again. */
+    private static final String WAITING = "waiting";
 
     private final ReadingBlockRepository blockRepository;
     private final ReadingBlockPostingRepository blockPostingRepository;
@@ -49,8 +53,8 @@ public class BlockReader {
                 TransactionTemplate transactionTemplate,
                 @Value("${jobfinder.analysis.blocks.sizes}") List<String> sizes,
                 @Value("${jobfinder.analysis.blocks.max-dollars}") List<BigDecimal> maxDollars) {
-        Assert.isTrue(!sizes.isEmpty() && sizes.size() == maxDollars.size() && sizes.getLast().equals(ALL),
-                "jobfinder.analysis.blocks: every block needs a size and a maximum in dollars, and the last one reads \"all\"");
+        Assert.isTrue(!sizes.isEmpty() && sizes.size() == maxDollars.size() && List.of(ALL, WAITING).contains(sizes.getLast()),
+                "jobfinder.analysis.blocks: every block needs a size and a maximum in dollars, and the last one reads \"all\" or \"waiting\"");
         this.blockRepository = blockRepository;
         this.blockPostingRepository = blockPostingRepository;
         this.batchRepository = batchRepository;
@@ -163,7 +167,7 @@ public class BlockReader {
     private int open() {
         int number = (int) blockRepository.countByApprovedAtIsNotNull() + 1;
         if (number > sizes.size()) {
-            throw new BlockRefused("All the old ads are read: the new ones are read after each download, when the automatic reading is on");
+            throw new BlockRefused("All the blocks are read: the new ads are read after each download, when the automatic reading is on");
         }
         BigDecimal max = maxDollars.get(number - 1);
         transactionTemplate.executeWithoutResult(status -> {
@@ -184,12 +188,15 @@ public class BlockReader {
         return number;
     }
 
-    /** The newest postings first. The last block also reads again the ones read with older instructions. */
+    /** The newest postings first. */
     private List<Long> toRead(int number, int taken) {
         String size = sizes.get(number - 1);
         Stream<Long> waiting = readingRepository.findWaiting().stream().map(WaitingPosting::id).skip(taken);
-        return size.equals(ALL) ? Stream.concat(waiting, readingRepository.findReadWithOtherInstructions(Instructions.HASH).stream()).toList()
-                : waiting.limit(Long.parseLong(size)).toList();
+        return switch (size) {
+            case ALL -> Stream.concat(waiting, readingRepository.findReadWithOtherInstructions(Instructions.HASH).stream()).toList();
+            case WAITING -> waiting.toList();
+            default -> waiting.limit(Long.parseLong(size)).toList();
+        };
     }
 
     private void goOn(ReadingBlock block) {

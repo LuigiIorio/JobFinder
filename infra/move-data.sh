@@ -2,7 +2,7 @@
 # Moves the ads to the databases of the collection and of the reading, with everything Claude already read, so nothing is paid twice.
 # To run once, on the day of the launch: after deploy-services.sh, before "deploy-services.sh --on". Nothing is deleted from the site.
 #   move-data.sh           online
-#   move-data.sh --local   on my PC, in the database of compose.yaml: README.md says what to do before
+#   move-data.sh --local   on my PC, in the database of compose.yaml: infra/README.md says what to do before
 set -euo pipefail
 cd "$(dirname "$0")"
 

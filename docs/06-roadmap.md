@@ -5,22 +5,21 @@
 | | What |
 |---|---|
 | **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
-| **Missing to close v1** | Delete the old tables of the site, in early January 2027 · My CV |
-| **After** | A cheaper setup on AWS · v2: a filter by programming language, maybe Personio |
+| **Missing to close v1** | Delete the old tables of the site, in early January 2027 |
+| **After** | A cheaper setup on AWS · v2: a filter by programming language |
 
-With the CV v1 is closed and the app stops there. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
+After that v1 is closed. Then: [v2](#v2), [deadlines](#deadlines), [done](#done). The reasons and the details are in the linked documents.
 
 ## v1: what is missing
 
 - **The old tables of the site** are the way back after the move to three services, so they stay some more days ([details](07-services.md#after-the-launch)).
-- **My CV.**
 
 ## v2
 
 Later, after v1.
 
 - A filter by programming language.
-- Personio, maybe. Workable, Teamtailor and the other job boards: no.
+- No other job board is added after Teamtailor and Personio.
 
 **Not planned**: an email with the new ads (the site already shows them), the "needs review" list, the order by preferences, the filters for agencies, freelance and on-call.
 
@@ -37,7 +36,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - About 2,080 companies with jobs in Europe, from Greenhouse, Lever and Ashby ([which ones](03-v1-scope.md#in-v1)). At the launch they were 154.
 - Every Monday GitHub looks for new companies and opens a pull request with them ([how](03-v1-scope.md#new-companies-every-week-decisions-29-december-2026)).
 - Every day at 07:00 and 19:00 (Berlin): new ads in, changed ones updated, closed ones out. A company that fails is tried again ([rules](04-domain-model.md#rules)).
-- Only developer jobs, only in countries where an EU citizen needs no visa.
+- Only jobs where one writes code ([which ones](03-v1-scope.md#title-filter-every-job-where-one-writes-code-29-december-2026)), only in countries where an EU citizen needs no visa.
 
 **Reading them**
 - Claude (Opus 5.6) reads an ad once and saves its facts, each one with the sentence it comes from ([choice of the model](05-tech-stack.md#comparison-of-the-models-27-december-2026)).
@@ -51,7 +50,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - One table of the facts for each ad, the same for everybody, with the sentences they come from. It is not compared with the filters of who is looking.
 - Five filters with one rule: place, level, languages, work mode, relocation. One line says how many jobs do not say what was asked ([logic](02-requirements.md#filter-logic)).
 - Login with Google and GitHub, tried by me with both. Three states for each ad: available, Applied, Hidden ([rules](02-requirements.md#login-r17)).
-- A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages and about 20 lists for Google ([which ones](02-requirements.md#lists-for-search-engines-r25)). The pictures and the video for the LinkedIn post are ready, not published.
+- A picture for shared links that shows the title of an ad next to what it really asks for, and `robots.txt` and `sitemap.xml` with the fixed pages and about 20 lists for Google ([which ones](02-requirements.md#lists-for-search-engines-r25)).
 - The logo is a white "j" with a green dot on blue: at the top of every page, on the tab of the browser, in the picture for shared links and in the README.
 - "How JobFinder works", "Contact" and "Privacy" pages, light and dark. Made for the computer: on the phone it must only not break.
 - "Apply" asks the job board if the ad is still there, at the moment of the click: a closed ad says so ([why](04-domain-model.md#rules)).
@@ -66,6 +65,6 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - The three services run also on Kubernetes, on my PC and in a check on GitHub. Online they stay on ECS ([why](07-services.md#on-kubernetes)).
 - A security check of the site, the libraries and the updates from GitHub, with what it changed, a limit to the requests of one computer included ([what protects the site](05-tech-stack.md#security-29-december-2026)).
 - A trial to break the site on a local copy, on 29 December 2026: 30 made-up visitors in a real browser that clicked at random more than 10,000 times, up to 200 made-up users together, the database stopped, slow lines.
-  What broke is corrected, with a test for each thing except a few lines of the scripts in the page, tried by hand. One copy of the site holds about 75 people who click all the time.
+  What broke is corrected, with a test for each thing except a few lines of the scripts in the page, tried by hand.
 - Alarms by email if a service, Kafka, the collection or the money goes wrong.
 - One test on GitHub failed once, on 28 December 2026, and passed the second time with the same code. Not found yet: if it happens again, the page of the run names it.

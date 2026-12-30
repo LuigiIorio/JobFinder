@@ -218,7 +218,7 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
   was the first after 30 seconds, and waited for it: with 2,858 made-up ads the home page took 309 ms and now 36, with 6,973 ads 473 and now 74.
   Rejected: reading them every 20 seconds in the background. It was as fast, but the memory went up to 972 MB of 1,024 also without visitors.
   The jobs chosen by the filters are kept too, for who has no marks: the last 30 lists, for 30 seconds at most, and never after a job changed. To open an ad next to the list
-  only its own job is compared with the filters. With 7,000 made-up ads and half a processor, one copy of the site goes from about 200 to about 300 people who click every 10 seconds.
+  only its own job is compared with the filters.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
 
 ## Lists for search engines (R25)

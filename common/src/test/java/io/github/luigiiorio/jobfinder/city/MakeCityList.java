@@ -9,6 +9,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -23,6 +24,7 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipInputStream;
 
@@ -48,12 +50,14 @@ final class MakeCityList {
             Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"),
             Map.entry(2739723, "Santa Maria da Feira"), Map.entry(3133819, "Trysil"), Map.entry(678817, "Drobeta-Turnu Severin"), Map.entry(2659219, "Pfäffikon"), Map.entry(2659220, "Pfäffikon"),
             Map.entry(146796, "Aradippou"), Map.entry(2965694, "Carrigtwohill"), Map.entry(3189386, "Sveta Nedelja"), Map.entry(3415496, "Keflavík"), Map.entry(3415021, "Mosfellsbær"),
-            Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
+            Map.entry(3073789, "Karviná"), Map.entry(2629833, "Húsavík"), Map.entry(146735, "Agios Athanasios"), Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
     /** Names that GeoNames does not have. */
-    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem");
+    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki", 3174659, "Leghorn");
     /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". */
     private static final int LA_DEFENSE = 8504417;
     private static final int PARIS = 2988507;
+    /** A small town in Belgium. "Limburg" is the province there. */
+    private static final int LIMBOURG = 2792348;
     /** The areas that are parts of a city, where GeoNames does not say it. Bratislava and Košice are more than one county, and so is Dublin with its suburbs. */
     private static final Map<String, Integer> AREAS_OF_A_CITY = Map.ofEntries(Map.entry("SK.02.101", 3060972), Map.entry("SK.02.102", 3060972), Map.entry("SK.02.103", 3060972),
             Map.entry("SK.02.104", 3060972), Map.entry("SK.02.105", 3060972), Map.entry("SK.03.802", 724443), Map.entry("SK.03.803", 724443), Map.entry("SK.03.804", 724443),
@@ -62,19 +66,20 @@ final class MakeCityList {
      * Copenhagen, El Ejido, Søborg, and Engomi, that has the offices next to Nicosia. */
     private static final Set<Integer> ON_THEIR_OWN = Set.of(2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494, 2619030, 2613205, 146637);
     /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol, Komárno is there twice, and
-     * the other Engomi is a village. */
-    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638);
+     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter. */
+    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354);
     /** Here a municipality is one city with its quarters. In the others it can have many towns: Haarlemmermeer, Sintra. */
     private static final Set<String> ONE_CITY_EACH = Set.of("AT", "BE", "CZ", "DE", "ES", "FI", "FR", "HU", "IT", "PL", "SK");
     /** The level of the area that has a town hall. In the other countries it is 2 (ADM3). */
     private static final Map<String, Integer> TOWN_HALL = Map.ofEntries(Map.entry("DE", 3), Map.entry("FR", 3), Map.entry("BE", 3), Map.entry("DK", 1),
             Map.entry("SE", 1), Map.entry("NO", 1), Map.entry("NL", 1), Map.entry("PT", 1), Map.entry("EE", 1), Map.entry("LT", 1), Map.entry("LU", 1),
-            Map.entry("RO", 1), Map.entry("BG", 1), Map.entry("HR", 1), Map.entry("MT", 1));
+            Map.entry("RO", 1), Map.entry("BG", 1), Map.entry("HR", 1), Map.entry("MT", 1), Map.entry("CY", 1));
     /** Not how people call a city: "Ballerup Municipality", "Gmina Śrem", "Province of Macerata". */
     private static final Pattern AN_OFFICE = Pattern.compile("(?i)\\b(municipality|gmina|province|district|county|commune|comune|city|town|tower|rajonas|kommune?|region|canton|metropolitan|station|castle|parish)\\b");
     /** "am Neckar", after the name of the town. */
     private static final Pattern WHERE_IT_IS = Pattern.compile(" (am|an|im|in|bei|ob|a|i|b|der|auf|unter|vor|di) ");
     private static final int LARGE = 200_000;
+    private static final int KNOWN_TO_ALL = 100_000;
     /** Berlin is the largest city: a village with more people is a mistake of GeoNames. */
     private static final int NOT_POSSIBLE = 4_000_000;
     /** The districts of their capital are not inside its area but next to it, in the same county. */
@@ -121,7 +126,9 @@ final class MakeCityList {
 
         /** The Romanian letters have a comma, but GeoNames writes many of them with a cedilla. "Kirchheim b.München", "Volketswil / Volketswil (Dorf)". */
         String clean(String written) {
-            return (country.equals("RO") ? written.replace('ş', 'ș').replace('ţ', 'ț').replace('Ş', 'Ș').replace('Ţ', 'Ț') : written)
+            // The accents of the Greek names are only for who learns Greek: "Koropí"
+            String latin = country.equals("GR") || country.equals("CY") ? Normalizer.normalize(Normalizer.normalize(written, Normalizer.Form.NFD).replace("\u0301", ""), Normalizer.Form.NFC) : written;
+            return (country.equals("RO") ? written.replace('ş', 'ș').replace('ţ', 'ț').replace('Ş', 'Ș').replace('Ţ', 'Ț') : latin)
                     .replaceAll("\\bb\\.(?=\\p{Lu})", "bei ").replaceAll("^([^/]+) / \\1 .*$", "$1").replace('’', '\'').replaceAll("\\s+", " ").strip();
         }
 
@@ -148,9 +155,10 @@ final class MakeCityList {
             return 6371 * Math.hypot(x, Math.toRadians(other.latitude - latitude));
         }
 
-        /** Without an English name it keeps its own: Bari, Metzingen. */
+        /** Without an English name it keeps its own: Bari, Metzingen. Gdansk is known without its accent, but nobody writes "Isafjordur" in Iceland. */
         void chooseTheEnglishName() {
-            english.stream().filter(one -> !AN_OFFICE.matcher(one).find() && one.chars().allMatch(letter -> letter < 0x250 || letter == 0x2019)).findFirst().ifPresent(best -> name = clean(best));
+            english.stream().filter(one -> !AN_OFFICE.matcher(one).find() && one.chars().allMatch(letter -> letter < 0x250 || letter == 0x2019)).findFirst()
+                    .filter(best -> population >= KNOWN_TO_ALL || !PlainName.of(best).equals(PlainName.of(name)) || !best.chars().allMatch(letter -> letter < 0x80)).ifPresent(best -> name = clean(best));
             key(PlainName.of(name), true);
         }
 
@@ -264,7 +272,7 @@ final class MakeCityList {
                 Place place = town.get();
                 place.isATownHall = true;
                 place.population = Math.max(place.population, hall.population);
-                place.kind = place.population >= 500 ? Kind.CITY : place.kind;
+                place.kind = place.population >= 500 || place.country.equals("CY") ? Kind.CITY : place.kind; // GeoNames does not have its inhabitants
                 place.key(name, true);
                 place.takeTheShorterName(hall);
                 continue;
@@ -362,6 +370,8 @@ final class MakeCityList {
     }
 
     private void addTheNames() throws IOException {
+        // "Monòver/Monóvar" is Monòver, that is there as a town too
+        addedHalls.stream().filter(hall -> hall.name.contains("/")).forEach(hall -> Stream.of(hall.name.split("/")).forEach(name -> hall.key(PlainName.of(name), true)));
         ALSO_CALLED.forEach((id, name) -> places.get(id).key(PlainName.of(name), true));
         for (Place place : places.values()) {
             place.key(PlainName.of(place.name), true);
@@ -380,6 +390,9 @@ final class MakeCityList {
             if (row[2].equals("en")) {
                 // The preferred one, the one that is also the main name, the others
                 place.english.add(isSet(row, 4) || row[3].equals(place.name) && !place.english.isEmpty() ? 0 : place.english.size(), row[3]);
+            }
+            if (place.id == LIMBOURG && PlainName.of(row[3]).equals("limburg")) {
+                return;
             }
             place.key(PlainName.of(row[3]), false);
             place.key(PlainName.withTwoLetters(row[3]), false);

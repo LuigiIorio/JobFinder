@@ -7,6 +7,8 @@ import java.util.Set;
 
 import io.github.luigiiorio.jobfinder.city.City;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class AdCitiesTest {
 
@@ -66,6 +68,43 @@ class AdCitiesTest {
     void luxembourgAmongOtherCountriesIsNotACity() {
         assertThat(AdCities.of(List.of("Luxembourg / Germany / Belgium"), List.of("LU", "DE", "BE"), null).cities()).isEmpty();
         assertThat(names("Luxembourg", "LU")).containsExactly("Luxembourg");
+    }
+
+    /** Each one was wrong once: the first word was not known, and the job was only in the city after it. The third column is "-" if there is only a region. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"LU | Capellen, Luxembourg | Capellen", "PT | Sta. Maria da Feira, Aveiro | Santa Maria da Feira", "RO | Sf. Gheorghe, Covasna | Sfântu Gheorghe",
+            "ES | S. Cugat, Barcelona | Sant Cugat del Vallès", "IT | Settimo T.se, Torino | Settimo Torinese", "IT | Bassano d. Grappa, Vicenza | Bassano del Grappa",
+            "PT | V.N. Gaia, Porto | Vila Nova de Gaia", "CZ | Jablonec n. N., Liberec | Jablonec nad Nisou", "GR | Koropi, Attiki, Greece | Koropi", "GR | Nea Ionia, Attiki | Nea Ionia",
+            "NL | Son en Breugel / Eindhoven | Eindhoven, Son en Breugel", "IT | Gravina in Puglia / Bari | Bari, Gravina in Puglia", "NO | Mo i Rana / Bodø | Bodø, Mo i Rana",
+            "PL | Świdnica, Polska | Świdnica", "PL | Tarnowo Podgórne k/Poznania | Tarnowo Podgórne", "SK | Nové Mesto n/V, Trenčín | Nové Mesto nad Váhom", "CZ | Hradec Kr., Czechia | Hradec Králové",
+            "HR | Zagreb ili Split | Split, Zagreb", "ES | Madrid / España | Madrid", "NL | Amsterdam / Nederland | Amsterdam", "LU | Luxembourg, Esch-sur-Alzette | Esch-sur-Alzette, Luxembourg",
+            "ES | España | -", "ES | Cataluña, España | -", "NL | Noord-Holland, Nederland | -", "BE | Limburg, België | -", "GR | Kreta | -", "ES | Tenerife | -", "GR | Attiki, Greece | -",
+            "NL | Gelderland, Nederland | -"})
+    void aNameIsReadToTheEnd(String country, String name, String cities) {
+        AdCities found = AdCities.of(List.of(name), List.of(country), null);
+
+        assertThat(found.cities().stream().map(City::name).sorted().toList()).isEqualTo(cities.equals("-") ? List.of() : List.of(cities.split(", ")));
+        assertThat(found.inDoubt()).isFalse();
+    }
+
+    /** Then the job is also shown to who looks for another city. */
+    @Test
+    void aWordThatWeDoNotKnowBeforeTheCityIsADoubt() {
+        for (String name : List.of("Póvoa do Varzim, Porto", "Busto A., Varese")) {
+            assertThat(AdCities.of(List.of(name), List.of("PT", "IT"), null).inDoubt()).as(name).isTrue();
+        }
+        assertThat(AdCities.of(List.of("Weena 505, 3013 AL Rotterdam"), List.of("NL"), null).inDoubt()).isFalse();
+        assertThat(AdCities.of(List.of("Wil, Aargau"), List.of("CH"), null)).isEqualTo(new AdCities(Set.of(), true));
+    }
+
+    /** A town has the same name, and nothing says that it is not that one. */
+    @Test
+    void aQuarterWithTheNameOfATownNearby() {
+        AdCities inTheAd = AdCities.of(List.of("Vaihingen, Stuttgart"), List.of("DE"), null);
+
+        assertThat(inTheAd.cities()).singleElement().extracting(City::name).isEqualTo("Stuttgart");
+        assertThat(inTheAd.inDoubt()).isTrue();
+        assertThat(AdCities.of(List.of("Vaihingen"), List.of("DE"), "Stuttgart-Vaihingen, Germany").cities()).singleElement().extracting(City::name).isEqualTo("Stuttgart");
     }
 
     @Test

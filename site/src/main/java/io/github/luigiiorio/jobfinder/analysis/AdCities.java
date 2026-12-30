@@ -15,6 +15,7 @@ import io.github.luigiiorio.jobfinder.city.City;
 import io.github.luigiiorio.jobfinder.city.CityFinder;
 import io.github.luigiiorio.jobfinder.city.CityFinder.Answer;
 import io.github.luigiiorio.jobfinder.city.CityFinder.Found;
+import io.github.luigiiorio.jobfinder.city.CityFinder.Part;
 import io.github.luigiiorio.jobfinder.city.PlainName;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
@@ -29,12 +30,10 @@ import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 public record AdCities(Set<City> cities, boolean inDoubt) {
 
     /** Between two cities, never between a city and where it is. */
-    private static final Pattern OTHER_CITY = Pattern.compile("[/|;&+]");
+    private static final Pattern OTHER_CITY = Pattern.compile("[|;&+]|" + CityFinder.A_SLASH);
     /** The same, but they can also be in one name: "Son en Breugel", "Community of Madrid". */
-    private static final Pattern OR = Pattern.compile(" (?iu:or|and|und|oder|et|ou|e|o|y|i|en|of|och|og|eller|tai|ja|lub|oraz|nebo|alebo|vagy|és|si|și|sau|arba|ir|või|un|vai|ali|in|или|и|ή|και) ");
-    private static final Pattern BETWEEN_COMMAS = Pattern.compile("(?:(?! - )[^,()])+");
-    /** Between two cities, but also in "Alcobendas, Madrid" and "Monza (MB)". */
-    private static final Pattern MORE_WORDS = Pattern.compile("[,()]| - ");
+    private static final Pattern OR = Pattern.compile(" (?iu:or|and|und|oder|et|ou|e|o|y|i|en|of|och|og|eller|tai|ja|lub|oraz|nebo|alebo|vagy|és|si|și|sau|arba|ir|või|un|vai|ali|ili|in|или|и|ή|και) ");
+    private static final Pattern BETWEEN_COMMAS = Pattern.compile("(?:(?! - )[^,()/|;&+])+");
     /** The longest true names are lists of offices. */
     private static final int LONGEST = 300;
 
@@ -83,15 +82,14 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
         return parts.size() < 2 || CityFinder.isOneName(start, countries) ? List.of(name) : parts;
     }
 
-    /** "Berlin, Munich": a name that is more than one city can still be a list of them. */
+    /** "Berlin, Munich": a name can be a list of them. If the countries of the ad have none, one of the two is wrong, and a large city is known anyway. */
     private static List<Found> oneOrMore(String name, List<String> countries, String place) {
-        Found found = find(name, countries, place);
-        if (found.answer() != Answer.IN_DOUBT) {
+        List<Part> parts = CityFinder.parts(name, countries, place);
+        if (parts.size() == 1) {
+            Found found = find(name, countries, place);
             return isOutside(name, found, countries) ? List.of() : List.of(found);
         }
-        List<Found> all = Arrays.stream(MORE_WORDS.split(name)).filter(part -> !PlainName.of(part).isEmpty())
-                .flatMap(part -> Stream.of(find(part, countries, place)).filter(one -> !isOutside(part, one, countries))).toList();
-        return all.stream().allMatch(one -> one.city() == null) ? List.of(found) : all;
+        return parts.stream().filter(part -> !isOutside(part.name(), part.found(), countries)).map(Part::found).toList();
     }
 
     /** "Monaco di Baviera" is not in the country Monaco, and Montana is also a city in Bulgaria. */

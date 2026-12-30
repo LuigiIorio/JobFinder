@@ -187,6 +187,17 @@ class AnswerCheckerTest {
                 new ProgrammingLanguage("COBOL", null, false));
     }
 
+    /** CreateFuture and Mapbox, 30 December 2026: ".NET" and "Node.js" are not names of languages, and the ad seemed to ask for none. */
+    @Test
+    void aPlatformCountsAsItsLanguage() {
+        Facts facts = AnswerChecker.check(TestAnswers.withProgrammingLanguages("experience with Java",
+                new RequiredLanguage("Java", Optional.empty(), true), new RequiredLanguage(".NET", Optional.empty(), true),
+                new RequiredLanguage("Node.js", Optional.empty(), true)), TestAnswers.TEXT);
+
+        assertThat(facts.programmingLanguages()).containsExactly(new ProgrammingLanguage("Java", null, true),
+                new ProgrammingLanguage("C#", null, true), new ProgrammingLanguage("JavaScript", null, true));
+    }
+
     /** They are only shown: a mistake here loses this fact and not the ad. */
     @Test
     void aMadeUpSentenceAboutProgrammingLanguagesDropsOnlyThem() {

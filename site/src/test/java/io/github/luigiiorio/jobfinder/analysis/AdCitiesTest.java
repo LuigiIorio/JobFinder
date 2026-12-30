@@ -115,9 +115,36 @@ class AdCitiesTest {
             Vilnius | LT | Vilnius, Kauno g. 16
             Vilnius | LT | Vilnius, Ukmergės g. 126
             Vecsés  | HU | Vecsés, Lőrinci út 59.
+            Lodz    | PL | Gdańska 7, 90-001 Łódź
+            Madrid  | ES | Orense 34, 28020 Madrid
+            Milan   | IT | Piazza Roma 5, 20121 Milano
             """)
     void aStreetIsNotACity(String city, String country, String name) {
         assertThat(names(name, country)).containsExactly(city);
+    }
+
+    /** The two letters after a post code can be the start of the name, and the "or" of a language can be in the middle of one. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            La Rinconada  | ES | 41309 La Rinconada (Sevilla)
+            La Rochelle   | FR | 17000 La Rochelle
+            St. Gallen    | CH | 9000 St. Gallen
+            Utrecht       | NL | 3511 AB Utrecht
+            Berkel en Rodenrijs | NL | 2651 AB Berkel en Rodenrijs
+            Berkel en Rodenrijs, Zoetermeer | NL | Berkel en Rodenrijs of Zoetermeer
+            Gravina in Puglia | IT | 70024 Gravina in Puglia
+            Altamura, Gravina in Puglia | IT | Gravina in Puglia e Altamura
+            Sankt Johann in Tirol | AT | 6380 St. Johann in Tirol
+            Xylofagou     | CY | Ξυλοφάγου, Λάρνακα
+            """)
+    void aNameWithAPostCodeOrAnOrInside(String cities, String country, String name) {
+        assertThat(names(name, country)).containsExactlyInAnyOrder(cities.split(", "));
+    }
+
+    /** Skalica is a town, and the district of Holíč: who looks for it still sees the job. */
+    @Test
+    void aTownThatIsAlsoTheDistrictOfTheFirstOneIsADoubt() {
+        assertThat(AdCities.of(List.of("Holíč, Skalica"), List.of("SK"), null).inDoubt()).isTrue();
     }
 
     /** One name for two towns: nobody who looks for one of them loses the job. */

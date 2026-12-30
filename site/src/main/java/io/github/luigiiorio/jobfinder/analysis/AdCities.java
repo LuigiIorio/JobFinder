@@ -81,9 +81,14 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
         String withoutASlash = WITH_A_SLASH.matcher(start).replaceAll(part -> Matcher.quoteReplacement(
                 CityFinder.isOneName(part.group(), countries) ? part.group().replace('/', ' ') : part.group()));
         String oneByOne = BETWEEN_COMMAS.matcher(withoutASlash).replaceAll(part -> Matcher.quoteReplacement(
-                CityFinder.isOneName(part.group(), countries) ? part.group() : OR.matcher(part.group()).replaceAll(" ; ")));
+                CityFinder.isOneName(part.group(), countries) ? part.group() : withoutTheOr(part.group(), countries)));
         List<String> parts = Arrays.stream(OTHER_CITY.split(oneByOne)).map(String::strip).filter(part -> PlainName.of(part).length() > 1).toList();
         return parts.size() < 2 || CityFinder.isOneName(start, countries) ? List.of(start) : parts;
+    }
+
+    /** "Gravina in Puglia e Altamura" as "Gravina in Puglia ; Altamura". */
+    private static String withoutTheOr(String text, List<String> countries) {
+        return OR.matcher(text).replaceAll(or -> CityFinder.isInsideAName(text, or.start(), or.end(), countries) ? Matcher.quoteReplacement(or.group()) : " ; ");
     }
 
     /** "Berlin, Munich": a name can be a list of them. If the countries of the ad have none, one of the two is wrong, and a large city is known anyway. */

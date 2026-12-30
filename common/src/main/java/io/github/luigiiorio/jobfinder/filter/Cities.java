@@ -29,6 +29,12 @@ public final class Cities {
             .collect(Collectors.toUnmodifiableMap(name -> plain(name.getKey()), name -> plain(name.getValue())));
 
     private static final Map<String, List<String>> BY_COUNTRY = byCountry();
+    // A page of the site asks these for every ad and every chosen city: looking through the list each time made it slow
+    private static final Map<String, String> COUNTRY_OF = BY_COUNTRY.entrySet().stream()
+            .flatMap(country -> country.getValue().stream().map(city -> Map.entry(city, country.getKey())))
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+    private static final Map<String, String> BY_PLAIN_NAME = COUNTRY_OF.keySet().stream()
+            .collect(Collectors.toUnmodifiableMap(Cities::plain, city -> city));
 
     private Cities() {
     }
@@ -40,13 +46,17 @@ public final class Cities {
 
     /** The ISO code of its country, null if the city is not in the list. */
     public static String countryOf(String city) {
-        return BY_COUNTRY.entrySet().stream().filter(country -> country.getValue().contains(city))
-                .map(Map.Entry::getKey).findFirst().orElse(null);
+        return COUNTRY_OF.get(city);
+    }
+
+    /** "Kraków" and "Cracow" are the "Krakow" of the list. Null if the city is not there. */
+    public static String inTheList(String city) {
+        return BY_PLAIN_NAME.get(oneName(city));
     }
 
     /** Is it one of the cities the user can choose? */
     public static boolean contains(String city) {
-        return BY_COUNTRY.values().stream().flatMap(List::stream).anyMatch(known -> same(known, city));
+        return inTheList(city) != null;
     }
 
     /** Kraków, Krakow and Cracow are the same city. */

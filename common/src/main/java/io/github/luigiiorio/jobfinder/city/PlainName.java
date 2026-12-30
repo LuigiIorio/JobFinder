@@ -25,9 +25,13 @@ public final class PlainName {
             Map.entry("i br", List.of("im breisgau")), Map.entry("i b", List.of("im breisgau")), Map.entry("i u", List.of("im uechtland")), Map.entry("i ue", List.of("im uechtland")), Map.entry("a d", List.of("an der")),
             Map.entry("o d t", List.of("ob der tauber")), Map.entry("i d", List.of("in der")), Map.entry("b", List.of("bei")), Map.entry("a", List.of("am", "an der")),
             Map.entry("st", List.of("sankt", "saint", "sint", "san")), Map.entry("sankt", List.of("st")), Map.entry("saint", List.of("st")),
-            Map.entry("tg", List.of("targu")), Map.entry("ste", List.of("sainte")), Map.entry("s", List.of("sur")));
+            Map.entry("fd", List.of("ferrand")), Map.entry("tg", List.of("targu")), Map.entry("rm", List.of("ramnicu")), Map.entry("u", List.of("unter")), Map.entry("i t", List.of("in tirol")),
+            Map.entry("v d h", List.of("vor der hohe")), Map.entry("wlkp", List.of("wielkopolski", "wielkopolska")), Map.entry("p r", List.of("pod radhostem")), Map.entry("ste", List.of("sainte")), Map.entry("s", List.of("sur", "san")));
     /** Left out when it is the only difference: "Frankfurt/Main", "Boulogne-Mer". */
     private static final Set<String> SMALL_WORDS = Set.of("am", "an", "der", "den", "dem", "im", "in", "ob", "bei", "sur", "sous", "les", "aan", "op", "nad", "pod");
+
+    private static final Map<String, String> REGIONS = Map.of("nrw", "north rhine westphalia", "nw", "north rhine westphalia", "bw", "baden wurttemberg", "nds", "lower saxony", "rlp", "rhineland palatinate",
+            "mv", "mecklenburg vorpommern", "sh", "schleswig holstein", "westf", "north rhine westphalia", "westfalen", "north rhine westphalia");
 
     private PlainName() {
     }
@@ -73,6 +77,11 @@ public final class PlainName {
             }
         }
         return plain.toString();
+    }
+
+    /** "NRW", "Co. Mayo". */
+    static String regionInFull(String plain) {
+        return REGIONS.getOrDefault(plain, plain.replaceFirst("^(?:co|county) ", ""));
     }
 
     /** With the abbreviations written in full, one at a time. */

@@ -46,7 +46,9 @@ final class MakeCityList {
     private static final Map<Integer, String> USUAL_NAMES = Map.ofEntries(Map.entry(2759879, "Almere"), Map.entry(2749812, "Noordwijk"), Map.entry(3110044, "San Sebastián"),
             Map.entry(3175628, "Jesi"), Map.entry(3171728, "Padua"), Map.entry(2523083, "Syracuse"), Map.entry(2519752, "Castellón de la Plana"), Map.entry(3416706, "Hafnarfjörður"),
             Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"),
-            Map.entry(2739723, "Santa Maria da Feira"), Map.entry(3133819, "Trysil"));
+            Map.entry(2739723, "Santa Maria da Feira"), Map.entry(3133819, "Trysil"), Map.entry(678817, "Drobeta-Turnu Severin"), Map.entry(2659219, "Pfäffikon"), Map.entry(2659220, "Pfäffikon"),
+            Map.entry(146796, "Aradippou"), Map.entry(2965694, "Carrigtwohill"), Map.entry(3189386, "Sveta Nedelja"), Map.entry(3415496, "Keflavík"), Map.entry(3415021, "Mosfellsbær"),
+            Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
     /** Names that GeoNames does not have. */
     private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem");
     /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". */
@@ -56,10 +58,12 @@ final class MakeCityList {
     private static final Map<String, Integer> AREAS_OF_A_CITY = Map.ofEntries(Map.entry("SK.02.101", 3060972), Map.entry("SK.02.102", 3060972), Map.entry("SK.02.103", 3060972),
             Map.entry("SK.02.104", 3060972), Map.entry("SK.02.105", 3060972), Map.entry("SK.03.802", 724443), Map.entry("SK.03.803", 724443), Map.entry("SK.03.804", 724443),
             Map.entry("SK.03.805", 724443), Map.entry("IE.L.33", 2964574), Map.entry("IE.L.34", 2964574), Map.entry("IE.L.35", 2964574), Map.entry("IE.L.39", 2964574));
-    /** Not a part of the larger one near them: Dún Laoghaire, Swords, Malahide, Portmarnock, Kinsealy, Rivermeade, Saggart, the airport of Amsterdam, and El Ejido. */
-    private static final Set<Integer> ON_THEIR_OWN = Set.of(2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494);
-    /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol. */
-    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838);
+    /** Not a part of the larger one near them: Dún Laoghaire, Swords, Malahide, Portmarnock, Kinsealy, Rivermeade, Saggart, the airports of Amsterdam and
+     * Copenhagen, El Ejido, Søborg, and Engomi, that has the offices next to Nicosia. */
+    private static final Set<Integer> ON_THEIR_OWN = Set.of(2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494, 2619030, 2613205, 146637);
+    /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol, Komárno is there twice, and
+     * the other Engomi is a village. */
+    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638);
     /** Here a municipality is one city with its quarters. In the others it can have many towns: Haarlemmermeer, Sintra. */
     private static final Set<String> ONE_CITY_EACH = Set.of("AT", "BE", "CZ", "DE", "ES", "FI", "FR", "HU", "IT", "PL", "SK");
     /** The level of the area that has a town hall. In the other countries it is 2 (ADM3). */

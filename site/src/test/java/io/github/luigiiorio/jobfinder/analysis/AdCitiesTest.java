@@ -40,6 +40,34 @@ class AdCitiesTest {
         assertThat(names("Alcobendas, Madrid", "ES")).containsExactly("Alcobendas"); // here the second one is the region
     }
 
+    /** Madrid is also a region, with a hamlet called Bilbao. */
+    @Test
+    void aCityNextToAnotherOneIsNotItsRegion() {
+        String[][] pairs = {{"ES", "Madrid", "Bilbao"}, {"DE", "Stuttgart", "Münster"}, {"IT", "Rome", "Trieste"}, {"IT", "Genoa", "Prato"}, {"ES", "Madrid", "Salamanca"}, {"IT", "Verona", "Ferrara"},
+                {"PL", "Lublin", "Opole"}, {"BG", "Sofia", "Montana"}, {"FI", "Helsinki", "Espoo"}, {"SE", "Stockholm", "Solna"}, {"ES", "Barcelona", "Sabadell"}, {"CH", "Zurich", "Winterthur"},
+                {"DE", "Düsseldorf", "Essen"}};
+        for (String[] pair : pairs) {
+            for (String between : List.of("; ", ", ", " / ", " - ", " or ")) {
+                String both = pair[1] + between + pair[2];
+                assertThat(names(both, pair[0])).as(both).containsExactlyInAnyOrder(pair[1], pair[2]);
+                assertThat(AdCities.of(List.of(pair[1], pair[2]), List.of(pair[0]), both).cities().stream().map(City::name)).as(both).containsExactlyInAnyOrder(pair[1], pair[2]);
+            }
+        }
+    }
+
+    @Test
+    void aNameWithAndInItIsOneCity() {
+        assertThat(names("Son en Breugel, North Brabant, Netherlands", "NL")).containsExactly("Son en Breugel");
+        assertThat(names("Berkel en Rodenrijs - South Holland", "NL")).containsExactly("Berkel en Rodenrijs");
+        assertThat(names("Palau-solità i Plegamans, Barcelona", "ES")).hasSize(1).doesNotContain("Barcelona");
+    }
+
+    @Test
+    void luxembourgAmongOtherCountriesIsNotACity() {
+        assertThat(AdCities.of(List.of("Luxembourg / Germany / Belgium"), List.of("LU", "DE", "BE"), null).cities()).isEmpty();
+        assertThat(names("Luxembourg", "LU")).containsExactly("Luxembourg");
+    }
+
     @Test
     void theRegionIsTheOneOfItsCity() {
         assertThat(AdCities.of(List.of("Frankfurt/Brandenburg"), List.of("DE"), null).cities()).singleElement().extracting(City::region).isEqualTo("Brandenburg");

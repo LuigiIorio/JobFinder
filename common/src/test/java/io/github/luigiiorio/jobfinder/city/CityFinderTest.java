@@ -200,9 +200,50 @@ class CityFinderTest {
         assertThat(find("Münster", "DE", null).city().region()).isEqualTo("North Rhine-Westphalia");
     }
 
+    /** Germany has the most cities with the same name. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"Halle, NRW | North Rhine-Westphalia", "33790 Halle | North Rhine-Westphalia", "06108 Halle | Saxony-Anhalt", "Halle/Saale | Saxony-Anhalt",
+            "Halle | Saxony-Anhalt", "29633 Munster | Lower Saxony", "48143 Münster | North Rhine-Westphalia", "Frankfurt (Oder), Germany | Brandenburg", "15230 Frankfurt (Oder) | Brandenburg",
+            "60329 Frankfurt | Hesse", "90762 Fürth | Bavaria"})
+    void thePostCodeOrTheRegionSaysWhichOne(String name, String region) {
+        assertThat(find(name, "DE", null).city().region()).isEqualTo(region);
+    }
+
+    /** "Fürth" alone is the one in Bavaria. */
+    @Test
+    void aWordThatWeDoNotKnowAfterACityWithANamesakeIsADoubt() {
+        assertThat(find("Fürth (Odenwald)", "DE", null).answer()).isNotEqualTo(Answer.UNKNOWN).isNotEqualTo(Answer.OUTSIDE);
+        assertThat(find("Clermont (60)", "FR", null).city()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"Getafe, Community of Madrid, Spain | ES | Getafe", "Zamora, Castile and León, Spain | ES | Zamora", "Leudelange, Luxembourg | LU | Leudelange",
+            "Lucca (LU) | IT | Lucca", "Reggio Emilia (RE) | IT | Reggio Emilia", "Nyon, Vaud, Switzerland | CH | Nyon", "Weil der Stadt, Baden-Württemberg | DE | Weil der Stadt",
+            "Neustadt an der Weinstraße, Rhineland-Palatinate, Germany | DE | Neustadt an der Weinstraße", "Mantes-la-Ville, Île-de-France | FR | Mantes-la-Ville", "Egkomi, Nicosia | CY | Engomi",
+            "Ballina, Co. Mayo | IE | Ballina", "Iași, Moldova, Romania | RO | Iasi"})
+    void theRegionAfterTheCityIsNotOneMore(String name, String country, String city) {
+        assertThat(nameOf(name, country, null)).isEqualTo(city);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"Kirchheim u. Teck | DE | Kirchheim unter Teck", "Bad Homburg v. d. H. | DE | Bad Homburg", "Friedrichshafen am Bodensee | DE | Friedrichshafen",
+            "Sesto S. Giovanni (MI) | IT | Sesto San Giovanni", "2860 Søborg | DK | Søborg", "FL-9495 Triesen | LI | Triesen", "Hall i. T. | AT | Hall in Tirol", "Gorzów Wlkp. | PL | Gorzów Wielkopolski",
+            "Roznov p. R. | CZ | Rožnov pod Radhoštěm", "Komárno | SK | Komárno", "Rm. Vâlcea | RO | Râmnicu Vâlcea", "Msida MSD 1440 | MT | Msida", "Rakvere linn | EE | Rakvere",
+            "Trzin pri Ljubljani | SI | Trzin", "Montana | BG | Montana"})
+    void abbreviationsAreKnown(String name, String country, String city) {
+        assertThat(nameOf(name, country, null)).isEqualTo(city);
+    }
+
+    /** Kastrup was missing, and one letter away there is a quarter of Aarhus. */
+    @Test
+    void aMistakeNeverMakesTheQuarterOfACity() {
+        assertThat(nameOf("Kastrup", "DK", null)).isEqualTo("Kastrup");
+        assertThat(find("Kattrub", "DK", null).city()).isNull();
+    }
+
     @Test
     void aWordOfEveryDayIsNotAVillage() {
-        assertThat(List.of("Any", "EU", "Nord", "All")).allSatisfy(name -> assertThat(find(name, "-", null).answer()).isEqualTo(Answer.NOT_A_CITY));
+        assertThat(List.of("Any", "EU", "Nord", "All", "Centro", "Centrum", "Bodensee")).allSatisfy(name -> assertThat(find(name, "-", null).answer()).isEqualTo(Answer.NOT_A_CITY));
         assertThat(CityFinder.largeCity("South Dublin")).isEmpty();
     }
 

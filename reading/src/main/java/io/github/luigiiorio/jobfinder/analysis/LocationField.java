@@ -40,17 +40,10 @@ final class LocationField {
     private static final Pattern NOT_ONE_PLACE = Pattern.compile("\\b(?:europe|eu|eea|emea|world|worldwide|globally|anywhere)\\b", FLAGS);
 
     /** Other names of the countries, and of the cities the user can choose. The last one is a town, not Bergen. */
-    private static final Map<String, String> OTHER_NAMES = Map.ofEntries(
-            Map.entry("münchen", "Munich"), Map.entry("köln", "Cologne"), Map.entry("nürnberg", "Nuremberg"), Map.entry("hannover", "Hanover"),
-            Map.entry("wien", "Vienna"), Map.entry("milano", "Milan"), Map.entry("roma", "Rome"), Map.entry("torino", "Turin"),
-            Map.entry("lisboa", "Lisbon"), Map.entry("sevilla", "Seville"), Map.entry("praha", "Prague"), Map.entry("warszawa", "Warsaw"),
-            Map.entry("cracow", "Krakow"), Map.entry("den haag", "The Hague"), Map.entry("göteborg", "Gothenburg"),
-            Map.entry("københavn", "Copenhagen"), Map.entry("genève", "Geneva"), Map.entry("gent", "Ghent"), Map.entry("cluj", "Cluj-Napoca"),
-            Map.entry("bruxelles", "Brussels"), Map.entry("brussel", "Brussels"), Map.entry("antwerpen", "Antwerp"), Map.entry("genf", "Geneva"),
-            Map.entry("napoli", "Naples"), Map.entry("mailand", "Milan"), Map.entry("bucurești", "Bucharest"), Map.entry("frankfurt am main", "Frankfurt"),
+    private static final Map<String, String> OTHER_NAMES = Stream.concat(Cities.OTHER_NAMES.entrySet().stream(), Stream.of(
             Map.entry("czech republic", "Czechia"), Map.entry("slovak republic", "Slovakia"), Map.entry("deutschland", "Germany"),
             Map.entry("österreich", "Austria"), Map.entry("schweiz", "Switzerland"), Map.entry("españa", "Spain"), Map.entry("polska", "Poland"),
-            Map.entry("bergen op zoom", "Zoom"));
+            Map.entry("bergen op zoom", "Zoom"))).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
 
     private LocationField() {
     }

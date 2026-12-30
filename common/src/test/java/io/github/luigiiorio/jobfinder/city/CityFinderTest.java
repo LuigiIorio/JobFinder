@@ -42,6 +42,12 @@ class CityFinderTest {
             Weßling     | DE | Weßling, Wessling
             Padua       | IT | Padova, Padua, PADOVA
             Heraklion   | GR | Heraklion, Irakleion
+            Castellammare di Stabia | IT | C.mare di Stabia (NA)
+            Chiclana de la Frontera | ES | Chiclana de la Fra.
+            Český Krumlov | CZ | Č. Krumlov
+            Bohumín     | CZ | Bohumín
+            Hinnerup    | DK | Hinnerup
+            Lohr am Main | DE | Lohr a. Main
             Bergisch Gladbach | DE | Berg. Gladbach
             Königstein im Taunus | DE | Königstein i. Ts.
             Havlíčkův Brod | CZ | Havl. Brod

@@ -77,7 +77,7 @@ class AdCitiesTest {
             "PT | V.N. Gaia, Porto | Vila Nova de Gaia", "CZ | Jablonec n. N., Liberec | Jablonec nad Nisou", "GR | Koropi, Attiki, Greece | Koropi", "GR | Nea Ionia, Attiki | Nea Ionia",
             "NL | Son en Breugel / Eindhoven | Eindhoven, Son en Breugel", "IT | Gravina in Puglia / Bari | Bari, Gravina in Puglia", "NO | Mo i Rana / Bodø | Bodø, Mo i Rana",
             "PL | Świdnica, Polska | Świdnica", "PL | Tarnowo Podgórne k/Poznania | Tarnowo Podgórne", "SK | Nové Mesto n/V, Trenčín | Nové Mesto nad Váhom", "CZ | Hradec Kr., Czechia | Hradec Králové",
-            "HR | Zagreb ili Split | Split, Zagreb", "ES | Madrid / España | Madrid", "NL | Amsterdam / Nederland | Amsterdam", "LU | Luxembourg, Esch-sur-Alzette | Esch-sur-Alzette, Luxembourg",
+            "HR | Zagreb ili Split | Split, Zagreb", "ES | Madrid / España | Madrid", "NL | Amsterdam / Nederland | Amsterdam",
             "ES | España | -", "ES | Cataluña, España | -", "NL | Noord-Holland, Nederland | -", "BE | Limburg, België | -", "GR | Kreta | -", "ES | Tenerife | -", "GR | Attiki, Greece | -",
             "NL | Gelderland, Nederland | -"})
     void aNameIsReadToTheEnd(String country, String name, String cities) {
@@ -90,7 +90,7 @@ class AdCitiesTest {
     /** Then the job is also shown to who looks for another city. */
     @Test
     void aWordThatWeDoNotKnowBeforeTheCityIsADoubt() {
-        for (String name : List.of("Póvoa do Varzim, Porto", "Busto X., Varese")) {
+        for (String name : List.of("Póvoa Nova, Porto", "Busto X., Varese")) {
             assertThat(AdCities.of(List.of(name), List.of("PT", "IT"), null).inDoubt()).as(name).isTrue();
         }
         assertThat(AdCities.of(List.of("Weena 505, 3013 AL Rotterdam"), List.of("NL"), null).inDoubt()).isFalse();
@@ -177,9 +177,36 @@ class AdCitiesTest {
             Bonn, Cologne | DE | Bonn, Köln
             Bremerhaven | DE | Bremerhaven, Bremen
             Kuřim      | CZ | Kuřim u Brna
+            Kayl       | LU | Käl, Lëtzebuerg
+            Esch-sur-Alzette | LU | Luxembourg - Esch-sur-Alzette
+            Luxembourg | LU | Luxembourg, Luxembourg
+            Marina di Carrara, Carrara | IT | Marina di Carrara, Carrara (MS)
+            Katwijk    | NL | Katwijk aan Zee, Zuid-Holland
+            Leidschendam, Voorburg | NL | Leidschendam-Voorburg, Netherlands
+            Colmar-Berg | LU | Colmar-Berg (Goodyear)
+            Ås         | NO | Ås, Akershus
             """)
     void quartersAndSmallTowns(String cities, String country, String name) {
         assertThat(names(name, country)).containsExactlyInAnyOrder(cities.split(", "));
+    }
+
+    /** The two letters of a state of America are also villages here: Or, Mo, Ål. */
+    @Test
+    void theStateOfAnAmericanCityIsNotAVillage() {
+        assertThat(AdCities.of(List.of("Portland, OR / Stockholm"), List.of("US", "SE"), null).cities()).extracting(City::name).containsExactly("Stockholm");
+        assertThat(AdCities.of(List.of("Birmingham, AL / Oslo"), List.of("US", "NO"), null).cities()).extracting(City::name).containsExactly("Oslo");
+    }
+
+    /** The town is hidden from nobody: it has more people than the quarter of Oslo with its name. */
+    @Test
+    void aTownWithTheNameOfASmallQuarterIsADoubt() {
+        assertThat(AdCities.of(List.of("Vestby, Oslo"), List.of("NO"), null).inDoubt()).isTrue();
+    }
+
+    /** We do not know if it is the country or one more city: who looks for Luxembourg sees the job too. */
+    @Test
+    void luxembourgBeforeATownIsADoubt() {
+        assertThat(AdCities.of(List.of("Luxembourg, Esch-sur-Alzette"), List.of("LU"), null).inDoubt()).isTrue();
     }
 
     /** The country and the city have one name. */
@@ -193,7 +220,7 @@ class AdCitiesTest {
     @Test
     void theRegionOfATownInDoubtIsNotItsCity() {
         assertThat(AdCities.of(List.of("Malsch, Karlsruhe"), List.of("DE"), null)).isEqualTo(new AdCities(Set.of(), true));
-        assertThat(AdCities.of(List.of("San Miniato, Pisa"), List.of("IT"), null)).isEqualTo(new AdCities(Set.of(), true));
+        assertThat(names("San Miniato, Pisa", "IT")).containsExactly("San Miniato");
         assertThat(AdCities.of(List.of("Newcastle, Dublin"), List.of("IE"), null)).isEqualTo(new AdCities(Set.of(), true));
         assertThat(names("El Escorial, Madrid", "ES")).containsExactly("El Escorial");
         assertThat(names("Thisted, Thy", "DK")).containsExactly("Thisted");

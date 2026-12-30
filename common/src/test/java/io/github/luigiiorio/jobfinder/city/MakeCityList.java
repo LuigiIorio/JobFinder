@@ -48,14 +48,15 @@ final class MakeCityList {
     /** The number on GeoNames -> the name that everybody uses, where GeoNames has the official one or the one of the old town. */
     private static final Map<Integer, String> USUAL_NAMES = Map.ofEntries(Map.entry(2759879, "Almere"), Map.entry(2749812, "Noordwijk"), Map.entry(3110044, "San Sebastián"),
             Map.entry(3175628, "Jesi"), Map.entry(3171728, "Padua"), Map.entry(2523083, "Syracuse"), Map.entry(2519752, "Castellón de la Plana"), Map.entry(3416706, "Hafnarfjörður"),
-            Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"), Map.entry(2760416, "Zwettl"), Map.entry(2659529, "Murten"), Map.entry(2661001, "Domat/Ems"), Map.entry(2562518, "Santa Venera"), Map.entry(3110458, "San Lorenzo de El Escorial"), Map.entry(2762714, "Premstätten"), Map.entry(3107112, "Rivas-Vaciamadrid"), Map.entry(2627309, "Sauðárkrókur"),
+            Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"), Map.entry(2760416, "Zwettl"), Map.entry(146732, "Agios Dometios"), Map.entry(733515, "Balchik"), Map.entry(2622372, "Faxe"), Map.entry(2849156, "Reichenbach im Vogtland"),
+            Map.entry(2876147, "Lohr am Main"), Map.entry(3113157, "O Porriño"), Map.entry(3159954, "Brønnøysund"), Map.entry(2659529, "Murten"), Map.entry(2661001, "Domat/Ems"), Map.entry(2562518, "Santa Venera"), Map.entry(3110458, "San Lorenzo de El Escorial"), Map.entry(2762714, "Premstätten"), Map.entry(3107112, "Rivas-Vaciamadrid"), Map.entry(2627309, "Sauðárkrókur"),
             Map.entry(2739723, "Santa Maria da Feira"), Map.entry(3133819, "Trysil"), Map.entry(678817, "Drobeta-Turnu Severin"), Map.entry(2659219, "Pfäffikon"), Map.entry(2659220, "Pfäffikon"),
             Map.entry(146796, "Aradippou"), Map.entry(2965694, "Carrigtwohill"), Map.entry(3189386, "Sveta Nedelja"), Map.entry(3415496, "Keflavík"), Map.entry(3415021, "Mosfellsbær"),
             Map.entry(3073789, "Karviná"), Map.entry(2629833, "Húsavík"), Map.entry(146735, "Agios Athanasios"), Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
     /** Names that GeoNames does not have. */
-    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki/Αττικής", 3174659, "Leghorn", 2960457, "Hesperingen");
-    /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes, and Skärholmen of Stockholm. */
-    private static final Map<Integer, Integer> PART_OF = Map.of(8504417, 2988507, 3012142, 3037456, 2678127, 2673730);
+    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki/Αττικής", 3174659, "Leghorn", 2960457, "Hesperingen", 2960391, "Käl", 667227, "Sighetul Marmației");
+    /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes, Skärholmen of Stockholm, Starý Bohumín of Bohumín, Katwijk aan Zee of Katwijk. */
+    private static final Map<Integer, Integer> PART_OF = Map.of(8504417, 2988507, 3012142, 3037456, 2678127, 2673730, 3065281, 3079129, 2753010, 2753011);
     /** Limbourg is a small town in Belgium, and "Limburg" the province there. Thy is the region of Hurup. El Escorial is the town next to San Lorenzo. */
     private static final Map<Integer, String> NOT_ITS_NAME = Map.of(2792348, "limburg", 2619624, "thy", 3110458, "el escorial", 2953504, "baden");
     /** Where two towns with one town hall, "Pijnacker-Nootdorp", are still two towns for everybody. */
@@ -70,12 +71,12 @@ final class MakeCityList {
      * Copenhagen, El Ejido, Søborg, and Engomi, that has the offices next to Nicosia. */
     private static final Set<Integer> ON_THEIR_OWN = Set.of(2964506, 2961297, 2962725, 2962019, 8658946, 8644018, 2961636, 10173839, 2518494, 2619030, 2613205, 146637);
     /** "South Dublin" is a county, and it is there as one too. Schiphol-Rijk is one more name of Schiphol, Komárno is there twice, and
-     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. */
-    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505);
+     * the other Engomi is a village. Attiki is all the region of Athens, not a quarter, and Baden a region. There is only one Hinnerup. */
+    private static final Set<Integer> NOT_PLACES = Set.of(6697759, 10173838, 3059435, 146638, 264354, 2953505, 2620287);
     /** Here a municipality is one city with its quarters. In the others it can have many towns: Haarlemmermeer, Sintra. */
     private static final Set<String> ONE_CITY_EACH = Set.of("AT", "BE", "CZ", "DE", "ES", "FI", "FR", "HU", "IT", "NO", "PL", "SE", "SK");
-    /** The capital of a county, with the inhabitants of a village. */
-    private static final Map<Integer, Integer> POPULATION = Map.of(673150, 58_000);
+    /** Călărași has the inhabitants of a village there, and Leidschendam and Colmar-Berg have none. */
+    private static final Map<Integer, Integer> POPULATION = Map.of(673150, 58_000, 2751769, 36_000, 6693285, 2_400);
     /** "Zell (ZH)": for everybody only Zell. */
     private static final Pattern ITS_CANTON = Pattern.compile(" \\([A-Z]{2}\\)$");
     /** "Wülflingen (Kreis 6)" in Winterthur. */
@@ -240,10 +241,10 @@ final class MakeCityList {
             lines(country + ".zip", country + ".txt", row -> {
                 if (row[6].equals("P") && LIVED_IN.contains(row[7]) && !NOT_PLACES.contains(Integer.parseInt(row[0]))) {
                     Place place = new Place(row);
-                    add(place, row[7].equals("PPLX") ? Kind.DISTRICT : known.contains(place.id) ? Kind.CITY : Kind.HAMLET);
+                    add(place, row[7].equals("PPLX") ? Kind.DISTRICT : known.contains(place.id) || POPULATION.containsKey(place.id) ? Kind.CITY : Kind.HAMLET);
                 } else if (row[7].equals("ADM1") || row[7].equals("ADM2") || AREAS.contains(row[7])) {
                     Place area = new Place(row);
-                    add(area, Kind.REGION);
+                    add(area, POPULATION.containsKey(area.id) ? Kind.CITY : Kind.REGION);
                     if (row[7].startsWith("ADM")) {
                         areas.put(area.area(row[7].equals("ADM1") ? 0 : 1), area);
                     }
@@ -457,8 +458,17 @@ final class MakeCityList {
         }
     }
 
-    /** Borgarnes and Pargas. */
+    /** Borgarnes and Pargas. "Katwijk aan Zee" is a part of Katwijk, and has the same town hall. */
     private void joinTheOnesThatAreThereTwice() {
+        Map<String, List<Place>> all = citiesByName();
+        for (Place place : List.copyOf(places.values())) {
+            for (int space = place.name.indexOf(' '); place.kind == Kind.CITY && !place.isATownHall && place.municipality() != null && space > 0; space = place.name.indexOf(' ', space + 1)) {
+                all.getOrDefault(place.country + PlainName.of(place.name.substring(0, space)), List.of()).stream()
+                        .filter(town -> town.kind == Kind.CITY && town.isATownHall && town.population >= place.population && town.municipality() != null
+                                && town.municipality().equals(place.municipality()) && town.kilometresTo(place) < 5)
+                        .findFirst().ifPresent(town -> becomesAPartOf(town, place));
+            }
+        }
         citiesByName().values().forEach(same -> {
             same.sort(Comparator.comparing((Place place) -> place.population).thenComparing(place -> place.isATownHall).reversed());
             for (int i = 1; i < same.size(); i++) {

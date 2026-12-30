@@ -54,7 +54,7 @@ public final class CityFinder {
     /** "Ismaning bei München" is Ismaning. */
     private static final Pattern NEAR_ANOTHER = Pattern.compile("^(.+?) (?:bei|b|nahe|near|close|am|pri|pod|bij|kod|langa|k|u|kolo|nord|sud|innopole|kraj) .+$");
     /** Words that a small village has as its name too. */
-    private static final Set<String> NOWHERE = Set.of("any", "all", "eu", "nord", "sud", "ost", "ouest", "west", "est", "north", "south", "east",
+    private static final Set<String> NOWHERE = Set.of("any", "all", "downtown", "central", "room", "city center", "city centre", "eu", "nord", "sud", "ost", "ouest", "west", "est", "north", "south", "east",
             "centro", "centrum", "zentrum", "port", "bodensee", "moldova",
             "balaton", "pfalz", "crisana", "salento", "karjala", "berry", "anjou", "bourgogne", "valles", "baix llobregat", "douro", "gooi", "lolland",
             "bornholm", "gotland", "zemplin", "gemer", "родопи",
@@ -71,7 +71,7 @@ public final class CityFinder {
     /** Signs that people write in place of the usual ones: "Berlin – Munich", "Paris • Lyon". */
     private static final Pattern A_DASH = Pattern.compile("[‐‑‒–—―−]");
     private static final Pattern A_SIGN = Pattern.compile("\\s[•·>»→∙|]+\\s");
-    private static final Pattern OF_THE = Pattern.compile(" (?:de|do|da|dos|das|del|della|di|la|el) ");
+    private static final Pattern OF_THE = Pattern.compile("(?: (?:de|do|da|dos|das|del|della|di|la|el))+ ");
     private static final List<String> ON_THE_RIVER = List.of("", "an der ", "am ", "a d ", "ob der ", "im ", "nad ", "sur ");
     /** Not the one of "Nové Mesto n/V" and "Tarnowo Podgórne k/Poznania". */
     public static final String A_SLASH = "(?<!(?<!\\p{L})\\p{L})/";
@@ -112,7 +112,7 @@ public final class CityFinder {
     }
 
     private static Set<String> countries() {
-        List<Locale> languages = Stream.of("bg cs da de el en es et fi fr ga hr hu is it lt lv mt nl no pl pt ro sk sl sv".split(" ")).map(Locale::of).toList();
+        List<Locale> languages = Stream.of("bg cs da de el en es et fi fr ga hr hu is it lb lt lv mt nl no pl pt ro sk sl sv".split(" ")).map(Locale::of).toList();
         return Stream.concat(Stream.of("grand duchy of luxembourg"), AllowedCountries.CODES.stream().flatMap(code -> languages.stream().map(language -> PlainName.of(Locale.of("", code).getDisplayCountry(language)))))
                 .collect(Collectors.toUnmodifiableSet());
     }
@@ -253,7 +253,8 @@ public final class CityFinder {
             List<String> texts = inOne(Arrays.stream(written).map(PlainName::of).filter(part -> !part.isEmpty()).toList()).stream()
                     .filter(part -> !isAStreet(part)).map(this::withoutTheRest).toList();
             Set<String> streets = Arrays.stream(written).map(PlainName::of).filter(part -> A_HOUSE.matcher(part).find()).map(this::withoutTheRest).collect(Collectors.toSet());
-            List<String> names = texts.stream().filter(part -> !part.isEmpty()).toList();
+            // "Portland, OR": there is a Swedish village called Or. But "Ås, Akershus" is a town
+            List<String> names = IntStream.range(0, texts.size()).filter(i -> texts.get(i).length() > (i == 0 ? 0 : 2)).mapToObj(texts::get).toList();
             Set<String> addresses = Arrays.stream(written).map(PlainName::of).filter(part -> part.matches(".*\\d.*")).map(this::withoutTheRest).collect(Collectors.toSet());
             List<Found> alone = names.stream().map(this::onePart).toList();
             boolean oneWithoutANumber = IntStream.range(0, names.size()).anyMatch(i -> alone.get(i).city != null && !streets.contains(names.get(i)));
@@ -277,7 +278,7 @@ public final class CityFinder {
             }).boxed().toList();
             List<City> cities = places.stream().map(i -> found.get(i).city).filter(Objects::nonNull).toList();
             List<Part> parts = places.stream().map(i -> new Part(names.get(i), found.get(i).answer == Answer.UNKNOWN ? withAMistake(names.get(i))
-                    : isOnlyByChance(names.get(i), found.get(i).city, i > first, cities) ? Found.IN_DOUBT : found.get(i))).toList();
+                    : isTheCountryOfAnother(names.get(i), found.get(i).city, found) || isOnlyByChance(names.get(i), found.get(i).city, i > first, cities) ? Found.IN_DOUBT : found.get(i))).toList();
             if (!parts.isEmpty()) {
                 return parts;
             }
@@ -356,7 +357,14 @@ public final class CityFinder {
             }
             // Stuttgart has a quarter called Vaihingen, and near it there is a town with this name
             boolean near = list.state(list.placeOf(town.id())) == list.state(list.placeOf(city.get().city.id()));
-            return near || town.population() >= A_REAL_CITY ? Optional.of(Found.IN_DOUBT) : city;
+            // "Vestby, Oslo": the town has more people than the quarter
+            boolean larger = quarters.stream().filter(quarter -> list.cityOf(quarter.place()) == list.placeOf(city.get().city.id())).allMatch(quarter -> weight(quarter) < town.population());
+            return near || larger || town.population() >= A_REAL_CITY ? Optional.of(Found.IN_DOUBT) : city;
+        }
+
+        /** "Luxembourg - Esch-sur-Alzette": there it can be the country. */
+        private static boolean isTheCountryOfAnother(String name, City city, List<Found> all) {
+            return city != null && CAPITALS_LIKE_THEIR_COUNTRY.contains(name) && all.stream().anyMatch(other -> other.city != null && other.city.id() != city.id() && other.city.country().equals(city.country()));
         }
 
         /** "Luxembourg, Germany, France" are three countries, but "Luxembourg, Luxembourg" is a city. */
@@ -369,12 +377,13 @@ public final class CityFinder {
             if (before.stream().allMatch(other -> other.city == null)) {
                 return false;
             }
-            // "Lucca (LU)" is not in the village Lu, and "Leudelange, Luxembourg" not in the capital
-            if (name.length() < 3 || COUNTRIES.contains(name)) {
-                return name.length() < 3 || !city.country().equals("LU") || before.stream().anyMatch(other -> other.city != null && other.city.country().equals("LU"));
+            // "Leudelange, Luxembourg" is not in the capital
+            if (COUNTRIES.contains(name)) {
+                return !city.country().equals("LU") || before.stream().anyMatch(other -> other.city != null && other.city.country().equals("LU"));
             }
             List<Integer> areas = list.named(name).stream().map(Match::place).filter(place -> list.kind(place) == Kind.REGION && isHere(place)).toList();
-            return before.stream().map(Found::city).filter(other -> other != null && other.id() != city.id()).mapToInt(other -> list.placeOf(other.id()))
+            // "Marina di Carrara, Carrara": the second one is not where it is, but its city
+            return before.stream().map(Found::city).filter(other -> other != null && other.id() != city.id() && !PlainName.of(other.name()).matches("(?:marina|lido) (?:di )?" + name)).mapToInt(other -> list.placeOf(other.id()))
                     .anyMatch(other -> areas.stream().anyMatch(area -> isIn(other, area) && (list.state(other) == area || !isALargeCityToo(other, city)))
                             || isInTheNameOfItsArea(name, other, city) || isInTheNameOfItsArea(PlainName.of(city.name()), other, city));
         }
@@ -454,7 +463,7 @@ public final class CityFinder {
 
         /** "Ústí n. Orl.", "Pruszcz Gd.", "Havl. Brod", "Vila Franca Xira": only one town has these words. */
         private Found withShortWords(String plain) {
-            String[] words = plain.split(" ");
+            String[] words = OF_THE.matcher(plain).replaceAll(" ").split(" ");
             if (words.length < 2 || words[0].length() < 4) {
                 return Found.UNKNOWN;
             }

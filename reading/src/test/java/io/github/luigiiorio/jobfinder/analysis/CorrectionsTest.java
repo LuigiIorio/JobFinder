@@ -56,7 +56,9 @@ class CorrectionsTest {
     @ValueSource(strings = {
             "We build payments.",
             "Please note that we are unable to sponsor visas.",
-            "We don't offer relocation support."})
+            "We don't offer relocation support.",
+            "Visa sponsorship is not available for this role",
+            "Work from anywhere in Europe for up to 30 days a year"})
     void aFewCountriesAreNotOpenToRelocation(String description) {
         Facts facts = openToRelocation(Origin.Source.INFERRED, "The job can be done from two countries.", "PL", "DE");
 
@@ -65,6 +67,22 @@ class CorrectionsTest {
         assertThat(corrected.residenceRequired()).isNull();
         assertThat(corrected.origins()).containsOnlyKeys(Fact.PLACE);
         assertThat(corrected.countries()).containsExactly("PL", "DE");
+    }
+
+    /** Tigera, Tripledot, voize and Xebia, 30 December 2026: the "not" and the "may be" are about something else, or the job is anywhere in the EU. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "If you're not in the [Vancouver] area today, we'll cover reasonable relocation expenses",
+            "Reasonable relocation support is available and remote work may be considered",
+            "Work when and from where you work best, anywhere in the EU/EEA",
+            "Work from the European Union region and a work permit are required"})
+    void aRealOfferStays(String sentence) {
+        JobText text = new JobText("Backend Developer", "Remote", "We build payments.\n" + sentence);
+        Facts guessed = openToRelocation(Origin.Source.INFERRED, "The job can be done from two countries.", "PL", "DE");
+        Facts stated = openToRelocation(Origin.Source.STATED, sentence, "PL");
+
+        assertThat(Corrections.correct(guessed, text)).isSameAs(guessed);
+        assertThat(Corrections.correct(stated, text)).isSameAs(stated);
     }
 
     @Test

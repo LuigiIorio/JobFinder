@@ -320,7 +320,7 @@ JobPosting 1 -> many SavedJob, only by number
   | 3 | the others, 2,727 with the ones to read again | cost 28.34 dollars | 37.50 dollars |
   | 4 | 50 of the wider title filter | about 0.55 dollars | 1 dollar |
   | 5 | 50, with the instructions of 30 December 2026 | about 0.55 dollars | 1 dollar |
-  | 6 | the others, about 1,700 | about 18 dollars | 24 dollars |
+  | 6 | the others, about 1,700 | about 18 dollars | 23 dollars |
 
   Block 4 starts only after the first download that follows the update (07:00 or 19:00, Berlin time). Before it only about 265 ads saved long ago are waiting: the trial would check
   the wrong ones, and if the last block started then too, the other 1,500 would come at 150 a day.
@@ -350,8 +350,8 @@ JobPosting 1 -> many SavedJob, only by number
     of Europe or of the world.
   - Must already live there: only if the ad says it. "Remote within Poland" does not: who moves there can do the job. Claude guessed it in 11 ads, and 10 were wrong, all with that reason. So a guess is never kept.
   - Open to relocation: only if the ad offers help or a visa for this job, welcomes who comes from abroad, or the job can be done from anywhere in Europe (30 December 2026).
-    That a job is open in three countries does not say it: Claude guessed it in 5 ads of 100, all wrong. Neither does help that perhaps is not for this job: "for certain roles we can help with relocation".
-    So the code takes away a guess when no sentence of the ad welcomes who moves, and an answer that stands only on a "perhaps". The ad then says nothing about it.
+    That a job is open in three countries does not say it: Claude guessed it in 4 ads of 100, all wrong. Neither does help that perhaps is not for this job: "for certain roles we can help with relocation".
+    So the code takes away a guess when no sentence of the ad welcomes who moves or says "anywhere in the EU", and an answer that stands only on a "perhaps". The ad then says nothing about it.
     Accepted downside: an ad that says it in words the code does not know loses "Open to relocation", and stays in the list as an ad that does not say it.
   - Programming languages: ".NET" is C# and "Node.js" is JavaScript, because an ad that asks for "Java, Kotlin or .NET" seemed to ask for none.
   - Languages: in "Norwegian and/or English" Claude gave only English. The other one is added when the sentence has a choice between two languages and is not about a plus or a team.

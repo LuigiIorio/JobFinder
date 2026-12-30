@@ -32,7 +32,7 @@ $login = 'Basic ' + [Convert]::ToBase64String($utf8.GetBytes("admin:$password"))
 function Invoke-App([string]$Method, [string]$Path, [string]$Body) {
     $request = [Net.HttpWebRequest]::Create($site + $Path)
     $request.Method = $Method
-    $request.Timeout = 120000
+    $request.Timeout = 600000 # a big batch can take minutes to leave
     $request.Headers['Authorization'] = $login
     if ($Method -eq 'POST') {
         $bytes = $utf8.GetBytes($Body)

@@ -24,12 +24,18 @@ final class Corrections {
     private static final Pattern ONE_OF_TWO = Pattern.compile("(?<!,\\s{0,3})" + LANGUAGE + "\\s*(?:\\band/or\\b|\\bor\\b|/)\\s*" + LANGUAGE, FLAGS);
 
     /** Help for who moves, or the wish to have people from elsewhere. */
-    private static final Pattern WELCOMES_WHO_MOVES = Pattern.compile("\\brelocat|\\bvisa (?:sponsorship|support)|\\bsponsor\\w*\\b.{0,30}\\bvisas?\\b|\\bfrom abroad\\b"
-            + "|\\binternational (?:candidates|applicants)\\b|\\bwork permit support|\\bumzug|\\bumzieh", FLAGS);
-    /** "For certain roles we can help with relocation", "benefits vary by country and may include relocation support". */
+    private static final String HELP = "(?:\\brelocat\\w*|\\bvisa (?:sponsorship|support)|\\bsponsor\\w*\\b.{0,30}\\bvisas?\\b|\\bfrom abroad\\b"
+            + "|\\binternational (?:candidates|applicants)\\b|\\bwork permit support|\\bumzug\\w*|\\bumzieh\\w*)";
+    private static final Pattern WELCOMES_WHO_MOVES = Pattern.compile(HELP, FLAGS);
+    /** "Work from anywhere in the EU": who moves there can do the job. Not a perk of some weeks a year. */
+    private static final Pattern FROM_ANYWHERE_IN_EUROPE = Pattern.compile("^(?!.*\\b(?:days|weeks|months)\\b).*(?:\\banywhere (?:in|within|across) (?:the )?(?:EU|EEA|Europe|European Union)\\b"
+            + "|\\bfrom the (?:EU|European Union) region\\b)", FLAGS);
+    /** "For certain roles we can help with relocation", "benefits may include relocation support", "relocation assistance may be provided". */
     private static final Pattern PERHAPS_NOT_THIS_JOB = Pattern.compile("\\bfor (?:certain|some|eligible|select|selected|specific) (?:roles|positions|candidates)\\b"
-            + "|\\bmay (?:also )?(?:include|be)\\b|\\bvary by\\b", FLAGS);
-    private static final Pattern NOT_OFFERED = Pattern.compile("\\b(?:no|not|unable|cannot|unfortunately)\\b|n['’]t\\b", FLAGS);
+            + "|\\bmay (?:also )?(?:include|be eligible for)\\b.*" + HELP + "|" + HELP + "(?:\\s+[\\w/-]+){0,3}\\s+may\\b", FLAGS);
+    /** "We are unable to sponsor visas", "relocation is not available". A "not" about something else does not count. */
+    private static final Pattern NOT_OFFERED = Pattern.compile("(?:\\b(?:no|not|unable|cannot|without)|n['’]t)(?:\\s+[\\w/-]+){0,6}?\\s+" + HELP
+            + "|" + HELP + "(?:\\s+[\\w/-]+){0,5}?\\s+(?:(?:is|are|can|will)\\s+(?:\\w+\\s+)?not\\b|(?:is|are)n['’]t\\b|cannot\\b|unavailable\\b)", FLAGS);
     private static final Pattern SENTENCES = Pattern.compile("[.!?](?=\\s)|\\n");
 
     private Corrections() {
@@ -52,7 +58,7 @@ final class Corrections {
 
     /**
      * "The job can be done from three countries, so one can move there", or a help that this job perhaps does not have: the ad does not
-     * say that it is open to who moves. It was so in 5 of 100 ads (29 December 2026). From anywhere in Europe it is.
+     * say that it is open to who moves. It was so in 4 of 100 ads (29 December 2026). From anywhere in Europe it is.
      */
     private static Facts withoutGuessedRelocation(Facts facts, JobText text) {
         Origin origin = facts.origins().get(Fact.RESIDENCE);
@@ -63,8 +69,11 @@ final class Corrections {
             boolean perhaps = WELCOMES_WHO_MOVES.matcher(origin.evidence()).find() && PERHAPS_NOT_THIS_JOB.matcher(origin.evidence()).find();
             return perhaps ? facts.withoutResidence() : facts;
         }
-        List<String> aboutMoving = SENTENCES.splitAsStream(text.title() + "\n" + text.description())
-                .filter(sentence -> WELCOMES_WHO_MOVES.matcher(sentence).find()).toList();
+        List<String> sentences = SENTENCES.splitAsStream(text.title() + "\n" + text.description()).map(String::strip).toList();
+        if (sentences.stream().anyMatch(sentence -> FROM_ANYWHERE_IN_EUROPE.matcher(sentence).find())) {
+            return facts;
+        }
+        List<String> aboutMoving = sentences.stream().filter(sentence -> WELCOMES_WHO_MOVES.matcher(sentence).find()).toList();
         boolean welcome = aboutMoving.stream()
                 .anyMatch(sentence -> !PERHAPS_NOT_THIS_JOB.matcher(sentence).find() && !NOT_OFFERED.matcher(sentence).find());
         boolean perhaps = aboutMoving.stream().anyMatch(sentence -> PERHAPS_NOT_THIS_JOB.matcher(sentence).find());

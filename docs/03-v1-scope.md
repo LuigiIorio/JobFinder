@@ -255,7 +255,7 @@ Changed the day after: what is in and what is out is [in the next chapter](#titl
 - How many are wrong: 100 of the new ones, chosen at random, with a look at their text. 2 are not a job where one writes code (one leads people, one teaches), and 3 are doubtful.
   Claude reads the whole text and leaves these out. What it does not prove: the texts were looked at by Claude Code, and not from the first word to the last.
 - What reading them costs: about 18 dollars, once (0.0104 dollars each in a batch, and their texts are as long as the ones already read). Then about 45 new ads on a working day instead of 25, counted on the ads still open: the ones already closed are missing, so they are a few more.
-- How they are read: 50 first, checked by another model, 50 more after the instructions changed on 30 December 2026, and then all the others, 26 dollars at most together ([the blocks](04-domain-model.md#rules)). It starts after the corrections
+- How they are read: 50 first, checked by another model, 50 more after the instructions changed on 30 December 2026, and then all the others, 25 dollars at most together ([the blocks](04-domain-model.md#rules)). It starts after the corrections
   of the instructions for Claude are online, so that no ad is paid twice.
 
 ## Login: decisions (28 December 2026)

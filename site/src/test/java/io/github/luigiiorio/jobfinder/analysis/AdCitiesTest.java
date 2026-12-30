@@ -90,7 +90,7 @@ class AdCitiesTest {
     /** Then the job is also shown to who looks for another city. */
     @Test
     void aWordThatWeDoNotKnowBeforeTheCityIsADoubt() {
-        for (String name : List.of("Póvoa do Varzim, Porto", "Busto A., Varese")) {
+        for (String name : List.of("Póvoa do Varzim, Porto", "Busto X., Varese")) {
             assertThat(AdCities.of(List.of(name), List.of("PT", "IT"), null).inDoubt()).as(name).isTrue();
         }
         assertThat(AdCities.of(List.of("Weena 505, 3013 AL Rotterdam"), List.of("NL"), null).inDoubt()).isFalse();
@@ -105,6 +105,49 @@ class AdCitiesTest {
         assertThat(inTheAd.cities()).singleElement().extracting(City::name).isEqualTo("Stuttgart");
         assertThat(inTheAd.inDoubt()).isTrue();
         assertThat(AdCities.of(List.of("Vaihingen"), List.of("DE"), "Stuttgart-Vaihingen, Germany").cities()).singleElement().extracting(City::name).isEqualTo("Stuttgart");
+    }
+
+    /** Many streets have the name of the city where they go. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Tallinn | EE | Pärnu mnt 139, Tallinn
+            Tallinn | EE | Tallinn, Narva mnt 5
+            Vilnius | LT | Vilnius, Kauno g. 16
+            Vilnius | LT | Vilnius, Ukmergės g. 126
+            Vecsés  | HU | Vecsés, Lőrinci út 59.
+            """)
+    void aStreetIsNotACity(String city, String country, String name) {
+        assertThat(names(name, country)).containsExactly(city);
+    }
+
+    /** One name for two towns: nobody who looks for one of them loses the job. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Cergy, Pontoise     | FR | Cergy-Pontoise
+            Roubaix, Tourcoing  | FR | Roubaix-Tourcoing
+            Sittard, Geleen     | NL | Sittard-Geleen
+            Ikast, Brande       | DK | Ikast-Brande
+            Louvain-la-Neuve, Ottignies | BE | Ottignies-Louvain-la-Neuve
+            Milan, Rome         | IT | Milano-Roma
+            Berlin, Munich      | DE | Berlin – Munich
+            Paris, Lyon         | FR | Paris • Lyon
+            Budapest, Vecsés    | HU | Budapest – Vecsés
+            Alkmaar             | NL | Netherlands > Alkmaar
+            Stuttgart           | DE | Stuttgart-Vaihingen
+            Sankt Veit an der Glan | AT | St. Veit/Glan, Kärnten
+            """)
+    void twoCitiesInOneName(String cities, String country, String name) {
+        assertThat(names(name, country)).containsExactlyInAnyOrder(cities.split(", "));
+    }
+
+    /** There are two towns called Malsch near Karlsruhe: we do not know which one, but it is not Karlsruhe. */
+    @Test
+    void theRegionOfATownInDoubtIsNotItsCity() {
+        assertThat(AdCities.of(List.of("Malsch, Karlsruhe"), List.of("DE"), null)).isEqualTo(new AdCities(Set.of(), true));
+        assertThat(AdCities.of(List.of("San Miniato, Pisa"), List.of("IT"), null)).isEqualTo(new AdCities(Set.of(), true));
+        assertThat(AdCities.of(List.of("Newcastle, Dublin"), List.of("IE"), null)).isEqualTo(new AdCities(Set.of(), true));
+        assertThat(names("El Escorial, Madrid", "ES")).containsExactly("El Escorial");
+        assertThat(names("Thisted, Thy", "DK")).containsExactly("Thisted");
     }
 
     @Test

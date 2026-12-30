@@ -42,6 +42,16 @@ class CityFinderTest {
             Weßling     | DE | Weßling, Wessling
             Padua       | IT | Padova, Padua, PADOVA
             Heraklion   | GR | Heraklion, Irakleion
+            Weil am Rhein | DE | Weil am Rhein, Weil a. Rh.
+            Ústí nad Orlicí | CZ | Ústí n. Orl., Usti nad Orlici
+            Pruszcz Gdański | PL | Pruszcz Gd.
+            Hesperange  | LU | Hesperange, Hesperingen
+            Bauska      | LV | LV-3901 Bauska
+            Saldus      | LV | Saldus novads
+            San Lorenzo de El Escorial | ES | San Lorenzo de El Escorial
+            Borgarnes   | IS | Borgarnes
+            Blankenfelde-Mahlow | DE | Blankenfelde-Mahlow, Mahlow
+            Antibes     | FR | Antibes, Juan-les-Pins, Antibes Juan-les-Pins
             Prague      | CZ | Praha, Praha 4, Prague 4, Praha 8, Praag
             Ottobrunn   | DE | Ottobrunn
             Rottenburg  | DE | Rottenburg am Neckar

@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -47,17 +48,20 @@ final class MakeCityList {
     /** The number on GeoNames -> the name that everybody uses, where GeoNames has the official one or the one of the old town. */
     private static final Map<Integer, String> USUAL_NAMES = Map.ofEntries(Map.entry(2759879, "Almere"), Map.entry(2749812, "Noordwijk"), Map.entry(3110044, "San Sebastián"),
             Map.entry(3175628, "Jesi"), Map.entry(3171728, "Padua"), Map.entry(2523083, "Syracuse"), Map.entry(2519752, "Castellón de la Plana"), Map.entry(3416706, "Hafnarfjörður"),
-            Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"),
+            Map.entry(3417195, "Garðabær"), Map.entry(3168175, "San Lazzaro di Savena"), Map.entry(3110458, "San Lorenzo de El Escorial"), Map.entry(2762714, "Premstätten"), Map.entry(3107112, "Rivas-Vaciamadrid"), Map.entry(2627309, "Sauðárkrókur"),
             Map.entry(2739723, "Santa Maria da Feira"), Map.entry(3133819, "Trysil"), Map.entry(678817, "Drobeta-Turnu Severin"), Map.entry(2659219, "Pfäffikon"), Map.entry(2659220, "Pfäffikon"),
             Map.entry(146796, "Aradippou"), Map.entry(2965694, "Carrigtwohill"), Map.entry(3189386, "Sveta Nedelja"), Map.entry(3415496, "Keflavík"), Map.entry(3415021, "Mosfellsbær"),
             Map.entry(3073789, "Karviná"), Map.entry(2629833, "Húsavík"), Map.entry(146735, "Agios Athanasios"), Map.entry(146637, "Engomi"), Map.entry(146209, "Paralimni"), Map.entry(864723, "Mārupe"), Map.entry(2562946, "Gżira"), Map.entry(2567539, "San Ġwann"), Map.entry(2844056, "Rothenburg ob der Tauber"));
     /** Names that GeoNames does not have. */
-    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki", 3174659, "Leghorn");
-    /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". */
-    private static final int LA_DEFENSE = 8504417;
-    private static final int PARIS = 2988507;
-    /** A small town in Belgium. "Limburg" is the province there. */
-    private static final int LIMBOURG = 2792348;
+    private static final Map<Integer, String> ALSO_CALLED = Map.of(2658950, "Risch-Rotkreuz", 2562305, "Il-Belt Valletta", 3133880, "Trondhjem", 6692632, "Attiki", 3174659, "Leghorn", 2960457, "Hesperingen");
+    /** The offices of La Défense are in three small towns, and everybody writes "Paris La Défense". Juan-les-Pins is a part of Antibes. */
+    private static final Map<Integer, Integer> PART_OF = Map.of(8504417, 2988507, 3012142, 3037456);
+    /** Limbourg is a small town in Belgium, and "Limburg" the province there. Thy is the region of Hurup. El Escorial is the town next to San Lorenzo. */
+    private static final Map<Integer, String> NOT_ITS_NAME = Map.of(2792348, "limburg", 2619624, "thy", 3110458, "el escorial");
+    /** Where two towns with one town hall, "Pijnacker-Nootdorp", are still two towns for everybody. */
+    private static final Set<String> TWO_TOWNS = Set.of("NL", "DK");
+    /** One town hall, but everybody says only Louvain-la-Neuve. */
+    private static final int OTTIGNIES_LOUVAIN_LA_NEUVE = 7647765;
     /** The areas that are parts of a city, where GeoNames does not say it. Bratislava and Košice are more than one county, and so is Dublin with its suburbs. */
     private static final Map<String, Integer> AREAS_OF_A_CITY = Map.ofEntries(Map.entry("SK.02.101", 3060972), Map.entry("SK.02.102", 3060972), Map.entry("SK.02.103", 3060972),
             Map.entry("SK.02.104", 3060972), Map.entry("SK.02.105", 3060972), Map.entry("SK.03.802", 724443), Map.entry("SK.03.803", 724443), Map.entry("SK.03.804", 724443),
@@ -279,6 +283,9 @@ final class MakeCityList {
             }
             // "Torino", where the town is "Turin", and "Haarlemmermeer", where almost everybody lives in Hoofddorp
             Optional<Place> center = towns.stream().filter(place -> hall.population > 0 && place.population > 0.4 * hall.population).max(Comparator.comparingInt(place -> place.population));
+            if (center.isPresent() && TWO_TOWNS.contains(hall.country) && Arrays.stream(hall.name.split("-")).filter(half -> towns.stream().anyMatch(place -> place.name.equals(half))).count() > 1) {
+                continue; // "Sittard-Geleen"
+            }
             if (center.isPresent()) {
                 center.get().key(name, true);
                 center.get().isATownHall = true;
@@ -333,8 +340,8 @@ final class MakeCityList {
                 Place capital = capitals.get(place.area(1));
                 city = capital != null && place.isInside(capital) && !place.isATownHall ? capital : null;
             }
-            if (place.id == LA_DEFENSE) {
-                city = places.get(PARIS);
+            if (PART_OF.containsKey(place.id)) {
+                city = places.get(PART_OF.get(place.id));
             }
             if (city != null) {
                 place.kind = Kind.DISTRICT;
@@ -391,9 +398,6 @@ final class MakeCityList {
                 // The preferred one, the one that is also the main name, the others
                 place.english.add(isSet(row, 4) || row[3].equals(place.name) && !place.english.isEmpty() ? 0 : place.english.size(), row[3]);
             }
-            if (place.id == LIMBOURG && PlainName.of(row[3]).equals("limburg")) {
-                return;
-            }
             place.key(PlainName.of(row[3]), false);
             place.key(PlainName.withTwoLetters(row[3]), false);
             place.key(PlainName.of(row[3].replaceAll("['’]", "")), false); // "St Julians"
@@ -402,6 +406,9 @@ final class MakeCityList {
         places.values().stream().filter(place -> place.kind != Kind.DISTRICT).forEach(Place::chooseTheEnglishName);
         leaveOutTheTownHallsOfATownNearby();
         USUAL_NAMES.forEach((id, name) -> places.get(id).name = name);
+        NOT_ITS_NAME.forEach((id, name) -> places.get(id).keys.remove(name));
+        joinTheOnesThatAreThereTwice();
+        readTheDoubleNames();
         Cities.all().forEach((country, cities) -> cities.forEach(city -> places.values().stream()
                 .filter(place -> place.kind == Kind.CITY && place.country.equals(country) && place.keys.containsKey(PlainName.of(city)))
                 .max(Comparator.comparingInt(place -> place.population)).orElseThrow(() -> new IllegalStateException(city + places.values().stream().filter(place -> place.keys.containsKey(PlainName.of(city))).map(place -> " " + place.id + place.name + place.kind + place.population + (place.parent == null ? "" : place.parent.name)).toList())).name = city));
@@ -433,6 +440,65 @@ final class MakeCityList {
                         }
                     });
         }
+    }
+
+    /** Borgarnes and Pargas. */
+    private void joinTheOnesThatAreThereTwice() {
+        citiesByName().values().forEach(same -> {
+            same.sort(Comparator.comparing((Place place) -> place.population).thenComparing(place -> place.isATownHall).reversed());
+            for (int i = 1; i < same.size(); i++) {
+                Place place = same.get(i);
+                same.subList(0, i).stream().filter(larger -> larger.kind == Kind.CITY && larger.kilometresTo(place) < 4).findFirst().ifPresent(larger -> becomesAPartOf(larger, place));
+            }
+        });
+    }
+
+    /**
+     * "Blankenfelde-Mahlow" is one town, and its two parts are not towns of their own. But "Cergy-Pontoise" is Cergy and Pontoise: without a
+     * place with this name we find both.
+     */
+    private void readTheDoubleNames() {
+        Map<String, List<Place>> cities = citiesByName();
+        for (Place place : List.copyOf(places.values())) {
+            boolean anArea = place.kind == Kind.REGION && place.code.equals("ADM2") && TWO_TOWNS.contains(place.country);
+            if (place.kind != Kind.CITY && !anArea) {
+                continue;
+            }
+            Matcher between = Pattern.compile("-| en | e | con | ").matcher(place.name);
+            while (between.find()) {
+                List<Place> both = Stream.of(place.name.substring(0, between.start()), place.name.substring(between.end()))
+                        .map(name -> cities.getOrDefault(place.country + PlainName.of(name), List.of()).stream().filter(town -> town != place && town.kilometresTo(place) < 25)
+                                .min(Comparator.comparingDouble(place::kilometresTo)).orElse(null)).toList();
+                if (both.contains(null)) {
+                    continue;
+                }
+                boolean hyphen = between.group().equals("-");
+                if (hyphen && (TWO_TOWNS.contains(place.country) || place.id == OTTIGNIES_LOUVAIN_LA_NEUVE || !place.isATownHall && !place.code.startsWith("PPLA") && place.population > 1.2 * (both.get(0).population + both.get(1).population))) {
+                    both.forEach(town -> town.keys.remove(PlainName.of(place.name)));
+                    places.values().stream().filter(quarter -> quarter.parent == place)
+                            .forEach(quarter -> quarter.parent = both.stream().min(Comparator.comparingDouble(quarter::kilometresTo)).orElseThrow());
+                    if (areas.containsValue(place)) {
+                        place.kind = Kind.REGION;
+                        place.keys.clear();
+                    } else {
+                        places.remove(place.id);
+                    }
+                } else if (!anArea && both.stream().allMatch(town -> town.population <= place.population && town.kilometresTo(place) < 8 && place.municipality().equals(town.municipality()))) {
+                    both.forEach(town -> becomesAPartOf(place, town));
+                }
+                break;
+            }
+        }
+    }
+
+    private void becomesAPartOf(Place city, Place part) {
+        part.kind = Kind.DISTRICT;
+        places.values().stream().filter(place -> place.parent == part).forEach(place -> place.parent = city);
+        part.parent = city;
+    }
+
+    private Map<String, List<Place>> citiesByName() {
+        return places.values().stream().filter(place -> place.kind == Kind.CITY).collect(Collectors.groupingBy(place -> place.country + PlainName.of(place.name)));
     }
 
     /**

@@ -34,6 +34,8 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
     /** The same, but they can also be in one name: "Son en Breugel", "Community of Madrid". */
     private static final Pattern OR = Pattern.compile(" (?iu:or|and|und|oder|et|ou|e|o|y|i|en|of|och|og|eller|tai|ja|lub|oraz|nebo|alebo|vagy|és|si|și|sau|arba|ir|või|un|vai|ali|ili|in|или|и|ή|και) ");
     private static final Pattern BETWEEN_COMMAS = Pattern.compile("(?:(?! - )[^,()/|;&+])+");
+    /** "St. Veit/Glan, Kärnten": with its state after it the whole text is not a name of the list. */
+    private static final Pattern WITH_A_SLASH = Pattern.compile("[^,()/|;&+]+/[^,()/|;&+]+");
     /** The longest true names are lists of offices. */
     private static final int LONGEST = 300;
 
@@ -75,11 +77,13 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
 
     /** "Berlin/Munich" are two, "Bolzano/Bozen" is one. */
     private static List<String> partsOf(String name, List<String> countries) {
-        String start = name.length() > LONGEST ? name.substring(0, LONGEST) : name;
-        String oneByOne = BETWEEN_COMMAS.matcher(start).replaceAll(part -> Matcher.quoteReplacement(
+        String start = CityFinder.withTheUsualSigns(name.length() > LONGEST ? name.substring(0, LONGEST) : name);
+        String withoutASlash = WITH_A_SLASH.matcher(start).replaceAll(part -> Matcher.quoteReplacement(
+                CityFinder.isOneName(part.group(), countries) ? part.group().replace('/', ' ') : part.group()));
+        String oneByOne = BETWEEN_COMMAS.matcher(withoutASlash).replaceAll(part -> Matcher.quoteReplacement(
                 CityFinder.isOneName(part.group(), countries) ? part.group() : OR.matcher(part.group()).replaceAll(" ; ")));
         List<String> parts = Arrays.stream(OTHER_CITY.split(oneByOne)).map(String::strip).filter(part -> PlainName.of(part).length() > 1).toList();
-        return parts.size() < 2 || CityFinder.isOneName(start, countries) ? List.of(name) : parts;
+        return parts.size() < 2 || CityFinder.isOneName(start, countries) ? List.of(start) : parts;
     }
 
     /** "Berlin, Munich": a name can be a list of them. If the countries of the ad have none, one of the two is wrong, and a large city is known anyway. */
@@ -94,7 +98,9 @@ public record AdCities(Set<City> cities, boolean inDoubt) {
 
     /** "Monaco di Baviera" is not in the country Monaco, and Montana is also a city in Bulgaria. */
     private static boolean isOutside(String name, Found found, List<String> countries) {
-        return LocationFilter.namesOutsidePlace(name) && (found.city() == null || found.city().population() < 100_000 && !countries.stream().allMatch(AllowedCountries::isAllowed));
+        boolean onlyOurs = countries.stream().allMatch(AllowedCountries::isAllowed);
+        boolean noneOfOurs = found.city() == null && (found.answer() != Answer.IN_DOUBT || !onlyOurs); // "Newcastle, Dublin"
+        return LocationFilter.namesOutsidePlace(name) && (noneOfOurs || found.city() != null && found.city().population() < 100_000 && !onlyOurs);
     }
 
     /** If the countries of the ad do not have the city, one of the two is wrong. Then the job is also in the list of the city, if it is a large one. */

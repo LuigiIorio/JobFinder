@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -15,6 +16,7 @@ import java.util.stream.IntStream;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.sun.net.httpserver.HttpServer;
@@ -248,6 +250,21 @@ class BrowserTest {
 
         page.reload(); // the address is the one to send to somebody
         assertThatIsOpen(27);
+    }
+
+    /** On a slow connection: the ad was asked before the filter, and arrives after the new list. */
+    @Test
+    void aSlowAdDoesNotOpenOverTheListOfANewFilter() {
+        List<Route> onItsWay = new ArrayList<>();
+        page.route("**/panel*", onItsWay::add);
+        card(page, 28).click();
+        filter(page, "Junior").check();
+        assertThat(count(page)).hasText("10");
+        onItsWay.forEach(Route::resume);
+
+        assertThat(page.locator("#open")).hasJSProperty("inert", false); // nothing is arriving any more
+        assertThatIsOpen(30);
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
     }
 
     @Test

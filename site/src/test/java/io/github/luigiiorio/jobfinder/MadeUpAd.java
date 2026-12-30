@@ -34,6 +34,13 @@ public record MadeUpAd(PostingMessage message) {
                 message.lastSeenAt(), message.closedAt()));
     }
 
+    /** @param url where "Apply" goes */
+    public MadeUpAd at(String url) {
+        return new MadeUpAd(new PostingMessage(message.id(), message.companyId(), message.company(), message.title(), message.location(),
+                message.description(), message.contentHash(), url, message.boardWorkMode(), message.publishedAt(), message.firstSeenAt(),
+                message.lastSeenAt(), message.closedAt()));
+    }
+
     public MadeUpAd withWorkModeOnTheBoard(WorkMode workMode) {
         return new MadeUpAd(new PostingMessage(message.id(), message.companyId(), message.company(), message.title(), message.location(),
                 message.description(), message.contentHash(), message.url(), workMode, message.publishedAt(), message.firstSeenAt(),

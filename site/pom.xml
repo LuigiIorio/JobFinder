@@ -92,6 +92,13 @@
 			<artifactId>testcontainers-kafka</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- A real browser that clicks on the site: BrowserTest -->
+		<dependency>
+			<groupId>com.microsoft.playwright</groupId>
+			<artifactId>playwright</artifactId>
+			<version>1.63.0</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

@@ -28,7 +28,7 @@ import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 /**
  * The button for light or dark (theme.js). No database here: the pages are written from the real templates, and the files of the
- * site are read as they are. What a browser does with them cannot be tried here: it is tried by hand, in the two themes.
+ * site are read as they are. What a browser does with them is tried by BrowserTest: a click, and that it is remembered.
  */
 class ThemeTest {
 

@@ -199,7 +199,8 @@ class ResultsService {
         return open.stream()
                 .map(job -> toShow(job, now, list, filters, marks, lastClick))
                 .filter(job -> !job.ads().isEmpty())
-                .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(JobToShow::inTheCity).thenComparing(job -> job.ads().getFirst().publishedAt()).reversed())
+                .sorted(Comparator.comparing(JobToShow::isSure).thenComparing(JobToShow::inTheCity).thenComparing(JobToShow::namesTheCity)
+                        .thenComparing(job -> job.ads().getFirst().publishedAt()).reversed())
                 .toList();
     }
 
@@ -232,7 +233,8 @@ class ResultsService {
         }
         List<AnalyzedPosting> shown = sure.isEmpty() ? unsure : sure;
         boolean inTheCity = shown.stream().anyMatch(ad -> filters.isInAChosenCity(ad.analysis(), ad.possibleWorkModes()));
-        return new JobToShow(levels, shown, inTheCity, sure.isEmpty() ? unanswered : Set.of());
+        boolean namesTheCity = shown.stream().anyMatch(ad -> filters.namesAChosenCity(ad.analysis()));
+        return new JobToShow(levels, shown, inTheCity, namesTheCity, sure.isEmpty() ? unanswered : Set.of());
     }
 
     /** After a mark the job is still open if it has other places, otherwise the next one is. */
@@ -289,10 +291,11 @@ class ResultsService {
      *
      * @param levels count all its ads, also the ones that are not shown, so they do not change after a mark
      * @param ads   the ones to show, the newest first
-     * @param inTheCity  one of these ads is for a job in a chosen city, not remote
+     * @param inTheCity    one of these ads is for a job in a chosen city, not remote
+     * @param namesTheCity one of these ads names a chosen city, also if the job is remote
      * @param unanswered what the filters ask and these ads do not say
      */
-    private record JobToShow(List<Seniority> levels, List<AnalyzedPosting> ads, boolean inTheCity, Set<Question> unanswered) {
+    private record JobToShow(List<Seniority> levels, List<AnalyzedPosting> ads, boolean inTheCity, boolean namesTheCity, Set<Question> unanswered) {
 
         boolean isSure() {
             return unanswered.isEmpty();

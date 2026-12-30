@@ -169,14 +169,17 @@ class ResultsServiceTest {
         assertThat(service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards()).isEmpty();
     }
 
-    /** In a small city two jobs are there and hundreds are remote: the two come first, and the numbers say it. */
+    /**
+     * In a small city two jobs are there and hundreds are remote: the two come first, and the numbers say it. After them the remote ones that
+     * name the city: in Bologna they are the only ones.
+     */
     @Test
     void theJobsInTheCityComeBeforeTheRemoteOnes() {
         postings(inMalaga("There, old", 9, WorkMode.ONSITE), inMalaga("There, new", 5, WorkMode.HYBRID), inMalaga("There, not said", 7, null),
                 inMalaga("Remote, of a company there", 2, WorkMode.REMOTE), remote("Remote, today", 0), remote("Remote, old", 20));
 
         filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, null, null);
-        assertThat(titles(null)).containsExactly("There, new", "There, not said", "There, old", "Remote, today", "Remote, of a company there", "Remote, old");
+        assertThat(titles(null)).containsExactly("There, new", "There, not said", "There, old", "Remote, of a company there", "Remote, today", "Remote, old");
         assertThat(inTheCity()).isEqualTo(new InTheCity("Malaga", 3, 3));
 
         filters = new FilterSettings(Where.CITIES, null, List.of("Malaga", "Madrid"), null, null, null, null);

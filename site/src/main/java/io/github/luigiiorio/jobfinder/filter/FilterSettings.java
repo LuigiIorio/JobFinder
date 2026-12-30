@@ -133,7 +133,8 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         return possibleModes.contains(WorkMode.REMOTE) ? YES : facts.citiesWithoutVisa().isEmpty() ? null : (Boolean) false;
     }
 
-    private boolean namesAChosenCity(Analysis facts) {
+    /** Also for the remote jobs. */
+    public boolean namesAChosenCity(Analysis facts) {
         return facts.getCities().stream().map(Cities::inTheList).filter(Objects::nonNull).anyMatch(cities::contains);
     }
 

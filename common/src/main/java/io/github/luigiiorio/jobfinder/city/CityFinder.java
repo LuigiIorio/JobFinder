@@ -107,12 +107,17 @@ public final class CityFinder {
         return new Search(name, countries, place).find(name);
     }
 
-    /** A large city with exactly this name, in whatever country of ours: for an ad that forgot the country of its city. */
+    /**
+     * A large city with exactly this name, in whatever country of ours, for when nothing says the country. Empty for "Cartagena": the one in
+     * Colombia is larger.
+     */
     public static Optional<City> largeCity(String name) {
         CityList list = CityList.all();
-        List<Match> cities = list.named(PlainName.of(name)).stream()
-                .filter(match -> match.main() && list.kind(match.place()) == Kind.CITY && list.population(match.place()) >= KNOWN_TO_ALL).toList();
-        return cities.size() == 1 ? Optional.of(list.city(cities.getFirst().place())) : Optional.empty();
+        List<Match> all = list.named(PlainName.of(name));
+        List<Match> cities = all.stream().filter(match -> match.main() && list.kind(match.place()) == Kind.CITY && list.population(match.place()) >= KNOWN_TO_ALL).toList();
+        boolean outside = !cities.isEmpty() && all.stream().anyMatch(match -> list.kind(match.place()) == Kind.OUTSIDE
+                && (long) MUCH_LARGER * list.population(match.place()) > list.population(cities.getFirst().place()));
+        return cities.size() == 1 && !outside ? Optional.of(list.city(cities.getFirst().place())) : Optional.empty();
     }
 
     /** If the country has another city with the same name: then the name alone does not say which one it is. */

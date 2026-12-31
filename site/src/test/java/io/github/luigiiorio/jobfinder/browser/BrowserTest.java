@@ -529,6 +529,26 @@ class BrowserTest {
         assertThat(count(page)).hasText("10");
     }
 
+    /** The first ad opens on its own: the tab must have the title of the list, as when the page was opened. */
+    @Test
+    void backToTheListGivesItsTitleBackToTheTab() {
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
+        card(page, 28).click();
+        assertThat(page).hasTitle("Developer 28 - JobFinder");
+
+        page.goBack();
+        assertThatIsOpen(30);
+        assertThat(page).hasURL(home());
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
+
+        page.goForward();
+        assertThat(page).hasTitle("Developer 28 - JobFinder");
+        page.reload(); // now the page starts with the title of the ad
+        page.goBack();
+        assertThatIsOpen(30);
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
+    }
+
     /** The page was loaded again, and the list was at the top: who was at the last job had to look for the place again. */
     @Test
     void backToAListWithAnAddressOfItsOwnKeepsThePlaceInIt() {

@@ -3,6 +3,7 @@
 const list = document.getElementById('list');
 const open = document.getElementById('open');
 const twoColumns = matchMedia('(min-width: 60rem)');
+const LIST_TITLE = 'JobFinder - Developer jobs in Europe'; // the one of results.html
 let asked = 0;
 let onItsWay = null;
 
@@ -120,9 +121,10 @@ addEventListener('popstate', async () => {
         location.reload();
         return;
     }
-    const id = new URL(location).searchParams.get('job') ?? cards()[0]?.dataset.job;
-    if (id && await show(id) && backToOwnPage) {
-        document.title = ownPage.title;
+    const chosen = new URL(location).searchParams.get('job');
+    const id = chosen ?? cards()[0]?.dataset.job;
+    if (id && await show(id) && (backToOwnPage || !chosen)) { // the first ad opened on its own: the page is still the list
+        document.title = backToOwnPage ? ownPage.title : LIST_TITLE;
     }
 });
 

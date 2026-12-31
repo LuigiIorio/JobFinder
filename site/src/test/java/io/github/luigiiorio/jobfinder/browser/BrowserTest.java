@@ -502,6 +502,13 @@ class BrowserTest {
         assertThatIsOpen(30);
         assertThat(page).hasURL(home());
         assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
+
+        page.goForward();
+        assertThat(page).hasTitle("Developer 28 - JobFinder");
+        page.reload(); // now the page starts with the title of the ad
+        page.goBack();
+        assertThatIsOpen(30);
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
     }
 
     /** The page was loaded again, and the list was at the top: who was at the last job had to look for the place again. */

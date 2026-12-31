@@ -36,12 +36,8 @@ public class GreenhouseClient implements JobBoard {
 
     @Override
     public List<FetchedPosting> fetchPostings(String board, Predicate<String> textNeeded) {
-        List<FetchedPosting> postings = JobReader.read(restClient, "/{board}/jobs?content=true", board, "jobs", GreenhouseJob.class,
+        return JobReader.read(restClient, "/{board}/jobs?content=true", board, "jobs", GreenhouseJob.class,
                 job -> toFetchedPosting(board, job), textNeeded);
-        if (postings == null) {
-            throw new IllegalStateException("Greenhouse returned no job list for board " + board);
-        }
-        return postings;
     }
 
     private static FetchedPosting toFetchedPosting(String board, GreenhouseJob job) {

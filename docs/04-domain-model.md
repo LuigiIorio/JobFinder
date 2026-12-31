@@ -158,7 +158,7 @@ Why in the database: a batch is paid when Claude reads it, not when we collect i
 
 ### FilterSettings (one per visitor, in the browser or in the account)
 where, countries, cities, levels, languages, work_modes, relocation
-where: EVERYWHERE | COUNTRIES | CITIES. relocation: NOT_ONLY_RESIDENTS, OPEN_TO_RELOCATION, both or none. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
+where: EVERYWHERE | COUNTRIES | CITIES. relocation: OPEN_TO_RELOCATION (the button "Relocation welcome") or none. NOT_ONLY_RESIDENTS is still accepted and means nothing. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
 An empty value means that the filter hides nothing.
 Without a login each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
@@ -230,6 +230,10 @@ JobPosting 1 -> many SavedJob, only by number
   "Too many requests" is not a failure of the company: the job board is left in peace for a minute, then the same company is tried again.
 - Job board that is down: after 5 failures in a row its other companies are not tried, and they wait for the next start. They did not fail, so they keep their attempts.
   The other job boards go on. "Not found" does not count: the job board works, it is that company that is not there.
+- Empty list: when a company that has open postings suddenly has no jobs at all, nothing is closed the first time. The company stays behind, so the next start (within an hour)
+  asks again, and if the list is still empty the postings are closed. Why: a mistake of the job board took all the postings of a company off the site until the next good download.
+  Accepted downside: when a company really closes everything, its postings stay up to one hour more. No new column: openings, which is 0 after the first time, is the memory.
+  Rejected: waiting for the next scheduled time (12 hours with postings that can be closed).
 - Broken company: after 7 days without its job board the company is switched off, because it closed the page or it moved to another system.
   Its open postings are closed, nobody downloads it any more, and there is no email: only a WARN log and the failing list.
   To switch it on again: a migration that empties switched_off_at and failing_since.
@@ -302,12 +306,12 @@ JobPosting 1 -> many SavedJob, only by number
   at most in batches, about 15 dollars a month are expected. When thousands of ads arrive together they go in blocks, and I approve the maximum each time.
   Rejected: 300 a day and no blocks (nothing to approve, but a mistake could cost about 95 dollars a month) and staying at 50 (the ads already open would almost never be read).
   Raising it once: the parameter dailyLimit of POST /analysis changes the limit for that round only, by hand. The setting stays the same.
-  A very long ad is cut at 60,000 characters, because the limit counts the ads and not their length.
   Only on my PC: online the parameter is not accepted, and the limit changes only in the settings. Why: the command is on the internet,
   so even with the password it must not be able to spend more than one day of limit.
+  A very long ad is cut at 60,000 characters, because the limit counts the ads and not their length.
   The blocks do not count here: they have limits of their own (next rule).
 - Blocks, for many postings that arrive together (jobfinder.analysis.blocks): first a few, then all the others. The old postings had 3: 50, 100, and all the others together with the ones to read again.
-  The ones that the wider title filter let in have 2: 50, and all the others that are waiting. The ones already read are not in them, also if the instructions have changed. Only an ad whose text was changed by the company waits again and is paid again, as always. A block starts only by my command,
+  The ones that the wider title filter let in have 3: 50, another 50 because the instructions changed after the first ones, and all the others that are waiting. The ones already read are not in them, also if the instructions have changed. Only an ad whose text was changed by the company waits again and is paid again, as always. A block starts only by my command,
   after the previous one was read, checked and approved. Until the last one is approved, the automatic analysis reads nothing, even if it is on.
   Why: a mistake in the instructions is found after 50 postings, not after 1,500.
   Limits of a block: a fixed list of postings, and a maximum in dollars. Before it is read, each ad counts as 0.02 dollars: a batch leaves only with the ads there is room for,
@@ -319,11 +323,12 @@ JobPosting 1 -> many SavedJob, only by number
   | 2 | 100 | cost 1.12 dollars | 2 dollars |
   | 3 | the others, 2,727 with the ones to read again | cost 28.34 dollars | 37.50 dollars |
   | 4 | 50 of the wider title filter | about 0.55 dollars | 1 dollar |
-  | 5 | the others, about 1,720 | about 18 dollars | 24 dollars |
+  | 5 | 50, with the instructions of 30 December 2026 | about 0.55 dollars | 1 dollar |
+  | 6 | the others, about 1,700 | about 18 dollars | 23 dollars |
 
   Block 4 starts only after the first download that follows the update (07:00 or 19:00, Berlin time). Before it only about 265 ads saved long ago are waiting: the trial would check
-  the wrong ones, and if block 5 started then too, the other 1,500 would come at 150 a day.
-  Block 5 starts only if the check of block 4 finds no mistake. The app does not decide it: it asks for a complete check, and who approves must look at the mistakes. In the meantime the new ads of the day wait too, and they go in block 5 if they arrive before it starts.
+  the wrong ones, and if the last block started then too, the other 1,500 would come at 150 a day.
+  The last block starts only if the check of the trial before it finds no mistake. The app does not decide it: it asks for a complete check, and who approves must look at the mistakes. In the meantime the new ads of the day wait too, and they go in the last block if they arrive before it starts.
 
   An ad cost 0.0228 dollars in block 1 and about 0.0104 in the last one, in a batch (28 December 2026). All the blocks were read that evening: 2,867 ads, 10 failed, 30.60 dollars.
   The 10 failed because Claude also gave the code of Kosovo (XK), which is not in the list of country codes of the app.
@@ -334,8 +339,7 @@ JobPosting 1 -> many SavedJob, only by number
   There were 4 blocks: with the first one checked and half the price, the one of 200 was joined to the last one.
 
   Rejected: raising the daily limit during the blocks (one more setting to put back, and it would hold for every other command too).
-  Accepted downside: before, whoever found the password online could spend one day of limit at most. Now they could also start the next block.
-  They cannot go beyond the maximum of a block without an approval, and the credit on the Claude account is always the last limit.
+  Nobody can go beyond the maximum of a block without an approval, and the credit on the Claude account is always the last limit.
   If a block stops halfway (maximum reached, no credit), the same command goes on from there and pays nothing twice. After a restart it goes on by itself.
 - Known mistakes: what Claude gets wrong in the same way more than once is corrected by the code (`Corrections`), after every answer. A check on 100 ads (29 December 2026) found 7 wrong, and these are the causes.
   - Place: if the location field and the text say different places, both are kept. The job page of Doctolib says Paris and the text Levallois: who looks for Paris must find it.
@@ -344,11 +348,27 @@ JobPosting 1 -> many SavedJob, only by number
     is published in Munich, because the company looks for people there. The first run on the site would have added a wrong place to 11 ads of 45, and it was stopped before saving.
     Accepted downside: if the text says it in other words, or in another language, the ad shows both places.
     A city with the same name as one of ours stays where Claude found it: "CA - Valencia" is in California. The sentence of Claude stays as the reason, so running the correction again changes nothing.
+    A line that starts with "Based in Bordeaux" says it plainly too, and so does "a full-time position based in Copenhagen" (30 December 2026).
     A city is found wherever it is in the field ("Switzerland (Lausanne)"). "Madrid (remote)" adds Spain and not the city. "Remote (Germany)" is not "anywhere in the EU" when the sentence of Claude does not speak
     of Europe or of the world.
   - Must already live there: only if the ad says it. "Remote within Poland" does not: who moves there can do the job. Claude guessed it in 11 ads, and 10 were wrong, all with that reason. So a guess is never kept.
+  - Open to relocation: only if the ad offers help or a visa for this job, welcomes who comes from abroad, or the job can be done from anywhere in Europe (30 December 2026).
+    That a job is open in three countries does not say it: Claude guessed it in 4 ads of 100, all wrong. Neither does help that perhaps is not for this job: "for certain roles we can help with relocation".
+    So the code takes away a guess when no sentence of the ad welcomes who moves or says "anywhere in the EU", and an answer that stands only on a "perhaps". The ad then says nothing about it.
+    Accepted downside: an ad that says it in words the code does not know loses "Open to relocation", and stays in the list as an ad that does not say it.
+    The site shows "Relocation welcome" for fewer ads than these: only when the sentence talks about moving there or about a visa ([rule](02-requirements.md#relocation)).
+  - Programming languages: ".NET" is C# and "Node.js" is JavaScript, because an ad that asks for "Java, Kotlin or .NET" seemed to ask for none.
   - Languages: in "Norwegian and/or English" Claude gave only English. The other one is added when the sentence has a choice between two languages and is not about a plus or a team.
     A "/" is a choice too ("Ukrainian/Russian"), but not in "bilingual French/English". A comma before it is not: in "English, Ukrainian/Russian" English is needed.
+  - The language of the ad: an ad in French that asks only for English had only English, because Claude lists what the ad asks for. The code adds French (`AdLanguage`, 30 December 2026).
+    It was so in 8 of the 2,459 ads online, all in French, and in about 1 of 20 ads of Teamtailor and Personio, also in German and Spanish. All the 8 were read one by one, and no other ad changes.
+    The language is found by its small words, and must clearly win against ten others: "du" and "et" are Danish too, so without the comparison a Danish ad seemed French.
+    Tried on 45,145 ads of the companies, in about 30 languages, against a language library: no ad was given a wrong language, and about 7% of the ones in French, German and Spanish were not recognized. Those stay as they are.
+    Not when English is only estimated. Not when the ad speaks of its own language ("Deutsch von Vorteil"), or says which language they speak in the company, or is written in English too.
+    Accepted downside: "français" about something else ("un acteur français") is enough to leave the ad as it is.
+    Rejected: the same for the ads in English that ask only for German. Who reads them knows English.
+  - Two levels in the title: for "Mid/Senior Backend Engineer" Claude chose one, and who looks for the other did not find the job. The code adds the other one (6 ads of 30 December 2026).
+    Rejected: "Senior" in the title is always Senior. Claude chose a lower level in 19 other ads with that word, and its reasons are good: "you do not need to be a senior engineer", 1-4 years, or who learns from the seniors.
 
   The ads already read are corrected with a command, for free: GET /analysis/blocks/corrections shows what would change, POST saves it and sends it to the site.
   Rejected: only changing the instructions (all the ads would have to be read again, about 30 dollars, and Claude could still make the mistake).
@@ -356,6 +376,10 @@ JobPosting 1 -> many SavedJob, only by number
   Wrong facts: about 14 ads of 200 before (7%), 4 of 200 with the new instructions (2%). Then the causes of these 4 were corrected, and the same 200 gave none: on ads already used to correct, so 2% is the honest number.
   The causes: architects, a job page that says something else than the text, "remote within the country" read as "already living there", a second office lost.
   Both sides were read by sessions of Claude Code and not with the API, so the first ads read online are checked again in the same way.
+- Three rounds on the instructions (30 December 2026), with 100 new ads each: 7 wrong, then 3, then 4 ([how, and what it does not prove](08-measurements.md#three-rounds-of-100-ads-30-december-2026)).
+  Rejected: rules for rare cases. Four were written and taken away: a "Senior" with 2-5 years (it corrected one ad and made two others doubtful), an ad open to all the levels,
+  years that the ad calls "indicative", a language named once as a choice and once as needed.
+  Known and left: there is one choice of programming languages for each ad, so "Java or Python, and also JavaScript or TypeScript" and "at least two of these four" are not shown well. It was so in 3 ads of 300.
 - Check of a block: another model reads up to 50 postings of the block, chosen at random, without the answers of the app, and with the same rules.
   It is a session of Claude Code that reads files and writes files, so it costs nothing on the API. The app refuses the check of its own model.
   Then the app compares the answers, with the same facts as the quality check, and the report shows only the postings where the two do not agree,
@@ -383,7 +407,8 @@ JobPosting 1 -> many SavedJob, only by number
   When they change, one command reads again the open postings read with older ones. Nothing starts on its own, because it costs money.
   It can read only the doubtful ones, where the older instructions were wrong most often: the work mode is not the one of the job page, or the job is for an architect.
   Why: they are about 120 of 2,900 (29 December 2026), and the other known mistakes are corrected by the code.
-  Until the new answer is good, the site shows the old one. One command sends one batch, with the ads that 2.60 dollars are surely enough for, and the next one goes on with what is left.
+  Until the new answer is good, the site shows the old one. One command sends one batch, with the ads that 15 dollars are surely enough for (750), and the next one goes on with what is left.
+  Until 30 December 2026 it was 2.60 dollars (130 ads): reading again all the 2,900 would take 22 commands instead of 4.
   Like the blocks, it does not count for the daily limit.
   Rejected: putting them back among the waiting ones (they would disappear until the new answer, and an answer that cannot be used would lose good facts).
 - Trial (27 December 2026): one round by hand on 100 postings (about 1.70 dollars), to build the results page and the filters on real data.

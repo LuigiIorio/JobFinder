@@ -7,11 +7,11 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 /** Goes on only when a test says so. */
-class MovingClock extends Clock {
+public class MovingClock extends Clock {
 
     private Instant now = Instant.parse("2027-01-04T10:00:00Z");
 
-    void goOn(Duration time) {
+    public void goOn(Duration time) {
         now = now.plus(time);
     }
 

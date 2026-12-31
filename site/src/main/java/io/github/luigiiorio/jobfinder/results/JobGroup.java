@@ -1,10 +1,14 @@
 package io.github.luigiiorio.jobfinder.results;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import io.github.luigiiorio.jobfinder.sync.LocationFilter;
 
 /**
  * One card of the results page: a job, in one place or in many. Every place is an ad of its own, with its link and its marks.
@@ -47,7 +51,14 @@ record JobGroup(JobCard card, List<Place> places) {
     /** Some ads name all the places of the job: then only the job board says which one is this. */
     private static String nameOf(JobCard ad, List<JobCard> ads) {
         boolean repeated = ads.stream().filter(other -> Objects.equals(other.place(), ad.place())).count() > 1;
-        return repeated && ad.boardLocation() != null && !ad.boardLocation().isBlank() ? ad.boardLocation() : ad.place();
+        String onTheBoard = repeated && ad.boardLocation() != null ? withoutOutsidePlaces(ad.boardLocation()) : "";
+        return onTheBoard.isBlank() ? ad.place() : onTheBoard;
+    }
+
+    /** "London; Kyiv; Barcelona" is "Barcelona": a place where a visa is needed is never shown. */
+    private static String withoutOutsidePlaces(String location) {
+        return Arrays.stream(location.split(";")).map(String::strip).filter(place -> !LocationFilter.namesOutsidePlace(place))
+                .collect(Collectors.joining("; "));
     }
 
     private static List<String> differences(JobCard ad, List<JobCard> ads) {

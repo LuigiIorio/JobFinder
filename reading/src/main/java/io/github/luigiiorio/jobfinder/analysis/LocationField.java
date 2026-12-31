@@ -28,26 +28,22 @@ final class LocationField {
     private static final Pattern WIDE = Pattern.compile(
             "\\b(europe|european|eu|eea|emea|dach|nordics|benelux|cet|world|worldwide|global|globally|anywhere|international|countries)\\b", FLAGS);
 
-    /** The text says plainly where one works: "relocation to Berlin", "this role is based in our Zurich office", "to hire someone in Italy". */
+    /** The text says plainly where one works: "relocation to Berlin", "this role is based in our Zurich office", "to hire someone in Italy",
+     *  or a line that starts with "Based in Bordeaux". */
     private static final String THE_JOB_IS_IN = "(?:(?<!\\bno\\s)(?<!\\bwithout\\s)\\brelocat\\w*\\s+to\\s+(?:[\\w'-]+,?\\s+){0,2}"
-            + "|\\b(?:role|position|job|vacancy)\\b[^,.!?\\n]{0,30}\\b(?:is|are)\\s+(?:\\w+\\s+){0,3}based\\b[^.!?\\n]{0,60}"
+            + "|\\b(?:role|position|job|vacancy)\\b[^,.!?\\n]{0,30}\\b(?:is|are)\\s+(?:[\\w-]+\\s+){0,3}based\\b[^.!?\\n]{0,60}"
+            + "|\\b(?:role|position|job|vacancy)\\s+based\\s+in\\b[^.!?\\n]{0,60}"
+            + "|(?<=\\n)[^\\w\\n]*based\\s+in\\s+(?:our\\s+|the\\s+)?"
             + "|\\b(?:hir(?:e|ing)(?:\\s+(?:someone|people|candidates|engineers))?|(?:candidates|people|applicants)\\s+(?:residing|based|living|located))"
             + "\\s+in\\b[^.!?\\n]{0,80})";
     /** "Candidates based in Europe, Warsaw is preferred" does not say one place. */
     private static final Pattern NOT_ONE_PLACE = Pattern.compile("\\b(?:europe|eu|eea|emea|world|worldwide|globally|anywhere)\\b", FLAGS);
 
     /** Other names of the countries, and of the cities the user can choose. The last one is a town, not Bergen. */
-    private static final Map<String, String> OTHER_NAMES = Map.ofEntries(
-            Map.entry("münchen", "Munich"), Map.entry("köln", "Cologne"), Map.entry("nürnberg", "Nuremberg"), Map.entry("hannover", "Hanover"),
-            Map.entry("wien", "Vienna"), Map.entry("milano", "Milan"), Map.entry("roma", "Rome"), Map.entry("torino", "Turin"),
-            Map.entry("lisboa", "Lisbon"), Map.entry("sevilla", "Seville"), Map.entry("praha", "Prague"), Map.entry("warszawa", "Warsaw"),
-            Map.entry("cracow", "Krakow"), Map.entry("den haag", "The Hague"), Map.entry("göteborg", "Gothenburg"),
-            Map.entry("københavn", "Copenhagen"), Map.entry("genève", "Geneva"), Map.entry("gent", "Ghent"), Map.entry("cluj", "Cluj-Napoca"),
-            Map.entry("bruxelles", "Brussels"), Map.entry("brussel", "Brussels"), Map.entry("antwerpen", "Antwerp"), Map.entry("genf", "Geneva"),
-            Map.entry("napoli", "Naples"), Map.entry("mailand", "Milan"), Map.entry("bucurești", "Bucharest"), Map.entry("frankfurt am main", "Frankfurt"),
+    private static final Map<String, String> OTHER_NAMES = Stream.concat(Cities.OTHER_NAMES.entrySet().stream(), Stream.of(
             Map.entry("czech republic", "Czechia"), Map.entry("slovak republic", "Slovakia"), Map.entry("deutschland", "Germany"),
             Map.entry("österreich", "Austria"), Map.entry("schweiz", "Switzerland"), Map.entry("españa", "Spain"), Map.entry("polska", "Poland"),
-            Map.entry("bergen op zoom", "Zoom"));
+            Map.entry("bergen op zoom", "Zoom"))).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
 
     private LocationField() {
     }

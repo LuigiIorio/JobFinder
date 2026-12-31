@@ -19,12 +19,20 @@ public final class AllowedCountries {
             "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", // the EU
             "NO", "IS", "LI", "CH");
 
+    /** Without them: "anywhere in the EU" does not say that the job can be done from there. */
+    private static final Set<String> OUTSIDE_THE_EU = Set.of("NO", "IS", "LI", "CH");
+
     private AllowedCountries() {
     }
 
     /** "DE" -> "Germany" */
     public static String nameOf(String code) {
         return code.equals(ANYWHERE) ? "anywhere in the EU" : Locale.of("", code).getDisplayCountry(Locale.ENGLISH);
+    }
+
+    /** False for "anywhere in the EU", which is not a country. */
+    public static boolean isInTheEu(String country) {
+        return CODES.contains(country) && !OUTSIDE_THE_EU.contains(country);
     }
 
     /** True if the job can be done only in other countries. No countries means that the place is unknown, not outside. */

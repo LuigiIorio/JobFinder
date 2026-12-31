@@ -111,14 +111,18 @@ if (location.pathname === '/' && !new URL(location).searchParams.has('where') &&
     history.replaceState(null, '', id ? addressOf(id) : list.dataset.list);
 }
 
-addEventListener('popstate', () => {
-    if (listOf(location) !== listOf(list.dataset.list)) { // the filters have changed since then
+// A list with an address of its own (/jobs/berlin) does not say its filters there. Null as soon as the list is another one
+let ownPage = location.pathname === '/' ? null : {path: location.pathname, title: document.title};
+
+addEventListener('popstate', async () => {
+    const backToOwnPage = ownPage !== null && location.pathname === ownPage.path;
+    if (!backToOwnPage && (location.pathname !== '/' || listOf(location) !== listOf(list.dataset.list))) { // the filters have changed since then
         location.reload();
         return;
     }
     const id = new URL(location).searchParams.get('job') ?? cards()[0]?.dataset.job;
-    if (id) {
-        show(id);
+    if (id && await show(id) && backToOwnPage) {
+        document.title = ownPage.title;
     }
 });
 
@@ -131,3 +135,11 @@ const linked = new URL(location).searchParams.get('job');
 if (linked && !twoColumns.matches) {
     location.replace(`/postings/${linked}`);
 }
+
+// With other filters the first ad of the new list is open: one asked before them, still arriving, must not take its place
+document.addEventListener('list-changed', () => {
+    ownPage = null;
+    asked++;
+    onItsWay?.abort();
+    open.inert = false;
+});

@@ -67,6 +67,7 @@ jobs:
       id-token: write # GitHub proves to AWS who it is: no AWS password is saved here
     env:
       AWS_REGION: eu-north-1
+      SITE: https://jobfinderfordevs.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -88,5 +89,6 @@ jobs:
       - name: Publish the new version of the three services
         run: bash .github/publish.sh
 
-      - name: Put it online
+      # Red also when the pages of the new version do not work, and the version before is back
+      - name: Put it online, and open its pages
         run: bash .github/put-online.sh

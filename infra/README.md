@@ -4,6 +4,8 @@ Everything the app needs on AWS is written in these files, so it can be deleted 
 Nothing here is a secret: passwords and the Claude key never enter the repository. Who gets the alarms is given at launch, not written here.
 Why these services: "Online: decisions" in [docs/03-v1-scope.md](../docs/03-v1-scope.md).
 
+The first version, with one app. Today there are three services, with Kafka between them: [the diagram](../docs/07-services.md#online).
+
 ```mermaid
 flowchart LR
     V[Visitor] -->|https| LB[Load balancer]
@@ -35,6 +37,27 @@ The scripts use the AWS profile `jobfinder` and are run with Git Bash.
 The other two services come after, with their own order: [docs/07-services.md](../docs/07-services.md#the-order-on-the-day).
 
 After that, every push to main with green tests goes online on its own. If the new version does not start, the old one stays.
+If it starts but its pages do not work, the old one comes back: [how](#after-every-update).
+
+## After every update
+
+AWS only asks a new version if it is ready. So `.github/put-online.sh` also opens the main pages of the live site, with `.github/check-site.sh`: home, lists, a filter, a city, an ad.
+If one of them does not work five times in a row, in about a minute, the version before comes back, the job on GitHub ends in red and GitHub sends an email.
+
+- **It happens before the reading and the collection change**, so the three services are never left with versions that do not know each other.
+- **It needs no new permission:** going back is the same command as going on, with the number of the version before. For this reason it is not made with the alarms of AWS, which need new permissions and
+  a lot of visitors to notice something.
+- **If the pages did not work before the update either, the new version stays.** It can be the correction, and the version before would not help.
+- **The database does not go back.** So a migration must leave the version before able to work: first the code stops using a column, and only a later update deletes it.
+  It was already needed, because during an update the two versions work together.
+  Tried on a PC: the version from before the last migration starts and shows its pages on the migrated database.
+  If the version before does not start any more, the new one stays online and the error says it.
+- **What is broken stays online for about five minutes:** the check, and the start of the version before. Rejected: opening the pages of the new version before the visitors get it. It needs a second group of
+  copies on AWS, and few updates would need it.
+- After an update that went back, main still has the broken version: the next push goes online only if it works.
+- By hand, on any address: `bash .github/check-site.sh https://jobfinderfordevs.com`. It changes nothing and does not count as a visit.
+- The scripts are tried with a made-up AWS and a made-up site (`PutOnlineTest`), and the check on the real pages with a made-up ad (`CheckSiteTest`): a page that changes too much for the check fails there,
+  and not online. On the real AWS going back has not happened yet.
 
 ## Login with Google and GitHub
 
@@ -65,25 +88,25 @@ Nothing is deleted from the old one, and nobody pays Claude. With PostgreSQL on:
 
 ## What it costs
 
-730 hours a month, one copy of the app, prices of 27 December 2026 without VAT:
+730 hours a month, two copies of the app, prices of 30 December 2026 without VAT:
 
 | | Dollars a month |
 |---|---|
-| App (half a processor, 1 GB) | 15.9 |
+| App (two copies, each with half a processor and 1 GB) | 31.7 |
 | Load balancer | 17.5 |
-| 3 public addresses | 11.0 |
+| 4 public addresses | 14.6 |
 | Database (machine 11.7, 20 GB of disk 2.4) | 14.1 |
 | Domain addresses | 0.5 |
-| **Total** | **about 59** |
+| **Total**, without the other two services and Kafka (about 25 more) | **about 78** |
 
-Log, images and backups should stay under 1 dollar. Each extra copy costs about 20 dollars a month (with its address), only for the time it is on.
+Log, images and backups should stay under 1 dollar. A third copy costs about 20 dollars a month (with its address), only for the time it is on.
 
 ## Emails that warn me
 
 | | When |
 |---|---|
 | Site down | for 3 minutes no copy of the app has answered |
-| Error in the log | the app wrote an ERROR, for example a company that fails for 3 days |
+| Error in the log | the app wrote an ERROR, for example a company that fails for 3 days, a page that does not open, or a login refused by Google or GitHub |
 | Database almost full | less than 2 GB left out of 20 |
 | Credits | most of them are used |
 | Spending | a month costs more than expected |
@@ -96,8 +119,8 @@ The key lasts 30 days. Anthropic sends an email to who created it, before it exp
 1. Create a new key in the Claude Console.
 2. Run `powershell -ExecutionPolicy Bypass -File infra\save-secrets.ps1 -NewClaudeKey`: it checks the key, saves it and restarts the reading.
 
-If it expires anyway, the site stays on but new jobs are not read. When the automatic reading is on, after 5 postings in a row without
-an answer the app writes an ERROR, and the ERROR sends me an email.
+If it expires anyway, the site stays on but new jobs are not read. When Claude refuses the new ads
+the app writes an ERROR, and the ERROR sends me an email.
 
 ## What was checked, and what was not
 
@@ -136,10 +159,10 @@ Read-Host 'Password of the live site' -AsSecureString | ConvertFrom-SecureString
 | Step | Command | Cost |
 |---|---|---|
 | How far it is | `powershell -ExecutionPolicy Bypass -File infra\read-old-ads.ps1` | nothing |
-| The instructions changed: read again the ads already read | the same with `-Again` | about 0.0115 dollars each, up to 2.60 dollars. It asks for a yes |
+| The instructions changed: read again the ads already read | the same with `-Again` | about 0.0115 dollars each, up to 15 dollars (750 ads) for each command. It asks for a yes |
 | Only the ads whose old answer is probably wrong: the work mode is not the one of the job page, or the job is for an architect | the same with `-Again -Doubtful` | the same for each ad |
 | Some ads failed for a mistake of ours, now corrected: one more try | the same with `-Failed` | about 0.0115 dollars each, up to 0.20 dollars. It asks for a yes |
-| The known mistakes in the ads already read (place, languages, "must already live there") | the same with `-Corrections`: only shows them. `-Correct` corrects them | nothing |
+| The known mistakes in the ads already read (place, languages, "must already live there", "open to relocation") | the same with `-Corrections`: only shows them. `-Correct` corrects them | nothing |
 | 1. Read the next block | the same with `-Start` | the block, up to its maximum. It asks for a yes |
 | 2. Prepare the check of block 1 | `-Prepare 1`: writes the ads in the folder `blocks`, without the answers of the app | nothing |
 | 3. The other model answers | a new session of Claude Code with another model (Sonnet): `Read ...\TASK.md and do what it says`. Or Claude Code starts 3 helpers with that model, each on a third of the ads: they work only in that folder, and never see the answers of the app | the Claude Code plan |

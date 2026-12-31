@@ -3,11 +3,11 @@ const filters = document.getElementById('filters');
 let updating = false;
 let changedAgain = false;
 let topOfThePage = null;
-let period = -1; // "All", "Last 24 hours" or "Last 7 days", clicked while the list was changing
+let period = -1; // "All", "Last 7 days" or "Last 24 hours", clicked while the list was changing
 
 // Everything in the page that has the filters in its address, or shows them. ListPagesTest fails if something is missing here: its links
 // would bring back the filters of before
-const CHANGES = ['count', 'period', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen', 'relocation-chosen'];
+const CHANGES = ['count', 'period', 'unsure', 'list', 'open', 'places-chosen', 'languages-chosen'];
 
 // The example of the first visit goes away with the first filter. Not while a menu is open: it would move away from under the mouse
 const changeTheTop = () => {
@@ -54,6 +54,7 @@ const update = async () => {
             for (const id of CHANGES) {
                 document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
             }
+            document.dispatchEvent(new Event('list-changed')); // jobs.js stops the ad that was arriving
             topOfThePage = page;
             changeTheTop();
             document.getElementById('list').dataset.list = page.getElementById('list').dataset.list;
@@ -86,23 +87,6 @@ document.addEventListener('click', event => {
 filters.addEventListener('change', event => {
     if (event.target.name) { // not the search of a language
         update();
-    }
-});
-
-// An open menu closes with Esc, or with a click outside. The box of "Hide" without a login too
-document.addEventListener('keydown', event => {
-    const menu = filters.querySelector('.menu[open]');
-    if (event.key === 'Escape' && menu) {
-        menu.open = false;
-        menu.querySelector('summary').focus();
-        event.stopImmediatePropagation();
-    }
-});
-document.addEventListener('click', event => {
-    for (const menu of document.querySelectorAll('.menu[open], .needs-login[open]')) {
-        if (!menu.contains(event.target)) {
-            menu.open = false;
-        }
     }
 });
 

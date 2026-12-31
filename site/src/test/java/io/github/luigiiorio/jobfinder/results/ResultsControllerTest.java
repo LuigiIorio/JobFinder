@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,8 @@ import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
+import org.jsoup.Jsoup;
+import org.jsoup.parser.Parser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +48,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The home page on a real PostgreSQL. */
 @SpringBootTest
@@ -94,7 +98,7 @@ class ResultsControllerTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(stringContainsInOrder("JobFinder", "Beta", "Spend your time applying, not scrolling.", "What other job sites show you", "What the ad really asks for", "Polish, C1",
-                        "See the difference", "<strong>3</strong>", "jobs", "Last 24 hours", "Last 7 days", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "title=\"Published 5 Dec 2026\"", "2+ years", "Java &lt;Developer&gt;",
+                        "See the difference", "<strong>3</strong>", "jobs", ">All</a>", "Last 7 days", "Last 24 hours", "Changed Developer", "Go Developer", "N26", "Berlin (Germany)", "title=\"Published 5 Dec 2026\"", "2+ years", "Java &lt;Developer&gt;",
                         "class=\"ad\"", "Changed Developer", "the AI has not read the new text yet")))
                 .andExpect(content().string(not(containsString("Waiting Developer"))))
                 .andExpect(content().string(not(containsString("waiting for analysis"))))
@@ -231,7 +235,7 @@ class ResultsControllerTest {
         assertThat(mine.getMaxAge()).isEqualTo(365 * 24 * 3600);
 
         mockMvc.perform(get("/").cookie(mine)).andExpect(content().string(stringContainsInOrder(">Berlin</span></summary>",
-                "value=\"MID\" checked", ">English</span></summary>", "value=\"REMOTE\" checked", ">Open to relocation</span></summary>",
+                "value=\"MID\" checked", ">English</span></summary>", "value=\"REMOTE\" checked", "value=\"OPEN_TO_RELOCATION\"", "checked", "Relocation welcome</label>", "Only jobs that say it",
                 "<strong>0</strong>", "Clear filters", "No jobs with these filters")));
         // Another visitor, with another browser: nothing of mine
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("All countries</span></summary>", "<strong>1</strong>", "Berlin Developer")));
@@ -286,7 +290,7 @@ class ResultsControllerTest {
                             "Level", "Mid", "Years", "2+ years", "<q>2+ years</q>",
                             "Not stated: ", "programming language, languages, work mode, relocation, contract", "A7", "<p>Good <b>job</b></p>")))
                     .andExpect(content().string(not(containsString("alert(1)"))))
-                    .andExpect(content().string(not(matchesPattern("(?s).*<img(?! src=\"/favicon\\.svg\").*")))); // only the logo
+                    .andExpect(content().string(not(matchesPattern("(?s).*<img(?! src=\"/favicon\\.svg\\?v=).*")))); // only the logo
         }
         mockMvc.perform(get("/postings/" + posting.id())).andExpect(content().string(containsString("noindex")));
         mockMvc.perform(get("/")).andExpect(content().string(containsString("href=\"/postings/" + posting.id() + "\"")));
@@ -336,7 +340,7 @@ class ResultsControllerTest {
         for (var error : Map.of(404, "This page does not exist", 400, "This page cannot be opened", 500, "Something went wrong").entrySet()) {
             mockMvc.perform(get("/error").accept(MediaType.TEXT_HTML).requestAttr(RequestDispatcher.ERROR_STATUS_CODE, error.getKey()))
                     .andExpect(status().is(error.getKey()))
-                    .andExpect(content().string(stringContainsInOrder("<img src=\"/favicon.svg\"", "href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
+                    .andExpect(content().string(stringContainsInOrder("<img src=\"/favicon.svg?v=", "href=\"/how-jobfinder-works\"", error.getValue(), "See all the jobs", "Made by")));
         }
     }
 
@@ -348,7 +352,7 @@ class ResultsControllerTest {
     void everyPageHasTheButtonForLightOrDark() throws Exception {
         MadeUpAd posting = save(1, "Java Developer", "2026-12-01T10:00:00Z");
         analyzed(posting);
-        String[] button = {"<script src=\"/theme.js\"></script>", "</head>", "<nav class=\"top\"",
+        String[] button = {"<script src=\"/theme.js?v=", "</head>", "<nav class=\"top\"",
                 "<button type=\"button\" class=\"theme\" id=\"theme\" aria-label=\"Dark theme\" aria-pressed=\"false\" hidden>", "</nav>"};
 
         for (String page : List.of("/", "/postings/" + posting.id(), "/how-jobfinder-works", "/contact", "/feedback", "/privacy")) {
@@ -364,7 +368,7 @@ class ResultsControllerTest {
     @Test
     void aSharedLinkHasATitleADescriptionAndAPicture() throws Exception {
         mockMvc.perform(get("/")).andExpect(content().string(stringContainsInOrder("<title>JobFinder - Developer jobs in Europe</title>",
-                "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon", "<img src=\"/favicon.svg\"")));
+                "name=\"description\"", "og:image", "https://jobfinderfordevs.com/preview.png", "favicon", "<img src=\"/favicon.svg?v=")));
         for (String file : List.of("/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/preview.png")) {
             mockMvc.perform(get(file)).andExpect(status().isOk());
         }
@@ -384,6 +388,35 @@ class ResultsControllerTest {
                 mockMvc.perform(get(page)).andExpect(content().string(not(containsString("noindex"))));
             }
         }
+    }
+
+    /** Without it a search engine can choose the address of the site as its name. */
+    @Test
+    void theHomePageSaysTheNameOfTheSite() throws Exception {
+        String home = mockMvc.perform(get("/")).andReturn().getResponse().getContentAsString();
+        assertThat(JsonMapper.shared().readTree(Jsoup.parse(home).select("script[type=application/ld+json]").html()))
+                .isEqualTo(JsonMapper.shared().readTree("""
+                        {"@context": "https://schema.org", "@type": "WebSite", "name": "JobFinder", "url": "https://jobfinderfordevs.com/"}"""));
+        mockMvc.perform(get("/jobs/berlin")).andExpect(content().string(not(containsString("ld+json"))));
+    }
+
+    /** The same page can have many addresses, for example the ones with what LinkedIn adds to a link: search engines must keep the one of the map. */
+    @Test
+    void everyPageOfTheMapSaysItsOnlyAddressAndHasItsOwnTitle() throws Exception {
+        String map = mockMvc.perform(get("/sitemap.xml")).andReturn().getResponse().getContentAsString();
+        List<String> addresses = Jsoup.parse(map, Parser.xmlParser()).select("loc").eachText();
+        List<String> titles = new ArrayList<>();
+        List<String> descriptions = new ArrayList<>();
+        for (String address : addresses) {
+            String page = mockMvc.perform(get(address.substring("https://jobfinderfordevs.com".length())).param("utm_source", "somebody"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(Jsoup.parse(page).select("link[rel=canonical]").eachAttr("href")).containsExactly(address);
+            assertThat(Jsoup.parse(page).select("h1")).as(address).hasSize(1);
+            titles.add(Jsoup.parse(page).title());
+            descriptions.add(Jsoup.parse(page).select("meta[name=description]").attr("content"));
+        }
+        assertThat(titles).hasSizeGreaterThan(20).doesNotHaveDuplicates();
+        assertThat(descriptions).doesNotHaveDuplicates().doesNotContain("");
     }
 
     @Test

@@ -3,6 +3,7 @@
 <!--/*
     What every page has in its head. title and description are also what somebody sees when the link is shared, for example on LinkedIn.
     The picture needs the whole address, because other sites read it.
+    errors.js is the first, so it hears if one of the others breaks.
     theme.js has no "defer" on purpose: it puts the light or the dark chosen by the visitor on the page before anything is drawn
 */-->
 <head>
@@ -23,6 +24,7 @@
     <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
     <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
     <link rel="stylesheet" th:href="@{/jobfinder.css}">
+    <script th:src="@{/errors.js}"></script>
     <script th:src="@{/theme.js}"></script>
     </th:block>
 </head>

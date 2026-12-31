@@ -98,12 +98,12 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   connection from my PC only (nobody could even try, but it is less handy and does not work from the phone).
 - The posting page shows the whole text of the ad to everybody, as today, with the table of its facts above it (R14).
   Why: everything is in one place, without opening another site.
-  Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may complain.
+  Accepted downside: the texts belong to the companies, and online the app publishes them again, so a company may ask to remove its text.
   The posting pages ask search engines not to list them: the original ad must be the one people find.
   Confirmed on 29 December 2026, when some lists were opened to search engines ([which ones](02-requirements.md#lists-for-search-engines-r25)).
   Rejected: only the table, the short copied sentences and the link (one more click to read the ad), and the whole text only for me
   (two versions of the same page).
-- The site has its own domain: jobfinderfordevs.com, bought on Namecheap on 27 December 2026.
+- The site has its own domain: jobfinderfordevs.com, since 27 December 2026.
   Why this name: it keeps the name of the app and says who it is for. A name with "EU" was rejected: hard to read (eudevjobfinder), and not exact,
   because the app also covers Norway, Iceland, Liechtenstein and Switzerland. Europe is written on the home page instead.
   Why a domain: it is easy to remember, and it stays the same even if the app moves somewhere else. It costs about 16 dollars a year, 7 the first year.
@@ -112,6 +112,8 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   addresses 11, database 14, domain 0.5). Since 28 December 2026 about 84 dollars, with the reading, the collection (14 together) and the server of Kafka (11). The app runs in containers, behind a load balancer that shares the visitors among the copies.
   Why: it is an app in production, and I want as many developers as possible to see it. It does not stop during an update, and if many
   visitors arrive together, more copies are added.
+  Two copies of the site are always on, in two different zones of AWS, for about 20 dollars more a month: with one, when it stops the site is offline
+  for some minutes, until AWS starts another.
   What follows: there can be more than one copy of the app, so "one sync at a time" must hold for all of them: the lock lives in the database
   (04-domain-model.md). And no copy keeps anything about a visitor in its memory, because the next click can reach another copy.
   Rejected (prices of Frankfurt): everything on one server (about 20 dollars: the cheapest, but backups and database updates are my job, and the site stops at every
@@ -122,10 +124,10 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Rejected: only I can change them, with the password (a visitor could not try the main part of the app), and visitors in the browser but
   mine in the database (two ways of saving the same thing, to build and to test).
 - Region: Stockholm (eu-north-1). First choice: Frankfurt.
-  Why: my account is the new kind that AWS offers, where the region depends on the country of the owner and cannot be changed: for Italy it is
-  Stockholm. It is in the EU, close to Berlin, and it costs less.
-  Rejected: Frankfurt (about 64 dollars a month, and not available in the new kind of account) and Ireland (the same price as Stockholm, but
-  farther from Berlin, and not available for Italy in the new kind of account).
+  Why: my account is the new kind that AWS offers, where the region depends on the country of the owner and cannot be changed: for this account
+  it is Stockholm. It is in the EU, and it costs less.
+  Rejected: Frankfurt (about 64 dollars a month, and not available in the new kind of account) and Ireland (the same price as Stockholm,
+  and not available for this account).
 - The app stays on ECS Fargate, on the Free plan of AWS.
   AWS never names Fargate on the pages of the Free plan, but Fargate is a way of running ECS, and the rules of the plan allow all of ECS and
   have nothing against Fargate. The load balancer, the database, the certificate and the domain addresses are in the plan by name. The certain
@@ -137,12 +139,12 @@ A later check, on 100 ads read in full, and how the other numbers of the README 
   Rejected: creating the services by hand in the console (nobody remembers what was clicked) and Terraform (it works with any cloud, but it needs a
   place of its own to remember what it created, and we use only AWS).
 - The account stays on the Free plan, without the "advanced features" of AWS.
-  Why: they need the paid plan, and turning them on removes the spend limits. On the Free plan AWS charges nothing.
+  Why: they need the paid plan, and turning them on removes the spend limits. On the Free plan the credits pay.
   Accepted downside: only one region, and no user can sign in from the browser. JobFinder needs neither.
 - Claude Code works on AWS with a limited user: only the services of JobFinder, only in Stockholm. No payments, no users, no permissions to change,
   and it cannot read back the Claude key once saved.
   The Free plan forbids passwords for users but allows access keys, so it uses a key, created by me from CloudShell (a terminal inside the AWS
-  site). The key does not expire. It is used often for logs and fixes, and the risk is low: the user is limited.
+  site). It is used often for logs and fixes, and the risk is low: the user is limited.
   It stays as long as the app is being developed (until 28 December 2026 the plan was to delete it at the end of the beta). If needed it can be deleted, and created again in 2-3 minutes. The updates do not need it: they come from GitHub, which has no key and can only publish a new version.
   Rejected: working as the owner with "aws login" (it expires on its own, but a mistake could touch everything) and inviting a "member" (in the new kind of account a member can do everything
   in the project).
@@ -255,7 +257,7 @@ Changed the day after: what is in and what is out is [in the next chapter](#titl
 - How many are wrong: 100 of the new ones, chosen at random, with a look at their text. 2 are not a job where one writes code (one leads people, one teaches), and 3 are doubtful.
   Claude reads the whole text and leaves these out. What it does not prove: the texts were looked at by Claude Code, and not from the first word to the last.
 - What reading them costs: about 18 dollars, once (0.0104 dollars each in a batch, and their texts are as long as the ones already read). Then about 45 new ads on a working day instead of 25, counted on the ads still open: the ones already closed are missing, so they are a few more.
-- How they are read: 50 first, checked by another model, and then all the others, 25 dollars at most together ([the blocks](04-domain-model.md#rules)). It starts after the corrections
+- How they are read: 50 first, checked by another model, 50 more after the instructions changed on 30 December 2026, and then all the others, 25 dollars at most together ([the blocks](04-domain-model.md#rules)). It starts after the corrections
   of the instructions for Claude are online, so that no ad is paid twice.
 
 ## Login: decisions (28 December 2026)

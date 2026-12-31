@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -15,13 +16,16 @@ import java.util.stream.IntStream;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.sun.net.httpserver.HttpServer;
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.login.FakeProviders;
 import io.github.luigiiorio.jobfinder.login.LoginProviders;
@@ -33,10 +37,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -48,12 +55,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * tried by the other tests, which are faster. Every mistake found in the scripts of the pages becomes a test here.
  *
  * <p>There are 30 jobs, "Developer 30" is the newest. By number: every third one is junior, then mid, then senior. The odd ones are in
- * Berlin, the even ones in Paris. Of every five, two are remote, one hybrid, one in the office, and one does not say it.
+ * Berlin, the even ones in Paris. Of every five, two are remote, one hybrid, one in the office, and one does not say it. Of every ten, one
+ * helps who moves there, one wants who already lives there, and one can be done from anywhere.
  *
  * <p>No fixed waits: every check of Playwright tries again until it is true, or until {@link #PATIENCE} is over.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class BrowserTest {
 
     private static final int JOBS = 30;
@@ -77,6 +86,7 @@ class BrowserTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    private final List<String> mistakes = new ArrayList<>();
     private BrowserContext visitor;
     private Page page;
 
@@ -129,6 +139,7 @@ class BrowserTest {
         });
         visitor = local.browser().newContext();
         visitor.setDefaultTimeout(PATIENCE.toMillis());
+        visitor.onWebError(mistake -> mistakes.add(mistake.error()));
         page = visitor.newPage();
         page.navigate(home());
     }
@@ -139,8 +150,49 @@ class BrowserTest {
             visitor.close();
         }
         jdbc.update("delete from account");
+        jdbc.update("delete from problem_report");
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
+    }
+
+    /** A script that stops can leave a page that still looks right: whatever the test looks at, no script may stop. */
+    @AfterEach
+    void noScriptStopped() {
+        assertThat(mistakes).isEmpty();
+    }
+
+    // The first visit
+
+    @Test
+    void theExampleClosesWithTheXAndDoesNotComeBack() {
+        page.evaluate("() => window.samePage = true");
+        assertThat(page.locator(".example")).isVisible();
+
+        page.getByLabel("Close").click();
+        assertThat(page.locator(".example")).hasCount(0);
+        assertThat(page.locator("summary:has(#places-chosen)")).isFocused(); // the X is gone: the keyboard goes on from the filters
+        assertThat(page.evaluate("() => window.samePage")).isEqualTo(true);
+
+        page.reload();
+        assertThat(count(page)).hasText("30");
+        assertThat(page.locator(".example")).hasCount(0);
+    }
+
+    /** From Google. With the first filter it becomes the list of the home page, without the title of the city. */
+    @Test
+    void theFiltersGoOnFromThePageOfACity() {
+        page.navigate(home() + "jobs/berlin");
+        assertThat(page.locator("h1")).hasText("Developer jobs in Berlin");
+        assertThat(cards(page)).hasText(developers(IntStream.of(29, 23, 19, 13, 9, 3)));
+
+        filter(page, "Junior").check();
+        assertThat(cards(page)).hasText(developers(IntStream.of(9, 3)));
+        assertThat(page.locator("#places-chosen")).hasText("Berlin");
+        assertThat(page.locator("h1")).hasText("Developer jobs");
+        assertThat(page).hasURL(Pattern.compile("/\\?where=CITIES&cities=Berlin&levels=JUNIOR"));
+
+        card(page, 3).click();
+        assertThatIsOpen(3);
     }
 
     // The filters
@@ -180,6 +232,23 @@ class BrowserTest {
         assertThat(page.getByLabel("Some cities")).not().isVisible();
     }
 
+    /** All the made-up ads ask for English. */
+    @Test
+    void aLanguageIsFoundWithTheSearch() {
+        page.locator("summary:has(#languages-chosen)").click();
+        page.getByText("More languages").click();
+        page.getByLabel("Search a language").fill("pol");
+        assertThat(page.locator("#more-languages label:visible")).hasText(new String[] {"Polish"});
+
+        page.getByLabel("Polish").check();
+        assertThat(page.locator("#languages")).containsText("Polish"); // it goes up, with the ones always in sight
+        assertThat(page.locator("#languages-chosen")).hasText("Polish");
+        assertThat(page.locator("#list .empty")).hasText("No jobs with these filters today. Try with fewer.");
+
+        page.getByLabel("English", new Page.GetByLabelOptions().setExact(true)).check();
+        assertThat(count(page)).hasText("30");
+    }
+
     /** The answers of the first clicks arrive after the last click: they must not win. */
     @Test
     void manyFastClicksEndWithTheListOfTheLastOne() {
@@ -189,6 +258,20 @@ class BrowserTest {
 
         assertThat(cards(page)).hasText(developers(IntStream.of(22, 16, 7, 1)));
         assertThat(page).hasURL(Pattern.compile("levels=MID&.*workModes=REMOTE"));
+    }
+
+    /** An open menu covers the first jobs of the list: who goes on with Tab would not see where they are. */
+    @Test
+    void aMenuClosesWhenTabGoesOutOfIt() {
+        Locator endOfTheMenu = page.getByText("More languages");
+        page.locator("summary:has(#languages-chosen)").focus();
+        page.keyboard().press("Enter");
+        endOfTheMenu.focus();
+        assertThat(endOfTheMenu).isVisible();
+
+        page.keyboard().press("Tab");
+        assertThat(filter(page, "Remote")).isFocused();
+        assertThat(endOfTheMenu).not().isVisible();
     }
 
     @Test
@@ -202,6 +285,40 @@ class BrowserTest {
     }
 
     @Test
+    void relocationWelcomeIsAButtonAndALabel() {
+        assertThat(card(page, 30).locator("xpath=ancestor::article")).not().containsText("Relocation");
+        assertThat(page.locator("#list .moving")).hasText(new String[]{"Relocation welcome", "Relocation welcome"});
+        assertThat(page.locator("#list .residents")).hasText(new String[]{"Must already live there", "Must already live there"});
+        assertThat(filter(page, "Relocation welcome")).not().isChecked();
+
+        assertThat(page.getByText("Only jobs that say it")).isVisible();
+        filter(page, "Relocation welcome").check();
+        assertThat(cards(page)).hasText(developers(IntStream.of(21, 11, 1)));
+        assertThat(page.locator("#list .moving")).hasCount(3);
+        assertThat(page.locator("#open .facts .moving")).hasText("Relocation welcome");
+        assertThat(page.locator("#open .facts div:has(.moving) q")).hasText("We help you to move here");
+
+        Page nextVisit = visitor.newPage();
+        nextVisit.navigate(home());
+        assertThat(filter(nextVisit, "Relocation welcome")).isChecked();
+        filter(page, "Relocation welcome").uncheck();
+        assertThat(count(page)).hasText("30");
+    }
+
+    /** From the page with its own address, the next clicks stay among the same jobs. */
+    @Test
+    void thePageOfTheRelocationHasTheButtonOn() {
+        page.navigate(home() + "jobs/relocation");
+        assertThat(filter(page, "Relocation welcome")).isChecked();
+        assertThat(cards(page)).hasText(developers(IntStream.of(21, 11, 1)));
+
+        filter(page, "Hybrid").check();
+        assertThat(count(page)).hasText("0");
+        filter(page, "Hybrid").uncheck();
+        assertThat(cards(page)).hasText(developers(IntStream.of(21, 11, 1)));
+    }
+
+    @Test
     void theLastDaysKeepTheFilters() {
         filter(page, "Junior").check();
         assertThat(count(page)).hasText("10");
@@ -211,6 +328,40 @@ class BrowserTest {
         filter(page, "Junior").uncheck();
         assertThat(cards(page)).hasText(developers(IntStream.iterate(30, id -> id >= 21, id -> id - 1)));
         assertThat(filter(page, "Junior")).not().isChecked();
+    }
+
+    /** The filters are saved for the next visit, the period is not: nobody must miss the older jobs without knowing why. */
+    @Test
+    void everyVisitStartsFromAllTheDays() {
+        assertThat(page.locator("#period a")).hasText(new String[]{"All", "Last 7 days", "Last 24 hours"});
+        assertThat(chosenPeriod(page)).hasText("All");
+
+        filter(page, "Junior").check();
+        assertThat(count(page)).hasText("10");
+        page.getByText("Last 24 hours").click();
+        assertThat(chosenPeriod(page)).hasText("Last 24 hours");
+        assertThat(cards(page)).hasText(developers(IntStream.of(30)));
+        page.reload();
+        assertThat(chosenPeriod(page)).hasText("Last 24 hours");
+
+        Page nextVisit = visitor.newPage();
+        nextVisit.navigate(home());
+        assertThat(filter(nextVisit, "Junior")).isChecked();
+        assertThat(chosenPeriod(nextVisit)).hasText("All");
+        assertThat(count(nextVisit)).hasText("10");
+    }
+
+    /** On a slow connection the period waits for the new list, and must still be the one that was clicked. */
+    @Test
+    void aPeriodClickedWhileTheListChangesIsTheOneThatOpens() {
+        List<Route> onItsWay = new ArrayList<>();
+        page.route("**/filters", onItsWay::add);
+        filter(page, "Junior").check();
+        page.getByText("Last 7 days").click();
+        onItsWay.forEach(Route::resume);
+
+        assertThat(chosenPeriod(page)).hasText("Last 7 days");
+        assertThat(cards(page)).hasText(developers(IntStream.of(30, 27, 24, 21)));
     }
 
     /** Also after "reload": the saved filters are the last ones chosen in any tab. */
@@ -251,6 +402,76 @@ class BrowserTest {
     }
 
     @Test
+    void theArrowsGoThroughTheListAndEscGoesBackToIt() {
+        card(page, 30).focus();
+        page.keyboard().press("ArrowDown");
+        page.keyboard().press("ArrowDown");
+        page.keyboard().press("ArrowUp");
+        page.keyboard().press("ArrowDown");
+        assertThat(card(page, 28)).isFocused();
+
+        page.keyboard().press("Enter");
+        assertThatIsOpen(28);
+        assertThat(page.locator("#open h2")).isFocused(); // who listens to the page hears the ad
+
+        page.keyboard().press("Escape");
+        assertThat(card(page, 28)).isFocused();
+    }
+
+    @Test
+    void aPartOfTheAdStaysClosedInEveryAd() {
+        page.locator("#open").getByText("Summary", new Locator.GetByTextOptions().setExact(true)).click();
+        assertThat(page.locator("#open .facts")).not().isVisible();
+
+        card(page, 28).click();
+        assertThatIsOpen(28);
+        assertThat(page.locator("#open .facts")).not().isVisible();
+        assertThat(page.locator("#open .text")).isVisible();
+        page.reload();
+        assertThatIsOpen(28);
+        assertThat(page.locator("#open .facts")).not().isVisible();
+    }
+
+    /** There is no room for two columns: a card, or a link received from somebody, opens the page of the ad. */
+    @Test
+    void onANarrowScreenAnAdHasThePageForItself() {
+        page.setViewportSize(390, 844);
+        card(page, 28).click();
+        assertThat(page).hasURL(home() + "postings/28");
+        assertThat(page.locator("h1")).hasText("Developer 28");
+
+        page.goBack();
+        assertThat(cards(page)).hasCount(25);
+        page.navigate(home() + "?job=27");
+        assertThat(page).hasURL(home() + "postings/27");
+        assertThat(page.locator("h1")).hasText("Developer 27");
+    }
+
+    /** Who comes from a link to one ad finds the others. */
+    @Test
+    void thePageOfAnAdLeadsToAllTheJobs() {
+        page.navigate(home() + "postings/24");
+        page.getByText("See all the developer jobs in Europe").click();
+        assertThat(page).hasURL(home());
+        assertThat(count(page)).hasText("30");
+    }
+
+    /** On a slow connection: the ad was asked before the filter, and arrives after the new list. */
+    @Test
+    void aSlowAdDoesNotOpenOverTheListOfANewFilter() {
+        List<Route> onItsWay = new ArrayList<>();
+        page.route("**/panel*", onItsWay::add);
+        card(page, 28).click();
+        filter(page, "Junior").check();
+        assertThat(count(page)).hasText("10");
+        onItsWay.forEach(Route::resume);
+
+        assertThat(page.locator("#open")).hasJSProperty("inert", false); // nothing is arriving any more
+        assertThatIsOpen(30);
+        assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
+    }
+
+    @Test
     void backAndForwardGoThroughTheAds() {
         filter(page, "Junior").check();
         assertThat(count(page)).hasText("10");
@@ -283,6 +504,43 @@ class BrowserTest {
         assertThat(page).hasTitle("JobFinder - Developer jobs in Europe");
     }
 
+    /** The page was loaded again, and the list was at the top: who was at the last job had to look for the place again. */
+    @Test
+    void backToAListWithAnAddressOfItsOwnKeepsThePlaceInIt() {
+        page.navigate(home() + "jobs/junior");
+        card(page, 3).click();
+        assertThatIsOpen(3);
+        Object place = page.evaluate("() => document.getElementById('list').scrollTop");
+        assertThat(((Number) place).doubleValue()).isPositive();
+
+        page.goBack();
+        assertThat(page).hasURL(home() + "jobs/junior");
+        assertThatIsOpen(30);
+        assertThat(page).hasTitle("Junior developer jobs in Europe for English speakers - JobFinder");
+        assertThat(page.evaluate("() => document.getElementById('list').scrollTop")).isEqualTo(place);
+    }
+
+    /** With other filters chosen in between, or after "reload", the page of the city is not there any more: it is loaded again. */
+    @Test
+    void backToThePageOfACityBringsItsListBack() {
+        page.navigate(home() + "jobs/berlin");
+        card(page, 3).click();
+        assertThatIsOpen(3);
+        filter(page, "Junior").check();
+        assertThat(count(page)).hasText("2");
+        page.goBack();
+        assertThat(count(page)).hasText("6");
+        assertThat(page.locator("h1")).hasText("Developer jobs in Berlin");
+
+        card(page, 3).click();
+        assertThatIsOpen(3);
+        page.reload();
+        assertThatIsOpen(3);
+        page.goBack();
+        assertThat(page.locator("h1")).hasText("Developer jobs in Berlin");
+        assertThat(count(page)).hasText("6");
+    }
+
     @Test
     void theOtherJobsAreOnTheNextPage() {
         assertThat(cards(page)).hasText(developers(IntStream.iterate(30, id -> id >= 6, id -> id - 1)));
@@ -299,6 +557,35 @@ class BrowserTest {
         assertThat(cards(page)).hasCount(25);
     }
 
+    /** Some companies write a notice as if it were code: its line does not break on its own. */
+    @Test
+    void aLongLineInAnAdDoesNotMakeThePageWider() {
+        String notice = "We will only contact you from our own email address. ".repeat(10);
+        MadeUpAd ad = ad(28).withText("<p>The job</p><pre><code>" + notice + "</code></pre>").arrivesIn(siteCopy);
+        siteCopy.receive(ad.read(facts(28), ad.message().publishedAt()));
+
+        page.navigate(home() + "postings/28");
+        assertThat(page.locator(".text pre")).isVisible();
+        assertThat(page.evaluate("() => document.documentElement.scrollWidth - innerWidth")).isEqualTo(0);
+    }
+
+    @Test
+    void theBoxOfHideClosesWithEsc() {
+        card(page, 28).click();
+        assertThatIsOpen(28);
+        Locator hide = page.locator("#open .needs-login summary");
+        hide.focus();
+        page.keyboard().press("Enter");
+        page.keyboard().press("Tab");
+        assertThat(page.getByText("Log in and hide it")).isFocused();
+
+        page.keyboard().press("Escape");
+        assertThat(page.getByText("Log in and hide it")).not().isVisible();
+        assertThat(hide).isFocused();
+        page.keyboard().press("Escape");
+        assertThat(card(page, 28)).isFocused();
+    }
+
     // Apply
 
     @Test
@@ -311,6 +598,24 @@ class BrowserTest {
         assertThat(ad.locator("h1")).hasText("The site of the company");
         assertThatIsOpen(28);
         assertThat(cards(page)).hasCount(25);
+    }
+
+    @Test
+    void aJobInManyPlacesAsksWhereToApply() {
+        for (int id : new int[] {29, 28}) { // Berlin and Paris
+            MadeUpAd ad = MadeUpAd.of(id, "Developer in two places", ad(id).message().publishedAt()).at(companySite(id)).arrivesIn(siteCopy);
+            siteCopy.receive(ad.read(facts(id), ad.message().publishedAt()));
+        }
+        page.reload();
+        assertThat(count(page)).hasText("29");
+        card(page, 29).click();
+        assertThat(page.locator("#open h2")).hasText("Developer in two places");
+        assertThat(apply().first()).not().isVisible();
+
+        page.getByText("Apply: choose one of 2 places").click();
+        Locator paris = page.locator("#open .places li").filter(new Locator.FilterOptions().setHasText("Paris (France)"));
+        Page ad = visitor.waitForPage(() -> paris.getByText("Apply").click());
+        assertThat(ad).hasURL(companySite(28));
     }
 
     /** Between two checks of the ads: the visitor has the job in front of them, and it is not there any more. */
@@ -332,10 +637,7 @@ class BrowserTest {
 
     @Test
     void withALoginApplyAlsoMarksTheJob() {
-        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Log in")).click();
-        page.getByText("Continue with GitHub").click();
-        page.getByText("Anna Test").click();
-        assertThat(page.getByText("My jobs")).isVisible();
+        logIn();
         card(page, 28).click();
         assertThatIsOpen(28);
 
@@ -348,6 +650,78 @@ class BrowserTest {
         page.locator("#list .just-marked").getByText("Undo").click();
         assertThat(card(page, 28)).isVisible();
         assertThat(count(page)).hasText("30");
+    }
+
+    // Hide, and the account
+
+    /** Who comes from a link to an ad, or from Google to a city, does not look for it again after the login. */
+    @Test
+    void theLoginGoesBackToTheAdOrToTheCity() {
+        page.navigate(home() + "postings/24");
+        logIn();
+        assertThat(page).hasURL(home() + "postings/24");
+        page.getByText("Account").click();
+        page.getByText("Log out").click();
+
+        page.navigate(home() + "jobs/berlin");
+        logIn();
+        assertThat(page).hasURL(home() + "jobs/berlin");
+        assertThat(page.locator("h1")).hasText("Developer jobs in Berlin");
+    }
+
+    /** The visitor comes back to the list as it was, and the job is already hidden. "My jobs" can bring it back. */
+    @Test
+    void whoHidesAJobWithoutALoginFindsItHiddenAfterIt() {
+        filter(page, "Junior").check();
+        assertThat(count(page)).hasText("10");
+        card(page, 24).click();
+        assertThatIsOpen(24);
+        page.locator("#open").getByText("Hide", new Locator.GetByTextOptions().setExact(true)).click();
+        page.getByText("Log in and hide it").click();
+        assertThat(page.locator("main")).containsText("After the login, Developer 24 is marked as hidden");
+
+        page.getByText("Continue with Google").click();
+        page.getByText("Anna Test").click();
+        assertThat(page.locator("#list .just-marked")).containsText("Developer 24");
+        assertThat(count(page)).hasText("9");
+        assertThat(filter(page, "Junior")).isChecked();
+
+        page.getByText("My jobs").click();
+        assertThat(page.locator("#hidden li")).hasCount(1);
+        moveTheMouse();
+        page.locator("#hidden li").getByText("Undo").click();
+        assertThat(page.locator("#hidden li")).hasCount(0);
+        page.locator(".logo").click();
+        assertThat(count(page)).hasText("10");
+        assertThat(card(page, 24)).isVisible();
+    }
+
+    /** With a double click, as many people do: a second request would answer that nobody is logged in. */
+    @Test
+    void theAccountIsDeletedWithEverythingInIt() {
+        logIn();
+        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Account")).click();
+        assertThat(page.locator("main")).containsText("anna@example.com");
+        page.locator("summary").click();
+        doubleClick(page.getByText("Yes, delete everything"), "**/account/delete");
+
+        assertThat(page.locator(".done")).hasText("Your account is deleted, with everything you saved.");
+        assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Log in"))).isVisible();
+        assertThat(jdbc.queryForObject("select count(*) from account", Integer.class)).isZero();
+    }
+
+    // Feedback
+
+    @Test
+    void aMessageAboutAnAdIsSentOnceAndSaysWhichAd() {
+        card(page, 28).click();
+        assertThatIsOpen(28);
+        page.locator("#open").getByText("Something wrong? Tell me").click();
+        page.getByLabel("What happened, or what would you like?").fill("The level is wrong");
+        doubleClick(page.getByText("Send", new Page.GetByTextOptions().setExact(true)), "**/feedback");
+
+        assertThat(page.locator(".done")).hasText("Thank you, this really helps. I read every message.");
+        assertThat(jdbc.queryForList("select page from problem_report", String.class)).containsExactly("/postings/28");
     }
 
     // Light and dark
@@ -377,6 +751,10 @@ class BrowserTest {
         return page.locator("#filters").getByLabel(name, new Locator.GetByLabelOptions().setExact(true));
     }
 
+    private static Locator chosenPeriod(Page page) {
+        return page.locator("#period a[aria-current]");
+    }
+
     private static Locator count(Page page) {
         return page.locator("#count strong");
     }
@@ -398,7 +776,28 @@ class BrowserTest {
         assertThat(card(page, id)).hasAttribute("aria-current", "true");
     }
 
+    private void logIn() {
+        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Log in")).click();
+        page.getByText("Continue with GitHub").click();
+        page.getByText("Anna Test").click();
+        assertThat(page.getByText("My jobs")).isVisible();
+    }
+
+    /** The second click arrives while the first request is on its way. If it sent another one the first would never get its answer. */
+    private void doubleClick(Locator button, String address) {
+        List<Route> onItsWay = new ArrayList<>();
+        page.route(address, onItsWay::add);
+        page.waitForConsoleMessage(() -> button.evaluate("""
+                button => {
+                    button.click();
+                    setTimeout(() => { button.click(); console.log('clicked twice'); }, 100);
+                }"""));
+        page.waitForCondition(() -> !onItsWay.isEmpty());
+        onItsWay.getFirst().resume();
+    }
+
     private void moveTheMouse() {
+        page.waitForLoadState(); // before it the scripts may not be there to see the mouse
         page.mouse().move(200, 200);
         page.mouse().move(210, 210);
     }
@@ -413,6 +812,39 @@ class BrowserTest {
 
     private static String companySite(int id) {
         return "http://localhost:" + companies.getAddress().getPort() + "/jobs/" + id;
+    }
+
+    // A script that breaks
+
+    /** Two visitors with the same problem are one email. They are not the visitor of the other tests, whose scripts never stop. */
+    @Test
+    void whenAScriptBreaksIKnowIt(CapturedOutput output) {
+        for (int time = 0; time < 2; time++) {
+            try (BrowserContext unlucky = local.browser().newContext()) {
+                unlucky.setDefaultTimeout(PATIENCE.toMillis());
+                Page broken = unlucky.newPage();
+                broken.route("**/jobs.js*", route -> {
+                    String script = route.fetch().text().replace("choose(id);", "notThere.click();");
+                    route.fulfill(new Route.FulfillOptions().setContentType("text/javascript").setBody(script));
+                });
+                broken.navigate(home());
+                broken.waitForResponse("**/script-error", () -> broken.locator("a[data-job]").nth(1).click());
+            }
+        }
+
+        assertThat(output.toString().lines().filter(line -> line.contains("A script broke"))).singleElement().asString()
+                .contains(" ERROR ", "/jobs.js line ", "page /: ", "notThere is not defined");
+    }
+
+    /** The style, which the connection of the visitor lost, is not a mistake of the site. */
+    @Test
+    void whenTheSiteDoesNotGiveAScriptIKnowIt(CapturedOutput output) {
+        page.route("**/jobfinder.css*", Route::abort);
+        page.route("**/filters.js*", route -> route.fulfill(new Route.FulfillOptions().setStatus(500)));
+        page.waitForResponse("**/script-error", () -> page.navigate(home()));
+
+        assertThat(output).containsPattern(" ERROR .*A script broke in a browser: /filters.js line 0, page /: The answer is 500")
+                .doesNotContain("A script broke in a browser: /jobfinder.css");
     }
 
     // The made-up jobs
@@ -436,7 +868,13 @@ class BrowserTest {
             default -> null;
         };
         boolean berlin = id % 2 == 1;
-        return new Facts(true, List.of(berlin ? "DE" : "FR"), List.of(berlin ? "Berlin" : "Paris"), null, level, List.of("English"), null, workMode,
-                null, List.of("Java"), Map.of());
+        Boolean onlyResidents = switch (id % 10) {
+            case 1, 3 -> false;
+            case 2 -> true;
+            default -> null;
+        };
+        String sentence = id % 10 == 1 ? "We help you to move here" : id % 10 == 2 ? "You must already live in France" : "Work from anywhere";
+        return new Facts(true, List.of(berlin ? "DE" : "FR"), List.of(berlin ? "Berlin" : "Paris"), null, level, List.of("English"), onlyResidents, workMode,
+                null, List.of("Java"), onlyResidents == null ? Map.of() : Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, sentence)));
     }
 }

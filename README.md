@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiIorio/JobFinder/actions/workflows/ci.yml)
 
-### Find a developer job in Europe, without reading hundreds of ads.
+### Find a developer job in Europe, without spending hours reading hundreds of ads yourself.
 
-Other job sites mostly go by the title. JobFinder reads the whole ad with AI and shows you what the title doesn't say: the real seniority, the languages you need, and whether you must already live in the country. So you only open the jobs that really fit you.
+On most job sites, you have to open every ad and read it to the end to find out if you can apply. JobFinder does it for you: AI reads the whole ad and shows you the seniority they want, the languages you need, and whether you must already live in the country. So you only open the jobs that really fit you.
 
 **Live at [jobfinderfordevs.com](https://jobfinderfordevs.com)**, no sign-up needed.
 
@@ -28,7 +28,7 @@ Job sites let you filter by title and city, but what decides whether you can app
 | The problem | What JobFinder does |
 |---|---|
 | There are many job boards, and each one shows different jobs. To see them all, you have to check them all. | The jobs come straight from the careers pages of 2,000+ companies, in one list. Twice a day, new ones are added and closed ones are removed. |
-| Searching by title doesn't work well. You look for a Java job and get PHP. You ask for junior and get senior. | An LLM reads the whole ad, so the filters use what the job really asks for: level, languages, work mode, relocation and location. Every ad also shows its programming language, if it states one. |
+| On many job sites, search and filters only sort the results, they don't really filter them. You search for "Java developer" and get a job where the only required language is PHP. You ask for junior and get senior. | An LLM reads the whole ad, so the filters really filter: choose junior and English, and you see only the jobs that match. You can filter by level, languages, work mode, relocation and location, and every job shows the programming language it requires, if the ad states one. |
 | The detail that rules you out is at the very end of the ad: you need C1 Polish, or you must already live in the country. | You see it before you open the ad. Each field shows the sentence it came from, or is marked as an AI estimate. If the ad doesn't say, you see "Not stated". |
 
 It lists only jobs in countries where EU citizens need no visa.
@@ -58,13 +58,13 @@ Here is a real ad. The title says "Software Engineer" and the location says Wars
   <img alt="Collection downloads the ads from the job boards and sends them to Kafka. Reading picks them up, has the Claude API extract the facts and sends the facts back to Kafka. Site receives ads and facts and shows them to developers. Each service has its own PostgreSQL database. Everything runs on AWS." src="docs/images/architecture-light.png">
 </picture>
 
-There are three Spring Boot microservices, each with its own PostgreSQL database. They never call each other and talk only through Kafka.
+There are three Spring Boot microservices, each with its own PostgreSQL database. They never call each other directly: they pass messages through Kafka.
 
-- **Collection** downloads the open ads, keeps the developer jobs in Europe and works out what is new, changed or closed. It runs for a few minutes and exits.
-- **Reading** sends each ad to an LLM (Claude, through its API), checks the answers and stores the facts.
-- **Site** keeps its own copy of ads and facts, serves the pages and is the only one that knows about users.
+- **Collection** runs twice a day. It downloads all the open ads, keeps only the developer jobs in Europe, and finds which ones are new, changed or closed. After a few minutes it shuts down.
+- **Reading** sends each new ad to an LLM (Claude, through its API), checks the answer and saves the facts: level, languages, work mode and so on.
+- **Site** receives the ads and the facts, keeps its own copy and shows them to visitors. It is the only service that knows about users.
 
-I split it this way so that a failure stays where it happens. If a job board, Claude or Kafka is down, visitors can still browse the jobs already there. Kafka sits between them, so a service can be down or redeploying and no work is lost: its messages wait, and it picks up where it left off. A new service can also replay every ad from the start.
+I split it this way so that one failure doesn't stop everything. If a job board, Claude or Kafka goes down, the site stays up with the jobs it already has. If a service is down or being updated, its messages wait in Kafka, and when it comes back it continues from where it stopped, so nothing is lost. If I add a new service, it can read every ad from the start.
 
 ## Decisions and trade-offs
 
@@ -74,13 +74,19 @@ I split it this way so that a failure stays where it happens. If a job board, Cl
 
 **Kafka.** I run Kafka on a small server of my own, so I made sure that losing it would lose no data. Collection and Reading save everything in their own database first, and mark a message as sent only when Kafka confirms it (the outbox pattern). If Kafka comes back empty, they send everything again. I tested it on a local copy of the production server: I deleted the server and its disk, and the databases ended up identical.
 
+## How I test it
+
+**The code.** 700+ automated tests run on every push, including integration tests against a real PostgreSQL and a real Kafka, and tests that click through the site in a real browser. If one fails, nothing goes online.
+
+**The AI.** I test the instructions before paying for them. One group of agents reads 100 real ads with the same instructions as the app, and another group reads them without seeing the answers. Where they disagree, the ad is read again, and I fix the cause of the mistake, not the single ad. Every round uses new ads. In 3 rounds, the ads with a mistake went from 7 to 4 out of 100.
+
+**The site under pressure.** On a local copy, 30 made-up visitors clicked at random more than 10,000 times. I also tried up to 200 users together and stopped the database while the site was in use. What broke was fixed.
+
 ## How I built it
 
 I built JobFinder by directing a team of AI agents.
 
 I decided what to build and how: the product, the data model, the architecture, and what happens when something fails. I write every decision down before the code. Several Claude Code agents work in parallel and write most of the code from those decisions. I supervise their work, and nothing goes online until I approve it.
-
-700+ automated tests run on every push, including integration tests against a real PostgreSQL and a real Kafka, and a failing test blocks the deployment.
 
 <details>
 <summary>Tech stack</summary>

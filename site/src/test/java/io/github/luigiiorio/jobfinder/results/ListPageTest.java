@@ -17,7 +17,9 @@ import java.util.stream.Stream;
 import io.github.luigiiorio.jobfinder.MadeUpAd;
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
+import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.filter.Cities;
 import io.github.luigiiorio.jobfinder.message.SiteCopy;
@@ -83,7 +85,7 @@ class ListPageTest {
         assertThat(page.select("#filters input[checked]").eachAttr("value")).containsExactly("CITIES", "Berlin", "HYBRID", "ONSITE");
 
         assertThat(page.select(".welcome a").text()).isEqualTo("2 remote jobs you can do from Berlin");
-        assertThat(open(page.select(".welcome a").attr("href")).select(".card h2").eachText()).containsExactly("Remote German Developer", "Remote Developer");
+        assertThat(open(page.select(".welcome a").attr("href")).select(".card h2").eachText()).containsExactly("Remote Developer", "Remote German Developer"); // the one that names Berlin first
     }
 
     @Test
@@ -123,7 +125,44 @@ class ListPageTest {
         assertThat(titles("/jobs/germany-in-english")).containsExactly("Senior Developer");
         assertThat(titles("/jobs/relocation")).containsExactly("Junior Developer");
         assertThat(open("/jobs/relocation").select(".welcome").text())
-                .isEqualTo("Developer jobs in Europe open to relocation You don't need to live there already. When the ad doesn't say it clearly, it is estimated by AI.");
+                .isEqualTo("Developer jobs in Europe, relocation welcome These ads talk about moving there, or about a visa. The sentence is in each ad.");
+    }
+
+    /** The label, the button and the page come from one rule: the same ads, with the sentence that says it. */
+    @Test
+    void theLabelTheButtonAndThePageOfTheRelocationShowTheSameAds() throws Exception {
+        relocation(1, "Helped Developer", false, new Origin(Origin.Source.STATED, "We offer relocation support to Berlin"));
+        relocation(2, "Anywhere Developer", false, new Origin(Origin.Source.STATED, "Work from anywhere in the world"));
+        relocation(3, "Guessed Developer", false, new Origin(Origin.Source.INFERRED, "The ad offers relocation, so one can move there."));
+        relocation(4, "Resident Developer", true, new Origin(Origin.Source.STATED, "You must be based in Germany"));
+        relocation(5, "Silent Developer", null, null);
+
+        assertThat(titles("/")).hasSize(5);
+        assertThat(open("/").select(".card:has(.moving) h2").eachText()).containsExactly("Helped Developer");
+        assertThat(open("/").select(".card:has(.residents) h2").eachText()).containsExactly("Resident Developer");
+        for (String address : List.of("/jobs/relocation", "/?where=EVERYWHERE&relocation=OPEN_TO_RELOCATION",
+                "/?where=EVERYWHERE&relocation=NOT_ONLY_RESIDENTS,OPEN_TO_RELOCATION")) {
+            assertThat(titles(address)).containsExactly("Helped Developer");
+            assertThat(open(address).select("#unsure").text()).startsWith("3 more jobs don't say if you can relocate");
+            assertThat(open(address).select("[name=relocation]").hasAttr("checked")).isTrue();
+        }
+        assertThat(titles("/?where=EVERYWHERE&relocation=NOT_ONLY_RESIDENTS")).hasSize(5);
+        assertThat(open("/?where=EVERYWHERE&relocation=NOT_ONLY_RESIDENTS").select("[name=relocation]").hasAttr("checked")).isFalse();
+
+        assertThat(relocationInTheAd(1)).isEqualTo("Relocation welcome We offer relocation support to Berlin");
+        assertThat(relocationInTheAd(4)).isEqualTo("Must already live there You must be based in Germany");
+        assertThat(relocationInTheAd(2)).isEmpty();
+        assertThat(open("/postings/2").select(".not-stated").text()).contains("relocation");
+    }
+
+    private String relocationInTheAd(int id) throws Exception {
+        return open("/postings/" + id).select(".facts div:has(dt:containsOwn(Relocation)) dd").text();
+    }
+
+    private void relocation(long id, String title, Boolean onlyResidents, Origin origin) {
+        MadeUpAd ad = MadeUpAd.of(id, title, NOW.plusSeconds(id)).arrivesIn(siteCopy);
+        siteCopy.receive(ad.read(new Facts(true, List.of("DE"), List.of("Berlin"), null, null, List.of(), onlyResidents, null, null, List.of(),
+                origin == null ? Map.of() : Map.of(Fact.RESIDENCE, origin)), NOW));
     }
 
     @Test
@@ -187,6 +226,6 @@ class ListPageTest {
     private void job(long id, String title, String country, String city, WorkMode workMode, Seniority level, Boolean onlyResidents, String... languages) {
         MadeUpAd ad = MadeUpAd.of(id, title, NOW.plusSeconds(id)).arrivesIn(siteCopy);
         siteCopy.receive(ad.read(new Facts(true, List.of(country), city == null ? List.of() : List.of(city), null, level, List.of(languages), onlyResidents, workMode, null,
-                List.of(), Map.of()), NOW));
+                List.of(), Boolean.FALSE.equals(onlyResidents) ? Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "We help you to move here")) : Map.of()), NOW));
     }
 }

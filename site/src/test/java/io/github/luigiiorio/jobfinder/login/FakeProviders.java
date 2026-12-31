@@ -47,6 +47,7 @@ public class FakeProviders implements AutoCloseable {
     private final HttpServer server;
     private final RSAKey key;
     private final JsonMapper json = new JsonMapper();
+    private volatile boolean keysExpired;
     private final Map<String, String> nonces = new ConcurrentHashMap<>(); // of the logins that are not finished yet
 
     /** @param port 0 for any free one */
@@ -81,6 +82,11 @@ public class FakeProviders implements AutoCloseable {
         return person.id();
     }
 
+    /** From now on they refuse the keys of the site, or take them again. */
+    public void keysExpired(boolean expired) {
+        keysExpired = expired;
+    }
+
     private void choose(HttpExchange exchange) throws IOException {
         Map<String, String> asked = parameters(exchange.getRequestURI().getRawQuery());
         String back = asked.get("redirect_uri") + "?state=" + URLEncoder.encode(asked.get("state"), StandardCharsets.UTF_8);
@@ -95,6 +101,10 @@ public class FakeProviders implements AutoCloseable {
 
     private void token(HttpExchange exchange) throws IOException {
         Map<String, String> sent = parameters(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+        if (keysExpired) { // as GitHub says it. Google answers 401, and for the site it is the same
+            send(exchange, "application/json", json.writeValueAsString(Map.of("error", "incorrect_client_credentials")));
+            return;
+        }
         Person person = person(sent.get("code"));
         Map<String, Object> answer = new ConcurrentHashMap<>(Map.of("access_token", person.id(), "token_type", "bearer", "expires_in", 60));
         if (nonces.containsKey(person.id())) {

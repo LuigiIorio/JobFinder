@@ -158,7 +158,7 @@ Why in the database: a batch is paid when Claude reads it, not when we collect i
 
 ### FilterSettings (one per visitor, in the browser or in the account)
 where, countries, cities, levels, languages, work_modes, relocation
-where: EVERYWHERE | COUNTRIES | CITIES. relocation: NOT_ONLY_RESIDENTS, OPEN_TO_RELOCATION, both or none. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
+where: EVERYWHERE | COUNTRIES | CITIES. relocation: OPEN_TO_RELOCATION (the button "Relocation welcome") or none. NOT_ONLY_RESIDENTS is still accepted and means nothing. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
 Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
 An empty value means that the filter hides nothing.
 Without a login each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
@@ -230,6 +230,10 @@ JobPosting 1 -> many SavedJob, only by number
   "Too many requests" is not a failure of the company: the job board is left in peace for a minute, then the same company is tried again.
 - Job board that is down: after 5 failures in a row its other companies are not tried, and they wait for the next start. They did not fail, so they keep their attempts.
   The other job boards go on. "Not found" does not count: the job board works, it is that company that is not there.
+- Empty list: when a company that has open postings suddenly has no jobs at all, nothing is closed the first time. The company stays behind, so the next start (within an hour)
+  asks again, and if the list is still empty the postings are closed. Why: a mistake of the job board took all the postings of a company off the site until the next good download.
+  Accepted downside: when a company really closes everything, its postings stay up to one hour more. No new column: openings, which is 0 after the first time, is the memory.
+  Rejected: waiting for the next scheduled time (12 hours with postings that can be closed).
 - Broken company: after 7 days without its job board the company is switched off, because it closed the page or it moved to another system.
   Its open postings are closed, nobody downloads it any more, and there is no email: only a WARN log and the failing list.
   To switch it on again: a migration that empties switched_off_at and failing_since.
@@ -352,9 +356,19 @@ JobPosting 1 -> many SavedJob, only by number
     That a job is open in three countries does not say it: Claude guessed it in 4 ads of 100, all wrong. Neither does help that perhaps is not for this job: "for certain roles we can help with relocation".
     So the code takes away a guess when no sentence of the ad welcomes who moves or says "anywhere in the EU", and an answer that stands only on a "perhaps". The ad then says nothing about it.
     Accepted downside: an ad that says it in words the code does not know loses "Open to relocation", and stays in the list as an ad that does not say it.
+    The site shows "Relocation welcome" for fewer ads than these: only when the sentence talks about moving there or about a visa ([rule](02-requirements.md#relocation)).
   - Programming languages: ".NET" is C# and "Node.js" is JavaScript, because an ad that asks for "Java, Kotlin or .NET" seemed to ask for none.
   - Languages: in "Norwegian and/or English" Claude gave only English. The other one is added when the sentence has a choice between two languages and is not about a plus or a team.
     A "/" is a choice too ("Ukrainian/Russian"), but not in "bilingual French/English". A comma before it is not: in "English, Ukrainian/Russian" English is needed.
+  - The language of the ad: an ad in French that asks only for English had only English, because Claude lists what the ad asks for. The code adds French (`AdLanguage`, 30 December 2026).
+    It was so in 8 of the 2,459 ads online, all in French, and in about 1 of 20 ads of Teamtailor and Personio, also in German and Spanish. All the 8 were read one by one, and no other ad changes.
+    The language is found by its small words, and must clearly win against ten others: "du" and "et" are Danish too, so without the comparison a Danish ad seemed French.
+    Tried on 45,145 ads of the companies, in about 30 languages, against a language library: no ad was given a wrong language, and about 7% of the ones in French, German and Spanish were not recognized. Those stay as they are.
+    Not when English is only estimated. Not when the ad speaks of its own language ("Deutsch von Vorteil"), or says which language they speak in the company, or is written in English too.
+    Accepted downside: "français" about something else ("un acteur français") is enough to leave the ad as it is.
+    Rejected: the same for the ads in English that ask only for German. Who reads them knows English.
+  - Two levels in the title: for "Mid/Senior Backend Engineer" Claude chose one, and who looks for the other did not find the job. The code adds the other one (6 ads of 30 December 2026).
+    Rejected: "Senior" in the title is always Senior. Claude chose a lower level in 19 other ads with that word, and its reasons are good: "you do not need to be a senior engineer", 1-4 years, or who learns from the seniors.
 
   The ads already read are corrected with a command, for free: GET /analysis/blocks/corrections shows what would change, POST saves it and sends it to the site.
   Rejected: only changing the instructions (all the ads would have to be read again, about 30 dollars, and Claude could still make the mistake).

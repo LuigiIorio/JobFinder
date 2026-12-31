@@ -34,11 +34,15 @@ import io.github.luigiiorio.jobfinder.posting.JobPostingRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -53,6 +57,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 /** The whole login, from the click to the saved job, with a real PostgreSQL and a fake Google and GitHub. */
 @SpringBootTest
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 @Import({TestcontainersConfiguration.class, LoginTest.Fakes.class})
 class LoginTest {
 
@@ -124,6 +129,36 @@ class LoginTest {
         mockMvc.perform(get("/")).andExpect(status().isOk());
     }
 
+    /** The ad or the city that the visitor was looking at. The filters in the address stay out: after the login the ones of the account count. */
+    @ParameterizedTest
+    @CsvSource({"/postings/7, /postings/7", "/jobs/berlin, /jobs/berlin", "/jobs/berlin?from=here, /jobs/berlin", "/jobs, /jobs",
+            "/?where=CITIES&cities=Rome&job=7, /?job=7", "/?job=7&days=1, /?job=7", "/?where=CITIES&cities=Rome, /", "/, /", "/feedback, /",
+            "/postings/99999999999999999999, /", "//example.com/jobs/berlin, /"})
+    void afterTheLoginTheVisitorIsBackWhereTheyWere(String before, String after) throws Exception {
+        MockHttpServletRequestBuilder click = get("/login").header("Referer", "https://jobfinderfordevs.com" + before);
+        MvcResult page = mockMvc.perform(click).andExpect(status().isOk()).andReturn();
+        Cookie[] others = page.getResponse().getCookie("SESSION") == null ? new Cookie[0] : new Cookie[]{session(page)};
+        assertThat(others.length).isEqualTo(after.equals("/") ? 0 : 1);
+
+        MvcResult start = mockMvc.perform(others.length == 0 ? get("/oauth2/authorization/github") : get("/oauth2/authorization/github").cookie(others)).andReturn();
+        mockMvc.perform(back("github", FakeProviders.ANNA, start, others)).andExpect(redirectedUrl(after));
+    }
+
+    /** The page of before stays after a login that did not work, and goes away when "Log in" is clicked on another one. */
+    @Test
+    void thePageBeforeTheLoginIsTheLastOne() throws Exception {
+        Cookie visitor = session(mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/postings/7")).andReturn());
+        mockMvc.perform(get("/login?problem=cancelled").header("Referer", "https://accounts.google.com/").cookie(visitor));
+        mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/login?problem=cancelled").cookie(visitor));
+        MvcResult start = mockMvc.perform(get("/oauth2/authorization/github").cookie(visitor)).andReturn();
+        mockMvc.perform(back("github", FakeProviders.ANNA, start, visitor)).andExpect(redirectedUrl("/postings/7"));
+
+        Cookie another = session(mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/postings/7")).andReturn());
+        mockMvc.perform(get("/login").header("Referer", "https://jobfinderfordevs.com/").cookie(another));
+        start = mockMvc.perform(get("/oauth2/authorization/github").cookie(another)).andReturn();
+        mockMvc.perform(back("github", FakeProviders.ANNA, start, another)).andExpect(redirectedUrl("/"));
+    }
+
     /** The answer of a login that this browser never started: somebody could log me in to their account. */
     @Test
     void aLoginStartedInAnotherBrowserIsRefused() throws Exception {
@@ -131,6 +166,28 @@ class LoginTest {
         mockMvc.perform(get("/login/oauth2/code/github").param("code", fakes.codeOf(FakeProviders.MARCO, null))
                 .param("state", asked(theirs).get("state"))).andExpect(redirectedUrl("/login?problem=failed"));
         assertThat(count("account")).isZero();
+    }
+
+    /** Nobody can log in until I change the keys, and trying again does not help: the ERROR sends me an email. */
+    @ParameterizedTest
+    @ValueSource(strings = {"google", "github"})
+    void whenOurKeysAreRefusedIKnowIt(String provider, CapturedOutput output) throws Exception {
+        MvcResult start = mockMvc.perform(get("/oauth2/authorization/" + provider)).andReturn();
+        fakes.keysExpired(true);
+        try {
+            mockMvc.perform(back(provider, FakeProviders.ANNA, start)).andExpect(redirectedUrl("/login?problem=failed"));
+        } finally {
+            fakes.keysExpired(false);
+        }
+        assertThat(output).containsPattern(" ERROR .*Login failed: invalid_token_response");
+    }
+
+    /** The bots open the address where Google and GitHub send back, and a visitor can go back to an old one: nothing is broken. */
+    @Test
+    void aLoginThatNobodyStartedIsNotAnError(CapturedOutput output) throws Exception {
+        mockMvc.perform(get("/login/oauth2/code/github")).andExpect(redirectedUrl("/login?problem=failed"));
+        mockMvc.perform(get("/login/oauth2/code/github?code=x&state=y")).andExpect(redirectedUrl("/login?problem=failed"));
+        assertThat(output).contains("Login failed: invalid_request", "Login failed: authorization_request_not_found").doesNotContain(" ERROR ");
     }
 
     /** One in each tab: the first one works, also if it is not the last one started. */

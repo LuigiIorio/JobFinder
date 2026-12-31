@@ -3,10 +3,10 @@
 ## User stories
 - R1 Filters: five, always in sight in one row: where, level, languages I speak, work mode, relocation. One rule for all: if I choose something I see only the jobs that say it. See "Filter logic". Filters for agencies, freelance and on-call are not planned.
 - R2 Preferences: **not planned** (28 December 2026). It was an order of the postings by preferences (tech stack, hybrid/remote, product company). The newest come first, for everybody.
-- R3 Quick summary: every job in the list is a low card: title, company, place, and one line with level, years, languages and work mode. At least 6 fit in a window.
+- R3 Quick summary: every job in the list is a low card: title, company, place, and one line with level, years, languages, work mode and the label of the relocation. At least 6 fit in a window.
   What the ad does not say is not on the card, and neither are the technologies: both are in the ad next to it (R14).
 - R4 One place: I search all the allowed countries in one place, software developer roles only. Allowed countries: where an EU citizen needs no visa (the EU, Norway, Iceland, Liechtenstein, Switzerland). Not the UK. The only mandatory filter is location.
-- R5 New only: I can see only the postings that are new in the last 24 hours or 7 days. What "new" means: see "New only (R5)".
+- R5 New only: I can see only the postings that are new in the last 7 days or 24 hours. What "new" means: see "New only (R5)".
 - R6 Applied/hidden: I can mark a posting as applied or hide it, so it never comes back in the list. An ad has three states and no others: available, Applied, Hidden. Marking needs a login, applying does not: see "Applied and hidden (R6)".
 - R7 Original link: every ad links to the original one on the company's careers site. Without a login the link is "Apply", with a login there is "Original ad" too (R6). If that link does not open the ad, it goes to the page of the ad on the job board
   (Squarepoint Capital, Form3 and Upsun, found on 28 December 2026 by checking all the 154 companies).
@@ -22,7 +22,7 @@
   The page is /contact.
 - R19 First look: who opens the site understands in 10 seconds what it does, and feels calm: no negative words and no big words. See "First look (R19)".
 - R20 One card for each job: many companies publish one ad for each place. The same job is one card, and its places are in the ad. See "The same job in many places (R20)".
-- R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first. See "The list (R21)".
+- R21 List and ad: the list on the left, the ad on the right, on a computer. 25 jobs in a page, the newest first (with a city, first the ones there). See "The list (R21)".
 - R22 Computer first: people use the site from a computer. On a phone it must only not break: there is the list, and a job opens its own page.
 - R23 Feedback: "Feedback" at the top of every page, and "Something wrong? Tell me" at the bottom of every page and of every ad, open a short form: "What happened, or what would you like?" and, only for who wants an answer, the email. The page the visitor came from is saved on its own. See "Feedback (R23)".
 - R16 Only allowed places: the site never names a place outside the allowed countries, in the list, on the posting page and in the filters.
@@ -51,16 +51,30 @@ An ad that contradicts itself is shown with both answers ("The ad is not clear",
 | Level | junior, mid, senior | the ones with one of these levels, so "Mid or Senior" is there with both. The level always counts, whatever the years say |
 | Languages I speak | 27 languages | the ones for which my languages are enough |
 | Work mode | remote, hybrid, office | the ones that say it, in the text or in the form of the job board |
-| Relocation | "Hide jobs for people already living there" | all, without the ones that say it. The only choice that hides: a job that says nothing stays |
-| | "Only jobs open to relocation" | only the ones that say it |
+| Relocation | one button, "Relocation welcome" | only the ones with that label: see "Relocation" |
 
 - The list changes as soon as I choose, without a button. The choices are saved in the browser, or in the account after a login (R17).
 - The filters are also in the address, so each tab keeps its own, and a link sent to somebody opens the same list. The saved ones are the last chosen in any tab, for who opens the site without them.
   Why: with one cookie for all the tabs, a choice in the second one changed the jobs of the first at the next click, without saying it.
 - "Last 7 days" stays as it is when a filter changes.
 - Rejected jobs are not shown at all: the app never shows a job to say "this is not for you because...".
-- The filters saved before the change still work. The years and the mode of the location are ignored. Relocation: strict is now "Only jobs open to relocation",
-  weak is "Hide jobs for people already living there". A level or a language whose filter was off stays off.
+- The filters saved before the change still work. The years and the mode of the location are ignored. Relocation: strict is the button "Relocation welcome", weak means nothing. A level or a language whose filter was off stays off.
+
+### Relocation
+Decided on 30 December 2026. There were two choices in a menu, and nobody understood the difference.
+- Two labels, in the list and in the ad. In the ad the sentence that says it is under the label.
+  - "Relocation welcome": the ad talks about moving there, or about a visa ("We support relocation to Paris", "Based in Berlin or ready to relocate").
+  - "Must already live there": the ad says it ("You must be based in France").
+- "Work from anywhere" and "we hire globally" are not "Relocation welcome". They say where one can work, not that the company welcomes who moves.
+  Until then they were together: 645 jobs had "Open to relocation", and most of them said only that.
+- One button, "Relocation welcome", shows only the jobs with that label. The label, the button and the page /jobs/relocation ask the same rule (`Moving`), so they always show the same ads.
+- The rule reads the sentence already saved with the ad, each time the list is read. Nothing is saved again, so a change of the rule holds at once for all the ads, and going back to the version before too.
+- No label if the help is perhaps not for this job ("for certain roles we can help with relocation"), if the ad says no ("we are unable to sponsor visas"),
+  if Claude guessed it (there is no sentence to show), or if the sentence names a place outside our countries (it is never shown, and the help could be only for there).
+  Accepted downside: some ads that offer help have only a guess saved, and lose the label. They are in the line "jobs don't say if you can relocate".
+- An ad that offers a visa and wants people based in the country is "Relocation welcome": who needs a visa does not live there yet.
+- Who had saved "Only jobs open to relocation" finds the button on. "Hide jobs for people already living there" alone means nothing now: the label says it, and no job is hidden.
+- Rejected: a menu "I live in". It would ask everybody a question to take away 4 jobs of 100, and some ads say it only as a wish.
 
 ### Years and level
 - Years: a fact, copied from the ad. They are always in the table of the ad, also when the ad does not say them ("Years: Not stated"). There is no filter on them.
@@ -68,6 +82,7 @@ An ad that contradicts itself is shown with both answers ("The ad is not clear",
   The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior). If the ad does not say the level and there are only the years: 0-2 is junior (so "2+ years" is junior), 3-5 is mid, more is senior.
 - Two levels, "Junior or Mid" or "Mid or Senior", only when a person who reads the whole ad would have the same doubt, and only next to each other. Work that is clearly for a senior stays Senior,
   also if the ad asks for 3 years. Why: one level alone hid the job from half of the people it could be for. Too many doubts would make the filter useless: in the trial they are 27 ads of 200.
+  A title that names both, like "Mid/Senior Backend Engineer", always counts for both: the company says it (30 December 2026).
 - Why the level and not the years: half of the ads do not say the years (51 of the 97 in the trial), and all of them have a level.
   With all the old ads read (29 December 2026): 1,065 jobs of 2,384 do not say the years (45%), and 37 have no level.
   Until 28 December 2026 there was a filter on the years too, and they won over the level. Two filters on the same question were hard to explain.
@@ -78,6 +93,8 @@ An ad that contradicts itself is shown with both answers ("The ad is not clear",
   1. If the ad asks for one or more languages, all the mandatory ones count. If a sentence asks for the CV or the application in a language, that one counts too.
   2. If the ad does not ask for any language, the language is the one the ad is written in, English included. It is estimated, and the ad says so.
   3. The languages that are only nice to have do not count.
+  4. If an ad in French, German or Spanish asks only for English, and never speaks of its own language, that one counts too (30 December 2026). Who writes "Anglais courant" in an ad in French takes French
+     for granted, and who speaks only English cannot do the job. The ad says why: "The ad asks for English and is written in French."
 
   Why: a company that wants another language usually writes it. Of the 97 ads of the trial 71 say nothing about languages, and none of them asks for another one anywhere.
   Accepted downside: an ad in English that forgets to say that it wants German passes for who speaks only English.
@@ -99,7 +116,7 @@ If the text does not say the work mode but the job board does, the ad says that 
 Decided on 29 December 2026: a wrong fact is worse than no fact. If an ad says two things that cannot both be true, JobFinder does not choose.
 - Example: the job page says "Hybrid", and the text says "This is a fully remote role". The table of the ad says "The ad is not clear", and under it what the job page says and what the text says,
   each one with its sentence. In the list there is a yellow label, "Work mode not clear".
-- Only for work mode, languages and relocation. Two places are both kept, and two levels are "Mid or Senior".
+- Only for work mode, languages and relocation (which then has no label, and is not among the jobs of its button). Two places are both kept, and two levels are "Mid or Senior".
 - Only when a person who reads the whole ad would have the same doubt. If the text explains the word of the job page, there is no doubt: "On site" on the page and "3 days in the office, 2 at home"
   in the text is hybrid. The text weighs more than the job page.
 - The job passes the filters of both answers, and the line "jobs don't say the work mode" does not count it.
@@ -173,6 +190,8 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 
 ## The ad (R14)
 - Title, company, place, when it was checked and published, then Apply and Hide. "Found" would be there only without "Published", and every ad has it: so it is not shown.
+- The place says "anywhere in the EU" without the other countries of the EU: some ads name twenty. A country outside the EU stays ("anywhere in the EU, Switzerland"),
+  and so do the cities with their own country: "Berlin (Germany) or anywhere in the EU".
 - "Summary": the facts two by two, one in a line if there is no room, the same for everybody: level, years, programming language, languages, work mode, relocation, contract. Under each answer, small, the sentence it comes from.
 - What the ad does not say is together in one line, "Not stated: programming language, work mode, contract". Only the years always keep their place, because almost half of the ads do not say them.
 - A fact on which the ad contradicts itself says "The ad is not clear", with both sentences ([the rule](#the-ad-is-not-clear)).
@@ -184,7 +203,8 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - Apply and Hide are never inside a part that closes, and they stay at the top while the ad scrolls.
 - It is not compared with my filters: the list already has only the jobs that pass. Decided on 28 December 2026, after a first idea to keep the comparison.
 - A job in many places has "Apply: choose one of 8 places", closed. Inside there is one row for each place, with its own Apply and Hide. A fact that changes from one place to the other says "Depends on the place", and is on the rows.
-- On its own page there is one ad, with its place, and the links to the other places.
+- On its own page there is one ad, with its place, and the links to the other places. Above it, "See all the developer jobs in Europe":
+  who comes from a link to one ad did not see that there are others.
 
 ## The same job in many places (R20)
 - It also holds for the same job found on two job boards of the same company: it is there once ([rule](04-domain-model.md#rules)).
@@ -207,18 +227,30 @@ Decided on 29 December 2026. How it is made, and what was rejected: [tech stack]
 - On a computer there are two columns, and each one scrolls on its own. The first ad is already open. A click anywhere on a card opens its ad on the right without loading the page again.
 - The address changes with the open job (`/?days=7&page=3&job=1234`), and nothing about it is kept by the site. So "back" works, and the link can be sent to somebody:
   it opens the job also if their filters would hide it. A job that is not in the list opens anyway.
+- With a city chosen the jobs there come first, the newest before, then the remote ones that name the city, and then the other remote ones. At the top: "308 jobs: 2 in Leuven, 306 remote".
+  Why: in a small city almost all the jobs are remote, and by date the two that are there were lost among them. Accepted downside: an ad of some months ago can be the first.
+  "There" is in an office, hybrid, or without a work mode in the ad. A remote job counts as remote also if the ad names the city, as in the page of a city (R25).
+  It is only higher in the list: in some cities, like Bologna, only remote jobs name the city, and they were lost among 300.
 - 25 jobs in a page. The number at the top counts all of them. New filters start again from the first page.
   Rejected: a button "Show more" that adds jobs to the same page. After going back the list would start again from the first 25.
 - After Apply or Hide there is one line to undo it where the card was, and the next job is open.
 - With the keyboard: Tab goes to the cards, the arrows from one to the other, Enter opens the ad and goes there, Esc goes back to the card.
+  A menu of the filters, and the box of "Hide" without a login, closes with Esc and when Tab goes out of it: open, it covers the first jobs of the list.
 - In a window narrower than two columns there is only the list, and a card opens the page of the ad.
+- The browser keeps the scripts and the styles for a year, and does not ask for them again on every page. Their address has a number made from what is in them
+  (`/jobs.js?v=1a2b3c4d`): when a file changes its address changes too, so a page never runs with the scripts of an older version.
 - Fast also with many jobs: with 2,000 made-up jobs, one page with all of them took 3.9 seconds on a machine as small as the one online. With 25 it takes 0.4.
   The open jobs are the same for everybody, so they are read from the database once and kept for 30 seconds: a new job can appear 30 seconds later.
+  Since 30 December 2026, after the 30 seconds the site only asks the database if something changed (7 ms), and reads the jobs again only then. With few visitors almost each of them
+  was the first after 30 seconds, and waited for it: with 2,858 made-up ads the home page took 309 ms and now 36, with 6,973 ads 473 and now 74.
+  Rejected: reading them every 20 seconds in the background. It was as fast, but the memory went up to 972 MB of 1,024 also without visitors.
+  The jobs chosen by the filters are kept too, for who has no marks: the last 30 lists, for 30 seconds at most, and never after a job changed. To open an ad next to the list
+  only its own job is compared with the filters.
 - After an update of the site the new copy opens its own pages for a while before it gets visitors, because Java is slow at the start.
 
 ## Lists for search engines (R25)
 Decided on 29 December 2026: search engines can show about 20 lists. The pages of the single ads stay out of them ([why](03-v1-scope.md#online-decisions-27-december-2026)).
-- Which ones: 17 cities (/jobs/berlin), Germany for who speaks only English, junior jobs in English, and the jobs open to relocation. /jobs has them all, with how many jobs each one has today, and it is linked at the bottom of every page.
+- Which ones: 17 cities (/jobs/berlin), Germany for who speaks only English, junior jobs in English, and the jobs with "Relocation welcome". /jobs has them all, with how many jobs each one has today, and it is linked at the bottom of every page.
 - Each page must be useful alone: a clear title, how many jobs there are today, the real list, the filters already chosen. No text written only for search engines.
 - It is the list of the home page. With another choice in the filters it becomes the home page, and the title goes away, because it would not be true any more.
 - The page of a city has the jobs in an office there, or hybrid. The remote ones are one click away, in the line under the title.
@@ -228,6 +260,9 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   With fewer than 10 jobs the page stays, but it asks search engines not to show it.
 - The filters saved by the visitor are not used there, and do not change.
 - All the other addresses of the list, one for each choice of the filters, tell search engines that the page to keep is the home page.
+  Every other page of `sitemap.xml` says its own address: a link can arrive with something added to it, and search engines must not see two pages.
+- The home page also says the name of the site as data for search engines (`WebSite` of schema.org), because Google can show the address in place of the name.
+  Not the data of a job (`JobPosting`): it goes on the page of one job, and those stay out of search engines.
 - No pages by programming language: there is no filter for it.
 
 ## Feedback (R23)
@@ -237,6 +272,14 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   The address of the computer stays only in memory, for about an hour. Accepted downside: with 100 false reports in a day the real ones wait until the day after, and the email in Contact still works.
 - I read them at `/problem-reports`, with the password of the administrator. An alarm of AWS sends me an email when one arrives, without the text. If many arrive close together there is one email for all of them.
 
+## Errors in the browser
+- If a script of the site breaks, or the site answers with an error instead of a script or the style, the browser says it to the site (`errors.js`). It becomes an ERROR in the log, and I get the same email as for an error of the server.
+- What is sent: the error, the file, the line and the page without its filters. No cookie is read, no address or browser is written, and nothing goes in the database. The log is kept for 30 days.
+- A script lost by the connection of the visitor, or blocked by their browser, is not said: the site is not broken.
+- The same error is written once until the site starts again, however many visitors have it. Each copy of the site remembers its own: with two copies the emails can be two.
+- At most 20 new ones in a day: anybody can write there.
+- Rejected: a service of another company (it would get the address of the visitors, and the privacy page says that there is none).
+
 ## Login (R17)
 - Only Google and GitHub. JobFinder has no passwords.
 - The same verified email on Google and GitHub is the same account. On GitHub only the main email counts, and only if it is verified.
@@ -244,8 +287,11 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
 - The login lasts 30 days from the last visit, also through the updates of the site. The logout and the deletion of the account hold at once on every device.
 - Filters: an account without filters takes the ones of the browser at the login. After that the account always wins, on every device.
   After the logout the browser has the filters it had before.
+- After the login the visitor is back on the ad or on the list of the city where they clicked "Log in". From every other page they go to the home page.
+  Why: who came from a link to one ad, or from Google to the jobs in Berlin, found all the jobs of Europe in its place.
 - Without the keys of Google and GitHub there is no login: "Apply" is only a link to the ad, and "Hide" is not shown.
 - If Google or GitHub do not answer, or the visitor cancels, the page says that nothing was saved, and the rest of the site works.
+  If they do not answer, or refuse the keys of the site, I get an email: until then nobody can log in. Not for a login that waited too long.
 - Two accounts with different emails cannot be joined.
 
 ## Applied and hidden (R6)
@@ -262,7 +308,9 @@ Decided on 29 December 2026: search engines can show about 20 lists. The pages o
   "You applied to a similar job here", with the date. After a "Hide" they say nothing.
 
 ## New only (R5)
-Decided: "new" means published in the last 24 hours or 7 days. The published date also gives the order of the list and the age on each card.
+The choices, from left to right: "All", "Last 7 days", "Last 24 hours". A visit always starts from "All": the choice is only in the address, and it is not saved with the filters.
+So it stays when a filter changes, with "back" and in a link sent to somebody, and who opens the site again sees all the jobs.
+Decided: "new" means published in the last 7 days or 24 hours. The published date also gives the order of the list and the age on each card.
 Why: an ad of 2021 that a company uses again looked like "Yesterday", next to its real date. Nobody trusts a list that does it.
 Accepted downside: a job that comes back with its old date is not among the new ones.
 Rejected (it was so until 29 December 2026): the day the app found the ad.

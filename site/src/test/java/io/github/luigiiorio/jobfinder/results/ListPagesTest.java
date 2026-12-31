@@ -187,7 +187,7 @@ class ListPagesTest {
     }
 
     private static List<Integer> numbers(int number, int pages) {
-        return new ResultsPage(new ListAddress(null, number, false, null), FilterSettings.NONE, List.of(), pages, 0, false, null, null, Map.of()).getNumbers();
+        return new ResultsPage(new ListAddress(null, number, false, null), FilterSettings.NONE, List.of(), pages, 0, null, false, null, null, Map.of()).getNumbers();
     }
 
     private List<Long> ids(int number) {

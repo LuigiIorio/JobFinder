@@ -3,6 +3,7 @@ package io.github.luigiiorio.jobfinder.sync;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 
 import io.github.luigiiorio.jobfinder.company.AtsType;
@@ -45,7 +46,7 @@ public class LeverClient implements JobBoard {
         return new FetchedPosting(
                 posting.id(),
                 posting.text(),
-                location(posting.categories()),
+                location(posting),
                 posting.country(),
                 fullText(posting),
                 posting.hostedUrl(),
@@ -63,13 +64,17 @@ public class LeverClient implements JobBoard {
         };
     }
 
-    /** All the places of the posting, not only the main one: "Paris; Lyon". */
-    private static String location(Categories categories) {
-        if (categories == null) {
-            return null;
+    /** All the places of the posting, not only the main one: "Paris; Lyon". Some companies choose only the country: "France". */
+    private static String location(LeverPosting posting) {
+        Categories categories = posting.categories();
+        if (categories != null && categories.allLocations() != null && !categories.allLocations().isEmpty()) {
+            return String.join("; ", categories.allLocations());
         }
-        List<String> all = categories.allLocations();
-        return all == null || all.isEmpty() ? categories.location() : String.join("; ", all);
+        if (categories != null && categories.location() != null && !categories.location().isBlank()) {
+            return categories.location();
+        }
+        return posting.country() == null || posting.country().isBlank() ? null
+                : Locale.of("", posting.country()).getDisplayCountry(Locale.ENGLISH);
     }
 
     /** Lever splits the text in parts, and the requirements are often in the lists: put them together again. */

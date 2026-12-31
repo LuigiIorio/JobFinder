@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 import io.github.luigiiorio.jobfinder.MadeUpAd;
@@ -19,6 +20,7 @@ import io.github.luigiiorio.jobfinder.analysis.AnalysisRepository;
 import io.github.luigiiorio.jobfinder.analysis.AnalyzedPosting;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Facts;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.company.Company;
@@ -28,6 +30,7 @@ import io.github.luigiiorio.jobfinder.posting.AnalysisStatus;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.results.AdFact.SideInWords;
 import io.github.luigiiorio.jobfinder.sync.SyncSchedule;
+import io.github.luigiiorio.jobfinder.results.ResultsPage.InTheCity;
 import org.junit.jupiter.api.Test;
 
 /** Which postings are shown, and what their cards say. */
@@ -47,13 +50,14 @@ class ResultsServiceTest {
     @Test
     void theCardSaysTheFactsInWords() {
         Facts facts = new Facts(true, List.of("FR", "DE"), List.of("Paris", "Berlin"), 2, Seniority.JUNIOR,
-                List.of("English", "French"), false, WorkMode.HYBRID, ContractType.FIXED_TERM, List.of("Java"), Map.of());
+                List.of("English", "French"), false, WorkMode.HYBRID, ContractType.FIXED_TERM, List.of("Java"),
+                Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "We help you to move here")));
 
         JobCard card = onlyCard(posting(facts, AnalysisStatus.DONE));
 
         assertThat(card).isEqualTo(new JobCard(1L, "Backend Developer", "N26", "https://example.com/1", "10 Dec 2026", new Age("Today", "Published 10 Dec 2026"),
                 new Freshness("Checked today", false), false, "Paris, Berlin (France, Germany)", null, "2+ years", "Junior", null,
-                "English, French", "Hybrid", "Open to relocation", "Fixed term", List.of()));
+                "English, French", "Hybrid", "Relocation welcome", "Fixed term", List.of()));
         assertThat(card.getInShort()).containsExactly("Junior", "2+ years", "English, French", "Hybrid");
     }
 
@@ -61,7 +65,7 @@ class ResultsServiceTest {
     @Test
     void onlyTheAllowedPlacesAreShown() {
         assertThat(place(List.of("GB", "CA", "SG", "PL"), "London", "Montreal", "Singapore", "Warsaw")).isEqualTo("Warsaw (Poland)");
-        assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands, anywhere in the EU)");
+        assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands) or anywhere in the EU");
         assertThat(place(List.of("US", "EU"), "New York City")).isEqualTo("anywhere in the EU");
         assertThat(place(List.of("DE"), "Berlin", "London")).isEqualTo("Berlin (Germany)");
         // A small town: with only allowed countries it is surely there, otherwise it could be anywhere
@@ -70,13 +74,27 @@ class ResultsServiceTest {
         assertThat(place(List.of("GB"), "London")).isEqualTo("outside the countries of JobFinder");
     }
 
+    /** Some ads name twenty countries of the EU after "anywhere in the EU". The ones outside it say something more: they stay. */
+    @Test
+    void anywhereInTheEuStandsForItsCountries() {
+        assertThat(place(List.of("EU", "LV", "SK", "MT", "ES"))).isEqualTo("anywhere in the EU");
+        assertThat(place(List.of("NL", "CH", "DE", "EU", "NO"))).isEqualTo("anywhere in the EU, Switzerland, Norway");
+        assertThat(place(List.of("DE", "CH", "EU"), "Berlin", "Zurich")).isEqualTo("Berlin, Zurich (Germany, Switzerland) or anywhere in the EU");
+        assertThat(place(List.of("EU"), "Paris", "Berlin")).isEqualTo("Paris, Berlin or anywhere in the EU");
+        // Only the countries of the cities: this ad names twenty-eight
+        assertThat(place(List.of("FR", "IT", "NO", "PT", "HU", "EU"), "Paris")).isEqualTo("Paris (France) or anywhere in the EU, Norway");
+        assertThat(place(List.of("DE", "EU"), "Parsdorf")).isEqualTo("Parsdorf (Germany) or anywhere in the EU"); // not in our list of cities
+        assertThat(place(List.of("DE", "FR", "EU"), "Parsdorf")).isEqualTo("Parsdorf or anywhere in the EU");
+        assertThat(place(List.of("NL", "CH", "DE"))).isEqualTo("Netherlands, Switzerland, Germany"); // without it all of them count
+    }
+
     @Test
     void aSentenceThatNamesAPlaceWhereAVisaIsNeededIsNotShown() {
         Facts facts = new Facts(true, List.of("PL", "GB"), List.of(), null, null, List.of(), true, null, null, List.of(),
                 Map.of(Fact.RESIDENCE, new Origin(Origin.Source.STATED, "You must live in the United Kingdom or Poland")));
 
-        assertThat(AdFact.of("Relocation", "For people already living there", facts, Fact.RESIDENCE))
-                .isEqualTo(new AdFact("Relocation", "For people already living there", null, null, List.of()));
+        assertThat(AdFact.of("Relocation", "Must already live there", facts, Fact.RESIDENCE))
+                .isEqualTo(new AdFact("Relocation", "Must already live there", null, null, List.of()));
         assertThat(Words.leavesOutPlaces(analysis(facts))).isTrue();
         assertThat(Words.leavesOutPlaces(analysis(facts(true, "PL")))).isFalse();
     }
@@ -167,6 +185,60 @@ class ResultsServiceTest {
         assertThat(service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards()).isEmpty();
     }
 
+    /**
+     * In a small city two jobs are there and hundreds are remote: the two come first, and the numbers say it. After them the remote ones that
+     * name the city: in Bologna they are the only ones.
+     */
+    @Test
+    void theJobsInTheCityComeBeforeTheRemoteOnes() {
+        postings(inMalaga("There, old", 9, WorkMode.ONSITE), inMalaga("There, new", 5, WorkMode.HYBRID), inMalaga("There, not said", 7, null),
+                inMalaga("Remote, of a company there", 2, WorkMode.REMOTE), remote("Remote, today", 0), remote("Remote, old", 20));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, null, null);
+        assertThat(titles(null)).containsExactly("There, new", "There, not said", "There, old", "Remote, of a company there", "Remote, today", "Remote, old");
+        assertThat(inTheCity()).isEqualTo(new InTheCity("Malaga", 3, 3));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga", "Madrid"), null, null, null, null);
+        assertThat(inTheCity()).isEqualTo(new InTheCity("these cities", 3, 3));
+        filters = new FilterSettings(Where.CITIES, null, List.of("Seville"), null, null, null, null);
+        assertThat(inTheCity()).isEqualTo(new InTheCity("Seville", 0, 3));
+    }
+
+    @Test
+    void theNumbersOfTheCityAreThereOnlyIfTheySayMore() {
+        postings(inMalaga("There", 9, WorkMode.ONSITE), remote("Remote", 0));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, List.of(WorkMode.HYBRID, WorkMode.ONSITE), null);
+        assertThat(inTheCity()).isNull();
+        filters = new FilterSettings(Where.CITIES, null, List.of("Malaga"), null, null, List.of(WorkMode.REMOTE), null);
+        assertThat(inTheCity()).isNull();
+        filters = new FilterSettings(Where.COUNTRIES, List.of("ES"), null, null, null, null, null);
+        assertThat(inTheCity()).isNull();
+        assertThat(titles(null)).containsExactly("Remote", "There"); // without a city only the date counts
+    }
+
+    private InTheCity inTheCity() {
+        return service.page(NOW, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).inTheCity();
+    }
+
+    private static AnalyzedPosting inMalaga(String title, int daysAgo, WorkMode workMode) {
+        return posting(title, daysAgo, workMode, List.of("ES"), "Malaga");
+    }
+
+    private static AnalyzedPosting remote(String title, int daysAgo) {
+        return posting(title, daysAgo, WorkMode.REMOTE, List.of("EU"));
+    }
+
+    private static AnalyzedPosting posting(String title, int daysAgo, WorkMode workMode, List<String> countries, String... cities) {
+        Facts facts = new Facts(true, countries, List.of(cities), null, null, List.of(), null, workMode, null, List.of(), Map.of());
+        Company company = mock(Company.class);
+        when(company.getName()).thenReturn("N26");
+        when(company.getLastSyncedAt()).thenReturn(THIS_MORNING);
+        Analysis analysis = new Analysis(MadeUpAd.of(1, title, NOW.minus(Duration.ofDays(daysAgo))).posting(company));
+        analysis.update(facts, "claude-opus-5-6", NOW);
+        return AnalyzedPosting.of(analysis);
+    }
+
     /** New means published recently. An old ad that a company uses again is not new, also if the app found it today. */
     @Test
     void canShowOnlyTheNewJobs() {
@@ -196,7 +268,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(String title, Instant publishedAt) {
         return new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, title, "https://example.com/1",
-                publishedAt, THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null);
+                publishedAt, THIS_MORNING, 1L, "N26", THIS_MORNING, null, null, null, (Moving) null);
     }
 
     @Test
@@ -239,7 +311,7 @@ class ResultsServiceTest {
 
     private Freshness freshness(Instant syncedAt, Instant failingSince, Instant now) {
         postings(new AnalyzedPosting(1L, analysis(facts(true, "IT")), AnalysisStatus.DONE, "Backend Developer",
-                "https://example.com/1", NOW, syncedAt, 1L, "N26", syncedAt, failingSince, null, null));
+                "https://example.com/1", NOW, syncedAt, 1L, "N26", syncedAt, failingSince, null, null, (Moving) null));
         return service.page(now, new ListAddress(null, null, false, null), filters, Marks.NONE, null, List.of()).cards().getFirst().card().freshness();
     }
 
@@ -252,13 +324,14 @@ class ResultsServiceTest {
 
     /** Different jobs, also when the test gives them the same title: the same job in many places is in SameJobTest. */
     private void postings(AnalyzedPosting... postings) {
+        when(repository.version()).thenAnswer(call -> UUID.randomUUID().toString());
         when(repository.findOpenPostings()).thenReturn(IntStream.range(0, postings.length).mapToObj(i -> i == 0 ? postings[i]
                 : withTitle(postings[i], postings[i].title().equals("Backend Developer") ? "Backend Developer " + i : postings[i].title())).toList());
     }
 
     private static AnalyzedPosting withTitle(AnalyzedPosting p, String title) {
         return new AnalyzedPosting(p.id(), p.analysis(), p.status(), title, p.url(), p.publishedAt(), p.lastSeenAt(), p.companyId(), p.company(),
-                p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation());
+                p.companySyncedAt(), p.companyFailingSince(), p.boardWorkMode(), p.boardLocation(), p.moving());
     }
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status) {
@@ -267,7 +340,7 @@ class ResultsServiceTest {
 
     private static AnalyzedPosting posting(Facts facts, AnalysisStatus status, WorkMode boardWorkMode) {
         return new AnalyzedPosting(1L, analysis(facts), status, "Backend Developer", "https://example.com/1", NOW,
-                THIS_MORNING, 1L, "N26", THIS_MORNING, null, boardWorkMode, null);
+                THIS_MORNING, 1L, "N26", THIS_MORNING, null, boardWorkMode, null, facts.origins().get(Fact.RESIDENCE));
     }
 
     private static Analysis analysis(Facts facts) {

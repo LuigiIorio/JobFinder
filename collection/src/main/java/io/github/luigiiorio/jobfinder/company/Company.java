@@ -63,6 +63,20 @@ public class Company {
         changes++;
     }
 
+    /**
+     * Its job board sends an empty list, and before it did not. It can be a mistake, so this is not a good sync: the company is still
+     * behind, and the next start (within an hour) asks again. If the list is still empty it is true (hadNoOpenings).
+     */
+    public void openingsGone() {
+        openings = 0;
+        changes++;
+    }
+
+    /** At the last answer of its job board. */
+    public boolean hadNoOpenings() {
+        return openings != null && openings == 0;
+    }
+
     /** Counts one more failed attempt. The count starts again after each scheduled sync time. */
     public void syncFailed(Instant now, Instant syncTime) {
         failedAttempts = failedAttemptsSince(syncTime) + 1;

@@ -204,6 +204,26 @@ class SiteCopyTest {
         assertThat(AnalyzedPosting.of(analyses.findToShow(AD.id()).orElseThrow()).lastSeenAt()).isEqualTo(FOUND);
     }
 
+    /** The list of the site is read again only when this answer changes: a change that it does not see would never be shown. */
+    @Test
+    void theVersionMovesWithEveryChange() {
+        List<Runnable> changes = List.of(() -> siteCopy.receive(COMPANY),
+                () -> siteCopy.receive(AD.message()),
+                () -> siteCopy.receive(AD.read(facts(2), FOUND)),
+                () -> siteCopy.receive(AD.read(facts(3), NEXT_SYNC)),
+                () -> siteCopy.receive(new CompanyMessage(1L, "N26", AtsType.GREENHOUSE, "n26", FOUND, NEXT_SYNC.plusSeconds(1), null, null, 80, null)),
+                () -> siteCopy.receive(AD.closed(NEXT_SYNC).message()),
+                () -> siteCopy.receive(AD.message()),
+                () -> jdbc.update("UPDATE analysis SET min_years = 4"),
+                analyses::deleteAll);
+        for (Runnable change : changes) {
+            String before = analyses.version();
+            assertThat(analyses.version()).isEqualTo(before);
+            change.run();
+            assertThat(analyses.version()).isNotEqualTo(before);
+        }
+    }
+
     private void assertThatItIsShown() {
         assertThat(shown().status()).isEqualTo(AnalysisStatus.DONE);
         assertThat(shown().company()).isEqualTo("N26");

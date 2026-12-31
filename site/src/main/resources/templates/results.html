@@ -4,11 +4,14 @@
     <th:block th:if="${listPage == null}" th:with="opened = ${job != null and !missing}"><th:block th:replace="~{head :: tags(${opened ? page.open.card.title + ' - JobFinder' : 'JobFinder - Developer jobs in Europe'}, 'We read developer job ads all over Europe and show you only the ones that fit you.')}"></th:block></th:block>
     <th:block th:if="${listPage != null}"><th:block th:replace="~{head :: tags(|${listPage.title} - JobFinder|, |${listPage.title}: ${page.shown} open today, straight from the companies' own pages and checked twice a day. See the level, the languages and the work mode before you apply.|)}"></th:block>
     <meta name="robots" content="noindex" th:if="${fewJobs}"></th:block>
+    <!--/* The name that Google shows over the link. It is only read, never run: the browser does not refuse it like a script */-->
+    <script type="application/ld+json" th:if="${listPage == null}">{"@context": "https://schema.org", "@type": "WebSite", "name": "JobFinder", "url": "https://jobfinderfordevs.com/"}</script>
     <!--/* The same list has many addresses, one for each choice of the filters: a search engine must keep only this one */-->
     <link rel="canonical" th:href="|https://jobfinderfordevs.com/${listPage == null ? '' : 'jobs/' + listPage.address}|">
     <script th:src="@{/apply.js}" defer></script>
     <script th:src="@{/ad.js}" defer></script>
     <script th:src="@{/filters.js}" defer></script>
+    <script th:src="@{/cities.js}" defer></script>
     <script th:src="@{/jobs.js}" defer></script>
 </head>
 <body class="home">
@@ -52,11 +55,13 @@
     <p class="warning" th:if="${missing}">The job you were looking for is not here any more. These are the others.</p>
     <div class="counts">
         <p id="count" role="status"><strong th:text="${#numbers.formatInteger(page.shown, 1, 'COMMA')}">97</strong>
-            <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.updatedToday}"> · updated today</span></p>
+            <span th:text="${page.shown == 1 ? 'job' : 'jobs'}">jobs</span><span th:if="${page.inTheCity != null}"
+                th:text="|: ${#numbers.formatInteger(page.inTheCity.there, 1, 'COMMA')} in ${page.inTheCity.name}, ${#numbers.formatInteger(page.inTheCity.remote, 1, 'COMMA')} remote|">: 2 in Leuven, 306 remote</span><span
+                th:if="${page.inTheCity == null and page.updatedToday}"> · updated today</span></p>
         <nav class="period" id="period" aria-label="New jobs">
             <a th:href="@{${page.list.period(null)}}" th:attr="aria-current=${page.list.days == null ? 'page' : null}">All</a>
-            <a th:href="@{${page.list.period(1)}}" th:attr="aria-current=${page.list.days == 1 ? 'page' : null}">Last 24 hours</a>
             <a th:href="@{${page.list.period(7)}}" th:attr="aria-current=${page.list.days == 7 ? 'page' : null}">Last 7 days</a>
+            <a th:href="@{${page.list.period(1)}}" th:attr="aria-current=${page.list.days == 1 ? 'page' : null}">Last 24 hours</a>
         </nav>
         <form method="post" id="clear" th:action="@{/filters}" th:hidden="${!page.filters.inUse()}">
             <input type="hidden" name="days" th:if="${page.list.days != null}" th:value="${page.list.days}">

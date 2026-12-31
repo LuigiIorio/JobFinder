@@ -23,3 +23,25 @@ document.addEventListener('toggle', event => {
         places.scrollIntoView();
     }
 }, true);
+
+// What opens over the page, a menu of the filters or the box of "Hide" without a login, closes with Esc, with a click outside, and when
+// Tab goes out of it: it would cover what has the focus. Not at every change of the focus: it changes also when the mouse goes down, and
+// the page would move before the click is finished (changeTheTop in filters.js)
+const closeOver = target => {
+    for (const over of document.querySelectorAll('.menu[open], .needs-login[open]')) {
+        if (!over.contains(target)) {
+            over.open = false;
+        }
+    }
+};
+// A click can take away its own button, like the one of a chosen city: that one was not outside
+document.addEventListener('click', event => event.target.isConnected && closeOver(event.target));
+document.addEventListener('keyup', event => event.key === 'Tab' && closeOver(event.target));
+document.addEventListener('keydown', event => {
+    const over = document.querySelector('.menu[open], .needs-login[open]');
+    if (event.key === 'Escape' && over && event.target.getAttribute('aria-expanded') !== 'true') { // the cities found by the search close first (cities.js)
+        over.open = false;
+        over.querySelector('summary').focus();
+        event.stopPropagation(); // the next Esc goes back to the list (jobs.js)
+    }
+}, true);

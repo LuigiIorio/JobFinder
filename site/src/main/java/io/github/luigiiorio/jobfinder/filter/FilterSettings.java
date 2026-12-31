@@ -11,8 +11,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import io.github.luigiiorio.jobfinder.analysis.AdCities;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
-import io.github.luigiiorio.jobfinder.analysis.Fact;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -23,9 +24,10 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
  * One rule for all: who chooses something sees only the jobs that say it. The page says how many others do not say it. The reasons are in docs/02-requirements.md.
  *
  * @param where      only the list it names is kept, so countries and cities are never mixed
+ * @param cities     as ChosenCity writes them
  * @param levels     empty for all, like the others below
  * @param languages  the ones the visitor speaks
- * @param relocation what matters to who would move there for the job
+ * @param relocation OPEN_TO_RELOCATION for the button "Relocation welcome", or empty
  */
 public record FilterSettings(Where where, List<String> countries, List<String> cities, List<Seniority> levels, List<String> languages,
                              List<WorkMode> workModes, List<Relocation> relocation) {
@@ -35,8 +37,8 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
 
     /** An object, so it can stand next to null in a choice of three answers. */
     private static final Boolean YES = true;
-    private static final Set<String> CITIES = Cities.all().values().stream().flatMap(List::stream)
-            .collect(Collectors.toUnmodifiableSet());
+    /** More of them would not fit in what a browser keeps. */
+    private static final int MOST_CITIES = 200;
 
     public enum Where {
         EVERYWHERE, COUNTRIES, CITIES
@@ -61,7 +63,10 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
 
     public enum Relocation {
 
-        /** Hides only the jobs that say it. The one choice that also shows the jobs that say nothing. */
+        /**
+         * Until 30 December 2026 it hid the jobs for people who already live there. Now it means nothing, and it is here because the links
+         * and the filters of that time still have it: a browser keeps its filters for a year.
+         */
         NOT_ONLY_RESIDENTS,
         OPEN_TO_RELOCATION
     }
@@ -69,11 +74,11 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
     public FilterSettings {
         where = where == null ? Where.EVERYWHERE : where;
         countries = where == Where.COUNTRIES ? among(AllowedCountries.CODES, countries) : List.of();
-        cities = where == Where.CITIES ? among(CITIES, cities) : List.of();
+        cities = where == Where.CITIES ? readable(cities) : List.of();
         levels = once(levels);
         languages = among(Set.copyOf(FilterChoices.LANGUAGES), languages);
         workModes = once(workModes);
-        relocation = once(relocation);
+        relocation = once(relocation).stream().filter(Relocation.OPEN_TO_RELOCATION::equals).toList();
     }
 
     /**
@@ -83,16 +88,19 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
      * If the ad contradicts itself, one of its answers is enough: the job is in the list of who looks for hybrid and of who looks for
      * remote, and says there that it is not clear.
      *
+     * @param places         the cities of the ad
      * @param possibleModes  not always the ones of the facts: when the text does not say it, the job board can. Empty if nobody says it
      * @param possibleLevels not always the ones of the facts: the same job in many places has one answer
+     * @param moving         null if the ad does not say it, or is not clear
      */
-    public Optional<Set<Question>> unanswered(Analysis facts, List<WorkMode> possibleModes, List<Seniority> possibleLevels) {
+    public Optional<Set<Question>> unanswered(Analysis facts, AdCities places, List<WorkMode> possibleModes, List<Seniority> possibleLevels,
+                                              Moving moving) {
         Map<Question, Boolean> answers = new EnumMap<>(Question.class);
-        answers.put(Question.CITY, placeMatches(facts, possibleModes));
+        answers.put(Question.CITY, placeMatches(facts, places, possibleModes));
         answers.put(Question.LEVEL, oneIsAmong(levels, possibleLevels));
         answers.put(Question.LANGUAGES, languages.isEmpty() ? YES : languagesMatch(facts));
         answers.put(Question.WORK_MODE, oneIsAmong(workModes, possibleModes));
-        answers.put(Question.RELOCATION, relocationMatches(facts));
+        answers.put(Question.RELOCATION, relocation.isEmpty() ? YES : moving == null ? null : (Boolean) (moving == Moving.WELCOME));
         if (answers.containsValue(false)) {
             return Optional.empty();
         }
@@ -105,32 +113,33 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
         return chosen.isEmpty() ? YES : possible.isEmpty() ? null : (Boolean) possible.stream().anyMatch(chosen::contains);
     }
 
-    private Boolean relocationMatches(Analysis facts) {
-        Boolean residenceRequired = facts.getResidenceRequired();
-        // Not clear means that one of the two answers is "you can move there"
-        if (relocation.isEmpty() || Boolean.FALSE.equals(residenceRequired) || !facts.sidesOf(Fact.RESIDENCE).isEmpty()) {
-            return true;
-        }
-        if (residenceRequired != null) {
-            return false;
-        }
-        return relocation.contains(Relocation.OPEN_TO_RELOCATION) ? null : YES;
-    }
-
-    private Boolean placeMatches(Analysis facts, List<WorkMode> possibleModes) {
+    private Boolean placeMatches(Analysis facts, AdCities places, List<WorkMode> possibleModes) {
         boolean anywhere = facts.getCountries().contains(AllowedCountries.ANYWHERE);
         if (!countries.isEmpty()) {
             return anywhere || countries.stream().anyMatch(facts.getCountries()::contains);
         }
-        if (cities.isEmpty() || facts.getCities().stream().anyMatch(city -> cities.stream().anyMatch(wanted -> Cities.same(wanted, city)))) {
+        if (cities.isEmpty() || namesAChosenCity(places)) {
             return true;
         }
-        if (!anywhere && cities.stream().map(Cities::countryOf).noneMatch(facts.getCountries()::contains)) {
+        if (!anywhere && cities.stream().map(ChosenCity::countryOf).noneMatch(facts.getCountries()::contains)) {
             return false;
         }
-        // A remote job can be done living in that city. Another one can still be there, if the ad names only the country, or only a city
-        // outside: "San Francisco or Europe" does not say where in Europe
-        return possibleModes.contains(WorkMode.REMOTE) ? YES : facts.citiesWithoutVisa().isEmpty() ? null : (Boolean) false;
+        // A remote job can be done living in that city. Another one can still be there, if the ad names only the country, a city that we do
+        // not know, or only a city outside: "San Francisco or Europe" does not say where in Europe
+        return possibleModes.contains(WorkMode.REMOTE) ? YES : places.inDoubt() || places.cities().isEmpty() ? null : (Boolean) false;
+    }
+
+    /** Also for the remote jobs. */
+    public boolean namesAChosenCity(AdCities places) {
+        return places.cities().stream().map(ChosenCity::keyOf).anyMatch(cities::contains);
+    }
+
+    /**
+     * Somebody goes to work in one of the chosen cities. False for the remote jobs, also when the ad names the city: like in the lists
+     * with an address of their own (/jobs/berlin), they are the ones to do from there.
+     */
+    public boolean isInAChosenCity(AdCities places, List<WorkMode> possibleModes) {
+        return namesAChosenCity(places) && !possibleModes.equals(List.of(WorkMode.REMOTE));
     }
 
     /** All the languages of the ad are needed, but only one where the ad gives a choice. */
@@ -150,15 +159,23 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
 
     /** "Germany, France", "Berlin +3", "All countries". */
     public String placesInWords() {
-        return cities.isEmpty() ? inWords(countries.stream().map(AllowedCountries::nameOf).toList(), "All countries") : inWords(cities, null);
+        return cities.isEmpty() ? inWords(countries.stream().map(AllowedCountries::nameOf).toList(), "All countries") : inWords(cities.stream().map(ChosenCity::nameOf).toList(), null);
+    }
+
+    /** The chosen cities with their country, as the search writes them: "Milan, Italy". */
+    public Map<String, String> citiesInFull() {
+        Map<String, String> names = new LinkedHashMap<>();
+        cities.forEach(city -> names.put(city, ChosenCity.inFull(city)));
+        return names;
+    }
+
+    /** The same search in all the country of the chosen cities, for when they have no jobs. */
+    public FilterSettings inTheWholeCountry() {
+        return new FilterSettings(Where.COUNTRIES, cities.stream().map(ChosenCity::countryOf).toList(), null, levels, languages, workModes, relocation);
     }
 
     public String languagesInWords() {
         return inWords(languages, "Any");
-    }
-
-    public String relocationInWords() {
-        return relocation.isEmpty() ? "Any" : relocation.contains(Relocation.OPEN_TO_RELOCATION) ? "Open to relocation" : "No need to live there";
     }
 
     /** Short enough for a button. */
@@ -184,6 +201,10 @@ public record FilterSettings(Where where, List<String> countries, List<String> c
 
     private static List<String> among(Set<String> choices, List<String> chosen) {
         return once(chosen).stream().filter(choices::contains).toList();
+    }
+
+    private static List<String> readable(List<String> cities) {
+        return once(once(cities).stream().map(ChosenCity::readable).toList()).stream().limit(MOST_CITIES).toList();
     }
 
     /** An empty value, written by hand, arrives as a null. */

@@ -39,6 +39,11 @@ public class SyncService {
     static final int ALERT_AFTER_DAYS = 3;
     /** More failures than one company out of this many are not a problem of the companies: the job board is down or has changed. */
     private static final int ONE_OUT_OF = 10;
+    /**
+     * In characters. A longer text has pictures inside, and may not fit in a message of Kafka (1 MB): it could never leave, and
+     * the ads after it would wait forever (Outbox).
+     */
+    public static final int LONGEST_TEXT = 300_000;
 
     private final CompanyRepository companyRepository;
     private final JobPostingRepository jobPostingRepository;
@@ -174,6 +179,11 @@ public class SyncService {
             // One transaction per company: if saving fails halfway, this company's changes are undone
             result = transactionTemplate.execute(status -> {
                 Company current = reload(company);
+                if (fetched.isEmpty() && !current.hadNoOpenings() && jobPostingRepository.existsByCompanyAndClosedAtIsNull(current)) {
+                    current.openingsGone();
+                    log.warn("Sync {}: no jobs any more, or a mistake of the job board. Its postings stay open until it says it again", slug);
+                    return new CompanySyncResult(slug, 0, 0, 0, 0, 0, 0, 0, null);
+                }
                 CompanySyncResult saved = save(current, fetched);
                 current.syncSucceeded(Instant.now(), fetched.size());
                 return saved;
@@ -238,9 +248,13 @@ public class SyncService {
                 continue;
             }
 
+            if (isBlank(posting.externalId())) {
+                // Nobody can say which of the saved ones it is, and that one would be closed: the answer of the job board is wrong
+                throw new IllegalStateException("a job without its external_id: " + posting.title());
+            }
             String problem = findProblem(posting);
             // Mark it as still on the board even if invalid, so an old saved copy is not closed
-            boolean firstTime = posting.externalId() == null || onBoard.add(posting.externalId());
+            boolean firstTime = onBoard.add(posting.externalId());
             if (problem == null && !firstTime) {
                 problem = "duplicate external_id";
             }
@@ -276,10 +290,10 @@ public class SyncService {
 
     /** Returns why the posting cannot be saved, or null if it is valid. */
     private static String findProblem(FetchedPosting posting) {
-        if (isBlank(posting.externalId())) return "missing external_id";
         if (isBlank(posting.title())) return "missing title";
         if (isBlank(posting.location())) return "missing location";
         if (isBlank(posting.description())) return "missing description";
+        if (posting.description().length() > LONGEST_TEXT) return "description too long, " + posting.description().length() + " characters";
         if (isBlank(posting.url())) return "missing url";
         // It becomes the link of "Apply": an address like javascript:... would run code in the browser of the visitor
         if (!posting.url().strip().toLowerCase(Locale.ROOT).matches("https?://.+")) return "url is not a web address";

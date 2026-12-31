@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-import io.github.luigiiorio.jobfinder.filter.Cities;
+import io.github.luigiiorio.jobfinder.city.CityFinder;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.JobPosting;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
@@ -153,7 +153,7 @@ public class Analysis {
     public List<String> citiesWithoutVisa() {
         boolean allAllowed = countries.stream().allMatch(AllowedCountries::isAllowed);
         return cities.stream().filter(city -> !LocationFilter.namesOutsidePlace(city)
-                && (allAllowed || Cities.contains(city) || LocationFilter.isSurelyAllowed(city))).toList();
+                && (allAllowed || LocationFilter.isSurelyAllowed(city) || CityFinder.find(city, countries, null).answer() == CityFinder.Answer.FOUND)).toList();
     }
 
     public Integer getMinYears() {

@@ -25,6 +25,9 @@ class LoginController {
         if (account != null) {
             return "redirect:/";
         }
+        if (problem == null) { // otherwise it comes back from Google or GitHub, and the page is already there
+            PageBeforeLogin.keep(request);
+        }
         model.addAttribute("buttons", providers.buttons());
         model.addAttribute("problem", problem);
         model.addAttribute("pending", PendingMark.of(request));

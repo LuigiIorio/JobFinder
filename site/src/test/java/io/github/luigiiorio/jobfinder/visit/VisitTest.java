@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit;
 
 import io.github.luigiiorio.jobfinder.TestcontainersConfiguration;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
+import io.github.luigiiorio.jobfinder.city.CityFinder;
+import io.github.luigiiorio.jobfinder.filter.ChosenCity;
 import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -124,7 +126,7 @@ class VisitTest {
 
         VisitReport report = visits.report(TUESDAY);
         assertThat(report.periods().getLast().numbers()).isEqualTo(new VisitReport.Numbers(2, 0, 0, 0, 0, 3, 1));
-        assertThat(report.chosen()).containsExactly(new VisitReport.Row("Città: Berlin", List.of(0, 1, 1, 1)),
+        assertThat(report.chosen()).containsExactly(new VisitReport.Row("Città: Berlin, Germany", List.of(0, 1, 1, 1)),
                 new VisitReport.Row("Livello: junior", List.of(0, 1, 1, 1)));
         assertThat(report.nothing()).isEqualTo(report.chosen());
     }
@@ -133,8 +135,18 @@ class VisitTest {
     void whatIsNotAFilterOfTheListIsNotCounted() {
         assertThat(Search.of(FilterSettings.NONE, List.of("levels:JUNIOR"), true)).isNull();
         Search search = Search.of(filters(List.of("Berlin", "Nowhere"), List.of()), List.of("cities:Nowhere", "<b>", "where:CITIES"), false);
-        assertThat(search.filters()).containsExactly(new Search.Filter("cities", "Berlin"));
+        assertThat(search.filters()).containsExactly(new Search.Filter("cities", "Berlin, Germany"));
         assertThat(search.chosen()).isEmpty();
+    }
+
+    /** In the address most cities are a number. */
+    @Test
+    void aCityIsSavedWithItsName() {
+        String augsburg = ChosenCity.keyOf(CityFinder.find("Augsburg", List.of("DE"), null).city());
+        assertThat(augsburg).containsOnlyDigits();
+        Search search = Search.of(filters(List.of("Berlin", augsburg), List.of()), List.of("cities:" + augsburg), false);
+        assertThat(search.filters()).containsExactlyInAnyOrder(new Search.Filter("cities", "Berlin, Germany"), new Search.Filter("cities", "Augsburg, Germany"));
+        assertThat(search.chosen()).containsExactly(new Search.Filter("cities", "Augsburg, Germany"));
     }
 
     @Test

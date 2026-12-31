@@ -6,7 +6,10 @@
     Without the script, and on a narrow screen, the card opens the page of the ad
 */-->
 <section class="list" id="list" aria-label="Jobs" th:fragment="jobs(page)" th:attr="data-list=${page.list}">
-    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and page.filters.inUse()}">No jobs with these filters today. Try with fewer.</p>
+    <!--/* Also over the ones that don't say the city: the visitor still found none for sure */-->
+    <p class="empty" th:if="${page.noneInTheCities}">No jobs in <th:block th:text="${page.citiesInWords}">Augsburg</th:block> with these filters today.
+        <a th:href="@{${page.list.inTheWholeCountry()}}">See the jobs in <th:block th:text="${page.countriesInWords}">all of Germany</th:block></a></p>
+    <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and page.filters.inUse() and page.filters.cities.isEmpty()}">No jobs with these filters today. Try with fewer.</p>
     <p class="empty" th:if="${page.shown == 0 and !(page.list.more and page.unsure != null) and !page.filters.inUse()}">No new jobs here at the moment.</p>
 
     <th:block th:each="job, row : ${page.cards}" th:with="card = ${job.card}, gone = ${page.isGone(job)}">
@@ -21,7 +24,7 @@
         <h2><a th:href="@{/postings/{id}(id=${card.id})}" th:attr="data-job=${card.id},aria-current=${page.isOpen(job) ? 'true' : null}" th:text="${card.title}">Backend Developer</a></h2>
         <p class="where"><span><strong th:text="${card.company}">N26</strong> · <span th:text="${card.place}">Berlin (Germany)</span></span>
             <span class="age" th:title="${card.age.date}" th:text="${card.age.text}">3 days ago</span></p>
-        <ul class="stack"><li th:each="fact : ${card.inShort}" th:text="${fact}">2+ years</li><li class="unclear" th:each="fact : ${card.notClear}" th:text="${fact}">Work mode not clear</li></ul>
+        <ul class="stack"><li th:each="fact : ${card.inShort}" th:text="${fact}">2+ years</li><li th:if="${card.relocation != null}" th:class="${card.relocationWelcome} ? 'moving' : 'residents'" th:text="${card.relocation}">Relocation welcome</li><li class="unclear" th:each="fact : ${card.notClear}" th:text="${fact}">Work mode not clear</li></ul>
     </article>
     </th:block>
 

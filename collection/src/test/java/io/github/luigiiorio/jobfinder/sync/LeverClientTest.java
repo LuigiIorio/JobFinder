@@ -74,6 +74,15 @@ class LeverClientTest {
         assertThat(posting.location()).isEqualTo("Berlin");
     }
 
+    /** All the French ads of Ippon are like this: without a place they were left out, 24 of them for developers. */
+    @Test
+    void usesTheCountryWhenThereIsNoPlace() {
+        assertThat(fetch(json("""
+                [{"country": "FR", "categories": {"team": "Data Engineering", "allLocations": []}}, {"country": "DE"},
+                 {"categories": {"allLocations": []}}]""")))
+                .extracting(FetchedPosting::location).containsExactly("France", "Germany", null);
+    }
+
     @Test
     void boardWithNoPostingsIsNotAnError() {
         assertThat(fetch(json("[]"))).isEmpty();

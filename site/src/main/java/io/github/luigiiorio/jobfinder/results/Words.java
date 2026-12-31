@@ -8,11 +8,14 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import io.github.luigiiorio.jobfinder.analysis.AdCities;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
+import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
+import io.github.luigiiorio.jobfinder.city.City;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
@@ -23,6 +26,8 @@ final class Words {
     static final String LANGUAGES = "Languages";
     static final String WORK_MODE = "Work mode";
     static final String RELOCATION = "Relocation";
+    static final String RELOCATION_WELCOME = "Relocation welcome";
+    static final String MUST_LIVE_THERE = "Must already live there";
 
     private Words() {
     }
@@ -33,14 +38,35 @@ final class Words {
         return names.entrySet().stream().filter(name -> !facts.sidesOf(name.getKey()).isEmpty()).map(Map.Entry::getValue).toList();
     }
 
-    /** "Paris, Berlin (France, Germany)". Only the allowed places: from "London, Warsaw" it says "Warsaw (Poland)". */
+    /**
+     * "Paris, Berlin (France, Germany)". Only the allowed places: from "London, Warsaw" it says "Warsaw (Poland)".
+     * "Berlin (Germany) or anywhere in the EU, Switzerland": next to "anywhere in the EU" its countries say nothing more, except where a
+     * city is. Some ads name twenty.
+     */
     static String place(Analysis facts) {
         if (AllowedCountries.isOutside(facts.getCountries())) {
             return "outside the countries of JobFinder";
         }
-        String cities = String.join(", ", facts.citiesWithoutVisa());
-        String countries = countries(facts.getCountries().stream().filter(AllowedCountries::isAllowed).toList());
-        return Stream.of(cities, countries).filter(text -> !text.isEmpty())
+        List<String> cities = facts.citiesWithoutVisa().stream().map(city -> AdCities.inEnglish(city, facts.getCountries())).distinct().toList();
+        List<String> allowed = facts.getCountries().stream().filter(AllowedCountries::isAllowed).toList();
+        if (allowed.contains(AllowedCountries.ANYWHERE)) {
+            return anywhereInTheEu(cities, allowed.stream().filter(country -> !country.equals(AllowedCountries.ANYWHERE)).toList());
+        }
+        return withCountries(cities, allowed);
+    }
+
+    private static String anywhereInTheEu(List<String> cities, List<String> countries) {
+        List<String> ofTheCities = cities.size() == 1 && countries.size() == 1 ? countries
+                : countries.stream().filter(country -> AdCities.of(cities, countries, null).cities().stream().map(City::country).anyMatch(country::equals)).toList();
+        List<String> outside = countries.stream().filter(country -> !AllowedCountries.isInTheEu(country) && !ofTheCities.contains(country)).toList();
+        String anywhere = Stream.of(AllowedCountries.nameOf(AllowedCountries.ANYWHERE), countries(outside)).filter(text -> !text.isEmpty())
+                .collect(Collectors.joining(", "));
+        return cities.isEmpty() ? anywhere : withCountries(cities, ofTheCities) + " or " + anywhere;
+    }
+
+    /** Null if there is nothing to say. */
+    private static String withCountries(List<String> cities, List<String> countries) {
+        return Stream.of(String.join(", ", cities), countries(countries)).filter(text -> !text.isEmpty())
                 .reduce((first, second) -> first + " (" + second + ")").orElse(null);
     }
 
@@ -92,15 +118,8 @@ final class Words {
                 .collect(Collectors.joining(between));
     }
 
-    static String relocation(Analysis facts) {
-        if (facts.getResidenceRequired() == null) {
-            return null;
-        }
-        return relocation(facts.getResidenceRequired());
-    }
-
-    static String relocation(boolean residenceRequired) {
-        return residenceRequired ? "For people already living there" : "Open to relocation";
+    static String relocation(Moving moving) {
+        return moving == null ? null : moving == Moving.WELCOME ? RELOCATION_WELCOME : MUST_LIVE_THERE;
     }
 
     /** "Senior", or "Mid or Senior". */

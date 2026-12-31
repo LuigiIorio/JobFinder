@@ -113,12 +113,12 @@ public record VisitReport(LocalDate since, List<Period> periods, List<Day> days,
             case "levels" -> "Livello: " + inWords(value);
             case "languages" -> "Lingua: " + value;
             case "workModes" -> "Modalità: " + inWords(value);
-            case "relocation" -> "Trasferimento: " + inWords(value);
+            case "relocation" -> "Trasferimento: " + (value.equals("OPEN_TO_RELOCATION") ? "Relocation welcome" : inWords(value)); // as in the button
             default -> filter.kind() + ": " + value;
         };
     }
 
-    /** "OPEN_TO_RELOCATION" is "open to relocation". */
+    /** "JUNIOR" is "junior". */
     private static String inWords(String constant) {
         return constant.toLowerCase(Locale.ROOT).replace('_', ' ');
     }

@@ -2,6 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <th:block th:replace="~{head :: tags('How JobFinder works - JobFinder', 'Why these filters are different, where the jobs come from and what the AI can get wrong.')}"></th:block>
+    <link rel="canonical" href="https://jobfinderfordevs.com/how-jobfinder-works">
 </head>
 <body>
 <nav th:replace="~{top :: links('/how-jobfinder-works')}"></nav>
@@ -40,7 +41,8 @@
         <div class="pair">
             <h3>Relocation</h3>
             <p><span>Other sites</span> Often nothing.</p>
-            <p><span>Here</span> You can hide the jobs that want people who already live there.</p>
+            <p><span>Here</span> A label says "Relocation welcome" or "Must already live there", with the sentence of the ad.</p>
+            <small>"Work from anywhere" is not enough: the ad must talk about moving there, or about a visa.</small>
         </div>
         <p>Choose something, and you see only the jobs that say it. The ones that don't say it are one click away, above the list.</p>
     </section>
@@ -50,6 +52,8 @@
         <p>Straight from the companies' own pages. Only developer jobs, only in European countries where an EU citizen needs no visa.</p>
         <p>We check them every day at <span th:text="${syncTimes}">07:00 and 19:00</span> (Berlin).
             A date in <span class="fresh late">orange</span>? We couldn't open the company's page, so the job may be closed.</p>
+        <p>The names of the cities come from <a href="https://www.geonames.org">GeoNames</a>
+            (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). We changed some of them.</p>
     </section>
 
     <section>

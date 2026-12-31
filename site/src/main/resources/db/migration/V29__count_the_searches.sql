@@ -8,7 +8,7 @@ ALTER TABLE visit_day ADD COLUMN searches_without_jobs INTEGER NOT NULL DEFAULT 
 CREATE TABLE visit_filter (
     day          DATE NOT NULL REFERENCES visit_day (day),
     kind         TEXT NOT NULL,            -- as in the address of the list: levels
-    value        TEXT NOT NULL,            -- JUNIOR
+    value        TEXT NOT NULL,            -- JUNIOR. A city has its name in full, "Milan, Italy", also when the address has a number
     chosen       INTEGER NOT NULL,         -- how many times
     without_jobs INTEGER NOT NULL,         -- how many searches with this filter found nothing
     PRIMARY KEY (day, kind, value)

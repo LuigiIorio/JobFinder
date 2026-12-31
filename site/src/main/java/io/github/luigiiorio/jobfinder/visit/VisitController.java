@@ -1,8 +1,10 @@
 package io.github.luigiiorio.jobfinder.visit;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import io.github.luigiiorio.jobfinder.filter.FilterSettings;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
@@ -34,16 +36,23 @@ class VisitController {
     }
 
     /**
+     * @param search  a filter was changed, and the list with these filters is open
+     * @param chosen  the filters that were not there before, like "levels:JUNIOR"
+     * @param nothing the list has no jobs
      * @param from the name of the site before this one, without the page
      * @param zone the time zone of the browser: it becomes a country here, and is not saved
      */
     @PostMapping("/seen")
     ResponseEntity<Void> seen(@RequestParam(defaultValue = "false") boolean page, @RequestParam(defaultValue = "false") boolean ad,
-                              @RequestParam(defaultValue = "false") boolean apply, @RequestParam(required = false) String from,
+                              @RequestParam(defaultValue = "false") boolean apply, @RequestParam(defaultValue = "false") boolean search,
+                              FilterSettings filters, @RequestParam(defaultValue = "") List<String> chosen,
+                              @RequestParam(defaultValue = "false") boolean nothing, @RequestParam(required = false) String from,
                               @RequestParam(required = false) String zone, HttpServletRequest request) {
         String browser = request.getHeader(HttpHeaders.USER_AGENT);
-        if ((page || ad || apply) && isAPerson(browser) && isFromOurPages(request)) {
-            queue.add(new Visit(request.getRemoteAddr(), browser, page, ad, apply, site(from, request.getServerName()), countries.of(zone)));
+        Search asked = search ? Search.of(filters, chosen, nothing) : null;
+        if ((page || ad || apply || asked != null) && isAPerson(browser) && isFromOurPages(request)) {
+            queue.add(new Visit(request.getRemoteAddr(), browser, page, ad, apply, asked, site(from, request.getServerName()),
+                    countries.of(zone)));
         }
         return ResponseEntity.noContent().build();
     }

@@ -40,19 +40,30 @@ public class VisitService {
     @Transactional
     public void count(Visit visit, Instant now) {
         LocalDate day = day(now);
+        byte[] code = code(visit, secret(day));
         int events = database.sql("""
                 insert into visitor_today (day, code, events) values (?, ?, 1)
                 on conflict (day, code) do update set events = visitor_today.events + 1
-                returning events""").params(day, code(visit, secret(day))).query(Integer.class).single();
+                returning events""").params(day, code).query(Integer.class).single();
         if (events > MOST_IN_A_DAY) {
             return;
         }
         boolean first = events == 1;
+        boolean firstApply = visit.apply()
+                && database.sql("update visitor_today set applied = true where day = ? and code = ? and not applied").params(day, code).update() == 1;
+        Search search = visit.search();
         database.sql("""
-                insert into visit_day (day, visitors, pages, ads_opened, apply_clicks) values (?, ?, ?, ?, ?)
+                insert into visit_day (day, visitors, pages, ads_opened, apply_clicks, apply_visitors, searches, searches_without_jobs)
+                values (?, ?, ?, ?, ?, ?, ?, ?)
                 on conflict (day) do update set visitors = visit_day.visitors + excluded.visitors, pages = visit_day.pages + excluded.pages,
-                    ads_opened = visit_day.ads_opened + excluded.ads_opened, apply_clicks = visit_day.apply_clicks + excluded.apply_clicks""")
-                .params(day, one(first), one(visit.page()), one(visit.adOpened()), one(visit.apply())).update();
+                    ads_opened = visit_day.ads_opened + excluded.ads_opened, apply_clicks = visit_day.apply_clicks + excluded.apply_clicks,
+                    apply_visitors = visit_day.apply_visitors + excluded.apply_visitors, searches = visit_day.searches + excluded.searches,
+                    searches_without_jobs = visit_day.searches_without_jobs + excluded.searches_without_jobs""")
+                .params(day, one(first), one(visit.page()), one(visit.adOpened()), one(visit.apply()), one(firstApply), one(search != null),
+                        one(search != null && search.nothing())).update();
+        if (search != null) {
+            search.filters().forEach(filter -> addFilter(day, filter, search.chosen().contains(filter), search.nothing()));
+        }
         // Only with the first page of the day: after a login the site before this one is Google or GitHub
         if (first) {
             addOrigin(day, "SITE", visit.site());
@@ -65,6 +76,16 @@ public class VisitService {
             database.sql("""
                     insert into visit_origin (day, kind, name, visitors) values (?, ?, ?, 1)
                     on conflict (day, kind, name) do update set visitors = visit_origin.visitors + 1""").params(day, kind, name).update();
+        }
+    }
+
+    private void addFilter(LocalDate day, Search.Filter filter, boolean chosen, boolean nothing) {
+        if (chosen || nothing) {
+            database.sql("""
+                    insert into visit_filter (day, kind, value, chosen, without_jobs) values (?, ?, ?, ?, ?)
+                    on conflict (day, kind, value) do update set chosen = visit_filter.chosen + excluded.chosen,
+                        without_jobs = visit_filter.without_jobs + excluded.without_jobs""")
+                    .params(day, filter.kind(), filter.value(), one(chosen), one(nothing)).update();
         }
     }
 
@@ -105,16 +126,23 @@ public class VisitService {
 
     @Transactional(readOnly = true)
     public VisitReport report(Instant now) {
-        List<VisitReport.Day> days = database.sql("select day, visitors, pages, ads_opened, apply_clicks from visit_day order by day")
+        List<VisitReport.Day> days = database.sql("select * from visit_day order by day")
                 .query((row, number) -> new VisitReport.Day(row.getObject("day", LocalDate.class),
-                        new VisitReport.Numbers(row.getInt("visitors"), row.getInt("pages"), row.getInt("ads_opened"), row.getInt("apply_clicks"))))
+                        new VisitReport.Numbers(row.getInt("visitors"), row.getInt("pages"), row.getInt("ads_opened"), row.getInt("apply_clicks"),
+                                row.getInt("apply_visitors"), row.getInt("searches"), row.getInt("searches_without_jobs"))))
                 .list();
         List<VisitReport.Origin> origins = database.sql("select day, kind, name, visitors from visit_origin")
-                .query((row, number) -> new VisitReport.Origin(row.getObject("day", LocalDate.class), row.getString("kind").equals("COUNTRY"),
-                        row.getString("name"), row.getInt("visitors")))
+                .query((row, number) -> new VisitReport.Origin(row.getObject("day", LocalDate.class),
+                        VisitReport.Kind.valueOf(row.getString("kind")), row.getString("name"), row.getInt("visitors")))
                 .list();
-        long accounts = database.sql("select count(*) from account").query(Long.class).single();
-        return VisitReport.of(day(now), days, origins, accounts);
+        List<VisitReport.FilterDay> filters = database.sql("select day, kind, value, chosen, without_jobs from visit_filter")
+                .query((row, number) -> new VisitReport.FilterDay(row.getObject("day", LocalDate.class),
+                        new Search.Filter(row.getString("kind"), row.getString("value")), row.getInt("chosen"), row.getInt("without_jobs")))
+                .list();
+        // The last visit moves only 24 hours after the one before (Account), so who came back only sooner is not among these
+        VisitReport.Accounts accounts = database.sql("select count(*) as all_of_them, count(*) filter (where last_seen_at > created_at) as back from account")
+                .query((row, number) -> new VisitReport.Accounts(row.getLong("all_of_them"), row.getLong("back"))).single();
+        return VisitReport.of(day(now), days, origins, filters, accounts);
     }
 
     private LocalDate day(Instant now) {

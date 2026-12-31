@@ -57,7 +57,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - Each tab has its own filters, because they are in its address ([why](02-requirements.md#filter-logic)).
 - Light or dark like the device, or as the visitor chooses with a button at the top right of every page. The browser remembers it, without a login ([R24](02-requirements.md#light-or-dark-r24)).
 - The site is fast also for the first visitor after an update: it opens its own pages before it gets visitors.
-- A private page counts the visitors, the ads opened and the clicks on "Apply", without cookies and without saving who they are ([rules](04-domain-model.md#visits)).
+- A private page counts the visitors, the ads opened, the filters chosen, the searches that find nothing and the clicks on "Apply", without cookies and without saving who they are ([rules](04-domain-model.md#visits)).
 
 **Under the hood**
 - Three services that talk through Kafka, each with its own database ([why, and what was checked](07-services.md)). The first download with all three, on 28 December 2026 at 19:00, went well.

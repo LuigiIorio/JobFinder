@@ -39,6 +39,7 @@ const update = async () => {
         return;
     }
     updating = true;
+    const before = document.getElementById('list').dataset.list;
     try {
         do {
             changedAgain = false;
@@ -63,6 +64,7 @@ const update = async () => {
             document.getElementById('open').scrollTop = 0;
             history.replaceState(null, '', answer.url);
             document.title = page.title;
+            document.dispatchEvent(new CustomEvent('searched', {detail: {before, now: document.getElementById('list').dataset.list}})); // seen.js counts it
         } while (changedAgain);
     } catch { // no connection: the browser says it better than we can
         filters.submit();

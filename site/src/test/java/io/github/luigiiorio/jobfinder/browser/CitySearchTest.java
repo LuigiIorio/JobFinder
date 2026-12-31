@@ -2,6 +2,7 @@ package io.github.luigiiorio.jobfinder.browser;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -37,6 +38,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * The search of a city in the filters (cities.js), in a real browser. Like BrowserTest: no fixed waits, and no script may stop.
@@ -68,6 +70,9 @@ class CitySearchTest {
 
     @Autowired
     JobPostingRepository jobPostingRepository;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     private final List<String> mistakes = new ArrayList<>();
     private BrowserContext visitor;
@@ -102,6 +107,9 @@ class CitySearchTest {
     @AfterEach
     void emptyDatabase() {
         visitor.close();
+        for (String table : List.of("visit_origin", "visit_filter", "visit_day", "visitor_today", "visit_secret")) {
+            jdbc.update("delete from " + table);
+        }
         analysisRepository.deleteAll();
         jobPostingRepository.deleteAll();
     }
@@ -112,6 +120,25 @@ class CitySearchTest {
     }
 
     // The search
+
+    /** In the address it is a number. The browser of the other tests is not counted, because a program guides it: this one says that it is a person. */
+    @Test
+    void aChosenCityIsCountedWithItsName() {
+        visitor.close();
+        visitor = newVisitor(new Browser.NewContextOptions()
+                .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0"));
+        visitor.addInitScript("Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false})");
+        page = visitor.newPage();
+        page.navigate(home());
+        openTheMenu();
+        choose("augsb");
+        assertThat(count()).hasText("2");
+        choose("berlin");
+        assertThat(count()).hasText("5");
+
+        await().untilAsserted(() -> assertThat(jdbc.queryForList("select kind || ' ' || value || ' ' || chosen || ' ' || without_jobs from visit_filter", String.class))
+                .containsExactlyInAnyOrder("cities Augsburg, Germany 1 0", "cities Berlin, Germany 1 0"));
+    }
 
     @Test
     void aCityIsFoundWhileItIsWrittenAndChosenWithEnter() {

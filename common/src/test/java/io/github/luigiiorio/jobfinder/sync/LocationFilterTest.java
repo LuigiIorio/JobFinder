@@ -45,9 +45,19 @@ class LocationFilterTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "London or Berlin", "London; Paris", "Barcelona; Cardiff, London or Remote (UK)", "Toronto / Lisbon"})
+            "London or Berlin", "London; Paris", "Barcelona; Cardiff, London or Remote (UK)", "Toronto / Lisbon",
+            // Dropped until 30 December 2026: the filter did not know the city
+            "Manchester or Kosice", "Linköping; Elmira, New York; Bristol", "New York | Mannheim"})
     void oneAllowedPlaceIsEnough(String location) {
         assertThat(LocationFilter.matches(location, null)).isTrue();
+    }
+
+    /** The code of a Dutch or Italian province is often the one of an American state too. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Amsterdam, NH", "Hilversum, NH", "Utrecht, UT", "Milano, MI", "Varese, VA"})
+    void theCodeOfAProvinceIsNotAState(String location) {
+        assertThat(LocationFilter.matches(location, null)).isTrue();
+        assertThat(LocationFilter.namesOutsidePlace(location)).isFalse();
     }
 
     /** The analysis decides later on the full text. */
@@ -71,7 +81,8 @@ class LocationFilterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Dublin, Ohio", "Athens, GA", "Paris, Texas, United States", "Porto Alegre", "Jersey City, New Jersey"})
+    @ValueSource(strings = {"Dublin, Ohio", "Athens, GA", "Paris, Texas, United States", "Porto Alegre", "Jersey City, New Jersey",
+            "Amsterdam, NY", "Vienna, VA", "Milan, MI", "Cartagena; Bogotá", "London or Birmingham", "London; Vancouver / Boston"})
     void placesWithAEuropeanNameElsewhereAreDropped(String location) {
         assertThat(LocationFilter.matches(location, null)).isFalse();
     }

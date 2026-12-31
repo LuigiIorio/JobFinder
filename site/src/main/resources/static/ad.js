@@ -34,11 +34,12 @@ const closeOver = target => {
         }
     }
 };
-document.addEventListener('click', event => closeOver(event.target));
+// A click can take away its own button, like the one of a chosen city: that one was not outside
+document.addEventListener('click', event => event.target.isConnected && closeOver(event.target));
 document.addEventListener('keyup', event => event.key === 'Tab' && closeOver(event.target));
 document.addEventListener('keydown', event => {
     const over = document.querySelector('.menu[open], .needs-login[open]');
-    if (event.key === 'Escape' && over) {
+    if (event.key === 'Escape' && over && event.target.getAttribute('aria-expanded') !== 'true') { // the cities found by the search close first (cities.js)
         over.open = false;
         over.querySelector('summary').focus();
         event.stopPropagation(); // the next Esc goes back to the list (jobs.js)

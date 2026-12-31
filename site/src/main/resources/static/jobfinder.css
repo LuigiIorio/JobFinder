@@ -185,6 +185,8 @@ a:focus-visible { border-radius: 2px; }
 .just-marked strong { color: var(--text); font-weight: 600; }
 
 .empty { margin: 0; padding: 3rem 1rem; color: var(--muted); text-align: center; }
+.empty a { display: block; width: fit-content; margin: .5rem auto 0; font-weight: 500; }
+.empty:has(+ .not-said) { padding: 1.5rem 1rem; }
 
 /* The pages of the list */
 .pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem; padding: .85rem .5rem; font-size: .9rem; }
@@ -214,6 +216,20 @@ a:focus-visible { border-radius: 2px; }
 .menu small { margin-top: .75rem; }
 .menu .options.countries, .menu .cities > .options { margin-top: .75rem; }
 .menu .cities > .options { padding-top: .75rem; border-top: 1px solid var(--line); }
+/* The search of a city: what it finds opens over the rest, and the chosen ones are under it */
+.find-city { position: relative; margin-bottom: .75rem; }
+.find-city > input { display: block; width: 100%; }
+.find-city > ul { position: absolute; z-index: 1; top: 2.5rem; left: 0; right: 0; max-height: min(18.5rem, 60vh - 5rem); margin: 0; padding: .3rem; overflow-y: auto; border: 1px solid var(--control); border-radius: 8px; background: var(--card); box-shadow: 0 8px 28px rgb(0 0 0 / .25); list-style: none; }
+.find-city li { padding: .4rem .6rem; border-radius: 6px; font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere; cursor: pointer; }
+.find-city li:hover { background: var(--soft); }
+.find-city li[aria-selected="true"] { background: color-mix(in srgb, var(--link) 14%, var(--card)); }
+.find-city > p { margin: .5rem 0 0; color: var(--muted); font-size: .9rem; }
+.find-city p button { display: flex; margin-top: .4rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; min-height: 2rem; margin-top: .5rem; } /* with its line already there, the first city does not move the list */
+.chips button { display: inline-flex; align-items: center; gap: .45rem; min-height: 2rem; padding: .15rem .7rem; border: 0; border-radius: 6px; background: var(--soft); color: var(--text); font-size: .85rem; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.chips button::after { content: "×" / ""; color: var(--muted); font-size: 1.15rem; line-height: 1; }
+.chips button:hover { filter: none; }
+.chips button:hover::after { color: var(--link); }
 .more { margin-top: .75rem; }
 .more summary { width: fit-content; padding: .3rem 0; color: var(--link); font-size: .9rem; cursor: pointer; }
 .more input[type="search"] { display: block; width: 100%; margin: .4rem 0 .75rem; }
@@ -231,7 +247,7 @@ label:has(> :checked) { border-color: var(--link); background: var(--link); colo
 label:has(> :focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
 label > :is([type="checkbox"], [type="radio"]) { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 
-input[type="search"] { min-height: 2.25rem; max-width: 100%; padding: .3rem .6rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: .9rem; }
+:is(input[type="search"], #find-city) { min-height: 2.25rem; max-width: 100%; padding: .3rem .6rem; border: 1px solid var(--control); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: .9rem; }
 button { min-height: 2.5rem; padding: .5rem 1.4rem; border: 1px solid var(--link); border-radius: 8px; background: var(--link); color: var(--card); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
 button:hover { filter: brightness(1.1); }
 button.link { min-height: 0; padding: .25rem 0; border: 0; background: none; color: var(--link); font-size: .85rem; font-weight: 500; text-decoration: underline; }
@@ -407,6 +423,7 @@ button.danger { border-color: var(--danger); background: var(--danger); }
     .pair small { grid-column: 1; }
     .menu > div, .menu > .wide { width: 88vw; }
     .options strong { flex-basis: 100%; }
+    #find-city { font-size: 1rem; } /* under it an iPhone makes the page bigger at every touch */
     .ad, .posting section { padding: 1.1rem 1rem; }
     .ad > .actions, .ad > .many:not(:has(> .places[open])) { margin-inline: -1rem; padding-inline: 1rem; }
     .marked li { flex-wrap: wrap; }

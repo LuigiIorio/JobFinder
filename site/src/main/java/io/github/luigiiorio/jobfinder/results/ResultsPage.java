@@ -60,6 +60,23 @@ record ResultsPage(ListAddress list, FilterSettings filters, List<JobGroup> card
         return numbers;
     }
 
+    /** True if no job is surely in the chosen cities. Said once, on the first page. */
+    public boolean isNoneInTheCities() {
+        return shown == 0 && !filters.cities().isEmpty() && list.number() == 1;
+    }
+
+    /** "Augsburg", "Augsburg or Halle", "these cities". */
+    public String getCitiesInWords() {
+        return filters.cities().size() > 2 ? "these cities" : filters.placesInWords().replace(", ", " or ");
+    }
+
+    /** "all of Germany", "all of the Netherlands", "their whole countries". */
+    public String getCountriesInWords() {
+        FilterSettings wider = filters.inTheWholeCountry();
+        return wider.countries().size() > 1 ? "their whole countries"
+                : "all of " + (wider.countries().contains("NL") ? "the " : "") + wider.placesInWords();
+    }
+
     /** True if this is the card of the open ad. */
     public boolean isOpen(JobGroup job) {
         return open != null && job.places().stream().anyMatch(place -> place.ad().id().equals(open.card().id()));

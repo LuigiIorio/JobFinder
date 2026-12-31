@@ -68,10 +68,19 @@ class ResultsServiceTest {
         assertThat(place(List.of("NL", "GB", "EU"), "Amsterdam", "London")).isEqualTo("Amsterdam (Netherlands) or anywhere in the EU");
         assertThat(place(List.of("US", "EU"), "New York City")).isEqualTo("anywhere in the EU");
         assertThat(place(List.of("DE"), "Berlin", "London")).isEqualTo("Berlin (Germany)");
-        // A small town: with only allowed countries it is surely there, otherwise it could be anywhere
+        // A town that nobody knows: with only allowed countries it is surely there, otherwise it could be anywhere
+        assertThat(place(List.of("DE"), "Atlantisdorf")).isEqualTo("Atlantisdorf (Germany)");
+        assertThat(place(List.of("DE", "GB"), "Atlantisdorf")).isEqualTo("Germany");
         assertThat(place(List.of("DE"), "Parsdorf")).isEqualTo("Parsdorf (Germany)");
-        assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Germany");
+        assertThat(place(List.of("DE", "GB"), "Parsdorf", "Slough")).isEqualTo("Parsdorf (Germany)");
         assertThat(place(List.of("GB"), "London")).isEqualTo("outside the countries of JobFinder");
+    }
+
+    /** The names are in English, also where the ad has another one. A part of a city says more than the city. */
+    @Test
+    void theCitiesAreShownInEnglish() {
+        assertThat(place(List.of("PL", "DE"), "Cracow", "Kraków", "München")).isEqualTo("Krakow, Munich (Poland, Germany)");
+        assertThat(place(List.of("DE"), "Metzingen", "Kreuzberg")).isEqualTo("Metzingen, Kreuzberg (Germany)");
     }
 
     /** Some ads name twenty countries of the EU after "anywhere in the EU". The ones outside it say something more: they stay. */
@@ -83,8 +92,9 @@ class ResultsServiceTest {
         assertThat(place(List.of("EU"), "Paris", "Berlin")).isEqualTo("Paris, Berlin or anywhere in the EU");
         // Only the countries of the cities: this ad names twenty-eight
         assertThat(place(List.of("FR", "IT", "NO", "PT", "HU", "EU"), "Paris")).isEqualTo("Paris (France) or anywhere in the EU, Norway");
-        assertThat(place(List.of("DE", "EU"), "Parsdorf")).isEqualTo("Parsdorf (Germany) or anywhere in the EU"); // not in our list of cities
-        assertThat(place(List.of("DE", "FR", "EU"), "Parsdorf")).isEqualTo("Parsdorf or anywhere in the EU");
+        assertThat(place(List.of("DE", "EU"), "Atlantisdorf")).isEqualTo("Atlantisdorf (Germany) or anywhere in the EU"); // not in our list of cities
+        assertThat(place(List.of("DE", "FR", "EU"), "Atlantisdorf")).isEqualTo("Atlantisdorf or anywhere in the EU");
+        assertThat(place(List.of("DE", "FR", "EU"), "Parsdorf")).isEqualTo("Parsdorf (Germany) or anywhere in the EU");
         assertThat(place(List.of("NL", "CH", "DE"))).isEqualTo("Netherlands, Switzerland, Germany"); // without it all of them count
     }
 
@@ -202,6 +212,17 @@ class ResultsServiceTest {
         assertThat(inTheCity()).isEqualTo(new InTheCity("these cities", 3, 3));
         filters = new FilterSettings(Where.CITIES, null, List.of("Seville"), null, null, null, null);
         assertThat(inTheCity()).isEqualTo(new InTheCity("Seville", 0, 3));
+    }
+
+    /** Metzingen is not one of the main cities: the filters have its number. */
+    @Test
+    void aCityOfTheSearchComesFirstToo() {
+        postings(remote("Remote, today", 0), posting("Remote, of a company there", 5, WorkMode.REMOTE, List.of("DE"), "METZINGEN"),
+                posting("There", 9, WorkMode.ONSITE, List.of("DE"), "Metzingen, Baden-Württemberg"));
+
+        filters = new FilterSettings(Where.CITIES, null, List.of("2871486"), null, null, null, null);
+        assertThat(titles(null)).containsExactly("There", "Remote, of a company there", "Remote, today");
+        assertThat(inTheCity()).isEqualTo(new InTheCity("Metzingen", 1, 2));
     }
 
     @Test

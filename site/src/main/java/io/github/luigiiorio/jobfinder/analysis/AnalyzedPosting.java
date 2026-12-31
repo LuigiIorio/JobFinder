@@ -15,9 +15,18 @@ import io.github.luigiiorio.jobfinder.posting.WorkMode;
  * @param boardWorkMode what the company chose in the form of its job board, null if there is nothing
  * @param boardLocation the place in the words of the job board
  * @param moving        what the ad says to who would move there, null if it says nothing
+ * @param places        the cities of the ad that a visitor can look for
  */
 public record AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt,
-                              Instant lastSeenAt, Long companyId, String company, Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation, Moving moving) {
+                              Instant lastSeenAt, Long companyId, String company, Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode, String boardLocation, Moving moving,
+                              AdCities places) {
+
+    public AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt, Instant lastSeenAt,
+                           Long companyId, String company, Instant companySyncedAt, Instant companyFailingSince, WorkMode boardWorkMode,
+                           String boardLocation, Moving moving) {
+        this(id, analysis, status, title, url, publishedAt, lastSeenAt, companyId, company, companySyncedAt, companyFailingSince, boardWorkMode,
+                boardLocation, moving, AdCities.of(analysis.getCities(), analysis.getCountries(), boardLocation));
+    }
 
     /** For the list, that reads only one of the sentences of the facts. */
     public AnalyzedPosting(Long id, Analysis analysis, AnalysisStatus status, String title, String url, Instant publishedAt, Instant lastSeenAt,

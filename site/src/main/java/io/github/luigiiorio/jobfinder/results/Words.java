@@ -4,18 +4,18 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import io.github.luigiiorio.jobfinder.analysis.AdCities;
 import io.github.luigiiorio.jobfinder.analysis.Analysis;
 import io.github.luigiiorio.jobfinder.analysis.Fact;
 import io.github.luigiiorio.jobfinder.analysis.Moving;
 import io.github.luigiiorio.jobfinder.analysis.Origin;
 import io.github.luigiiorio.jobfinder.analysis.ProgrammingLanguage;
 import io.github.luigiiorio.jobfinder.analysis.Seniority;
-import io.github.luigiiorio.jobfinder.filter.Cities;
+import io.github.luigiiorio.jobfinder.city.City;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 import io.github.luigiiorio.jobfinder.posting.WorkMode;
 import io.github.luigiiorio.jobfinder.sync.LocationFilter;
@@ -47,7 +47,7 @@ final class Words {
         if (AllowedCountries.isOutside(facts.getCountries())) {
             return "outside the countries of JobFinder";
         }
-        List<String> cities = facts.citiesWithoutVisa();
+        List<String> cities = facts.citiesWithoutVisa().stream().map(city -> AdCities.inEnglish(city, facts.getCountries())).distinct().toList();
         List<String> allowed = facts.getCountries().stream().filter(AllowedCountries::isAllowed).toList();
         if (allowed.contains(AllowedCountries.ANYWHERE)) {
             return anywhereInTheEu(cities, allowed.stream().filter(country -> !country.equals(AllowedCountries.ANYWHERE)).toList());
@@ -57,7 +57,7 @@ final class Words {
 
     private static String anywhereInTheEu(List<String> cities, List<String> countries) {
         List<String> ofTheCities = cities.size() == 1 && countries.size() == 1 ? countries
-                : countries.stream().filter(country -> cities.stream().map(Cities::inTheList).filter(Objects::nonNull).map(Cities::countryOf).anyMatch(country::equals)).toList();
+                : countries.stream().filter(country -> AdCities.of(cities, countries, null).cities().stream().map(City::country).anyMatch(country::equals)).toList();
         List<String> outside = countries.stream().filter(country -> !AllowedCountries.isInTheEu(country) && !ofTheCities.contains(country)).toList();
         String anywhere = Stream.of(AllowedCountries.nameOf(AllowedCountries.ANYWHERE), countries(outside)).filter(text -> !text.isEmpty())
                 .collect(Collectors.joining(", "));

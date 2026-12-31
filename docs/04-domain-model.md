@@ -52,7 +52,7 @@ Which facts: the ones the v1 filters and the card (R3) need. Agencies and on-cal
 not planned. Accepted downside: to add a fact later, Claude has to read
 all the open postings again, and it is paid again.
 countries has ISO codes (DE, IT), plus EU when the job can be done from any allowed country (remote in the EU, in Europe, in the world).
-cities, countries and languages always have English names or codes, so Munich and München are the same city.
+cities, countries and languages have English names or codes. Claude does not always write a city in the same way, so the app recognises it again, in any language ([cities](09-cities.md)).
 Years and level are two separate facts. min_years is a fact: always STATED, with the sentence copied from the ad, never worked out
 from the level. The main filter is the range of years. seniority is always INFERRED: Claude works it out from responsibilities, years and
 title together, and explains why. The title alone counts little, because the names of the internal levels mislead ("Engineer III" is often senior).
@@ -159,7 +159,7 @@ Why in the database: a batch is paid when Claude reads it, not when we collect i
 ### FilterSettings (one per visitor, in the browser or in the account)
 where, countries, cities, levels, languages, work_modes, relocation
 where: EVERYWHERE | COUNTRIES | CITIES. relocation: OPEN_TO_RELOCATION (the button "Relocation welcome") or none. NOT_ONLY_RESIDENTS is still accepted and means nothing. There are no modes and no years: one rule holds for all ([filter logic](02-requirements.md#filter-logic)).
-Location (R10): either countries or cities has values, never both. Both empty means all the allowed countries.
+Location (R10): either countries or cities has values, never both. A main city is saved with its name ("Berlin"), the others with their number of GeoNames ("3182351"). Both empty means all the allowed countries.
 An empty value means that the filter hides nothing.
 Without a login each browser keeps its own in a cookie, for a year, and sends them with every page it asks for.
 After a login they are in Account.filters, as the same JSON ([rules](02-requirements.md#login-r17)).
@@ -191,6 +191,9 @@ It is not tied to an account: who reports a problem does not need one. After 12 
 visit_day: day, visitors, pages, ads_opened, apply_clicks. One row for each day (Berlin), kept forever: only numbers.
 visit_origin: day, kind (SITE | COUNTRY), name, visitors. Who is not here came directly, or the browser did not say it.
 visit_secret and visitor_today: only for the day that is going on, then deleted. The rules are in [Visits](#visits).
+
+### UnknownCity (one per city that our list does not have)
+name, found_at. So the email about a city goes out once, and not for every ad that names it ([cities](09-cities.md)).
 
 ### Sessions (spring_session, spring_session_attributes)
 Tables of Spring Session. A session has the number of the account and nothing else about the person.

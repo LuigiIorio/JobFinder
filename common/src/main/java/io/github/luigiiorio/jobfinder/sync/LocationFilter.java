@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import io.github.luigiiorio.jobfinder.city.CityFinder;
 import io.github.luigiiorio.jobfinder.posting.AllowedCountries;
 
 /**
@@ -78,6 +79,14 @@ public final class LocationFilter {
     private static final Pattern AMERICAN_NAMESAKE = Pattern.compile(
             "\\b(" + ALLOWED_PLACES + "),\\s*(" + US_STATES + "|" + US_STATE_CODES + ")\\b", FLAGS);
 
+    /** Some codes are of a Dutch or Italian province too: "Amsterdam, NH" is in North Holland, not in New Hampshire. */
+    private static final Pattern DUTCH = Pattern.compile("\\b(amsterdam|haarlem|hilversum|alkmaar|amstelveen|hoofddorp|zaandam),\\s*(?-i:NH)\\b"
+            + "|\\butrecht,\\s*(?-i:UT)\\b|\\b(almere|lelystad),\\s*(?-i:FL)\\b", FLAGS);
+    private static final Pattern ITALIAN = Pattern.compile("\\b(milano,\\s*(?-i:MI)|varese,\\s*(?-i:VA)|como,\\s*(?-i:CO)|palermo,\\s*(?-i:PA)|catania,\\s*(?-i:CT)"
+            + "|cagliari,\\s*(?-i:CA)|modena,\\s*(?-i:MO)|messina,\\s*(?-i:ME)|mantova,\\s*(?-i:MN)|arezzo,\\s*(?-i:AR)|alessandria,\\s*(?-i:AL))\\b", FLAGS);
+    /** Between two places. Not the comma: after it there is where the place is. */
+    private static final Pattern MORE_PLACES = Pattern.compile("[;|/\\n]|\\bor\\b", FLAGS);
+
     private static final Pattern NORTHERN_IRELAND = Pattern.compile("\\bnorthern ireland\\b", FLAGS);
 
     private static final Pattern ALLOWED = Pattern.compile(
@@ -112,10 +121,16 @@ public final class LocationFilter {
             return true;
         }
         if (OUTSIDE.matcher(text).find()) {
-            return REMOTE.matcher(text).find(); // "London; Remote"
+            return REMOTE.matcher(text).find() || namesALargeCity(text); // "London; Remote", "Manchester or Kosice"
         }
         return country == null || location.contains(";")
                 || AllowedCountries.CODES.contains(country.toUpperCase(Locale.ROOT));
+    }
+
+    /** One of the places is a city that is not among the ones above, and that no other country has too. */
+    private static boolean namesALargeCity(String text) {
+        String[] places = MORE_PLACES.split(text);
+        return places.length > 1 && Arrays.stream(places).anyMatch(place -> CityFinder.largeCity(place).isPresent());
     }
 
     /** Is one of our countries, or one of their towns, in this text? */
@@ -141,7 +156,8 @@ public static boolean isSurelyAllowed(String place) {
 }
 
 private static String simplified(String location) {
-    return NORTHERN_IRELAND.matcher(AMERICAN_NAMESAKE.matcher(location).replaceAll("USA")).replaceAll("UK");
+    String ours = ITALIAN.matcher(DUTCH.matcher(location).replaceAll("Netherlands")).replaceAll("Italy");
+    return NORTHERN_IRELAND.matcher(AMERICAN_NAMESAKE.matcher(ours).replaceAll("USA")).replaceAll("UK");
 }
 
 /** English names of all the countries in the world, allowed or not. Java already knows them. */

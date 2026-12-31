@@ -92,17 +92,17 @@ class OpenJobsTest {
         Instant now = Instant.now();
         service.count(now, filters, Marks.NONE);
         service.count(now, filters, Marks.NONE);
-        verify(filters, times(1)).unanswered(any(), any(), any(), any());
+        verify(filters, times(1)).unanswered(any(), any(), any(), any(), any());
 
         // "Last 24 hours" moves on with the clock
         service.count(now.plus(Duration.ofHours(1)), filters, Marks.NONE);
-        verify(filters, times(2)).unanswered(any(), any(), any(), any());
+        verify(filters, times(2)).unanswered(any(), any(), any(), any(), any());
 
         // Who has marks has a list of their own
         Marks marks = new Marks(List.of(), Map.of());
         service.count(now, filters, marks);
         service.count(now, filters, marks);
-        verify(filters, times(4)).unanswered(any(), any(), any(), any());
+        verify(filters, times(4)).unanswered(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -126,7 +126,7 @@ class OpenJobsTest {
 
         service.ad(3L, Instant.now(), new ListAddress(null, null, true, null), filters, Marks.NONE);
 
-        verify(filters, times(1)).unanswered(any(), any(), any(), any());
+        verify(filters, times(1)).unanswered(any(), any(), any(), any(), any());
     }
 
     private void inTheDatabase(String version, int ads) {

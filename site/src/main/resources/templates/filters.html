@@ -16,6 +16,17 @@
         <details class="menu" name="filter">
             <summary><span id="places-chosen" th:text="${filters.placesInWords()}">All countries</span></summary>
             <div class="wide">
+                <!--/* cities.js shows it, and keeps the chosen cities in the same boxes that work without it */-->
+                <div class="find-city" id="city-search" hidden>
+                    <input type="text" id="find-city" placeholder="City in English, e.g. Milan" aria-label="Search a city" autocomplete="off" autocapitalize="off" spellcheck="false"
+                           role="combobox" aria-expanded="false" aria-controls="found-cities" aria-autocomplete="list">
+                    <ul id="found-cities" role="listbox" aria-label="Cities" hidden></ul>
+                    <p id="no-city" hidden><span id="wrong-name">No city found. Try the English name.</span><span id="no-jobs">No open jobs in this city.</span> <button type="button" class="quiet">Search a whole country</button></p>
+                    <p id="no-cities" hidden><span>Could not load the cities.</span> <button type="button" class="quiet">Try again</button></p>
+                    <p id="same-city" hidden></p>
+                    <div class="chips cities" id="chosen-cities" role="group" aria-label="Chosen cities"></div>
+                    <span class="unseen" id="city-said" role="status"></span>
+                </div>
                 <p class="options">
                     <label><input type="radio" name="where" value="EVERYWHERE" th:checked="${filters.countries.isEmpty() and filters.cities.isEmpty()}"> All countries</label>
                     <label><input type="radio" name="where" value="COUNTRIES" id="where-countries" th:checked="${!filters.countries.isEmpty()}"> Some countries</label>
@@ -30,8 +41,14 @@
                 <div class="cities">
                     <p class="options" th:each="country : ${choices.countries}" th:unless="${country.cities.isEmpty()}">
                         <strong th:text="${country.name}">Germany</strong>
-                        <label th:each="city : ${country.cities}"><input type="checkbox" name="cities" th:value="${city}"
-                               th:checked="${filters.cities.contains(city)}"> <span th:text="${city}">Berlin</span></label>
+                        <label th:each="city : ${country.cities}"><input type="checkbox" name="cities" th:data-name="|${city}, ${country.name}|"
+                               th:value="${city}" th:checked="${filters.cities.contains(city)}"> <span th:text="${city}">Berlin</span></label>
+                    </p>
+                    <!--/* The ones chosen with the search. The last ones, so a new one goes after the others */-->
+                    <p class="options" id="other-cities" th:with="others = ${filters.citiesInFull().?[T(io.github.luigiiorio.jobfinder.filter.Cities).countryOf(key) == null]}" th:hidden="${others.isEmpty()}">
+                        <strong>Other cities</strong>
+                        <label th:each="city : ${others}"><input type="checkbox" name="cities" th:data-name="${city.value}"
+                               th:value="${city.key}" checked> <span th:text="${city.value}">Augsburg, Germany</span></label>
                     </p>
                 </div>
             </div>

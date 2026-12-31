@@ -8,6 +8,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    open-pull-requests-limit: 0
     # Maven itself stays on 3.9: IntelliJ cannot import Maven 3.10 reliably yet (docs/05-tech-stack.md).
     # Remove this when IntelliJ can. The 3.9 fixes still arrive
     ignore:
@@ -20,6 +21,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    open-pull-requests-limit: 0
 
   # The images under the app and under the copy of the database.
   # Not the big jumps: Java stays on the long-term version, and PostgreSQL must be the same as on AWS
@@ -28,6 +30,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    open-pull-requests-limit: 0
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]

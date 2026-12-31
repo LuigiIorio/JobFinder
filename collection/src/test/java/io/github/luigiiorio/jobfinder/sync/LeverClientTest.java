@@ -90,10 +90,11 @@ class LeverClientTest {
 
     /** These must be errors, not empty lists: a failed fetch closes nothing. */
     @Test
-    void missingBoardAndCutAnswerAreErrors() {
+    void missingBoardAndAnswerWithoutAWholeListAreErrors() {
         assertThatThrownBy(() -> fetch(withResourceNotFound())).isInstanceOf(RestClientException.class);
         assertThatThrownBy(() -> fetch(json("[{\"id\": \"a-1\"}, {\"id\": \"a-")))
                 .isInstanceOf(RestClientException.class);
+        assertThatThrownBy(() -> fetch(json("{\"error\": \"no\"}"))).isInstanceOf(IllegalStateException.class);
     }
 
     private static ResponseCreator json(String body) {

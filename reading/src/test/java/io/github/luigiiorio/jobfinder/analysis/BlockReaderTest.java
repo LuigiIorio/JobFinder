@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -69,6 +70,9 @@ class BlockReaderTest {
 
     @Autowired
     ReadAgain readAgain;
+
+    @Autowired
+    AutomaticAnalysis automaticAnalysis;
 
     @Autowired
     ReadingBlockRepository blockRepository;
@@ -450,6 +454,33 @@ class BlockReaderTest {
         assertThat(settingOn.isOn()).isTrue();
         assertThat(new AutomaticReading(false, blockReader).isOn()).isFalse();
         assertThatThrownBy(() -> blockReader.start()).isInstanceOf(BlockRefused.class).hasMessageContaining("All the blocks are read");
+    }
+
+    /** With the settings the app ships with: also with every block approved and new ads waiting, Claude is called only by command. */
+    @Test
+    void nothingCallsClaudeOnItsOwn() throws Exception {
+        save(6);
+        for (int number = 1; number <= 3; number++) {
+            finish(number);
+        }
+        save(9);
+        finish(4);
+        finish(5);
+        save(12); // new ads, after the last block
+        clearInvocations(claudeClient);
+
+        automaticAnalysis.readTheNewOnes(); // 07:40 and 19:40
+        automaticAnalysis.sendTheRest(); // every hour
+        blockReader.check(); // every minute, and after a restart
+
+        verifyNoInteractions(claudeClient);
+        assertThat(waiting()).isEqualTo(3);
+
+        // By hand it still reads, as many ads as asked
+        when(claudeClient.read(any(), any())).thenReturn(new ClaudeClient.Answer(TestAnswers.good(), null, MadeUpBatches.USAGE));
+
+        assertThat(analysisService.analyzeWaiting(2, 10, false).analyzed()).isEqualTo(2);
+        assertThat(waiting()).isEqualTo(1);
     }
 
     /** The instructions changed after the old ads were read: the new arrivals are paid, the old ones are not paid again. */

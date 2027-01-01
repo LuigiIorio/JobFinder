@@ -393,8 +393,10 @@ JobPosting 1 -> many SavedJob, only by number
   "Changed instructions" (below) reads again all the jobs read with the older ones, not only one block.
 - Sync and analysis do not wait for each other: a posting can change while Claude is reading it. The answer is saved as the one of the old text, and the new
   text stays WAITING. The lock in the database is only for two syncs, and another one for two rounds of reading.
-- Turning it on: the automatic analysis is on since 29 December 2026 (jobfinder.analysis.automatic), after all the old postings were read in blocks and checked.
-  Why not before: there was no reason to spend money before it was needed.
+- On its own or by command: the automatic analysis is off since 1 January 2027 (jobfinder.analysis.automatic). Nothing calls Claude by itself,
+  only a command does. A block or a batch that a command started goes on by itself until it ends, also after a restart.
+  Why: I decide when money is spent. Accepted downside: new ads reach the site only after a command, so the list gets older until then.
+  Before: on in the settings from 29 December 2026, waiting for the last block to be approved, which never happened.
   POST /analysis still reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
 - Work mode, the text weighs more: Claude also gets the field of the job board (`<work_mode>`, since 30 December 2026), because only who reads both can see if they contradict each other.
   If the text explains it, the text wins. If they really say two different things, the ad is not clear. If only the job page says it, Claude gives nothing and the site uses the field, for the card and for the filters on the city and the work mode.

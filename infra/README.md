@@ -141,7 +141,7 @@ the app writes an ERROR, and the ERROR sends me an email.
 ## Reading new ads by hand
 
 Nothing is read on its own: new ads reach the site only after a command. This one reads the newest ads that are waiting, one at a time, and asks how many.
-Each one costs about 0.023 dollars, and together with the other readings of the day they are at most 150.
+Each one costs about 0.023 dollars. At most 150 a day, counting also the comparison of the models (blocks, `-Again` and `-Failed` are not counted).
 
 ```powershell
 & {
@@ -151,10 +151,13 @@ Each one costs about 0.023 dollars, and together with the other readings of the 
     if ((Read-Host ("About {0:0.00} dollars. Write yes" -f ($n * 0.023))) -ne 'yes') { Write-Host 'Nothing started'; return }
     $saved = "$env:USERPROFILE\.jobfinder-admin"
     $secret = if (Test-Path $saved) { (Get-Content $saved -Raw).Trim() | ConvertTo-SecureString } else { Read-Host 'Password of the live site' -AsSecureString }
-    $login = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:' + (New-Object Net.NetworkCredential('', $secret)).Password))
+    $login = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:' + (New-Object Net.NetworkCredential('', $secret)).Password.Trim()))
     Invoke-RestMethod -Method Post -Uri "https://jobfinderfordevs.com/analysis?limit=$n" -Headers @{ Authorization = "Basic $login" } -TimeoutSec 1700
 }
 ```
+
+- No ad gets an answer (`noAnswer`): the Claude key has probably expired or the account has no credit ([the key](#when-the-claude-key-expires)).
+- The command ends with an error after a long wait: the reading is still going on, do not start it again.
 
 There is no command to stop it, and closing the window does not: stop the task of the reading. AWS starts a new one, which reads nothing on its own.
 The ads already read stay.
@@ -165,7 +168,7 @@ $task = aws ecs list-tasks --cluster jobfinder --service-name jobfinder-reading 
 aws ecs stop-task --cluster jobfinder --task $task --query 'task.desiredStatus' --output text
 ```
 
-A block (below) is different: its ads go to Claude all together. They are paid also if the reading stops, and after a restart the block goes on.
+Blocks, `-Again` and `-Failed` (below) are different: their ads go to Claude all together, and they are paid also if the reading stops. After a restart a block goes on.
 
 ## Reading many ads in blocks
 

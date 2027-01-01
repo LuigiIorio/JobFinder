@@ -9,7 +9,7 @@ The smallest version that works end to end: it collects real postings, analyzes 
 - Which companies: consulting companies are in the list, because their jobs are developer roles too.
   Only recruiting agencies, body rental and freelance work are left out. What counts is the job, not what
   the company sells: Malt is a freelance marketplace, but its postings are for its own employees, so it stays.
-- Refresh: two automatic checks per day, at 19:00 and 07:00 (Berlin). New postings are added, closed ones disappear. A company that fails is retried a few times after each check.
+- Refresh: two automatic checks per day, at 19:00 and 07:00 (Berlin). New postings are collected (shown once Claude has read them), closed ones disappear. A company that fails is retried a few times after each check.
   Why 19:00: 87% of the postings are out by then (934 open postings of the last 90 days), so in the evening a user can already apply to the ones of the day. Why also 07:00: it adds the ones published in the late evening.
   Rejected: only one sync a day, at 06:00, as it was at first (an ad of the day would wait for the next morning).
   Rejected: a sync every hour. The app would see a change within 1 hour instead of 12 at most, but the benefit is too small for v1, with 12 times more requests to the job boards.

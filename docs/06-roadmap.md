@@ -4,7 +4,7 @@
 
 | | What |
 |---|---|
-| **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read on their own · three services with Kafka on AWS · README |
+| **Done** | Site with filters, login, Applied and Hidden · "Feedback" on every page, with an email when one arrives · about 2,080 companies from Greenhouse, Lever and Ashby, downloaded twice a day · all the old ads read by Claude, and the new ones read by command · three services with Kafka on AWS · README |
 | **Missing to close v1** | Delete the old tables of the site, in early January 2027 |
 | **After** | A cheaper setup on AWS · v2: a filter by programming language |
 
@@ -35,7 +35,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 **Collecting the ads**
 - About 2,080 companies with jobs in Europe, from Greenhouse, Lever and Ashby ([which ones](03-v1-scope.md#in-v1)). At the launch they were 154.
 - Every Monday GitHub looks for new companies and opens a pull request with them ([how](03-v1-scope.md#new-companies-every-week-decisions-29-december-2026)).
-- Every day at 07:00 and 19:00 (Berlin): new ads in, changed ones updated, closed ones out. A company that fails is tried again ([rules](04-domain-model.md#rules)).
+- Every day at 07:00 and 19:00 (Berlin): new ads collected, changed ones updated, closed ones out. A new ad is on the site after Claude has read it. A company that fails is tried again ([rules](04-domain-model.md#rules)).
 - Only jobs where one writes code ([which ones](03-v1-scope.md#title-filter-every-job-where-one-writes-code-29-december-2026)), only in countries where an EU citizen needs no visa.
 
 **Reading them**
@@ -43,7 +43,7 @@ No date: the AWS key of `jobfinder-deploy` stays as long as the app is being dev
 - Quality check passed: 200 readings checked, 3 real mistakes, all about the place and now corrected. The first 50 had none ([how, and what it does not prove](03-v1-scope.md#quality-check-the-rules-28-december-2026)),
   the other 150 come from the three blocks of old ads ([the mistakes](04-domain-model.md#rules)).
 - 100 ads read online, and read again with the last rules (1.91 dollars).
-- The old ads read in blocks, for about 30 dollars, with 50 ads of each block checked by a second AI. The new ones are read on their own after each download.
+- The old ads read in blocks, for about 30 dollars, with 50 ads of each block checked by a second AI. The new ones are read by command; on their own after each download only if the setting is on, and it is off since 1 January 2027.
 
 **The site**
 - The list on the left and the ad on the right, 25 jobs at a time. One card for the same job in many places, with "Hide all" ([R14, R20, R21](02-requirements.md#user-stories)).

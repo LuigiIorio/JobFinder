@@ -303,7 +303,7 @@ JobPosting 1 -> many SavedJob, only by number
 - Daily limit: Claude reads at most 150 postings a day (jobfinder.analysis.daily-limit), counting POST /analysis, the
   automatic analysis and the comparison of the models together (not the blocks). When the limit is reached the round stops, the other postings stay WAITING for the next day,
   and the log says how many they are. The newest postings are always read first.
-  Why: the app spends real money on its own, so a mistake (a bug, a wrong command) must never cost more than one day of limit.
+  Why: the app spends real money, so a mistake (a bug, a wrong command) must never cost more than one day of limit.
   What counts: every answer that is paid, even if it cannot be used. No answer does not count, like for the attempts.
   A day goes from midnight to midnight, Berlin time.
   Why 150 (decision of 29 December 2026, it was 50): with the wider title filter about 45 new ads come on a working day, sometimes 70, and other sources will come. A day costs about 1.60 dollars

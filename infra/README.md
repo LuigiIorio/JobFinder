@@ -138,6 +138,38 @@ the app writes an ERROR, and the ERROR sends me an email.
   The database stays on, and `deploy-app.sh` brings the app back.
 - To remove everything: first turn off the deletion protection of the database, then delete `jobfinder-foundation`. AWS keeps a last copy of the data.
 
+## Reading new ads by hand
+
+Nothing is read on its own: new ads reach the site only after a command. This one reads the newest ads that are waiting, one at a time, and asks how many.
+Each one costs about 0.023 dollars. At most 150 a day, counting also the comparison of the models (blocks, `-Again` and `-Failed` are not counted).
+
+```powershell
+& {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $n = 0
+    if (-not [int]::TryParse((Read-Host 'How many ads (1 to 150)'), [ref]$n) -or $n -lt 1 -or $n -gt 150) { Write-Host 'Nothing started'; return }
+    if ((Read-Host ("About {0:0.00} dollars. Write yes" -f ($n * 0.023))) -ne 'yes') { Write-Host 'Nothing started'; return }
+    $saved = "$env:USERPROFILE\.jobfinder-admin"
+    $secret = if (Test-Path $saved) { (Get-Content $saved -Raw).Trim() | ConvertTo-SecureString } else { Read-Host 'Password of the live site' -AsSecureString }
+    $login = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:' + (New-Object Net.NetworkCredential('', $secret)).Password.Trim()))
+    Invoke-RestMethod -Method Post -Uri "https://jobfinderfordevs.com/analysis?limit=$n" -Headers @{ Authorization = "Basic $login" } -TimeoutSec 1700
+}
+```
+
+- No ad gets an answer (`noAnswer`): the Claude key has probably expired or the account has no credit ([the key](#when-the-claude-key-expires)).
+- The command ends with an error after a long wait: the reading is still going on, do not start it again.
+
+There is no command to stop it, and closing the window does not: stop the task of the reading. AWS starts a new one, which reads nothing on its own.
+The ads already read stay.
+
+```powershell
+$env:AWS_PROFILE = 'jobfinder'; $env:AWS_REGION = 'eu-north-1'; $env:AWS_PAGER = ''
+$task = aws ecs list-tasks --cluster jobfinder --service-name jobfinder-reading --query 'taskArns[0]' --output text
+aws ecs stop-task --cluster jobfinder --task $task --query 'task.desiredStatus' --output text
+```
+
+Blocks, `-Again` and `-Failed` (below) are different: their ads go to Claude all together, and they are paid also if the reading stops. After a restart a block goes on.
+
 ## Reading many ads in blocks
 
 The ads that arrive all together, like the old ones and the ones that a wider title filter lets in, are read in blocks ([rules and costs](../docs/04-domain-model.md#rules)). One script does everything, on the live site.

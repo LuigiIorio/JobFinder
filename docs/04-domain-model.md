@@ -396,7 +396,7 @@ JobPosting 1 -> many SavedJob, only by number
 - On its own or by command: the automatic analysis is off since 1 January 2027 (jobfinder.analysis.automatic). Nothing calls Claude by itself,
   only a command does. A block or a batch that a command started goes on by itself until it ends, also after a restart.
   Why: I decide when money is spent. Accepted downside: new ads reach the site only after a command, so the list gets older until then.
-  Before: on in the settings from 29 December 2026, waiting for the last block to be approved, which never happened.
+  Before: on in the settings since 29 December 2026. From that evening it waited again, because new blocks were added and they were not all approved.
   POST /analysis still reads a few postings by hand and says how much it cost. GET /analyses shows the facts found.
 - Work mode, the text weighs more: Claude also gets the field of the job board (`<work_mode>`, since 30 December 2026), because only who reads both can see if they contradict each other.
   If the text explains it, the text wins. If they really say two different things, the ad is not clear. If only the job page says it, Claude gives nothing and the site uses the field, for the card and for the filters on the city and the work mode.
